@@ -1,15 +1,44 @@
 # SmartBarangay development plan (defense preparation)
 
-No new features. Each phase arrives as a `prompt-XX` task and covers cleanup, polish and fixes only.
+No new features by default. Each phase arrives as a `prompt-XX` task on its own
+`prompt-XX-name` branch and covers cleanup, polish and fixes only, unless its
+prompt explicitly allows more (see `AGENTS.md`).
 
-| Phase | Name | Status |
+## Current order
+
+| Phase | Name | Scope | Status |
+| --- | --- | --- | --- |
+| 01 | Defense hygiene | | in review |
+| 02 | AGENTS.md workflow rules | Branch, review, IoT-frozen and landing-page rules; this plan | in progress |
+| 03 | Calendar scheduling backend | Closures, recurring closures, capacity, shared availability. Adds a migration. | planned |
+| 04 | Admin calendar | | planned |
+| 05 | Resident calendar picker | | planned |
+| 06A | UI pass: builder and previews | | planned |
+| 06B | UI pass: residents & users, activity logs | | planned |
+| 06C | UI pass: reports, QR verification page chrome, document chrome | Without touching IoT behavior | planned |
+| 06D | UI pass: remaining admin pages | | planned |
+| 07 | Resident and mobile pass | | planned |
+| — | Final QA | | planned |
+
+## Already done
+
+| Work | Summary | Status |
 | --- | --- | --- |
-| 01 | Defense hygiene | in review |
+| Certificate check-in gate | Finalize, print and Completed require a recorded check-in; the stamped (finalized) PDF is admin-only. | done |
+| Mark as missed | One admin action records the missed appointment and cancels the request, releasing the slot. | done |
+
+## Earlier plan entries (kept, not in the current order)
+
+These were in the previous plan and are not part of the order above. They are
+kept for reference; a later prompt decides whether they are dropped or merged.
+
+| Old phase | Name | Status |
+| --- | --- | --- |
 | 02 | Design system foundation | planned |
 | 03 | Public website | planned |
 | 04 | App shell and dashboards | planned |
 | 05 | Module pages | planned |
 | 06 | Reports, QR, IoT and auth pages; mobile and dark-mode pass | planned |
-| 07 | IoT outputs (LEDs and buzzer) | planned |
-| 08 | IoT OLED and device feedback | planned |
-| 09 | Final QA and demo | planned |
+| 07 | IoT outputs (LEDs and buzzer) | planned (IoT is frozen) |
+| 08 | IoT OLED and device feedback | planned (IoT is frozen) |
+| 09 | Final QA and demo | replaced by "Final QA" above |

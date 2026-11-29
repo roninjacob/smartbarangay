@@ -26,6 +26,8 @@ This is an existing, working system that is being prepared for its defense.
 - Do not start the next phase automatically. Stop and report when the task is done.
 - Never present planned work as implemented. Inspect code and tests before
   making claims about behavior.
+- "Enhance only" is the default. A prompt may explicitly allow a new feature,
+  route, table or migration; only what the prompt names is allowed.
 
 ## 3. Workflow
 
@@ -43,6 +45,21 @@ This is an existing, working system that is being prepared for its defense.
 - Every deleted or moved path must be listed in the task report.
 - Report honestly: state what was run, the results, and what was not verified.
 
+### Branches and reviews
+
+- One task per prompt and one branch per prompt, named `prompt-XX-name` and
+  created by the team from `origin/main`.
+- Every prompt starts with a branch check (`git branch --show-current`). If the
+  branch is wrong, stop, edit nothing and report.
+- Claude Code codes, tests and reports only. The team does all git writes and
+  all deploys.
+- The report lists every created, modified, deleted or moved path, so the team
+  can stage explicit paths. Never `git add .` or `git add -A`.
+- The report says whether CSS or JS changed, so the team knows whether
+  `npm run build` and committing `public/build` are needed.
+- The report says whether a migration was added. If so, it gives the
+  migration's name, what it creates or changes, and a rollback note.
+
 ## 4. Locked scope
 
 - Single barangay only (Barangay Calayo). No multi-barangay, tenant, municipality
@@ -59,6 +76,20 @@ This is an existing, working system that is being prepared for its defense.
   A wrong role keeps the existing 403 behavior.
 - Do not fabricate an official Barangay Calayo seal, address, phone number,
   email or office hours.
+
+### IoT is frozen
+
+- Do not modify the `/api/iot` routes, IoT controllers, services, models,
+  middleware, config (`config/iot.php`), views, JavaScript (`iot-dashboard.js`,
+  `iot-scanner.js`, `iot-audio.js`), firmware (`firmware/`) or their tests,
+  unless a prompt explicitly says so.
+- If a task seems to need an IoT change, stop and report instead of changing it.
+
+### Landing page is protected
+
+- Do not modify the public landing page (`resources/views/welcome.blade.php`,
+  `resources/css/landing.css`, `resources/js/landing.js`,
+  `resources/js/landing-helpers.js`) unless a prompt explicitly says so.
 
 ## 5. Approved stack
 
