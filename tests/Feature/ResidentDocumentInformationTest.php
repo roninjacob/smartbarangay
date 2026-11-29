@@ -272,8 +272,8 @@ class ResidentDocumentInformationTest extends TestCase
         $this->post('/resident/reservations', ['confirmation_token' => $token])->assertRedirect(route('resident.home'));
         $this->assertDatabaseCount('reservation_document_answers', 9);
         $schedule->update(['capacity' => 2]);
-        $token = $this->draft($service, $template, $schedule);
-        $this->post('/resident/reservations', ['confirmation_token' => $token])->assertSessionHasErrors('reservation');
+        // One active request per service: a further request for this service is now refused at service selection.
+        $this->post('/resident/reservations/service', ['service_id' => $service->id])->assertSessionHasErrors('reservation');
         $this->assertDatabaseCount('reservation_document_answers', 9);
     }
 

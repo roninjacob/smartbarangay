@@ -42,4 +42,13 @@ class ReservationFollowupController extends Controller
 
         return to_route('admin.reservations.show', $reservation)->with('status', 'Marked as missed. The request is cancelled and the slot is free.');
     }
+
+    public function officeCancel(Request $request, Reservation $reservation, ReservationFollowups $followups): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:500'],
+            'expected_status' => ['required', 'string'], 'confirm_office_cancel' => ['required', 'accepted']]);
+        $followups->officeCancel($request->user(), $reservation->id, trim($data['reason']), $data['expected_status']);
+
+        return to_route('admin.reservations.show', $reservation)->with('status', 'Request cancelled by the office. The slot is free and the resident was notified.');
+    }
 }

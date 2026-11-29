@@ -15,6 +15,8 @@
     @elseif($checkinVerified)
         @if($reservation->hasAppointmentSnapshot() && app(\App\Services\ReservationFollowups::class)->appointmentEnd($reservation)->isPast())
             <div class="alert alert-info">This is a late visit. Confirm that the office is accepting this arrival before recording check-in. A previous missed-appointment review remains in history.</div>
+        @elseif($reservation->hasAppointmentSnapshot() && ($appointmentStart = \Carbon\CarbonImmutable::parse($reservation->appointment_date->format('Y-m-d').' '.$reservation->appointment_start_time, 'Asia/Manila'))->isFuture())
+            <div class="alert alert-info">This is an early visit. The appointment is on {{ $appointmentStart->format('F j, Y, g:i A') }}. Confirm that the office is accepting this arrival before recording check-in.</div>
         @endif
         <p>QR verified. Confirm that this Resident has physically arrived for this reservation.</p>
         <p class="app-note">Check-in records arrival only. Payment and completion remain separate actions.</p>
@@ -25,7 +27,7 @@
         </form>
     @else
         <p class="mb-3">Not checked in. Scan and verify this QR ticket before confirming arrival.</p>
-        <a class="btn btn-outline-primary w-100" href="{{ route('admin.qr-verification.index') }}">Verify QR for Check-In</a>
+        <a class="btn btn-outline-primary w-100" href="{{ route('admin.qr-verification.index') }}">Scan QR &amp; Check In</a>
     @endif
     </div>
 </section>

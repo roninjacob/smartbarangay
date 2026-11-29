@@ -36,11 +36,15 @@ class ReservationController extends Controller
             $draft = [];
         }
 
-        return $this->page(1, ['services' => Service::where('is_active', true)->withCount('serviceRequirements')->orderBy('name')->get(), 'draft' => $draft]);
+        return $this->page(1, ['services' => Service::where('is_active', true)->withCount('serviceRequirements')->orderBy('name')->get(), 'draft' => $draft,
+            // One occupying request per service: service id => that request's id.
+            'activeRequests' => $request->user()->reservations()->occupyingSlot()->orderBy('id')->get(['id', 'service_id'])
+                ->unique('service_id')->pluck('id', 'service_id')->all()]);
     }
 
     public function selectService(ReservationWizardRequest $request): RedirectResponse
     {
+        $this->blockActiveRequest($request, (int) $request->validated('service_id'));
         $service = $this->service($request, ['service_id' => (int) $request->validated('service_id')]);
         $request->session()->put(self::SESSION_KEY, [
             'resident_id' => $request->user()->id,
@@ -180,6 +184,10 @@ class ReservationController extends Controller
                         'reservation' => 'You already have an active reservation for this service and schedule.',
                     ]);
                 }
+                // One occupying request per service on any schedule; the resident row lock above serializes submissions.
+                if ($active = $this->activeRequestId($request, $service->id, true)) {
+                    throw ValidationException::withMessages(['reservation' => self::activeRequestMessage($active)]);
+                }
                 if ($schedule->lockedOccupancy() >= $schedule->capacity) {
                     $request->session()->forget([self::SESSION_KEY.'.schedule_id', self::SESSION_KEY.'.confirmation_token']);
                     $this->restartAt('schedule', 'This schedule has just reached full capacity. Please choose another available schedule.');
@@ -314,6 +322,25 @@ class ReservationController extends Controller
         $this->requireUpcomingSchedule($schedule);
 
         return $schedule;
+    }
+
+    public static function activeRequestMessage(int $reservationId): string
+    {
+        return 'You already have an active request for this service (request #'.$reservationId.'). You can submit another one after it is completed, rejected or cancelled.';
+    }
+
+    private function activeRequestId(Request $request, int $serviceId, bool $lock = false): ?int
+    {
+        return $request->user()->reservations()->occupyingSlot()->where('service_id', $serviceId)
+            ->when($lock, fn ($query) => $query->lockForUpdate())->orderBy('id')->value('id');
+    }
+
+    private function blockActiveRequest(Request $request, int $serviceId): void
+    {
+        if ($active = $this->activeRequestId($request, $serviceId)) {
+            $request->session()->forget(self::SESSION_KEY);
+            $this->restartAt('create', self::activeRequestMessage($active));
+        }
     }
 
     private function restartAt(string $step, string $message): never

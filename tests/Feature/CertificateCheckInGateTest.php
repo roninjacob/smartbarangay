@@ -6,6 +6,7 @@ use App\Enums\ReservationStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Admin\ReservationController;
 use App\Models\Reservation;
+use App\Models\ReservationPayment;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
@@ -14,6 +15,7 @@ use App\Services\DocumentTemplateConfiguration;
 use App\Services\GeneratedReservationDocuments;
 use App\Services\QrTicketIssuer;
 use App\Services\ReservationDocumentInformation;
+use App\Services\ReservationPayments;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -275,5 +277,142 @@ class CertificateCheckInGateTest extends TestCase
         $complete()->assertSessionHasNoErrors();
         $this->assertSame(ReservationStatus::Completed, $reservation->fresh()->status);
         $this->assertTrue($reservation->qrTicket->fresh()->isUsed());
+    }
+
+    // Pay before print (prompt 03a-2)
+
+    /** @return array<int, string> step number => state, read from the rendered checklist */
+    private function checklist(Reservation $reservation): array
+    {
+        $html = $this->get(route('admin.reservations.show', $reservation))->assertOk()->getContent();
+        preg_match_all('/data-step="(\d)" data-state="(\w+)"/', $html, $matches);
+
+        return array_combine(array_map('intval', $matches[1]), $matches[2]);
+    }
+
+    private function pay(Reservation $reservation)
+    {
+        return $this->post(route('admin.reservations.payment.store', $reservation), ['confirm_payment' => 1]);
+    }
+
+    public function test_paid_service_needs_payment_before_finalize_print_and_the_admin_print_route(): void
+    {
+        $reservation = $this->fixture('ready_for_pickup', '50.00');
+        $this->checkIn($reservation);
+        $gate = app(GeneratedReservationDocuments::class);
+        $this->assertSame(GeneratedReservationDocuments::PAYMENT_REQUIRED, $gate->finalizeBlock($reservation->fresh()));
+        $this->finalize($reservation)->assertForbidden();
+        $this->assertNull($reservation->fresh()->document);
+        $this->get(route('admin.reservations.document-preview.show', $reservation))->assertOk()
+            ->assertSee('Finalize: '.GeneratedReservationDocuments::PAYMENT_REQUIRED);
+
+        // A saved certificate on another checked-in, unpaid request: the print route refuses.
+        $printed = $this->fixture('ready_for_pickup', '50.00');
+        $bytes = $this->historicalDocument($printed);
+        $this->checkIn($printed);
+        $entry = route('admin.reservations.document.print', $printed);
+        $this->get($entry)->assertForbidden();
+        $this->get(route('admin.reservations.show', $printed))->assertSee('Print: '.GeneratedReservationDocuments::PAYMENT_REQUIRED)
+            ->assertDontSee('href="'.$entry.'"', false);
+
+        // After payment both work.
+        $this->pay($printed)->assertSessionHasNoErrors();
+        $url = $this->get($entry)->assertRedirect()->headers->get('Location');
+        $this->assertSame($bytes, $this->get($url.'/pdf')->assertOk()->getContent());
+        $this->actingAs($this->admin);
+        $this->pay($reservation)->assertSessionHasNoErrors();
+        $this->assertNull($gate->finalizeBlock($reservation->fresh()));
+        $this->finalize($reservation)->assertSessionHasNoErrors();
+        $this->assertNotNull($reservation->fresh()->document);
+    }
+
+    public function test_free_service_only_needs_check_in_to_finalize(): void
+    {
+        $reservation = $this->fixture('ready_for_pickup', '0.00');
+        $this->finalize($reservation)->assertForbidden();
+        $this->checkIn($reservation);
+        $this->assertNull(app(GeneratedReservationDocuments::class)->finalizeBlock($reservation->fresh()));
+        $this->finalize($reservation)->assertSessionHasNoErrors();
+        $this->assertNotNull($reservation->fresh()->document);
+    }
+
+    public function test_payment_integrity_issue_blocks_finalize_and_print(): void
+    {
+        $reservation = $this->fixture('ready_for_pickup', '50.00');
+        $this->checkIn($reservation);
+        (new ReservationPayment)->forceFill(['reservation_id' => $reservation->id, 'amount' => '10.00',
+            'paid_at' => now(), 'recorded_by' => $this->admin->id])->save();
+        $message = app(ReservationPayments::class)->completionBlockReason($reservation->fresh());
+        $this->assertStringContainsString('payment integrity issue', $message);
+        $this->assertSame($message, app(GeneratedReservationDocuments::class)->finalizeBlock($reservation->fresh()));
+        $this->finalize($reservation)->assertForbidden();
+        $this->get(route('admin.reservations.document.print', $reservation))->assertForbidden();
+    }
+
+    // Pickup checklist
+
+    public function test_checklist_for_a_paid_service_follows_the_server_rules_step_by_step(): void
+    {
+        $reservation = $this->fixture('ready_for_pickup', '50.00');
+        $show = route('admin.reservations.show', $reservation);
+        $complete = fn () => $this->patch(route('admin.reservations.status', $reservation), ['expected_status' => 'ready_for_pickup', 'status' => 'completed']);
+
+        $this->assertSame([1 => 'next', 2 => 'locked', 3 => 'locked', 4 => 'locked'], $this->checklist($reservation));
+        $this->get($show)->assertSee('2. Record payment (₱50.00 received)')->assertSee('Check in the resident first.')
+            ->assertSee('<button type="button" class="btn btn-sm btn-outline-secondary mt-2" disabled>Mark as completed</button>', false);
+        // Locked steps are rejected by the server too.
+        $this->finalize($reservation)->assertForbidden();
+        $complete()->assertSessionHasErrors('status');
+
+        $this->checkIn($reservation);
+        $this->assertSame([1 => 'done', 2 => 'next', 3 => 'locked', 4 => 'locked'], $this->checklist($reservation));
+        $this->get($show)->assertSee('href="#payment-heading"', false)->assertSee('Record the payment first.');
+        $this->finalize($reservation)->assertForbidden();
+        $complete()->assertSessionHasErrors('status');
+
+        $this->pay($reservation)->assertSessionHasNoErrors();
+        // Print is next; completion is already allowed by the server, so it is shown as available.
+        $this->assertSame([1 => 'done', 2 => 'done', 3 => 'next', 4 => 'waiting'], $this->checklist($reservation));
+        $this->get($show)->assertSee('href="'.route('admin.reservations.document-preview.show', $reservation).'"', false);
+        $this->finalize($reservation)->assertSessionHasNoErrors();
+
+        $this->assertSame([1 => 'done', 2 => 'done', 3 => 'done', 4 => 'next'], $this->checklist($reservation));
+        $this->get($show)->assertSee('href="'.route('admin.reservations.document.print', $reservation).'"', false)->assertSee('href="#next-status"', false);
+        $this->get(route('admin.reservations.document.print', $reservation))->assertRedirect();
+        $complete()->assertSessionHasNoErrors();
+        $this->get($show)->assertDontSee('data-pickup-checklist', false);
+    }
+
+    public function test_checklist_for_a_free_service_skips_payment(): void
+    {
+        $reservation = $this->fixture('ready_for_pickup', '0.00');
+        $this->assertSame([1 => 'next', 2 => 'done', 3 => 'locked', 4 => 'locked'], $this->checklist($reservation));
+        $this->get(route('admin.reservations.show', $reservation))->assertSee('No payment needed.')->assertDontSee('received)');
+        $this->checkIn($reservation);
+        $this->assertSame([1 => 'done', 2 => 'done', 3 => 'next', 4 => 'waiting'], $this->checklist($reservation));
+        $this->finalize($reservation)->assertSessionHasNoErrors();
+        $this->assertSame([1 => 'done', 2 => 'done', 3 => 'done', 4 => 'next'], $this->checklist($reservation));
+    }
+
+    public function test_checklist_only_shows_for_ready_for_pickup(): void
+    {
+        $reservation = $this->fixture('approved');
+        $this->get(route('admin.reservations.show', $reservation))->assertOk()->assertDontSee('data-pickup-checklist', false);
+    }
+
+    // Resident wording
+
+    public function test_ready_for_pickup_notification_and_qr_ticket_note_use_the_hall_wording(): void
+    {
+        $reservation = $this->fixture('approved');
+        $this->patch(route('admin.reservations.status', $reservation), ['expected_status' => 'approved', 'status' => 'ready_for_pickup', 'confirm_ready' => 1])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Your Synthetic Certificate request #'.$reservation->id.' is ready. Visit the Barangay Calayo hall with your QR ticket to pay any fee and get your certificate.',
+            $this->owner->notifications()->where('type', 'resident.ready_for_pickup')->sole()->data['message']);
+        $this->actingAs($this->owner)->get(route('resident.qr-tickets.show', $reservation->qrTicket))->assertOk()
+            ->assertSee('Show this QR at the barangay hall. Keep it private; it is linked to your request.')
+            ->assertDontSee('Pickup eligibility is determined by the current reservation status.');
+        $this->get(route('resident.reservations.show', $reservation))->assertOk()
+            ->assertSee('Your request is ready. Visit the Barangay Calayo hall with your QR ticket to pay any fee and get your certificate.');
     }
 }

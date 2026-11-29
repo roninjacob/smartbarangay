@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\PaymentStatus;
 use App\Enums\ReservationStatus;
 use App\Enums\UserRole;
 use App\Models\CheckinLog;
@@ -32,14 +33,27 @@ class GeneratedReservationDocuments
         return $reservation->checkinLogs()->where('verification_result', CheckinLog::ARRIVAL)->exists();
     }
 
-    /** Finalize (generate) is allowed only for a Ready for Pickup reservation with a recorded check-in. */
+    public const PAYMENT_REQUIRED = 'Record the payment first.';
+
+    /**
+     * Finalize (generate) is allowed only for a Ready for Pickup reservation with a recorded check-in and,
+     * for a paid service, a recorded payment. Print and the admin print route use this same rule.
+     */
     public function finalizeBlock(Reservation $reservation): ?string
     {
         if ($reservation->status !== ReservationStatus::ReadyForPickup) {
             return self::READY_REQUIRED;
         }
+        if (! $this->checkedIn($reservation)) {
+            return self::CHECKIN_REQUIRED;
+        }
+        $payments = app(ReservationPayments::class);
 
-        return $this->checkedIn($reservation) ? null : self::CHECKIN_REQUIRED;
+        return match ($payments->status($reservation)) {
+            PaymentStatus::Unpaid => self::PAYMENT_REQUIRED,
+            PaymentStatus::IntegrityIssue => $payments->completionBlockReason($reservation),
+            PaymentStatus::Paid, PaymentStatus::NoPaymentRequired, PaymentStatus::FeeNotRecorded => null,
+        };
     }
 
     /** Print additionally needs the finalized document. Viewing and downloading by an Admin are not gated. */

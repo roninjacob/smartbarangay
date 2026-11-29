@@ -16,7 +16,7 @@
 <section class="card dashboard-panel rv-section text-break" aria-labelledby="followup-heading">
     <div class="dashboard-panel-heading"><h2 id="followup-heading"><span class="panel-icon is-gold" aria-hidden="true"><x-app-icon name="calendar"/></span>Appointment &amp; cancellation follow-up</h2></div>
     <div class="rv-section-body">
-    @if($errors->has('followup') || $errors->has('decision_message') || $errors->has('confirm_review') || $errors->has('confirm_request') || $errors->has('confirm_missed') || $errors->has('confirm_mark_missed'))
+    @if($errors->has('followup') || $errors->has('decision_message') || $errors->has('confirm_review') || $errors->has('confirm_request') || $errors->has('confirm_missed') || $errors->has('confirm_mark_missed') || $errors->has('confirm_office_cancel'))
         <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
     @endif
     @if($attendanceReview)
@@ -47,6 +47,9 @@
             <div class="form-check my-3"><input id="confirm-missed" class="form-check-input" type="checkbox" name="confirm_missed" value="1" required><label class="form-check-label" for="confirm-missed">I confirmed the appointment was missed; absence of a scan alone is not proof.</label></div>
             <button class="btn btn-outline-secondary w-100" type="submit">Record missed appointment</button>
         </form>
+    @endif
+    @if($isOffice)
+        @include('admin.reservations.office-cancel')
     @endif
     @if($isOffice && $reservation->status === \App\Enums\ReservationStatus::ReadyForPickup && $pastAppointment && ! $attendanceReview && $reviewBlock)<p class="app-note">Attendance review: {{ $reviewBlock }}</p>@endif
     @if($openCancellation)

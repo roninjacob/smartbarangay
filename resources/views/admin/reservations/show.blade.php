@@ -46,12 +46,11 @@
                             ReservationStatus::Pending => 'Review the submitted requirements, then move this request to Under Review.',
                             ReservationStatus::UnderReview => 'Check the recorded information and supporting files before approving or rejecting.',
                             ReservationStatus::Approved => 'Mark Ready for Pickup when the resident can collect. The certificate is finalized after check-in.',
-                            ReservationStatus::ReadyForPickup => 'Record check-in when the resident arrives, then finalize and print the certificate, record payment, and mark Completed.',
+                            ReservationStatus::ReadyForPickup => 'At the hall, follow these steps in order.',
                             default => 'This request is closed. Its recorded information remains available.',
                         } }}</p>
                         @if($residentExplanation)<p><strong>Explanation shared with the Resident:</strong> {{ $residentExplanation }}</p>@endif
-                        @if($status === ReservationStatus::ReadyForPickup && $completionBlockReason === \App\Http\Controllers\Admin\ReservationController::COMPLETION_CHECKIN_REQUIRED)<a class="btn btn-sm btn-primary" href="#checkin-heading">Record check-in</a>
-                        @elseif($status === ReservationStatus::ReadyForPickup && $completionBlockReason)<a class="btn btn-sm btn-primary" href="#payment-heading">Review payment</a>@endif
+                        @if($status === ReservationStatus::ReadyForPickup)@include('admin.reservations.pickup-checklist')@endif
                     </div>
                 </div>
             </div>
@@ -85,7 +84,7 @@
                         <label class="form-label mt-3" for="processing-notes">Processing note</label>
                         <textarea class="form-control" id="processing-notes" name="notes" rows="3" maxlength="2000" aria-describedby="notes-help" data-reservation-notes>{{ old('notes') }}</textarea>
                         <p id="notes-help" class="form-text">Required for rejection, optional otherwise. Visible to Admin users only. Each change is recorded with your name and time.</p>
-                        <button type="submit" class="btn btn-primary w-100 mt-2" data-saving-label="Saving…">{{ $status === ReservationStatus::ReadyForPickup ? 'Mark Completed' : 'Update status' }}</button>
+                        <button type="submit" class="btn btn-primary w-100 mt-2" data-saving-label="Saving…">{{ $status === ReservationStatus::ReadyForPickup ? 'Mark as Completed' : 'Update status' }}</button>
                     </form>
                     @if($status === ReservationStatus::Approved)
                         @push('modals')

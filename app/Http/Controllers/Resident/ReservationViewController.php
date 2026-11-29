@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Resident;
 
 use App\Enums\ReservationStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Reservation;
+use App\Services\ReservationFollowups;
 use App\Services\ReservationPayments;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -49,10 +51,23 @@ class ReservationViewController extends Controller
 
         return view('resident.reservations.show', [
             ...$this->shellData('Request #'.$ownedReservation->id), 'reservation' => $ownedReservation,
-            'residentMessage' => $ownedReservation->status === ReservationStatus::Rejected
-                ? $ownedReservation->statusHistories()->where('to_status', ReservationStatus::Rejected)->orderByDesc('changed_at')->orderByDesc('id')->value('resident_message') : null,
+            'residentMessage' => $this->officeMessage($ownedReservation),
             'paymentStatus' => app(ReservationPayments::class)->status($ownedReservation),
         ]);
+    }
+
+    /** Office message for Rejected, and for Cancelled only when the office cancelled it ("Cancel by office"). */
+    private function officeMessage(Reservation $reservation): ?string
+    {
+        if (! in_array($reservation->status, [ReservationStatus::Rejected, ReservationStatus::Cancelled], true)) {
+            return null;
+        }
+        $latest = $reservation->statusHistories()->where('to_status', $reservation->status)->orderByDesc('changed_at')->orderByDesc('id')->first(['notes', 'resident_message']);
+        if ($reservation->status === ReservationStatus::Cancelled && $latest?->notes !== ReservationFollowups::OFFICE_CANCELLED) {
+            return null;
+        }
+
+        return $latest?->resident_message;
     }
 
     private function shellData(string $heading): array

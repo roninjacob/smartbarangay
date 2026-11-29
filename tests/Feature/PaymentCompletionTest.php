@@ -128,7 +128,7 @@ class PaymentCompletionTest extends TestCase
         $profile = $reservation->resident_snapshot;
         $collections = app(PaymentCollections::class)->summary();
         $url = $fromQr ? $this->verify($reservation) : route('admin.reservations.show', $reservation);
-        $this->get($url)->assertSee('Mark Completed');
+        $this->get($url)->assertSee('Mark as Completed');
         if ($fee === null) {
             $this->get($url)->assertSee('Fee Not Recorded')->assertSee('legacy completion workflow');
         }

@@ -42,7 +42,7 @@
                 <div><dt>Request</dt><dd>#{{ $reservation->id }}</dd></div>
                 <div><dt>Issued</dt><dd>{{ $ticket->generated_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }}</dd></div>
             </dl>
-            <p class="app-note mb-0">Keep this QR ticket private. Pickup eligibility is determined by the current reservation status.</p>
+            <p class="app-note mb-0">Show this QR at the barangay hall. Keep it private; it is linked to your request.</p>
         </div>
     </article>
     <div class="rv-ticket-actions">

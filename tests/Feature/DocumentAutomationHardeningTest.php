@@ -213,6 +213,8 @@ class DocumentAutomationHardeningTest extends TestCase
     public function test_stale_source_blocks_mid_wizard_submission_and_explicit_reconfiguration_clears_old_placements(): void
     {
         [$admin, $resident, $service, $template, $reservation] = $this->fixture();
+        // One active request per service: close the fixture's request so the resident may start a new one.
+        $reservation->forceFill(['status' => 'completed'])->save();
         $information = app(ReservationDocumentInformation::class);
         $this->actingAs($resident);
         $this->post('/resident/reservations/service', ['service_id' => $service->id])->assertRedirect();

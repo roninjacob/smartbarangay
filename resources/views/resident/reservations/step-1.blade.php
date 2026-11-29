@@ -11,15 +11,18 @@
                 @php
                     $fee = $option->fee_amount;
                     $feeLabel = \App\Support\ServiceFee::format($fee, 'Not yet configured — contact the barangay office');
+                    $activeRequest = ($activeRequests ?? [])[$option->id] ?? null;
                 @endphp
-                <x-option-card name="service_id" :value="$option->id" :id="'service-'.$option->id" :required="true" :disabled="$fee === null"
-                    :checked="$fee !== null && (string) old('service_id', $draft['service_id'] ?? '') === (string) $option->id">
+                <x-option-card name="service_id" :value="$option->id" :id="'service-'.$option->id" :required="true" :disabled="$fee === null || $activeRequest"
+                    :checked="$fee !== null && ! $activeRequest && (string) old('service_id', $draft['service_id'] ?? '') === (string) $option->id">
                     <span class="rv-option-title">{{ $option->name }}</span>
                     @if($option->description)<span class="rv-option-text">{{ $option->description }}</span>@endif
                     <span class="rv-option-meta">
                         <span @class(['rv-badge', 'is-green' => $fee !== null && (float) $fee === 0.0, 'is-muted' => $fee === null])>Service Fee: {{ $feeLabel }}</span>
                         @if($option->service_requirements_count > 0)<span class="rv-badge is-gold">{{ $option->service_requirements_count }} {{ \Illuminate\Support\Str::plural('requirement', $option->service_requirements_count) }}</span>@endif
+                        @if($activeRequest)<span class="rv-badge is-muted">Active request</span>@endif
                     </span>
+                    @if($activeRequest)<span class="rv-option-text">You already have <a href="{{ route('resident.reservations.show', $activeRequest) }}">request #{{ $activeRequest }}</a> for this service.</span>@endif
                 </x-option-card>
             @endforeach
         </fieldset>

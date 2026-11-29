@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\ReservationStatus;
 use App\Enums\UserRole;
+use App\Http\Controllers\Resident\ReservationController;
+use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
@@ -55,13 +57,14 @@ class ReservationDuplicatePreventionTest extends TestCase
         $resident = $this->resident();
         $service = Service::create(['fee_amount' => '0.00', 'name' => 'Clearance']);
         $schedule = $this->schedule();
+        $this->actingAs($resident);
+        $token = $this->completeDraft($service, $schedule);
+        // Created after the draft (e.g. another session): service selection now blocks an existing active request earlier.
         $existing = $resident->reservations()->create([
             'service_id' => $service->id, 'schedule_id' => $schedule->id, 'status' => $status,
             'purpose' => 'Employment', 'admin_notes' => 'Preserve this review.',
         ]);
         $original = $existing->fresh()->getAttributes();
-        $this->actingAs($resident);
-        $token = $this->completeDraft($service, $schedule);
 
         $this->from(route('resident.reservations.confirm'))->post('/resident/reservations', [
             'confirmation_token' => $token, 'user_id' => $this->resident()->id,
@@ -127,8 +130,11 @@ class ReservationDuplicatePreventionTest extends TestCase
         $otherSchedule = $this->schedule('2026-11-02');
         $this->submit($service, $schedule);
         $this->submit($otherService, $schedule);
-        $this->submit($service, $otherSchedule);
-        $this->assertDatabaseCount('reservations', 3);
+        // One active request per service: the same service on another schedule is now refused.
+        $this->post('/resident/reservations/service', ['service_id' => $service->id])
+            ->assertSessionHasErrors(['reservation' => ReservationController::activeRequestMessage($service->reservations()->sole()->id)]);
+        $this->assertDatabaseCount('reservations', 2);
+        $this->assertSame(0, $otherSchedule->reservations()->count());
     }
 
     public function test_consumed_token_and_fresh_wizard_cannot_create_another_active_reservation(): void
@@ -140,10 +146,11 @@ class ReservationDuplicatePreventionTest extends TestCase
         $this->post('/resident/reservations', ['confirmation_token' => $token])->assertRedirect(route('resident.home'));
         $this->assertNull(session('reservation_wizard'));
         $this->post('/resident/reservations', ['confirmation_token' => $token])->assertRedirect(route('resident.reservations.create'));
-        $freshToken = $this->completeDraft($service, $schedule);
-        $this->assertNotSame($token, $freshToken);
-        $this->post('/resident/reservations', ['confirmation_token' => $freshToken])
-            ->assertSessionHasErrors(['reservation' => self::MESSAGE]);
+        // A fresh wizard for the same service is now stopped at service selection.
+        $this->post('/resident/reservations/service', ['service_id' => $service->id])
+            ->assertRedirect(route('resident.reservations.create'))
+            ->assertSessionHasErrors(['reservation' => ReservationController::activeRequestMessage(Reservation::sole()->id)]);
+        $this->assertNull(session('reservation_wizard'));
         $this->assertDatabaseCount('reservations', 1);
     }
 

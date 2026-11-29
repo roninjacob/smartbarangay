@@ -18,12 +18,23 @@ class ReservationFollowups
 {
     public const MISSED = 'Missed appointment';
 
+    public const OFFICE_CANCELLED = 'Cancelled by office';
+
     public function filter(Builder $query, ?string $filter): void
     {
         if ($filter === 'cancellation') {
             $query->whereHas('cancellationRequests', fn ($q) => $q->where('status', 'pending'));
         } elseif ($filter === 'missed') {
             $query->whereHas('attendanceReview');
+        } elseif ($filter === 'past_not_reviewed') {
+            // Pending / Under Review requests whose preserved appointment has ended. Read-only; the admin decides (e.g. Reject).
+            $now = now('Asia/Manila');
+            $query->whereIn('status', [ReservationStatus::Pending, ReservationStatus::UnderReview])
+                ->whereNotNull('appointment_date')->whereNotNull('appointment_start_time')->whereNotNull('appointment_end_time')
+                ->where(function ($q) use ($now) {
+                    $q->whereDate('appointment_date', '<', $now->toDateString())
+                        ->orWhere(fn ($q) => $q->whereDate('appointment_date', $now->toDateString())->where('appointment_end_time', '<', $now->format('H:i:s')));
+                });
         } elseif ($filter === 'past_appointment') {
             $now = now('Asia/Manila');
             $query->where('status', ReservationStatus::ReadyForPickup)
@@ -193,6 +204,44 @@ class ReservationFollowups
                 $reservation->attendanceReview()->create(['recorded_by' => $admin->id, 'notes' => self::MISSED, 'recorded_at' => now('UTC')]);
             }
             $this->cancel($admin, $reservation, self::MISSED, self::MISSED);
+        });
+    }
+
+    /** Why "Cancel by office" is unavailable, or null when the admin may cancel this request. */
+    public function officeCancelBlock(Reservation $reservation): ?string
+    {
+        if (! in_array($reservation->status, [ReservationStatus::Approved, ReservationStatus::ReadyForPickup], true)) {
+            return 'Available only for an Approved or Ready for Pickup request.';
+        }
+        if ($reservation->cancellationRequests()->where('status', 'pending')->exists()) {
+            return 'The resident asked to cancel. Review that request instead.';
+        }
+        if (app(GeneratedReservationDocuments::class)->checkedIn($reservation)) {
+            return 'Check-in is already recorded.';
+        }
+        if ($reservation->payment()->exists()) {
+            return 'A payment is recorded.';
+        }
+        if ($reservation->document()->exists()) {
+            return 'A finalized certificate exists.';
+        }
+
+        return null;
+    }
+
+    /** Admin-initiated cancellation with a reason shown to the resident. */
+    public function officeCancel(User $admin, int $reservationId, string $reason, string $expectedStatus): void
+    {
+        DB::transaction(function () use ($admin, $reservationId, $reason, $expectedStatus) {
+            app(AccountEligibility::class)->lock($admin, UserRole::Admin);
+            $reservation = Reservation::lockForUpdate()->findOrFail($reservationId);
+            if ($reservation->status->value !== $expectedStatus) {
+                $this->reject('The request status changed. Reload the request.');
+            }
+            if ($block = $this->officeCancelBlock($reservation)) {
+                $this->reject($block);
+            }
+            $this->cancel($admin, $reservation, self::OFFICE_CANCELLED, $reason);
         });
     }
 

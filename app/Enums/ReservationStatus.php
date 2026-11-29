@@ -42,7 +42,7 @@ enum ReservationStatus: string
             self::Pending => 'Your request has been submitted and is waiting for review.',
             self::UnderReview => 'Barangay Calayo is reviewing your request.',
             self::Approved => 'Your request is approved. Wait for the Ready for Pickup status before collecting your document.',
-            self::ReadyForPickup => 'Your document is ready for pickup. Contact the Barangay Calayo office for collection guidance.',
+            self::ReadyForPickup => 'Your request is ready. Visit the Barangay Calayo hall with your QR ticket to pay any fee and get your certificate. The certificate is printed when you arrive. If you do not come, the request may be cancelled as a missed appointment.',
             self::Completed => 'Your request has been completed.',
             self::Rejected => 'Your request was rejected. Contact the Barangay Calayo office for clarification and next steps.',
             self::Cancelled => 'This request was cancelled. It will no longer be processed. You may submit a new reservation if needed.',

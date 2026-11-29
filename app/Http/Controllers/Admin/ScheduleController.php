@@ -119,19 +119,28 @@ class ScheduleController extends Controller
     public function updateStatus(UpdateScheduleStatusRequest $request, Schedule $schedule): RedirectResponse
     {
         $context = $this->returnContext($request);
-        DB::transaction(function () use ($request, $schedule) {
+        $kept = DB::transaction(function () use ($request, $schedule): int {
             app(AccountEligibility::class)->lock($request->user(), UserRole::Admin);
             $locked = Schedule::lockForUpdate()->findOrFail($schedule->id);
             if ($request->boolean('is_active') && ! $locked->startsInFuture()) {
                 throw ValidationException::withMessages(['is_active' => 'This slot has already started and cannot be activated. Create a new upcoming schedule instead.']);
             }
+            // Deactivating keeps existing bookings (unchanged behavior) but must be confirmed when there are any.
+            $bookings = $request->boolean('is_active') || ! $locked->is_active ? 0 : $locked->occupiedReservations()->count();
+            if ($bookings > 0 && ! $request->boolean('confirm_deactivate')) {
+                throw ValidationException::withMessages(['confirm_deactivate' => 'This schedule has '.$bookings.' active '
+                    .($bookings === 1 ? 'booking' : 'bookings').'. Tick the confirmation to deactivate it; existing bookings are kept.']);
+            }
             $audit = app(ConfigurationAudit::class);
             $old = $audit->values($locked);
             $locked->update(['is_active' => $request->boolean('is_active')]);
             $audit->record($request->user(), $locked, 'updated', $old, $audit->values($locked));
+
+            return $bookings;
         });
 
-        return to_route('admin.schedules.index', $context)->with('status', $request->boolean('is_active') ? 'Schedule activated.' : 'Schedule deactivated. Existing records are preserved.');
+        return to_route('admin.schedules.index', $context)->with('status', $request->boolean('is_active') ? 'Schedule activated.'
+            : ($kept > 0 ? 'Schedule deactivated. '.$kept.' existing booking(s) are kept; contact those residents if needed.' : 'Schedule deactivated. Existing records are preserved.'));
     }
 
     public function destroy(Request $request, Schedule $schedule): RedirectResponse

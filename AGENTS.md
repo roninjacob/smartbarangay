@@ -82,7 +82,9 @@ This is an existing, working system that is being prepared for its defense.
 - Do not modify the `/api/iot` routes, IoT controllers, services, models,
   middleware, config (`config/iot.php`), views, JavaScript (`iot-dashboard.js`,
   `iot-scanner.js`, `iot-audio.js`), firmware (`firmware/`) or their tests,
-  unless a prompt explicitly says so.
+  unless a prompt explicitly says so. This also covers
+  `resources/js/qr-verification.js`, `app/Services/QrTicketVerifier.php` and
+  `resources/views/admin/qr-verification/`.
 - If a task seems to need an IoT change, stop and report instead of changing it.
 
 ### Landing page is protected

@@ -152,6 +152,18 @@ class EndToEndWorkflowIntegrityTest extends TestCase
         $this->get(route('admin.reservations.document.print', $record))->assertForbidden();
         $this->post(route('admin.reservations.check-in.store', $record), ['confirm_checkin' => 1])->assertSessionHasNoErrors();
         $arrival = $record->checkinLogs()->sole()->getAttributes();
+        // Paid service: completion and finalize both wait for the recorded payment.
+        $this->patch(route('admin.reservations.status', $record), ['status' => 'completed', 'expected_status' => 'ready_for_pickup'])
+            ->assertSessionHasErrors('status');
+        $this->assertNull($record->fresh()->qrTicket->used_at);
+        $this->post($finalize, ['preview_token' => $early['token']])->assertForbidden();
+        $this->get(route('admin.reservations.document.print', $record))->assertForbidden();
+        $this->post(route('admin.reservations.payment.store', $record), ['confirm_payment' => 1, 'amount' => '999.00'])
+            ->assertSessionHasErrors('amount');
+        $this->post(route('admin.reservations.payment.store', $record), ['confirm_payment' => 1])->assertSessionHasNoErrors();
+        $this->assertSame('45.50', $record->fresh()->payment->amount);
+        $this->assertSame('ready_for_pickup', $record->fresh()->status->value);
+        $this->post(route('admin.reservations.payment.store', $record), ['confirm_payment' => 1])->assertSessionHasErrors('payment');
         $artifact = $this->get(route('admin.reservations.document-preview.show', $record))->assertOk()->viewData('artifact');
         $this->assertSame($early['token'], $artifact['token'], 'The preview already reviewed at Approved is reused.');
         $reviewedBytes = Storage::disk('local')->get($artifact['path']);
@@ -167,15 +179,6 @@ class EndToEndWorkflowIntegrityTest extends TestCase
         $this->postJson('/admin/qr-verification', ['payload' => $payload])->assertJsonPath('valid', true);
         $this->post(route('admin.reservations.check-in.store', $record), ['confirm_checkin' => 1])->assertSessionHasNoErrors();
         $this->assertSame($arrival, $record->checkinLogs()->sole()->getAttributes());
-        $this->patch(route('admin.reservations.status', $record), ['status' => 'completed', 'expected_status' => 'ready_for_pickup'])
-            ->assertSessionHasErrors('status');
-        $this->assertNull($record->fresh()->qrTicket->used_at);
-        $this->post(route('admin.reservations.payment.store', $record), ['confirm_payment' => 1, 'amount' => '999.00'])
-            ->assertSessionHasErrors('amount');
-        $this->post(route('admin.reservations.payment.store', $record), ['confirm_payment' => 1])->assertSessionHasNoErrors();
-        $this->assertSame('45.50', $record->fresh()->payment->amount);
-        $this->assertSame('ready_for_pickup', $record->fresh()->status->value);
-        $this->post(route('admin.reservations.payment.store', $record), ['confirm_payment' => 1])->assertSessionHasErrors('payment');
         $this->transition($record, 'ready_for_pickup', 'completed');
         $this->assertNotNull($record->fresh()->qrTicket->used_at);
         $this->assertSame(1, $slot->fresh()->remainingSlots());

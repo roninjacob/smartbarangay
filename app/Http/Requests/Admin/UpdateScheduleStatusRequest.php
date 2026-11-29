@@ -14,6 +14,6 @@ class UpdateScheduleStatusRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['is_active' => ['required', 'boolean']];
+        return ['is_active' => ['required', 'boolean'], 'confirm_deactivate' => ['sometimes', 'accepted']];
     }
 }
