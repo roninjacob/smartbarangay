@@ -79,7 +79,7 @@ class EndToEndWorkflowIntegrityTest extends TestCase
         $admin = $this->admin();
         $identity = $this->identity();
         $this->post(route('register.store'), [...$identity, 'email' => 'synthetic-e2e@example.test',
-            'password' => 'Synthetic123', 'password_confirmation' => 'Synthetic123', 'residency_status' => 'approved'])
+            'password' => 'Synthetic123', 'password_confirmation' => 'Synthetic123', 'privacy_consent' => '1', 'residency_status' => 'approved'])
             ->assertRedirect(route('verification.notice'));
         $resident = User::where('email', 'synthetic-e2e@example.test')->sole();
         $this->assertSame(ResidencyStatus::Pending, $resident->residency_status);

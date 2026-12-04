@@ -23,6 +23,7 @@ import './civic-interactions';
 import './landing';
 import './theme-toggle';
 import './app-shell';
+import './notification-live';
 import './scrollbar-lock';
 
 import './report-interactions';

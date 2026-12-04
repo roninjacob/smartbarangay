@@ -20,14 +20,17 @@ class ResidencyProfileChanges
         'first_name' => 'First name', 'middle_name' => 'Middle name', 'last_name' => 'Last name', 'suffix' => 'Suffix',
         'birthdate' => 'Birthdate', 'house_unit_number' => 'House / Unit', 'address_street' => 'Street', 'address_zone_purok' => 'Zone / Purok'];
 
-    /** Called with the parent User locked, after filling fields and before saving either model. */
-    public function record(User $user, Model $profile): void
+    /**
+     * Called with the parent User locked, after filling fields and before saving either model.
+     * Returns true when an Approved residency was moved back to Pending.
+     */
+    public function record(User $user, Model $profile): bool
     {
         if (DB::transactionLevel() < 1) {
             throw new LogicException('Residency changes require the profile transaction.');
         }
         if ($user->role !== UserRole::Resident) {
-            return;
+            return false;
         }
         $models = match (true) {
             $profile instanceof User && $profile->id === $user->id => [$user],
@@ -48,7 +51,7 @@ class ResidencyProfileChanges
             }
         }
         if ($before === []) {
-            return;
+            return false;
         }
 
         $oldStatus = $user->residency_status;
@@ -66,5 +69,7 @@ class ResidencyProfileChanges
             'new_values' => ['residency_status' => $user->residency_status->value,
                 'residency_revision' => $user->residency_revision, 'fields' => $after],
             'created_at' => now('UTC')])->save();
+
+        return $oldStatus === ResidencyStatus::Approved;
     }
 }

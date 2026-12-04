@@ -56,6 +56,27 @@ class GeneratedReservationDocuments
         };
     }
 
+    public const PRINT_REQUIRED = 'Print the certificate first.';
+
+    /**
+     * True when this request can produce a certificate: the same conditions behind "Preview & Finalize"
+     * (a saved document configuration snapshot and buildable historical preview data). Legacy requests
+     * whose source is missing cannot produce one and keep the old completion rule.
+     */
+    public function requiresCertificate(Reservation $reservation): bool
+    {
+        $snapshot = $reservation->document_template_snapshot;
+
+        return is_array($snapshot) && is_int($snapshot['version'] ?? null) && $snapshot['version'] > 0
+            && app(ReservationDocumentPreview::class)->data($reservation) !== null;
+    }
+
+    /** Completed waits for the finalized certificate when the request has one to produce. */
+    public function completionBlock(Reservation $reservation): ?string
+    {
+        return ! $reservation->document()->exists() && $this->requiresCertificate($reservation) ? self::PRINT_REQUIRED : null;
+    }
+
     /** Print additionally needs the finalized document. Viewing and downloading by an Admin are not gated. */
     public function printBlock(Reservation $reservation): ?string
     {

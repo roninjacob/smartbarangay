@@ -45,7 +45,7 @@ class FormalResidentRegistrationTest extends TestCase
     private function register(array $changes = [])
     {
         return $this->post(route('register.store'), array_replace($this->identity(), [
-            'email' => 'synthetic@example.test', 'password' => 'Resident123!', 'password_confirmation' => 'Resident123!',
+            'email' => 'synthetic@example.test', 'password' => 'Resident123!', 'password_confirmation' => 'Resident123!', 'privacy_consent' => '1',
         ], $changes));
     }
 

@@ -90,7 +90,8 @@ class ReservationController extends Controller
             'paymentStatus' => app(ReservationPayments::class)->status($reservation),
             'completionBlockReason' => $reservation->status === ReservationStatus::ReadyForPickup
                 ? (app(ReservationPayments::class)->completionBlockReason($reservation)
-                    ?? ($generated->checkedIn($reservation) ? null : self::COMPLETION_CHECKIN_REQUIRED)) : null,
+                    ?? ($generated->checkedIn($reservation) ? null : self::COMPLETION_CHECKIN_REQUIRED)
+                    ?? $generated->completionBlock($reservation)) : null,
             'transitions' => $reservation->status->allowedTransitions(),
             'hasPreparedCertificate' => $prepared,
             'certificateState' => $certificateState,
@@ -120,6 +121,9 @@ class ReservationController extends Controller
             }
             if ($next === ReservationStatus::Completed && ! app(GeneratedReservationDocuments::class)->checkedIn($locked)) {
                 throw ValidationException::withMessages(['status' => self::COMPLETION_CHECKIN_REQUIRED]);
+            }
+            if ($next === ReservationStatus::Completed && ($reason = app(GeneratedReservationDocuments::class)->completionBlock($locked))) {
+                throw ValidationException::withMessages(['status' => $reason]);
             }
             $previous = $locked->status;
             $changedAt = now();

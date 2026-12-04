@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateProfilePictureRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Requests\UpdateResidentDemographicsRequest;
 use App\Models\User;
+use App\Services\AccountNotifications;
 use App\Services\ResidencyProfileChanges;
 use App\Services\ResidentIdentity;
 use Illuminate\Http\RedirectResponse;
@@ -43,9 +44,12 @@ class ProfileController extends Controller
             if ($user->role === UserRole::Resident && $request->formalIdentity()) {
                 $profile = $user->profile()->lockForUpdate()->first() ?? $user->profile()->make();
                 app(ResidentIdentity::class)->fill($user, $profile, $request->validated());
-                app(ResidencyProfileChanges::class)->record($user, $profile);
+                $reset = app(ResidencyProfileChanges::class)->record($user, $profile);
                 $profile->save();
                 $user->save();
+                if ($reset) {
+                    app(AccountNotifications::class)->profileReset($user);
+                }
 
                 return;
             }
@@ -53,8 +57,11 @@ class ProfileController extends Controller
                 throw ValidationException::withMessages(['first_name' => 'Reload your profile and update the structured personal information.']);
             }
             $user->fill($request->safe()->only(['name', 'contact_number', 'address']));
-            app(ResidencyProfileChanges::class)->record($user, $user);
+            $reset = app(ResidencyProfileChanges::class)->record($user, $user);
             $user->save();
+            if ($reset) {
+                app(AccountNotifications::class)->profileReset($user);
+            }
         });
 
         return to_route($this->profileRole($request)->value.'.profile.edit')->with('status', 'Your profile information has been updated.');
@@ -103,10 +110,13 @@ class ProfileController extends Controller
                 ])->validate();
                 $user->address = ResidentIdentity::address($profile);
             }
-            app(ResidencyProfileChanges::class)->record($user, $profile);
+            $reset = app(ResidencyProfileChanges::class)->record($user, $profile);
             $profile->save();
             if ($user->isDirty()) {
                 $user->save();
+            }
+            if ($reset) {
+                app(AccountNotifications::class)->profileReset($user);
             }
         });
 

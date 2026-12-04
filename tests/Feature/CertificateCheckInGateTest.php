@@ -274,6 +274,9 @@ class CertificateCheckInGateTest extends TestCase
 
         $this->actingAs($this->admin);
         $this->checkIn($reservation);
+        // Prompt 03b: the service produces a certificate, so Completed waits for it.
+        $complete()->assertSessionHasErrors(['status' => GeneratedReservationDocuments::PRINT_REQUIRED]);
+        $this->finalize($reservation)->assertSessionHasNoErrors();
         $complete()->assertSessionHasNoErrors();
         $this->assertSame(ReservationStatus::Completed, $reservation->fresh()->status);
         $this->assertTrue($reservation->qrTicket->fresh()->isUsed());
@@ -371,9 +374,11 @@ class CertificateCheckInGateTest extends TestCase
         $complete()->assertSessionHasErrors('status');
 
         $this->pay($reservation)->assertSessionHasNoErrors();
-        // Print is next; completion is already allowed by the server, so it is shown as available.
-        $this->assertSame([1 => 'done', 2 => 'done', 3 => 'next', 4 => 'waiting'], $this->checklist($reservation));
-        $this->get($show)->assertSee('href="'.route('admin.reservations.document-preview.show', $reservation).'"', false);
+        // Print is next; completion waits for the certificate (prompt 03b).
+        $this->assertSame([1 => 'done', 2 => 'done', 3 => 'next', 4 => 'locked'], $this->checklist($reservation));
+        $this->get($show)->assertSee('href="'.route('admin.reservations.document-preview.show', $reservation).'"', false)
+            ->assertSee(GeneratedReservationDocuments::PRINT_REQUIRED);
+        $complete()->assertSessionHasErrors(['status' => GeneratedReservationDocuments::PRINT_REQUIRED]);
         $this->finalize($reservation)->assertSessionHasNoErrors();
 
         $this->assertSame([1 => 'done', 2 => 'done', 3 => 'done', 4 => 'next'], $this->checklist($reservation));
@@ -389,7 +394,7 @@ class CertificateCheckInGateTest extends TestCase
         $this->assertSame([1 => 'next', 2 => 'done', 3 => 'locked', 4 => 'locked'], $this->checklist($reservation));
         $this->get(route('admin.reservations.show', $reservation))->assertSee('No payment needed.')->assertDontSee('received)');
         $this->checkIn($reservation);
-        $this->assertSame([1 => 'done', 2 => 'done', 3 => 'next', 4 => 'waiting'], $this->checklist($reservation));
+        $this->assertSame([1 => 'done', 2 => 'done', 3 => 'next', 4 => 'locked'], $this->checklist($reservation));
         $this->finalize($reservation)->assertSessionHasNoErrors();
         $this->assertSame([1 => 'done', 2 => 'done', 3 => 'done', 4 => 'next'], $this->checklist($reservation));
     }

@@ -79,6 +79,9 @@
                         @unless($user->hasStructuredName())
                             <div class="alert alert-info"><strong>Complete your personal information</strong><p class="mb-0">Your existing name is {{ $user->name }}. Your recorded address is {{ $user->address ?: 'Not provided' }}. Enter the separate name and address fields below when you are ready. Saving identity or address changes requires Admin review.</p></div>
                         @endunless
+                        @if($user->residency_status === \App\Enums\ResidencyStatus::Approved)
+                            <div class="alert alert-warning" id="residency-reset-note" data-residency-reset-note><strong>Before you save:</strong> Changing your name, birthdate or address sends your residency back for review. You cannot submit new requests until the office approves it again.</div>
+                        @endif
                         @include('partials.resident-identity-fields', ['identityUser' => $user, 'identityProfile' => $residentProfile])
                         <p class="form-text">Verified email · {{ $user->email }}. Email changes are unavailable here.</p>
                     @else

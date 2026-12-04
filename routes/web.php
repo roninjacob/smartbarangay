@@ -45,6 +45,7 @@ use App\Http\Middleware\EnsureResidencyApproved;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::view('/privacy', 'privacy')->name('privacy');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
@@ -65,6 +66,7 @@ Route::middleware('auth')->group(function () {
         Route::prefix($role->value.'/notifications')->name($role->value.'.notifications.')
             ->middleware(['role:'.$role->value, 'verified'])->group(function () {
                 Route::get('/', [NotificationController::class, 'index'])->name('index');
+                Route::get('/summary', [NotificationController::class, 'summary'])->middleware('throttle:60,1')->name('summary');
                 Route::post('/read-all', [NotificationController::class, 'readAll'])->name('read-all');
                 Route::post('/{notification}/open', [NotificationController::class, 'open'])->whereUuid('notification')->name('open');
                 Route::post('/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('read');

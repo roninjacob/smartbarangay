@@ -10,9 +10,16 @@
     <div class="au-alert au-alert-danger" role="alert"><span>Please correct the highlighted fields to create your account.</span></div>
 @endif
 
-<div class="au-note">
+<div class="au-note" data-register-notice>
     <x-app-icon name="users"/>
-    <p>After you verify your email, the barangay office reviews your residency. You can submit document requests once it is approved.</p>
+    <div>
+        <p class="mb-1"><strong>Before you register</strong></p>
+        <ul class="mb-0 ps-3">
+            <li>Verify your email within {{ \App\Models\User::UNVERIFIED_RETENTION_DAYS }} days, or the account is removed.</li>
+            <li>The barangay office must approve your residency before you can submit requests.</li>
+            <li>Use your name and address as shown on your documents.</li>
+        </ul>
+    </div>
 </div>
 
 <form method="POST" action="{{ route('register.store') }}" class="au-form" data-auth-form>
@@ -29,6 +36,12 @@
     </fieldset>
 
     @include('partials.resident-identity-fields', ['identityGrouped' => true])
+
+    <div class="form-check mb-3">
+        <input class="form-check-input @error('privacy_consent') is-invalid @enderror" type="checkbox" id="privacy-consent" name="privacy_consent" value="1" required @checked(old('privacy_consent')) @error('privacy_consent') aria-invalid="true" aria-describedby="privacy-consent-error" @enderror>
+        <label class="form-check-label" for="privacy-consent">I have read and agree to the <a class="au-link" href="{{ route('privacy') }}" target="_blank" rel="noopener">Privacy Notice</a>.</label>
+        @error('privacy_consent')<div id="privacy-consent-error" class="invalid-feedback d-block">{{ $message }}</div>@enderror
+    </div>
 
     <button type="submit" class="btn btn-primary btn-lg w-100 au-submit" data-submit-label="Creating account…">Create Resident Account</button>
 </form>

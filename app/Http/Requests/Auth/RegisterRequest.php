@@ -27,7 +27,14 @@ class RegisterRequest extends FormRequest
             ...ResidentIdentityRules::rules(),
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'max:72', 'confirmed', Password::min(8)->letters()->numbers()],
+            // Enforced only; consent is not stored (no column, and an audit row would block unverified-account cleanup).
+            'privacy_consent' => ['accepted'],
         ];
+    }
+
+    public function messages(): array
+    {
+        return ['privacy_consent.accepted' => 'Read and agree to the Privacy Notice to create your account.'];
     }
 
     public function attributes(): array

@@ -212,6 +212,8 @@ class DocumentAutomationHardeningTest extends TestCase
 
     public function test_stale_source_blocks_mid_wizard_submission_and_explicit_reconfiguration_clears_old_placements(): void
     {
+        // Keep the 2026-12-01 booking fixture ahead of the test clock.
+        $this->travelTo(now('UTC')->setDate(2026, 11, 20)->setTime(0, 0));
         [$admin, $resident, $service, $template, $reservation] = $this->fixture();
         // One active request per service: close the fixture's request so the resident may start a new one.
         $reservation->forceFill(['status' => 'completed'])->save();

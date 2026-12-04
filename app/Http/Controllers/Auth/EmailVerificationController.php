@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ChangeVerificationEmailRequest;
 use App\Models\User;
+use App\Services\AccountNotifications;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -43,7 +44,11 @@ class EmailVerificationController extends Controller
             $user = User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
             abort_unless($user->is_active && hash_equals(sha1($user->getEmailForVerification()), (string) $request->route('hash')), 403);
             $request->setUserResolver(fn () => $user);
+            $firstVerification = ! $user->hasVerifiedEmail();
             $request->fulfill();
+            if ($firstVerification && $user->role === UserRole::Resident) {
+                app(AccountNotifications::class)->newResidentWaiting($user);
+            }
             Auth::setUser($user);
         });
 

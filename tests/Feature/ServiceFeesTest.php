@@ -27,6 +27,8 @@ class ServiceFeesTest extends TestCase
         Artisan::call('migrate', ['--database' => 'sqlite', '--force' => true]);
         Storage::fake('local');
         $this->withoutVite();
+        // Keep the 2026-12-01 booking fixture ahead of the test clock.
+        $this->travelTo(now('UTC')->setDate(2026, 11, 20)->setTime(0, 0));
     }
 
     private function user(UserRole $role = UserRole::Resident): User

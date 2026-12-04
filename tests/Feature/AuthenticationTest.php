@@ -379,6 +379,7 @@ class AuthenticationTest extends TestCase
             'address_street' => 'Sitio Test',
             'password' => 'Resident123',
             'password_confirmation' => 'Resident123',
+            'privacy_consent' => '1',
         ];
     }
 

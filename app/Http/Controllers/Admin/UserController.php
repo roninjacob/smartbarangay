@@ -12,6 +12,7 @@ use App\Models\AuditLog;
 use App\Models\ResidencyReview;
 use App\Models\User;
 use App\Services\AccountEligibility;
+use App\Services\AccountNotifications;
 use App\Services\ConfigurationAudit;
 use App\Services\ResidencyProfileChanges;
 use Illuminate\Database\Eloquent\Builder;
@@ -77,6 +78,7 @@ class UserController extends Controller
             $resident->residency_reviewed_by = $admin->id;
             $resident->residency_reviewed_at = $review->reviewed_at;
             $resident->save();
+            app(AccountNotifications::class)->residencyDecision($resident, $review);
         });
 
         return to_route('admin.users.show', $user)->with('status', 'Residency review recorded.');
@@ -94,9 +96,13 @@ class UserController extends Controller
             // Authorization fields stay guarded against mass assignment. Only this approved action may change active status.
             $audit = app(ConfigurationAudit::class);
             $old = $audit->values($resident);
+            $reactivated = ! $resident->is_active && (bool) $data['is_active'];
             $resident->is_active = (bool) $data['is_active'];
             $resident->save();
             $audit->record($request->user(), $resident, 'updated', $old, $audit->values($resident));
+            if ($reactivated) {
+                app(AccountNotifications::class)->reactivated($resident);
+            }
         });
 
         return to_route('admin.users.show', $user)->with('status', $data['is_active'] ? 'Resident account activated.' : 'Resident account deactivated.');

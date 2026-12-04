@@ -239,7 +239,7 @@ class UnverifiedAccountCleanupTest extends TestCase
             'first_name' => 'Synthetic', 'middle_name' => null, 'last_name' => 'Resident',
             'suffix' => null, 'birthdate' => '2000-01-01', 'contact_number' => '09171234567',
             'house_unit_number' => '12', 'address_street' => 'Sample Street', 'address_zone_purok' => 'Purok 1',
-            'email' => 'abandoned@example.test', 'password' => 'Resident123!', 'password_confirmation' => 'Resident123!',
+            'email' => 'abandoned@example.test', 'password' => 'Resident123!', 'password_confirmation' => 'Resident123!', 'privacy_consent' => '1',
         ])->assertSessionHasNoErrors()->assertRedirect(route('verification.notice'));
 
         return User::where('email', 'abandoned@example.test')->sole();

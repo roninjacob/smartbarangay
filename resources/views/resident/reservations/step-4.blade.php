@@ -19,6 +19,17 @@
         @include('resident.reservations.requirements-list')
     </div>
 </div>
+<section class="rv-review-block mt-4" aria-labelledby="next-steps-heading" data-what-happens-next>
+    <div class="rv-review-head"><h3 id="next-steps-heading">What happens next</h3></div>
+    <ul class="mb-0 ps-3">
+        <li>The barangay office reviews your request.</li>
+        <li>You get a QR ticket after it is approved.</li>
+        <li>When it is Ready for Pickup, go to the barangay hall with your QR ticket to pay any fee and get your certificate.</li>
+        <li>You can cancel it yourself while it is Pending. After that, you can ask the office to cancel it.</li>
+        <li>You can have one active request per service.</li>
+        <li>If you do not come, the request may be cancelled as a missed appointment.</li>
+    </ul>
+</section>
 <form method="POST" action="{{ route('resident.reservations.store') }}" enctype="multipart/form-data" class="mt-4" data-service-submit>
     @csrf
     <input type="hidden" name="confirmation_token" value="{{ $draft['confirmation_token'] }}">

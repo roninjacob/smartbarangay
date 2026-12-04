@@ -1,0 +1,54 @@
+/* Live notification toasts and the "request was updated" banner (resources/js/notification-live.js). */
+.notification-toasts {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 1090;
+    display: grid;
+    gap: 10px;
+    width: min(360px, calc(100vw - 32px));
+    pointer-events: none;
+}
+
+.notification-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--bs-border-color);
+    border-left: 4px solid var(--bs-primary);
+    border-radius: 12px;
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    box-shadow: 0 10px 30px rgb(0 0 0 / .14);
+    pointer-events: auto;
+    animation: notification-toast-in .2s ease-out;
+}
+
+.notification-toast > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.notification-toast strong { display: block; font-size: .92rem; }
+.notification-toast p { margin: 2px 0 0; font-size: .86rem; }
+.notification-toast .btn-close { flex: none; }
+
+.notification-live-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 0 16px;
+}
+
+/* Bottom navigation on phones: keep toasts above it. */
+@media (max-width: 767.98px) {
+    .notification-toasts { right: 16px; left: 16px; width: auto; bottom: 88px; }
+}
+
+@keyframes notification-toast-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .notification-toast { animation: none; }
+}

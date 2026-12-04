@@ -11,7 +11,7 @@ prompt explicitly allows more (see `AGENTS.md`).
 | 01 | Defense hygiene | | in review |
 | 02 | AGENTS.md workflow rules | Branch, review, IoT-frozen and landing-page rules; this plan | done |
 | 03a | Booking safety and pickup flow | One active request per service, Cancel by office, past-appointment filter, early-visit and schedule-deactivation warnings, pay before print, pickup checklist, Ready for Pickup resident wording, office cancel reason for the resident | done |
-| 03b | Accounts, notifications, policy notices and live updates | | planned |
+| 03b | Accounts, notifications, policy notices and live updates | Account/residency notifications, residency banner and profile note, register notice and privacy consent, /privacy draft notice, wizard "What happens next", Completed waits for the certificate, live notification summary and toasts | done |
 | 03c | Sitio list and dropdown | Adds a migration. | planned |
 | 03 | Calendar scheduling backend | Closures, recurring closures, capacity, shared availability. Adds a migration. | planned |
 | 04 | Admin calendar | | planned |
