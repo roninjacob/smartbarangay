@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ReservationStatus;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -76,6 +77,15 @@ class Schedule extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    /** Active slots that start after $now, on or before $until, with at least one free place. */
+    public function scopeOpenForBooking(Builder $query, CarbonInterface $now, CarbonInterface $until): Builder
+    {
+        return $query->active()->timeView('upcoming', $now)->whereDate('date', '<=', $until->toDateString())
+            ->where('capacity', '>', fn ($occupied) => $occupied->from('reservations')->selectRaw('COUNT(*)')
+                ->whereColumn('reservations.schedule_id', 'schedules.id')
+                ->whereIn('reservations.status', array_map(fn ($status) => $status->value, ReservationStatus::occupyingStatuses())));
     }
 
     public function scopeActiveStatus(Builder $query, ?string $status): Builder

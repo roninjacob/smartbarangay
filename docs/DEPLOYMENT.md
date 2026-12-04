@@ -145,7 +145,9 @@ cd /home/<account>/domains/smartbarangay.site/smartbarangay/app && php artisan s
 ```
 
 `check` warns when no `schedule:run` cron exists. It drives IoT nonce/scanner
-cleanup, preview cleanup and password-reset cleanup.
+cleanup, preview cleanup and password-reset cleanup. Since 03g it also runs
+`smartbarangay:admin-daily-summary` (07:00 PHT) and
+`smartbarangay:resident-reminders` (18:00 PHT); no extra cron entry is needed.
 
 ## Not part of a web deploy
 

@@ -1,0 +1,63 @@
+/* Prompt 03g: shared notices (x-notice), the attention panels and popup, nav badges and notification categories.
+   Existing design tokens only; they already switch for the dark theme. */
+
+:where(.civic-ui.civic-refined) .sb-notice {
+    --nc-bg: var(--ds-tint);
+    --nc-fg: var(--ds-blue);
+    --nc-edge: var(--ds-blue);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px 14px;
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--ds-border);
+    border-left: 4px solid var(--nc-edge);
+    border-radius: var(--ds-radius);
+    background: var(--ds-surface);
+}
+:where(.civic-ui.civic-refined) .sb-notice.is-urgent { --nc-bg: var(--ds-tint-red); --nc-fg: var(--ds-danger); --nc-edge: var(--ds-danger-bright); }
+:where(.civic-ui.civic-refined) .sb-notice.is-action { --nc-bg: var(--ds-tint-gold); --nc-fg: var(--ds-gold-dark); --nc-edge: var(--ds-gold); }
+:where(.civic-ui.civic-refined) .sb-notice.is-info { --nc-bg: var(--ds-tint); --nc-fg: var(--ds-blue); --nc-edge: var(--ds-blue-bright); }
+:where(.civic-ui.civic-refined) .sb-notice.is-success { --nc-bg: var(--ds-tint-green); --nc-fg: var(--ds-green-dark); --nc-edge: var(--ds-green); }
+
+:where(.civic-ui.civic-refined) .sb-notice-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: var(--ds-radius-sm); background: var(--nc-bg); color: var(--nc-fg); }
+:where(.civic-ui.civic-refined) .sb-notice-icon .app-icon { width: 20px; height: 20px; }
+:where(.civic-ui.civic-refined) .sb-notice-body { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+:where(.civic-ui.civic-refined) .sb-notice-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--ds-ink); font-size: .95rem; font-weight: 700; line-height: 1.35; }
+:where(.civic-ui.civic-refined) .sb-notice-title:only-child { min-height: 40px; }
+:where(.civic-ui.civic-refined) .sb-notice-count { display: inline-grid; place-items: center; min-width: 28px; height: 24px; padding: 0 8px; border-radius: 999px; background: var(--nc-bg); color: var(--nc-fg); font-size: .8125rem; font-weight: 800; }
+:where(.civic-ui.civic-refined) .sb-notice-reason { margin: 4px 0 0; color: var(--ds-muted); font-size: .875rem; }
+:where(.civic-ui.civic-refined) .sb-notice-action { align-self: center; margin-left: auto; border: 1px solid var(--ds-border-strong); background: var(--ds-surface); color: var(--ds-ink); font-weight: 700; white-space: nowrap; }
+:where(.civic-ui.civic-refined) .sb-notice-action:hover { background: var(--ds-hover); color: var(--ds-ink); }
+:where(.civic-ui.civic-refined) .sb-notice-action .app-icon { width: 16px; height: 16px; }
+:where(.civic-ui.civic-refined) .sb-notice.is-compact { padding: 10px 12px; }
+
+:where(.civic-ui.civic-refined) .sb-attention { margin-bottom: 20px; }
+:where(.civic-ui.civic-refined) .sb-attention > .sb-notice,
+:where(.civic-ui.civic-refined) .sb-attention-list { margin: 14px 16px 16px; }
+:where(.civic-ui.civic-refined) .sb-attention-list { display: grid; gap: 10px; }
+:where(.civic-ui.civic-refined) .sb-attention-modal .sb-attention-list { margin: 0; }
+
+:where(.civic-ui.civic-refined) .sb-notice-fields { display: grid; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; font-size: .875rem; }
+:where(.civic-ui.civic-refined) .sb-notice-fields strong { color: var(--ds-ink); }
+:where(.civic-ui.civic-refined) .sb-review-box { margin-bottom: 20px; }
+:where(.civic-ui.civic-refined) .sb-review-box form { margin-top: 14px; }
+
+/* Nav count badge ("5 waiting for review"). */
+:where(.civic-ui.civic-refined) .app-nav-badge { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--ds-gold); color: var(--ds-ink); font-size: .75rem; font-weight: 800; line-height: 1; }
+
+/* Notification categories: icon colour per category. */
+:where(.civic-ui.civic-refined) .notification-item.cat-reservations { --nt-bg: var(--ds-tint); --nt-fg: var(--ds-blue); }
+:where(.civic-ui.civic-refined) .notification-item.cat-accounts { --nt-bg: var(--ds-tint-indigo); --nt-fg: var(--ds-indigo); }
+:where(.civic-ui.civic-refined) .notification-item.cat-followups { --nt-bg: var(--ds-tint-gold); --nt-fg: var(--ds-gold-dark); }
+:where(.civic-ui.civic-refined) .notification-item.cat-system { --nt-bg: var(--ds-tint-teal); --nt-fg: var(--ds-teal); }
+:where(.civic-ui.civic-refined) .notification-category { display: inline-block; margin-right: 6px; color: var(--nt-fg); font-size: .75rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+:where(.civic-ui.civic-refined) .ac-notif-categories { margin-top: 8px; }
+
+@media (max-width: 575.98px) {
+    :where(.civic-ui.civic-refined) .sb-attention > .sb-notice,
+    :where(.civic-ui.civic-refined) .sb-attention-list { margin: 12px; }
+    :where(.civic-ui.civic-refined) .sb-notice-body { flex-basis: 9rem; }
+    :where(.civic-ui.civic-refined) .sb-notice-action { margin-left: 54px; }
+}

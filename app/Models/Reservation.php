@@ -15,6 +15,19 @@ use LogicException;
 
 class Reservation extends Model
 {
+    /** Admin list follow-up filters (scopeFollowup) and their labels. */
+    public const FOLLOWUPS = [
+        'awaiting_review' => 'Waiting for review',
+        'cancellation' => 'Cancellation requests',
+        'past_appointment' => 'Past appointment / no arrival',
+        'past_not_reviewed' => 'Past appointment, not reviewed',
+        'pickup_unfinished' => 'Checked in, pickup not finished',
+        'prepare' => 'Prepare document (today or tomorrow)',
+        'payment_check' => 'Payment needs checking',
+        'today' => 'Appointments today',
+        'missed' => 'Recorded missed appointments',
+    ];
+
     protected $fillable = [
         'user_id',
         'service_id',
@@ -268,16 +281,85 @@ class Reservation extends Model
         });
     }
 
-    /** Admin follow-up lists (read-only). */
+    /** Admin follow-up lists (read-only). The attention items link to these. */
     public function scopeFollowup(Builder $query, ?string $filter): Builder
     {
+        $now = now('Asia/Manila');
+
         return match ($filter) {
-            'cancellation' => $query->whereHas('cancellationRequests', fn (Builder $q) => $q->where('status', 'pending')),
+            'awaiting_review' => $query->awaitingReview(),
+            'cancellation' => $query->withPendingCancellation(),
             'missed' => $query->whereHas('attendanceReview'),
-            'past_not_reviewed' => $query->pastNotReviewed(now('Asia/Manila')),
-            'past_appointment' => $query->pastAppointmentWithoutArrival(now('Asia/Manila')),
+            'past_not_reviewed' => $query->pastNotReviewed($now),
+            'past_appointment' => $query->pastAppointmentWithoutArrival($now),
+            'pickup_unfinished' => $query->pickupNotFinished(),
+            'prepare' => $query->toPrepare($now),
+            'payment_check' => $query->paymentNeedsChecking(),
+            'today' => $query->appointmentsOn($now),
             default => $query,
         };
+    }
+
+    /** Pending and Under Review: requests waiting for the office's review. */
+    public function scopeAwaitingReview(Builder $query): Builder
+    {
+        return $query->whereIn('status', [ReservationStatus::Pending, ReservationStatus::UnderReview]);
+    }
+
+    public function scopeWithPendingCancellation(Builder $query): Builder
+    {
+        return $query->whereHas('cancellationRequests', fn (Builder $q) => $q->where('status', 'pending'));
+    }
+
+    /** Checked in but not Completed yet: payment, printing or the final status change is still open. */
+    public function scopePickupNotFinished(Builder $query): Builder
+    {
+        return $query->where('status', ReservationStatus::ReadyForPickup)->whereHas('arrival');
+    }
+
+    /** Approved requests whose appointment is today or tomorrow (Philippine time): the document should be prepared. */
+    public function scopeToPrepare(Builder $query, CarbonInterface $now): Builder
+    {
+        return $query->where('status', ReservationStatus::Approved)
+            ->where(fn (Builder $query) => $query->onAppointmentDate($now->toDateString())
+                ->orWhere(fn (Builder $query) => $query->onAppointmentDate($now->copy()->addDay()->toDateString())));
+    }
+
+    /** A recorded payment that does not match the request's fee snapshot (the "Needs checking" payments). */
+    public function scopePaymentNeedsChecking(Builder $query): Builder
+    {
+        return $query->whereHas('payment', fn (Builder $payment) => $payment->inconsistent());
+    }
+
+    /** Active (slot-occupying) requests with an appointment on the given Philippine date. */
+    public function scopeAppointmentsOn(Builder $query, CarbonInterface $day): Builder
+    {
+        return $query->occupyingSlot()->onAppointmentDate($day->toDateString());
+    }
+
+    /** Approved or Ready for Pickup requests whose appointment is on the given date (resident reminder). */
+    public function scopeAppointmentReminderDue(Builder $query, CarbonInterface $day): Builder
+    {
+        return $query->whereIn('status', [ReservationStatus::Approved, ReservationStatus::ReadyForPickup])
+            ->whereNotNull('appointment_start_time')->whereDate('appointment_date', $day->toDateString());
+    }
+
+    /** Ready for Pickup, appointment on an earlier day than the given one, and no recorded arrival. */
+    public function scopeUncollectedBefore(Builder $query, CarbonInterface $day): Builder
+    {
+        return $query->where('status', ReservationStatus::ReadyForPickup)->whereDoesntHave('arrival')
+            ->whereNotNull('appointment_date')->whereDate('appointment_date', '<', $day->toDateString());
+    }
+
+    /** The resident's next Approved or Ready for Pickup appointment that has not started yet. */
+    public function scopeNextAppointment(Builder $query, CarbonInterface $now): Builder
+    {
+        return $query->whereIn('status', [ReservationStatus::Approved, ReservationStatus::ReadyForPickup])
+            ->whereNotNull('appointment_date')->whereNotNull('appointment_start_time')
+            ->where(fn (Builder $query) => $query->whereDate('appointment_date', '>', $now->toDateString())
+                ->orWhere(fn (Builder $query) => $query->whereDate('appointment_date', $now->toDateString())
+                    ->where('appointment_start_time', '>', $now->format('H:i:s'))))
+            ->orderBy('appointment_date')->orderBy('appointment_start_time')->orderBy('id');
     }
 
     /** Pending / Under Review requests whose preserved appointment has ended. */

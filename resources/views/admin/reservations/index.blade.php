@@ -29,7 +29,7 @@
                 <label class="form-label" for="request-followup">Follow-up</label>
                 <select class="form-select" id="request-followup" name="followup">
                     <option value="">All follow-ups</option>
-                    @foreach(['cancellation' => 'Cancellation requests', 'past_appointment' => 'Past appointment / no arrival', 'past_not_reviewed' => 'Past appointment, not reviewed', 'missed' => 'Recorded missed appointments'] as $value => $label)
+                    @foreach($followups as $value => $label)
                         <option value="{{ $value }}" @selected(($filters['followup'] ?? '') === $value)>{{ $label }}</option>
                     @endforeach
                 </select>

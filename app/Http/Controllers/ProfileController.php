@@ -45,10 +45,14 @@ class ProfileController extends Controller
                 $profile = $user->profile()->lockForUpdate()->first() ?? $user->profile()->make();
                 app(ResidentIdentity::class)->fill($user, $profile, $request->validated());
                 $reset = app(ResidencyProfileChanges::class)->record($user, $profile);
+                $contactChanged = $user->isDirty('contact_number');
                 $profile->save();
                 $user->save();
                 if ($reset) {
                     app(AccountNotifications::class)->profileReset($user);
+                }
+                if ($contactChanged) {
+                    app(AccountNotifications::class)->contactUpdated($user);
                 }
 
                 return;
@@ -58,9 +62,13 @@ class ProfileController extends Controller
             }
             $user->fill($request->safe()->only(['name', 'contact_number', 'address']));
             $reset = app(ResidencyProfileChanges::class)->record($user, $user);
+            $contactChanged = $user->role === UserRole::Resident && $user->isDirty('contact_number');
             $user->save();
             if ($reset) {
                 app(AccountNotifications::class)->profileReset($user);
+            }
+            if ($contactChanged) {
+                app(AccountNotifications::class)->contactUpdated($user);
             }
         });
 
@@ -80,6 +88,9 @@ class ProfileController extends Controller
                 }
                 $user->profile_picture = $newPath;
                 $user->save();
+                if ($user->role === UserRole::Resident) {
+                    app(AccountNotifications::class)->photoUpdated($user);
+                }
 
                 return $oldPath;
             });

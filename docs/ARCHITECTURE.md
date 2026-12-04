@@ -105,6 +105,23 @@ of residents who chose a sitio (for example after the duplicate-street rule).
 It is a dry run that prints counts only; add `--execute` to save. It changes
 only `users.address`, never residency, request snapshots or certificates.
 
+## Operations: attention center and scheduled notifications
+
+`App\Services\AdminAttention` is the one source for the admin "Needs your
+attention" panel, the login popup, the nav badges and the daily summary. Every
+count comes from a model scope; counts are computed once per request.
+Two scheduled commands (in `routes/console.php`, Asia/Manila time,
+`withoutOverlapping`) create in-app notifications only, never email, and never
+change status, payment, check-in or QR use:
+
+- `smartbarangay:admin-daily-summary` at 07:00: one "Daily Summary" per admin
+  per day, only when something needs action.
+- `smartbarangay:resident-reminders` at 18:00: "Appointment Tomorrow" and
+  "Document Waiting for Pickup" reminders, at most once per request.
+
+Both rely on the existing `schedule:run` cron (every minute); no new cron
+entry is needed. Event keys make a repeated run safe.
+
 ## IoT module (separate and frozen)
 
 The ESP32-CAM scanner API (`/api/iot`), its controllers, services, models,

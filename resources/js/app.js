@@ -24,6 +24,7 @@ import './landing';
 import './theme-toggle';
 import './app-shell';
 import './notification-live';
+import './attention-popup';
 import './scrollbar-lock';
 
 import './report-interactions';

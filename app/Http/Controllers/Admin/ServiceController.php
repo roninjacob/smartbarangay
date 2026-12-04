@@ -12,6 +12,7 @@ use App\Services\ConfigurationAudit;
 use App\Services\ReservationDocumentInformation;
 use App\Services\ServiceDocumentTemplates;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -19,9 +20,11 @@ use Throwable;
 
 class ServiceController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $services = Service::with('documentTemplate')->withCount('serviceRequirements')->alphabetical()->paginate(15);
+        $setup = $request->validate(['setup' => ['nullable', 'in:fee_missing']])['setup'] ?? null;
+        $services = Service::with('documentTemplate')->withCount('serviceRequirements')->setupFilter($setup)
+            ->alphabetical()->paginate(15)->withQueryString();
         $readiness = [];
         foreach ($services as $service) {
             try {
@@ -35,7 +38,7 @@ class ServiceController extends Controller
 
         return view('admin.services.index', [
             ...$this->shellData('Services & Documents'),
-            'services' => $services, 'readiness' => $readiness,
+            'services' => $services, 'readiness' => $readiness, 'setupFilter' => $setup,
             'pageCounts' => ['active' => $services->getCollection()->where('is_active', true)->count(),
                 'inactive' => $services->getCollection()->where('is_active', false)->count(),
                 'feeMissing' => $services->getCollection()->whereNull('fee_amount')->count()],

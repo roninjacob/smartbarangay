@@ -2,31 +2,35 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\NotificationCategory;
 use App\Enums\UserRole;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Services\AccountNotifications;
 use App\Services\ReservationNotifications;
+use App\Services\ScheduledNotifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class NotificationController extends Controller
 {
     public function index(Request $request): View
     {
-        $filters = $request->validate(['filter' => ['nullable', 'in:all,unread']]);
+        $filters = $request->validate(['filter' => ['nullable', 'in:all,unread'], 'category' => ['nullable', Rule::enum(NotificationCategory::class)]]);
         $filter = $filters['filter'] ?? 'all';
+        $category = isset($filters['category']) ? NotificationCategory::from($filters['category']) : null;
         $user = $request->user();
 
         return view('notifications.index', [
             'roleLabel' => $user->role === UserRole::Admin ? 'Admin' : 'Resident',
             'navigation' => config('navigation.'.$user->role->value), 'dashboardDate' => now('Asia/Manila'),
             'pageHeading' => 'Notifications', 'pageTitle' => 'Notifications', 'pageSection' => 'Your Account',
-            'filter' => $filter,
-            'notifications' => $user->notificationHistory($filter === 'unread')->paginate(15)->withQueryString(),
+            'filter' => $filter, 'category' => $category, 'categories' => NotificationCategory::cases(),
+            'notifications' => $user->notificationHistory($filter === 'unread', $category)->paginate(15)->withQueryString(),
         ]);
     }
 
@@ -54,6 +58,9 @@ class NotificationController extends Controller
         $data = $owned->data;
         $id = $data['reservation_id'] ?? null;
         $user = $request->user();
+        if ($user->role === UserRole::Admin && $owned->type === ScheduledNotifications::ADMIN_DAILY_SUMMARY) {
+            return to_route('admin.home');
+        }
         // Account notifications open the resident's profile (resident) or the resident's account page (admin).
         if ($user->role === UserRole::Resident && in_array($owned->type, AccountNotifications::RESIDENT_TYPES, true)) {
             return to_route('resident.profile.edit');

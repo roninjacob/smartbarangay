@@ -94,7 +94,8 @@ class AdminReservationProcessingTest extends TestCase
         // Header and operational overview are bounded queries, independent of row count.
         $notificationQueries = $selects->filter(fn ($query) => str_contains($query['query'], '"notifications"'));
         $this->assertCount(2, $notificationQueries);
-        $this->assertLessThanOrEqual(6, $selects->count() - $notificationQueries->count());
+        // Prompt 03g: the admin nav badges add two fixed COUNT queries (requests and residents waiting for review).
+        $this->assertLessThanOrEqual(8, $selects->count() - $notificationQueries->count());
         DB::disableQueryLog();
         $this->get('/admin/reservations?search=Document&status=pending&page=2')->assertOk()->assertSee('Document 01')->assertDontSee('Document 11');
     }

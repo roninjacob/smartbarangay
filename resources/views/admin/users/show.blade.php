@@ -2,6 +2,24 @@
 @section('dashboard')
 <div class="reservation-wizard resident-account-details">
     <a href="{{ route('admin.users.index') }}" class="btn btn-link px-0 mb-3 reservation-details-back"><x-app-icon name="arrow"/> Back to residents</a>
+    @if($pendingReview !== null)
+        <x-notice class="sb-review-box" severity="action" icon="users" title="Waiting for your review" :heading-level="2"
+            :reason="$pendingReview['changed'] ? 'Changed since last approval' : 'New account: this resident has not been reviewed before.'" data-residency-review-box>
+            @if($pendingReview['changed'])
+                @if($pendingReview['fields'] === [])
+                    <p class="sb-notice-reason">No field changes are recorded since the last approval.</p>
+                @else
+                    <ul class="sb-notice-fields" aria-label="Changed fields">
+                        @foreach($pendingReview['fields'] as $label => [$old, $new])
+                            <li><strong>{{ $label }}:</strong> {{ $old ?? 'Not provided' }} → {{ $new ?? 'Not provided' }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+            @endif
+            @if($errors->any())<div class="alert alert-danger mt-3" role="alert">{{ $errors->first() }}</div>@endif
+            @include('admin.users.partials.residency-form')
+        </x-notice>
+    @endif
     <section class="dashboard-panel reservation-panel" aria-labelledby="resident-name">
         <div class="reservation-detail-header"><div class="resident-identity"><x-resident-avatar :user="$resident" :large="true"/><div class="min-w-0"><span class="reservation-step-label">RESIDENT ACCOUNT #{{ $resident->id }}</span><h2 id="resident-name">{{ $resident->name }}</h2></div></div><x-account-status :active="$resident->is_active"/></div>
         <p class="panel-description">Registered with SmartBarangay · Barangay Calayo, Nasugbu, Batangas</p>
@@ -35,17 +53,12 @@
             @endif
             <div><dt>Privacy consent</dt><dd>{{ $resident->privacy_consented_at ? $resident->privacy_consented_at->timezone('Asia/Manila')->format('M j, Y g:i A').' PHT' : 'Not recorded (registered before consent was required)' }}</dd></div>
         </dl>
-        @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
-        <form method="POST" action="{{ route('admin.users.residency', $resident) }}">
-            @csrf @method('PATCH')
-            <input type="hidden" name="expected_residency_revision" value="{{ $resident->residency_revision }}">
-            <div class="mb-3"><label for="residency_status" class="form-label">Residency decision</label><select id="residency_status" name="residency_status" class="form-select" required>
-                <option value="">Choose a decision</option>
-                @foreach([\App\Enums\ResidencyStatus::Approved, \App\Enums\ResidencyStatus::NeedsCorrection, \App\Enums\ResidencyStatus::Rejected] as $state)<option value="{{ $state->value }}" @selected(old('residency_status') === $state->value)>{{ $state->label() }}</option>@endforeach
-            </select></div>
-            <div class="mb-3"><label for="resident_message" class="form-label">Message to resident</label><textarea id="resident_message" name="resident_message" class="form-control" rows="3" maxlength="1000">{{ old('resident_message') }}</textarea><p class="form-text">Explain requested corrections or rejection. This message is visible to the resident.</p></div>
-            <button class="btn btn-primary" type="submit">Save residency decision</button>
-        </form>
+        @if($pendingReview === null)
+            @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
+            @include('admin.users.partials.residency-form')
+        @else
+            <p class="app-note">The decision form is in the "Waiting for your review" box at the top of this page.</p>
+        @endif
         <h3 class="h5 mt-4">Residency decision history</h3>
         @forelse($residencyReviews as $review)
             <article class="border-top py-3"><strong>{{ $review->from_status->label() }} → {{ $review->to_status->label() }}</strong><p class="small text-secondary mb-1">{{ $review->reviewer?->name }} · {{ $review->reviewed_at->timezone('Asia/Manila')->format('M j, Y g:i A') }}</p>@if($review->resident_message)<p class="mb-0">{{ $review->resident_message }}</p>@endif</article>

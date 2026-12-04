@@ -9,8 +9,10 @@
     $latest = $recentReservations->first();
     $readyCount = $counts[\App\Enums\ReservationStatus::ReadyForPickup->value];
 @endphp
-@include('partials.residency-status', ['resident' => $viewer])
-@include('partials.sitio-missing-note', ['resident' => $viewer])
+@if($showResidencyBanner)
+    @include('partials.residency-status', ['resident' => $viewer])
+@endif
+<x-attention-panel :items="$attention"/>
 
 <section class="dash-hero" aria-labelledby="welcome-heading">
     <div class="dash-hero-bg" aria-hidden="true"></div>

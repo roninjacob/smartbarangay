@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ReservationStatus;
+use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Services\AdminAttention;
 use App\Services\PaymentCollections;
+use App\Services\ResidentAttention;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -19,6 +22,9 @@ class DashboardController extends Controller
 
         return view('dashboards.resident', [
             ...$this->shellData($request),
+            'attention' => app(ResidentAttention::class)->items($request->user()),
+            // Pending and Needs correction are shown in the attention panel instead of the residency banner.
+            'showResidencyBanner' => in_array($request->user()->residency_status, [ResidencyStatus::Approved, ResidencyStatus::Rejected], true),
             'counts' => $counts,
             'totalReservations' => array_sum($counts),
             'inProgress' => $counts[ReservationStatus::Pending->value]
@@ -35,6 +41,7 @@ class DashboardController extends Controller
 
         return view('dashboards.admin', [
             ...$this->shellData($request),
+            'attention' => app(AdminAttention::class)->items(),
             'counts' => $counts,
             'totalReservations' => array_sum($counts),
             'needsAttention' => $counts[ReservationStatus::Pending->value]

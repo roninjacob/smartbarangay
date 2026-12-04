@@ -6,6 +6,8 @@
     $viewer = auth()->user();
     $firstName = filled($viewer->first_name) ? $viewer->first_name : \Illuminate\Support\Str::before(trim($viewer->name).' ', ' ');
 @endphp
+<x-attention-panel :items="$attention" empty="All caught up."/>
+
 <section class="dash-hero" aria-labelledby="welcome-heading">
     <div class="dash-hero-bg" aria-hidden="true"></div>
     <div class="dash-hero-copy">

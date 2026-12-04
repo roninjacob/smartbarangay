@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\NotificationCategory;
 use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
 use App\Services\ResidentIdentity;
@@ -19,6 +20,9 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable implements MustVerifyEmail
 {
     public const UNVERIFIED_RETENTION_DAYS = 7;
+
+    /** Residents list "Residency review" filter (scopeReviewQueue) and its labels. */
+    public const REVIEW_QUEUES = ['waiting' => 'Waiting for review', 'new' => 'New accounts', 'changed' => 'Changed profiles'];
 
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -184,6 +188,26 @@ class User extends Authenticatable implements MustVerifyEmail
         return $query->when($status, fn (Builder $query) => $query->where('residency_status', $status));
     }
 
+    /**
+     * Active, email-verified residents whose residency is Pending. "changed" keeps those approved before
+     * (their profile change moved them back to review); "new" keeps those never approved.
+     */
+    public function scopeAwaitingResidencyReview(Builder $query, ?string $kind = null): Builder
+    {
+        $approved = fn (Builder $review) => $review->where('to_status', ResidencyStatus::Approved->value);
+
+        return $query->residents()->where('residency_status', ResidencyStatus::Pending->value)
+            ->where('is_active', true)->whereNotNull('email_verified_at')
+            ->when($kind === 'changed', fn (Builder $query) => $query->whereHas('residencyReviews', $approved))
+            ->when($kind === 'new', fn (Builder $query) => $query->whereDoesntHave('residencyReviews', $approved));
+    }
+
+    /** Residents list filter: "waiting" (all), "new" or "changed"; null leaves the list unfiltered. */
+    public function scopeReviewQueue(Builder $query, ?string $filter): Builder
+    {
+        return $query->when($filter, fn (Builder $query) => $query->awaitingResidencyReview($filter === 'waiting' ? null : $filter));
+    }
+
     /** A sitio id, or "none" for residents without a chosen sitio. */
     public function scopeInSitio(Builder $query, ?string $sitio): Builder
     {
@@ -224,10 +248,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->residencyReviews()->latest('id');
     }
 
-    /** Newest first; optionally unread only. */
-    public function notificationHistory(bool $unreadOnly = false): MorphMany
+    /** Newest first; optionally unread only and/or one category. */
+    public function notificationHistory(bool $unreadOnly = false, ?NotificationCategory $category = null): MorphMany
     {
         return $this->notifications()->when($unreadOnly, fn ($query) => $query->whereNull('read_at'))
+            ->when($category, fn ($query) => $query->whereIn('type', $category->types()))
             ->reorder()->orderByDesc('created_at')->orderByDesc('id');
     }
 }

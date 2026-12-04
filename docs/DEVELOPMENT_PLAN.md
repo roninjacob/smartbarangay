@@ -15,6 +15,7 @@ prompt explicitly allows more (see `AGENTS.md`).
 | 03c | Sitio list and dropdown | Adds a migration (sitios table, resident_profiles.sitio_id, users.privacy_consented_at); admin Settings > Sitios, sitio dropdown, resident_sitio certificate field, stored privacy consent | done |
 | 03d | MVC cleanup for code review | Queries into model scopes, views receive prepared data (composers, accessors), Form Requests, dead code removed; docs/ARCHITECTURE.md | done |
 | 03e | Reports fix, Sitios page and clean addresses | Optional reporting manifest, plain report wording, duplicate-street rule and recompute-addresses command, admin resident address layout, Sitios page (alphabetical order, Rename / Deactivate / Delete with confirmations, stacked rows on phones) | done |
+| 03g | Attention center, notices and notifications | Admin "Needs your attention" panel, once-per-session login popup and nav badges, residency review box (old → new fields), notification categories (Reservations, Accounts, Follow-ups, System), contact-number and profile-photo admin notices, resident dashboard attention items, `smartbarangay:admin-daily-summary` (07:00 PHT) and `smartbarangay:resident-reminders` (18:00 PHT) | done |
 | 03 | Calendar scheduling backend | Closures, recurring closures, capacity, shared availability. Adds a migration. | planned |
 | 04 | Admin calendar | | planned |
 | 05 | Resident calendar picker | | planned |

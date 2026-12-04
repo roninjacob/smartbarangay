@@ -427,7 +427,8 @@ class ReservationReportsTest extends TestCase
             ->assertSee(route('admin.reservations.show', 20), false)->assertHeader('Cache-Control', 'no-store, private');
         $queries = DB::getQueryLog();
         DB::disableQueryLog();
-        $this->assertLessThanOrEqual(12, count($queries));
+        // Prompt 03g: the admin nav badges add two fixed COUNT queries (requests and residents waiting for review).
+        $this->assertLessThanOrEqual(14, count($queries));
         foreach ($queries as $query) {
             $this->assertMatchesRegularExpression('/^select /i', $query['query']);
         }

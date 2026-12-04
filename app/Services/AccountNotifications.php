@@ -24,9 +24,13 @@ class AccountNotifications
 
     public const RESIDENT_ACCOUNT_REACTIVATED = 'resident.account_reactivated';
 
+    public const ADMIN_CONTACT_UPDATED = 'admin.contact_updated';
+
+    public const ADMIN_PHOTO_UPDATED = 'admin.photo_updated';
+
     public const RESIDENT_TYPES = [self::RESIDENT_RESIDENCY_DECISION, self::RESIDENT_RESIDENCY_RESET, self::RESIDENT_ACCOUNT_REACTIVATED];
 
-    public const ADMIN_TYPES = [self::ADMIN_RESIDENT_REVIEW];
+    public const ADMIN_TYPES = [self::ADMIN_RESIDENT_REVIEW, self::ADMIN_CONTACT_UPDATED, self::ADMIN_PHOTO_UPDATED];
 
     public const DECISION_MESSAGES = [
         'approved' => 'Your Barangay Calayo residency is approved. You can now submit document requests.',
@@ -74,12 +78,28 @@ class AccountNotifications
             'success', 'Account Reactivated', 'Your account was reactivated. You can sign in and use SmartBarangay again.', []);
     }
 
-    private function toAdmins(User $resident, string $key, string $title, string $message): void
+    /** A resident changed their contact number. Informational: no approval, and the number itself is not included. */
+    public function contactUpdated(User $resident): void
+    {
+        $this->guard($resident);
+        $this->toAdmins($resident, 'account:contact-updated:'.$resident->id.':'.now('UTC')->format('YmdHisu'), 'Contact Number Updated',
+            $resident->name.' updated their contact number.', self::ADMIN_CONTACT_UPDATED, 'operational_update');
+    }
+
+    /** A resident uploaded a new profile photo. Informational: no approval, and no file path is included. */
+    public function photoUpdated(User $resident): void
+    {
+        $this->guard($resident);
+        $this->toAdmins($resident, 'account:photo-updated:'.$resident->id.':'.now('UTC')->format('YmdHisu'), 'Profile Photo Updated',
+            $resident->name.' updated their profile photo.', self::ADMIN_PHOTO_UPDATED, 'operational_update');
+    }
+
+    private function toAdmins(User $resident, string $key, string $title, string $message, string $type = self::ADMIN_RESIDENT_REVIEW, string $category = 'action_required'): void
     {
         User::notifiableAdmins()
-            ->chunkById(100, function ($admins) use ($resident, $key, $title, $message) {
+            ->chunkById(100, function ($admins) use ($resident, $key, $title, $message, $type, $category) {
                 foreach ($admins as $admin) {
-                    $this->persist($admin, $key, self::ADMIN_RESIDENT_REVIEW, 'action_required', $title, $message,
+                    $this->persist($admin, $key, $type, $category, $title, $message,
                         ['resident_user_id' => $resident->id]);
                 }
             });

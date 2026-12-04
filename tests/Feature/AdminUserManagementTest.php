@@ -88,7 +88,8 @@ class AdminUserManagementTest extends TestCase
         $selects = array_filter(DB::getQueryLog(), fn ($query) => str_starts_with(strtolower($query['query']), 'select'));
         $this->assertCount(2, array_filter($selects, fn ($query) => str_contains($query['query'], '"notifications"')));
         // Prompt 03c: one fixed query loads the Sitio filter options; the sitio column needs no extra query.
-        $this->assertLessThanOrEqual(3, count($selects) - 2);
+        // Prompt 03g: the admin nav badges add two fixed COUNT queries (requests and residents waiting for review).
+        $this->assertLessThanOrEqual(5, count($selects) - 2);
         $this->assertStringNotContainsString('password', implode(' ', array_column($selects, 'query')));
         DB::disableQueryLog();
         $this->get('/admin/users?search=Resident&status=active&verification=verified&page=2')->assertSee('Resident 01')->assertDontSee('Resident 11');

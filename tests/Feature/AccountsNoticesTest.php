@@ -169,7 +169,9 @@ class AccountsNoticesTest extends TestCase
         $this->signIn($resident)->put(route('resident.profile.update'), $this->identity(['contact_number' => '09181234567']))->assertSessionHasNoErrors();
         $this->assertSame(ResidencyStatus::Approved, $resident->fresh()->residency_status);
         $this->assertSame(0, $resident->notifications()->count());
-        $this->assertSame(0, $this->admin->notifications()->count());
+        // Prompt 03g: a contact number change sends admins one informational "contact updated" notice (no review, no number).
+        $this->assertSame(0, $this->admin->notifications()->where('type', '!=', AccountNotifications::ADMIN_CONTACT_UPDATED)->count());
+        $this->assertSame(1, $this->admin->notifications()->where('type', AccountNotifications::ADMIN_CONTACT_UPDATED)->count());
     }
 
     // 4. Banner text

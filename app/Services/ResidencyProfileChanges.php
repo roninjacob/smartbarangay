@@ -22,6 +22,35 @@ class ResidencyProfileChanges
         'birthdate' => 'Birthdate', 'house_unit_number' => 'House / Unit', 'address_street' => 'Street', 'address_zone_purok' => 'Zone / Purok', 'sitio_id' => 'Sitio'];
 
     /**
+     * Why a Pending resident is waiting: never approved ("new"), or changed since the last approval, with each
+     * changed field's value at approval and its current value (from the profile change audit).
+     *
+     * @return array{changed: bool, fields: array<string, array{0: ?string, 1: ?string}>}
+     */
+    public function sinceLastApproval(User $resident): array
+    {
+        $approval = $resident->residencyReviews()->where('to_status', ResidencyStatus::Approved->value)->latest('id')->first(['id', 'reviewed_at']);
+        if (! $approval) {
+            return ['changed' => false, 'fields' => []];
+        }
+        $fields = [];
+        foreach (AuditLog::residencyChangesFor($resident)->where('created_at', '>=', $approval->reviewed_at)->reorder()->orderBy('id')->get() as $log) {
+            foreach ($log->new_values['fields'] ?? [] as $field => $new) {
+                $old = array_key_exists($field, $fields) ? $fields[$field][0] : ($log->old_values['fields'][$field] ?? null);
+                $fields[$field] = [$old, $new];
+            }
+        }
+        $changes = [];
+        foreach ($fields as $field => [$old, $new]) {
+            if ($old !== $new && isset(self::LABELS[$field])) {
+                $changes[self::LABELS[$field]] = [$old === null ? null : (string) $old, $new === null ? null : (string) $new];
+            }
+        }
+
+        return ['changed' => true, 'fields' => $changes];
+    }
+
+    /**
      * Called with the parent User locked, after filling fields and before saving either model.
      * Returns true when an Approved residency was moved back to Pending.
      */

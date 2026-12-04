@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,6 +23,7 @@ class FilterUsersRequest extends FormRequest
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
             'verification' => ['nullable', Rule::in(['verified', 'unverified'])],
             'residency' => ['nullable', Rule::enum(ResidencyStatus::class)],
+            'review' => ['nullable', Rule::in(array_keys(User::REVIEW_QUEUES))],
             'sitio' => ['nullable', 'regex:/\A(none|[1-9][0-9]{0,9})\z/']];
     }
 }

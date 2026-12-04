@@ -57,4 +57,7 @@
     <x-resident-mobile-navigation/>
 @endif
 <x-account-summary :user="$shellUser" :role-label="$roleLabel"/>
+@if($shellUser->role === \App\Enums\UserRole::Admin)
+    @include('partials.admin-attention-popup')
+@endif
 @endsection

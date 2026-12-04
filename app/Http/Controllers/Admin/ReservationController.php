@@ -45,7 +45,7 @@ class ReservationController extends Controller
 
         return view('admin.reservations.index', [...$this->shellData('Reservations'),
             'overview' => $overview, 'reservations' => $reservations, 'filters' => $filters, 'statuses' => ReservationStatus::cases(),
-            'markMissed' => $markMissed]);
+            'followups' => Reservation::FOLLOWUPS, 'markMissed' => $markMissed]);
     }
 
     public function show(Reservation $reservation, CertificatePreparationState $documents, GeneratedReservationDocuments $generated): View

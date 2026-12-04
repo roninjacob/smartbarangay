@@ -44,4 +44,10 @@ class ReservationPayment extends Model
         return $query->whereHas('reservation', fn (Builder $reservation) => $reservation
             ->where('fee_snapshot', '>', 0)->whereColumn('reservations.fee_snapshot', 'reservation_payments.amount'));
     }
+
+    /** The opposite of consistent(): the payments the Collections report lists under "Needs checking". */
+    public function scopeInconsistent(Builder $query): Builder
+    {
+        return $query->whereNotIn('reservation_payments.id', self::consistent()->select('reservation_payments.id'));
+    }
 }

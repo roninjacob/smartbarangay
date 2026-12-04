@@ -10,6 +10,7 @@
                             <a href="{{ route($item['route']) }}" @class(['app-nav-link', 'is-current' => request()->routeIs($item['active'] ?? $item['route'])])
                                 @if(request()->routeIs($item['active'] ?? $item['route'])) aria-current="page" @endif data-app-nav-link>
                                 <span class="app-nav-icon" aria-hidden="true"><x-app-icon :name="$item['icon']"/></span><span class="app-nav-label">{{ $item['label'] }}</span>
+                                @if($badge = ($navBadges ?? [])[$item['route']] ?? null)<span class="app-nav-badge" data-nav-badge><span aria-hidden="true">{{ $badge['count'] > 99 ? '99+' : $badge['count'] }}</span><span class="visually-hidden">, {{ $badge['label'] }}</span></span>@endif
                             </a>
                         @else
                             <span class="app-nav-link app-nav-unavailable" aria-disabled="true">

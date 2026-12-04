@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Reservation;
+use App\Models\Schedule;
+use App\Models\Service;
+use App\Models\Sitio;
+use App\Models\User;
+use App\Support\AttentionItem;
+use Carbon\CarbonImmutable;
+use Closure;
+
+/**
+ * The admin "Needs your attention" list: one source for the dashboard panel, the sign-in popup,
+ * the nav badges and the daily summary. Every count is one COUNT/EXISTS query built from model scopes.
+ * Counts are kept for the current request, so the layout and the page never count twice.
+ */
+class AdminAttention
+{
+    private const MEMO = 'admin_attention_counts';
+
+    /** @return list<AttentionItem> Items with a count above zero, urgent first. */
+    public function items(bool $fresh = false): array
+    {
+        if ($fresh) {
+            request()->attributes->remove(self::MEMO);
+        }
+        $now = CarbonImmutable::now('Asia/Manila');
+        $reservations = fn (array $filter) => route('admin.reservations.index', $filter);
+        $residents = $this->count('residents_review');
+        $changed = $residents > 0 ? $this->count('residents_changed') : 0;
+
+        return AttentionItem::visible([
+            new AttentionItem('setup_schedule', 'Setup: no open schedule in the next 7 days', $this->count('setup_schedule'), AttentionItem::URGENT,
+                'Residents cannot book an appointment until you open a schedule with free slots.', route('admin.schedules.index'), 'Fix setup', 'calendar', showCount: false),
+            new AttentionItem('setup_fee', 'Setup: active service without a fee', $this->count('setup_fee'), AttentionItem::URGENT,
+                'Residents cannot request a service until its fee is set (use ₱0.00 for a free service).', route('admin.services.index', ['setup' => 'fee_missing']), 'Fix setup', 'services'),
+            new AttentionItem('setup_sitio', 'Setup: no active sitio', $this->count('setup_sitio'), AttentionItem::URGENT,
+                'Residents cannot choose a sitio for their address.', route('admin.sitios.index'), 'Fix setup', 'globe', showCount: false),
+            new AttentionItem('payment_check', 'Payment needs checking', $this->count('payment_check'), AttentionItem::URGENT,
+                'The recorded payment does not match the request\'s fee.', $reservations(['followup' => 'payment_check']), 'Review', 'cash'),
+            new AttentionItem('residents_review', 'Residents waiting for residency review', $residents, AttentionItem::ACTION,
+                self::residentReason($residents - $changed, $changed), route('admin.users.index', ['review' => 'waiting']), 'Review', 'users'),
+            new AttentionItem('requests_review', 'Requests waiting for review', $this->count('requests_review'), AttentionItem::ACTION,
+                'Pending and Under Review requests.', $reservations(['followup' => 'awaiting_review']), 'Open list', 'document'),
+            new AttentionItem('past_not_reviewed', 'Past appointment, not reviewed', $this->count('past_not_reviewed'), AttentionItem::ACTION,
+                'The appointment has passed but the request is still Pending or Under Review.', $reservations(['followup' => 'past_not_reviewed']), 'Open list', 'history'),
+            new AttentionItem('not_collected', 'Documents not collected', $this->count('not_collected'), AttentionItem::ACTION,
+                'Ready for Pickup, the appointment has ended and no check-in is recorded.', $reservations(['followup' => 'past_appointment']), 'Open list', 'services'),
+            new AttentionItem('pickup_unfinished', 'Pickup not finished', $this->count('pickup_unfinished'), AttentionItem::ACTION,
+                'The resident checked in, but payment, printing or completion is still open.', $reservations(['followup' => 'pickup_unfinished']), 'Open list', 'check'),
+            new AttentionItem('prepare', 'Prepare document', $this->count('prepare'), AttentionItem::ACTION,
+                'Approved requests with an appointment today or tomorrow.', $reservations(['followup' => 'prepare']), 'Open list', 'document'),
+            new AttentionItem('cancellations', 'Cancellation requests', $this->count('cancellations'), AttentionItem::ACTION,
+                'Residents asked to cancel. Review each request.', $reservations(['followup' => 'cancellation']), 'Review', 'status'),
+            new AttentionItem('today', 'Appointments today', $this->count('today', $now), AttentionItem::INFO,
+                'Active requests with an appointment today, Philippine time.', $reservations(['followup' => 'today']), 'Open list', 'calendar'),
+        ]);
+    }
+
+    /** Requests waiting for review (Reservations nav badge). */
+    public function requestsToReview(): int
+    {
+        return $this->count('requests_review');
+    }
+
+    /** Residents waiting for residency review (Residents & Users nav badge). */
+    public function residentsToReview(): int
+    {
+        return $this->count('residents_review');
+    }
+
+    public static function residentReason(int $new, int $changed): string
+    {
+        return implode(' · ', array_filter([
+            $new > 0 ? $new.' new '.($new === 1 ? 'account' : 'accounts') : null,
+            $changed > 0 ? $changed.' changed '.($changed === 1 ? 'profile' : 'profiles') : null,
+        ])) ?: 'Waiting for your residency review.';
+    }
+
+    private function count(string $key, ?CarbonImmutable $now = null): int
+    {
+        $now ??= CarbonImmutable::now('Asia/Manila');
+
+        return $this->memo($key, fn (): int => match ($key) {
+            'setup_schedule' => Schedule::openForBooking($now, $now->addDays(7))->exists() ? 0 : 1,
+            'setup_fee' => Service::active()->missingFee()->count(),
+            'setup_sitio' => Sitio::active()->exists() ? 0 : 1,
+            'payment_check' => Reservation::paymentNeedsChecking()->count(),
+            'residents_review' => User::awaitingResidencyReview()->count(),
+            'residents_changed' => User::awaitingResidencyReview('changed')->count(),
+            'requests_review' => Reservation::awaitingReview()->count(),
+            'past_not_reviewed' => Reservation::pastNotReviewed($now)->count(),
+            'not_collected' => Reservation::pastAppointmentWithoutArrival($now)->count(),
+            'pickup_unfinished' => Reservation::pickupNotFinished()->count(),
+            'prepare' => Reservation::toPrepare($now)->count(),
+            'cancellations' => Reservation::withPendingCancellation()->count(),
+            'today' => Reservation::appointmentsOn($now)->count(),
+        });
+    }
+
+    private function memo(string $key, Closure $count): int
+    {
+        $counts = request()->attributes->get(self::MEMO, []);
+        if (! array_key_exists($key, $counts)) {
+            $counts[$key] = $count();
+            request()->attributes->set(self::MEMO, $counts);
+        }
+
+        return $counts[$key];
+    }
+}

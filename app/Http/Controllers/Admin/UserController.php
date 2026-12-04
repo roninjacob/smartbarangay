@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\AccountEligibility;
 use App\Services\AccountNotifications;
 use App\Services\ConfigurationAudit;
+use App\Services\ResidencyProfileChanges;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -32,12 +33,13 @@ class UserController extends Controller
             ->accountStatus($filters['status'] ?? null)
             ->verification($filters['verification'] ?? null)
             ->residency($filters['residency'] ?? null)
+            ->reviewQueue($filters['review'] ?? null)
             ->inSitio($filters['sitio'] ?? null)
             ->withSitioName()
             ->newestFirst()->paginate(10)->appends($filters);
 
         return view('admin.users.index', [...$this->shellData('User Management'), 'users' => $users, 'filters' => $filters,
-            'sitios' => Sitio::ordered()->get(['id', 'name', 'is_active'])]);
+            'sitios' => Sitio::ordered()->get(['id', 'name', 'is_active']), 'reviewQueues' => User::REVIEW_QUEUES]);
     }
 
     public function show(User $user): View
@@ -46,6 +48,7 @@ class UserController extends Controller
         $user->load('profile.sitio');
 
         return view('admin.users.show', [...$this->shellData('Resident Account Details'), 'resident' => $user,
+            'pendingReview' => $user->residency_status === ResidencyStatus::Pending ? app(ResidencyProfileChanges::class)->sinceLastApproval($user) : null,
             'residencyReviews' => $user->residencyReviewHistory()->with('reviewer:id,name')->paginate(10)->withQueryString(),
             'residencyChanges' => AuditLog::residencyChangesFor($user)->with('user:id,name')->paginate(10, ['*'], 'profile_changes_page')->withQueryString()]);
     }

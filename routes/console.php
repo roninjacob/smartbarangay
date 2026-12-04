@@ -22,6 +22,12 @@ Schedule::command('smartbarangay:cleanup-document-previews')
 Schedule::command('auth:clear-resets')
     ->dailyAt('02:10')->timezone('Asia/Manila')->withoutOverlapping();
 
+Schedule::command('smartbarangay:admin-daily-summary')
+    ->dailyAt('07:00')->timezone('Asia/Manila')->withoutOverlapping();
+
+Schedule::command('smartbarangay:resident-reminders')
+    ->dailyAt('18:00')->timezone('Asia/Manila')->withoutOverlapping();
+
 Schedule::command('smartbarangay:prune-iot-nonces')->hourly()->withoutOverlapping()
     ->when(fn () => (bool) config('iot.enabled'));
 

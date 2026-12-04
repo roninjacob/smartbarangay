@@ -32,7 +32,8 @@ class ReservationNotifications
     {
         return $user->role === UserRole::Admin
             ? ['admin.new_reservation', 'admin.resident_cancelled', 'admin.cancellation_requested']
-            : [...array_map(fn ($definition) => 'resident.'.$definition[0], array_values(self::TYPES)), 'resident.cancellation_review'];
+            : [...array_map(fn ($definition) => 'resident.'.$definition[0], array_values(self::TYPES)), 'resident.cancellation_review',
+                ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER, ScheduledNotifications::RESIDENT_PICKUP_REMINDER];
     }
 
     public function record(string $event, Reservation $reservation, ?Model $source = null): void

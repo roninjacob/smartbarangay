@@ -16,6 +16,7 @@
         <span class="panel-count">{{ number_format($services->total()) }} {{ \Illuminate\Support\Str::plural('service', $services->total()) }}</span>
     </div>
     @if($errors->any())<div class="rv-toolbar"><div class="alert alert-danger mb-0" role="alert">{{ $errors->first() }}</div></div>@endif
+    @if($setupFilter === 'fee_missing')<div class="rv-toolbar"><p class="app-note mb-0" data-service-setup-filter>Showing active services without a fee. Set a fee so residents can request them. <a href="{{ route('admin.services.index') }}">Show all services</a></p></div>@endif
     @if($services->isEmpty())
         <div class="service-empty"><span class="service-empty-icon"><x-app-icon name="services"/></span><h3>{{ $services->total() ? 'No services on this page' : 'No services yet' }}</h3>
             @if($services->total())<a href="{{ route('admin.services.index') }}">Back to the first page</a>@endif

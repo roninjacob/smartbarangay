@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Services\ReportingExclusions;
+use App\View\Composers\AttentionComposer;
 use App\View\Composers\ReservationFollowupsComposer;
 use App\View\Composers\ResidentAccountComposer;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -39,6 +40,8 @@ class AppServiceProvider extends ServiceProvider
                 ->with('notificationLatest', $user->notificationHistory()->limit(5)->get());
         });
         View::composer('reservations.followups', ReservationFollowupsComposer::class);
+        View::composer('components.app-navigation', AttentionComposer::class.'@navigation');
+        View::composer('partials.admin-attention-popup', AttentionComposer::class.'@popup');
         View::composer('admin.reports.partials.scope-note', fn ($view) => $view->with('reportManifestConfigured', app(ReportingExclusions::class)->isConfigured()));
         View::composer('partials.residency-status', ResidentAccountComposer::class.'@residencyStatus');
         View::composer('partials.sitio-missing-note', ResidentAccountComposer::class.'@sitioNote');

@@ -163,7 +163,8 @@ class DashboardTest extends TestCase
         // Admin adds three fixed aggregate/absence queries for payment metrics and integrity alerts.
         $this->assertCount(2, array_filter($queries, fn ($query) => str_contains($query['query'], '"notifications"')));
         // Prompt 03c: the resident dashboard adds one fixed query for the "choose your sitio" note.
-        $this->assertLessThanOrEqual($role === UserRole::Resident ? 5 : 10, count($queries) - 2);
+        // Prompt 03g: "Needs your attention" adds fixed COUNT/EXISTS queries (resident 2, admin 13; nav badges reuse them).
+        $this->assertLessThanOrEqual($role === UserRole::Resident ? 7 : 23, count($queries) - 2);
     }
 
     #[DataProvider('roles')]

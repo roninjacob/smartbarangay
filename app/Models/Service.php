@@ -49,6 +49,18 @@ class Service extends Model
         return $query->where('is_active', true);
     }
 
+    /** No fee configured yet: residents cannot request the service until one is set. */
+    public function scopeMissingFee(Builder $query): Builder
+    {
+        return $query->whereNull('fee_amount');
+    }
+
+    /** Services list filter: "fee_missing" keeps active services without a fee; null keeps all. */
+    public function scopeSetupFilter(Builder $query, ?string $filter): Builder
+    {
+        return $query->when($filter === 'fee_missing', fn (Builder $query) => $query->active()->missingFee());
+    }
+
     public function scopeAlphabetical(Builder $query): Builder
     {
         return $query->orderBy('name')->orderBy('id');
