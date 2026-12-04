@@ -55,7 +55,7 @@ class DocumentSystemFields
             'resident_birthdate' => '2000-02-29', 'resident_age' => $this->age('2000-02-29', $date),
             'resident_address' => '12, Sample Street, Purok 1, Barangay Calayo, Nasugbu, Batangas',
             'resident_house_unit_number' => '12', 'resident_address_street' => 'Sample Street',
-            'resident_address_zone_purok' => 'Purok 1', 'resident_contact' => '0912 345 6789',
+            'resident_address_zone_purok' => 'Purok 1', 'resident_sitio' => 'Purok 1', 'resident_contact' => '0912 345 6789',
             'resident_civil_status' => 'Single', 'resident_occupation' => 'Teacher',
             'barangay_name' => 'Barangay Calayo', 'municipality_name' => 'Nasugbu', 'province_name' => 'Batangas'];
     }

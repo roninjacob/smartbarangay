@@ -21,6 +21,7 @@ class FilterUsersRequest extends FormRequest
         return ['search' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
             'verification' => ['nullable', Rule::in(['verified', 'unverified'])],
-            'residency' => ['nullable', Rule::enum(ResidencyStatus::class)]];
+            'residency' => ['nullable', Rule::enum(ResidencyStatus::class)],
+            'sitio' => ['nullable', 'regex:/\A(none|[1-9][0-9]{0,9})\z/']];
     }
 }

@@ -2,15 +2,38 @@
 
 namespace App\Rules;
 
+use App\Models\Sitio;
 use App\Services\ResidentIdentity;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class ResidentIdentityRules
 {
-    public static function rules(): array
+    /** True when the admin has at least one active sitio; the form then uses the sitio dropdown. */
+    public static function sitioMode(): bool
+    {
+        return Sitio::where('is_active', true)->exists();
+    }
+
+    /**
+     * @param  int|null  $currentSitioId  the resident's saved sitio; it stays valid even after it is deactivated
+     */
+    public static function rules(?int $currentSitioId = null): array
     {
         $name = ['string', 'regex:/\A[\p{L}][\p{L}\p{M} .\x{2019}\x{0027}-]*\z/u', 'max:80'];
+        $sitio = Rule::exists('sitios', 'id')->where(fn ($query) => $query->where('is_active', true)
+            ->when($currentSitioId, fn ($query) => $query->orWhere('id', $currentSitioId)));
+        $sitioMode = self::sitioMode();
 
+        return [
+            'sitio_id' => [$sitioMode ? 'required' : 'nullable', 'integer', $sitio],
+            'address_street' => [$sitioMode ? 'nullable' : 'required', 'string', 'max:255'],
+            ...self::baseRules($name),
+        ];
+    }
+
+    private static function baseRules(array $name): array
+    {
         return [
             'first_name' => ['required', ...$name], 'middle_name' => ['nullable', ...$name],
             'last_name' => ['required', ...$name],
@@ -18,7 +41,6 @@ class ResidentIdentityRules
             'birthdate' => ['required', 'string', 'date_format:Y-m-d', 'before_or_equal:'.now('Asia/Manila')->toDateString()],
             'contact_number' => ['required', 'string', 'max:30', new PhilippineContactNumber],
             'house_unit_number' => ['nullable', 'string', 'max:80'],
-            'address_street' => ['required', 'string', 'max:255'],
             'address_zone_purok' => ['nullable', 'string', 'max:120'],
         ];
     }

@@ -70,7 +70,9 @@ class ReservationDocumentInformation
             'resident_civil_status' => $demographics?->civil_status,
             'resident_occupation' => $demographics?->occupation,
             'resident_address_street' => $demographics?->address_street,
-            'resident_address_zone_purok' => $demographics?->address_zone_purok];
+            // Stored as text in the request snapshot, so a later sitio rename never changes old requests.
+            'resident_address_zone_purok' => $demographics?->sitioLabel(),
+            'resident_sitio' => $demographics?->sitioLabel()];
     }
 
     public function missingRequiredProfileFields(?DocumentTemplate $template, array $profile): array

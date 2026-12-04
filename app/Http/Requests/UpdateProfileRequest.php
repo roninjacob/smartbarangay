@@ -20,7 +20,7 @@ class UpdateProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            ...($this->formalIdentity() ? ResidentIdentityRules::rules() : [
+            ...($this->formalIdentity() ? ResidentIdentityRules::rules($this->user()->profile()->value('sitio_id')) : [
                 'name' => ['required', 'string', 'max:255'],
                 'contact_number' => ['nullable', 'string', 'max:30', new PhilippineContactNumber],
                 'address' => ['nullable', 'string', 'max:1000'],

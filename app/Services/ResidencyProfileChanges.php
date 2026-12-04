@@ -6,6 +6,7 @@ use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\ResidentProfile;
+use App\Models\Sitio;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
@@ -18,7 +19,7 @@ class ResidencyProfileChanges
 
     public const LABELS = ['name' => 'Full name', 'address' => 'Recorded address',
         'first_name' => 'First name', 'middle_name' => 'Middle name', 'last_name' => 'Last name', 'suffix' => 'Suffix',
-        'birthdate' => 'Birthdate', 'house_unit_number' => 'House / Unit', 'address_street' => 'Street', 'address_zone_purok' => 'Zone / Purok'];
+        'birthdate' => 'Birthdate', 'house_unit_number' => 'House / Unit', 'address_street' => 'Street', 'address_zone_purok' => 'Zone / Purok', 'sitio_id' => 'Sitio'];
 
     /**
      * Called with the parent User locked, after filling fields and before saving either model.
@@ -53,9 +54,30 @@ class ResidencyProfileChanges
         if ($before === []) {
             return false;
         }
+        // Not material for residency: the derived address of a structured profile (its parts are compared
+        // instead) and choosing a sitio for the first time. Both are still written to the audit below.
+        $material = array_diff(array_keys($before), array_filter([
+            $profile instanceof ResidentProfile ? 'address' : null,
+            array_key_exists('sitio_id', $before) && $before['sitio_id'] === null ? 'sitio_id' : null,
+        ]));
+        foreach (['sitio_id'] as $field) {
+            if (array_key_exists($field, $before)) {
+                $before[$field] = $before[$field] ? Sitio::whereKey($before[$field])->value('name') : null;
+                $after[$field] = $after[$field] ? Sitio::whereKey($after[$field])->value('name') : null;
+            }
+        }
 
         $oldStatus = $user->residency_status;
         $oldRevision = $user->residency_revision;
+        if ($material === []) {
+            $log = new AuditLog;
+            $log->forceFill(['user_id' => $user->id, 'action' => self::ACTION, 'target_id' => $user->id,
+                'old_values' => ['residency_status' => $oldStatus->value, 'residency_revision' => $oldRevision, 'fields' => $before],
+                'new_values' => ['residency_status' => $oldStatus->value, 'residency_revision' => $oldRevision, 'fields' => $after],
+                'created_at' => now('UTC')])->save();
+
+            return false;
+        }
         if ($oldStatus === ResidencyStatus::Approved) {
             $user->residency_status = ResidencyStatus::Pending;
             $user->residency_reviewed_by = null;

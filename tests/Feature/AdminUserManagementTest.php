@@ -87,7 +87,8 @@ class AdminUserManagementTest extends TestCase
             ->assertSee('search=Resident', false)->assertSee('status=active', false)->assertSee('verification=verified', false);
         $selects = array_filter(DB::getQueryLog(), fn ($query) => str_starts_with(strtolower($query['query']), 'select'));
         $this->assertCount(2, array_filter($selects, fn ($query) => str_contains($query['query'], '"notifications"')));
-        $this->assertLessThanOrEqual(2, count($selects) - 2);
+        // Prompt 03c: one fixed query loads the Sitio filter options; the sitio column needs no extra query.
+        $this->assertLessThanOrEqual(3, count($selects) - 2);
         $this->assertStringNotContainsString('password', implode(' ', array_column($selects, 'query')));
         DB::disableQueryLog();
         $this->get('/admin/users?search=Resident&status=active&verification=verified&page=2')->assertSee('Resident 01')->assertDontSee('Resident 11');

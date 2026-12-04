@@ -34,6 +34,7 @@ return [
             ['label' => 'IoT Dashboard', 'icon' => 'chip', 'route' => 'admin.iot-dashboard.index', 'active' => 'admin.iot-dashboard.*'],
             ['label' => 'Services & Documents', 'icon' => 'services', 'route' => 'admin.services.index', 'active' => 'admin.services.*'],
             ['label' => 'Residents & Users', 'icon' => 'users', 'route' => 'admin.users.index', 'active' => 'admin.users.*'],
+            ['label' => 'Sitios', 'icon' => 'globe', 'route' => 'admin.sitios.index', 'active' => 'admin.sitios.*'],
             ['label' => 'Activity Logs', 'icon' => 'history', 'route' => 'admin.reservation-logs.index', 'active' => 'admin.reservation-logs.*'],
         ],
         'Reports' => [

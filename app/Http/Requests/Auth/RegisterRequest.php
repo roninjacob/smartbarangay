@@ -27,7 +27,7 @@ class RegisterRequest extends FormRequest
             ...ResidentIdentityRules::rules(),
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'max:72', 'confirmed', Password::min(8)->letters()->numbers()],
-            // Enforced only; consent is not stored (no column, and an audit row would block unverified-account cleanup).
+            // Stored as users.privacy_consented_at on registration (not as an audit row, which would block unverified-account cleanup).
             'privacy_consent' => ['accepted'],
         ];
     }

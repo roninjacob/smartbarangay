@@ -14,11 +14,24 @@ class ResidentProfile extends Model
 
     protected function casts(): array
     {
-        return ['birthdate' => 'date'];
+        return ['birthdate' => 'date', 'sitio_id' => 'integer'];
     }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function sitio(): BelongsTo
+    {
+        return $this->belongsTo(Sitio::class);
+    }
+
+    /** Sitio name, or the legacy typed zone/purok when no sitio is chosen. */
+    public function sitioLabel(): ?string
+    {
+        $name = $this->sitio_id ? Sitio::whereKey($this->sitio_id)->value('name') : null;
+
+        return $name ?? (is_string($this->address_zone_purok) && trim($this->address_zone_purok) !== '' ? $this->address_zone_purok : null);
     }
 }

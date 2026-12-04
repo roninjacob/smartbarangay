@@ -10,6 +10,7 @@
     $readyCount = $counts[\App\Enums\ReservationStatus::ReadyForPickup->value];
 @endphp
 @include('partials.residency-status', ['resident' => $viewer])
+@include('partials.sitio-missing-note', ['resident' => $viewer])
 
 <section class="dash-hero" aria-labelledby="welcome-heading">
     <div class="dash-hero-bg" aria-hidden="true"></div>

@@ -36,7 +36,7 @@ class UpdateResidentDemographicsRequest extends FormRequest
         foreach (ResidentProfile::TEXT_LENGTHS as $field => $length) {
             $address = in_array($field, ['address_street', 'address_zone_purok'], true);
             $rules[$field] = [$address ? 'sometimes' : 'present',
-                $structured && $field === 'address_street' ? 'required' : 'nullable', 'string', 'max:'.$length];
+                $structured && $field === 'address_street' && ! $this->user()->profile()->value('sitio_id') ? 'required' : 'nullable', 'string', 'max:'.$length];
         }
         $rules['emergency_contact_number'][] = new PhilippineContactNumber;
 

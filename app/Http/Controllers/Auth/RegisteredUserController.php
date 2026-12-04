@@ -29,6 +29,8 @@ class RegisteredUserController extends Controller
             app(ResidentIdentity::class)->fill($user, $profile, $request->validated());
             $user->role = UserRole::Resident;
             $user->is_active = true;
+            // The request only validates when the Privacy Notice checkbox is accepted.
+            $user->privacy_consented_at = now('UTC');
             $user->save();
             $profile->user_id = $user->id;
             $profile->save();

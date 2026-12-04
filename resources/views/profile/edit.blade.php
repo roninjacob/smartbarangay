@@ -20,6 +20,7 @@
 
 @if($isResident)
     @include('partials.residency-status', ['resident' => $user])
+    @include('partials.sitio-missing-note', ['resident' => $user])
     <div class="rv-callout mb-4" role="status">
         <span class="rv-callout-icon" aria-hidden="true"><x-app-icon name="account"/></span>
         <div>

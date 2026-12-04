@@ -9,6 +9,7 @@ use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\ServiceDocumentTemplate;
 use App\Models\ServiceRequirement;
+use App\Models\Sitio;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +44,7 @@ class ConfigurationAudit
             User::class => ['is_active'],
             ServiceDocumentTemplate::class => ['service_id', 'mime_type', 'file_size'],
             DocumentTemplate::class => ['service_id', 'version', 'is_active', 'source_revision', 'source_content_hash'],
+            Sitio::class => ['name', 'sort_order', 'is_active'],
             default => throw new LogicException('Unsupported audit target.'),
         };
         $values = $target->only($fields);
@@ -73,7 +75,7 @@ class ConfigurationAudit
         $kind = match ($target::class) {
             Service::class => 'service', Schedule::class => 'schedule', ServiceRequirement::class => 'requirement',
             User::class => 'resident_account', DocumentTemplate::class => 'document_configuration',
-            ServiceDocumentTemplate::class => 'official_template',
+            ServiceDocumentTemplate::class => 'official_template', Sitio::class => 'sitio',
             default => throw new LogicException('Unsupported audit target.'),
         };
         $admin = User::findOrFail($actor->id);

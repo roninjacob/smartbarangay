@@ -62,6 +62,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'residency_status' => ResidencyStatus::class,
             'residency_revision' => 'integer',
             'residency_reviewed_at' => 'immutable_datetime',
+            'privacy_consented_at' => 'immutable_datetime',
         ];
     }
 

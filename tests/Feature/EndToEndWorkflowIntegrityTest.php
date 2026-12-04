@@ -106,7 +106,7 @@ class EndToEndWorkflowIntegrityTest extends TestCase
             'label' => 'Full name', 'field_type' => 'text', 'is_required' => true]);
         $field->positions()->create(['page_number' => 1, 'x_position' => 40, 'y_position' => 90,
             'width' => 230, 'height' => 30, 'font_size' => 12, 'alignment' => 'left', 'text_behavior' => 'wrap']);
-        $this->assertCount(25, DocumentField::SYSTEM_FIELDS);
+        $this->assertCount(26, DocumentField::SYSTEM_FIELDS); // prompt 03c added resident_sitio
         $slot = $this->schedule();
         $this->asUser($resident);
         $this->post('/resident/reservations/service', ['service_id' => $service->id])->assertRedirect();

@@ -105,8 +105,9 @@ class ProfileController extends Controller
             $profile = $user->profile()->lockForUpdate()->first() ?? $user->profile()->make();
             $profile->forceFill($request->validated());
             if ($user->hasStructuredName()) {
+                // A chosen sitio makes the street / landmark optional.
                 Validator::make($profile->only(['birthdate', 'address_street']), [
-                    'birthdate' => ['required'], 'address_street' => ['required'],
+                    'birthdate' => ['required'], 'address_street' => [$profile->sitio_id ? 'nullable' : 'required'],
                 ])->validate();
                 $user->address = ResidentIdentity::address($profile);
             }

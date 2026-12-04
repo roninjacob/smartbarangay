@@ -10,6 +10,7 @@ use App\Http\Requests\Admin\ReviewResidencyRequest;
 use App\Http\Requests\Admin\UpdateUserStatusRequest;
 use App\Models\AuditLog;
 use App\Models\ResidencyReview;
+use App\Models\Sitio;
 use App\Models\User;
 use App\Services\AccountEligibility;
 use App\Services\AccountNotifications;
@@ -41,9 +42,18 @@ class UserController extends Controller
                 $verification === 'verified' ? $query->whereNotNull('email_verified_at') : $query->whereNull('email_verified_at');
             })
             ->when($filters['residency'] ?? null, fn (Builder $query, string $status) => $query->where('residency_status', $status))
+            ->when($filters['sitio'] ?? null, function (Builder $query, string $sitio) {
+                $sitio === 'none'
+                    ? $query->whereDoesntHave('profile', fn (Builder $profile) => $profile->whereNotNull('sitio_id'))
+                    : $query->whereHas('profile', fn (Builder $profile) => $profile->where('sitio_id', (int) $sitio));
+            })
+            // Sitio name in the same query (no relationship queries per page).
+            ->addSelect(['sitio_name' => Sitio::select('sitios.name')->join('resident_profiles', 'resident_profiles.sitio_id', '=', 'sitios.id')
+                ->whereColumn('resident_profiles.user_id', 'users.id')->limit(1)])
             ->latest()->orderByDesc('id')->paginate(10)->appends($filters);
 
-        return view('admin.users.index', [...$this->shellData('User Management'), 'users' => $users, 'filters' => $filters]);
+        return view('admin.users.index', [...$this->shellData('User Management'), 'users' => $users, 'filters' => $filters,
+            'sitios' => Sitio::ordered()->get(['id', 'name', 'is_active'])]);
     }
 
     public function show(User $user): View
