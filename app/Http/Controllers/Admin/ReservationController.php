@@ -7,7 +7,6 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\FilterReservationsRequest;
 use App\Http\Requests\Admin\UpdateReservationStatusRequest;
-use App\Models\CheckinLog;
 use App\Models\Reservation;
 use App\Services\AccountEligibility;
 use App\Services\CertificatePreparationState;
@@ -19,7 +18,6 @@ use App\Services\ReservationDocumentPreview;
 use App\Services\ReservationFollowups;
 use App\Services\ReservationNotifications;
 use App\Services\ReservationPayments;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -34,32 +32,12 @@ class ReservationController extends Controller
         $filters = $request->validated();
         $search = $filters['search'] ?? '';
         $today = now('Asia/Manila')->startOfDay();
-        $start = $today->copy()->utc();
-        $end = $today->copy()->addDay()->utc();
-        // Operational overview, independent of the list filters. Completion time comes from history.
-        $overview = Reservation::query()->selectRaw(
-            'COALESCE(SUM(CASE WHEN status IN (?, ?) THEN 1 ELSE 0 END), 0) AS needs_review,
-             COALESCE(SUM(CASE WHEN status = ? THEN 1 ELSE 0 END), 0) AS ready_for_pickup,
-             COALESCE(SUM(CASE WHEN status = ? AND EXISTS (
-                SELECT 1 FROM reservation_status_histories h WHERE h.reservation_id = reservations.id
-                AND h.to_status = ? AND h.changed_at >= ? AND h.changed_at < ?
-             ) THEN 1 ELSE 0 END), 0) AS completed_today',
-            [ReservationStatus::Pending->value, ReservationStatus::UnderReview->value,
-                ReservationStatus::ReadyForPickup->value, ReservationStatus::Completed->value,
-                ReservationStatus::Completed->value, $start, $end]
-        )->first();
+        $overview = Reservation::adminOverview($today->copy()->utc(), $today->copy()->addDay()->utc());
         $reservations = Reservation::with(['user', 'service', 'schedule'])
-            ->when($search !== '', function (Builder $query) use ($search) {
-                $query->where(function (Builder $query) use ($search) {
-                    $query->whereHas('user', fn (Builder $user) => $user->where('name', 'like', '%'.$search.'%'))
-                        ->orWhereHas('service', fn (Builder $service) => $service->where('name', 'like', '%'.$search.'%'));
-                });
-            })
-            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
-            ->when($filters['followup'] ?? null, function (Builder $query, string $filter) {
-                app(ReservationFollowups::class)->filter($query, $filter);
-            })
-            ->latest()->orderByDesc('id')->paginate(10)->appends($filters);
+            ->searchResidentOrService($search)
+            ->withStatus($filters['status'] ?? null)
+            ->followup($filters['followup'] ?? null)
+            ->newestFirst()->paginate(10)->appends($filters);
         // Only the Past appointment list offers "Mark as missed"; null means the action is available for that row.
         $markMissed = ($filters['followup'] ?? null) === 'past_appointment'
             ? $reservations->getCollection()->mapWithKeys(fn (Reservation $row) => [$row->id => app(ReservationFollowups::class)->markMissedBlock($row)])->all()
@@ -83,11 +61,12 @@ class ReservationController extends Controller
 
         return view('admin.reservations.show', [
             'residentExplanation' => $reservation->status === ReservationStatus::Rejected
-                ? $reservation->statusHistories()->where('to_status', ReservationStatus::Rejected)->orderByDesc('changed_at')->orderByDesc('id')->value('resident_message') : null,
-            'checkin' => $reservation->checkinLogs()->where('verification_result', CheckinLog::ARRIVAL)->with('verifier')->first(),
+                ? $reservation->latestHistoryTo(ReservationStatus::Rejected, ['resident_message'])?->resident_message : null,
+            'checkin' => $reservation->loadMissing('arrival.verifier')->arrival,
             'checkinVerified' => app(CheckInReservations::class)->hasEvidence(request()->session()->get(CheckInReservations::SESSION_KEY), request()->user(), $reservation),
             ...$this->shellData('Request #'.$reservation->id), 'reservation' => $reservation,
             'paymentStatus' => app(ReservationPayments::class)->status($reservation),
+            'paymentBlockReason' => app(ReservationPayments::class)->completionBlockReason($reservation),
             'completionBlockReason' => $reservation->status === ReservationStatus::ReadyForPickup
                 ? (app(ReservationPayments::class)->completionBlockReason($reservation)
                     ?? ($generated->checkedIn($reservation) ? null : self::COMPLETION_CHECKIN_REQUIRED)

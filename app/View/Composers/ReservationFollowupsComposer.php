@@ -1,0 +1,41 @@
+<?php
+
+namespace App\View\Composers;
+
+use App\Enums\ReservationStatus;
+use App\Enums\UserRole;
+use App\Services\ReservationFollowups;
+use Illuminate\View\View;
+
+/** Prepares the appointment & cancellation follow-up panel (admin and resident pages share it). */
+class ReservationFollowupsComposer
+{
+    public function __construct(private readonly ReservationFollowups $followups) {}
+
+    public function compose(View $view): void
+    {
+        $reservation = $view->getData()['reservation'];
+        $isOffice = auth()->user()->role === UserRole::Admin;
+        $cancellationBlock = $this->followups->cancellationBlock($reservation);
+        $cancellationReviews = $reservation->cancellationRequests()->limit(10)->get();
+        // Residents never receive the office note.
+        $attendanceReview = $reservation->attendanceReview()
+            ->when(! $isOffice, fn ($query) => $query->select(['id', 'reservation_id', 'recorded_at']))->first();
+        $hasArrival = $reservation->arrival()->exists();
+        $appointmentEnd = $reservation->appointment_ends_at;
+
+        $view->with([
+            'isOffice' => $isOffice,
+            'cancellationBlock' => $cancellationBlock,
+            'cancellationReviews' => $cancellationReviews,
+            'openCancellation' => $cancellationReviews->firstWhere('status', 'pending'),
+            'attendanceReview' => $attendanceReview,
+            'hasArrival' => $hasArrival,
+            'pastAppointment' => $appointmentEnd && $appointmentEnd->isPast(),
+            'reviewBlock' => $isOffice ? $this->followups->attendanceBlock($reservation) : null,
+            'markMissedBlock' => $isOffice ? $this->followups->markMissedBlock($reservation) : null,
+            'officeCancelBlock' => $isOffice ? $this->followups->officeCancelBlock($reservation) : null,
+            'isCancelled' => $reservation->status === ReservationStatus::Cancelled,
+        ]);
+    }
+}

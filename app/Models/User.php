@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -144,5 +145,89 @@ class User extends Authenticatable implements MustVerifyEmail
     public function statusHistories(): HasMany
     {
         return $this->hasMany(ReservationStatusHistory::class, 'changed_by');
+    }
+
+    public function scopeResidents(Builder $query): Builder
+    {
+        return $query->where('role', UserRole::Resident->value);
+    }
+
+    /** Active, verified admins: the recipients of admin notifications. */
+    public function scopeNotifiableAdmins(Builder $query): Builder
+    {
+        return $query->where('role', UserRole::Admin->value)->where('is_active', true)->whereNotNull('email_verified_at');
+    }
+
+    /** Name, email or contact number. */
+    public function scopeSearch(Builder $query, string $search): Builder
+    {
+        return $query->when($search !== '', fn (Builder $query) => $query->where(function (Builder $query) use ($search) {
+            $query->where('name', 'like', '%'.$search.'%')
+                ->orWhere('email', 'like', '%'.$search.'%')
+                ->orWhere('contact_number', 'like', '%'.$search.'%');
+        }));
+    }
+
+    public function scopeAccountStatus(Builder $query, ?string $status): Builder
+    {
+        return $query->when($status, fn (Builder $query) => $query->where('is_active', $status === 'active'));
+    }
+
+    public function scopeVerification(Builder $query, ?string $verification): Builder
+    {
+        return $query->when($verification, fn (Builder $query) => $verification === 'verified'
+            ? $query->whereNotNull('email_verified_at') : $query->whereNull('email_verified_at'));
+    }
+
+    public function scopeResidency(Builder $query, ?string $status): Builder
+    {
+        return $query->when($status, fn (Builder $query) => $query->where('residency_status', $status));
+    }
+
+    /** A sitio id, or "none" for residents without a chosen sitio. */
+    public function scopeInSitio(Builder $query, ?string $sitio): Builder
+    {
+        return $query->when($sitio, fn (Builder $query) => $sitio === 'none'
+            ? $query->whereDoesntHave('profile', fn (Builder $profile) => $profile->whereNotNull('sitio_id'))
+            : $query->whereHas('profile', fn (Builder $profile) => $profile->where('sitio_id', (int) $sitio)));
+    }
+
+    /** Adds sitio_name in the same query, so a list needs no relationship query per row. */
+    public function scopeWithSitioName(Builder $query): Builder
+    {
+        return $query->addSelect(['sitio_name' => Sitio::select('sitios.name')->join('resident_profiles', 'resident_profiles.sitio_id', '=', 'sitios.id')
+            ->whereColumn('resident_profiles.user_id', 'users.id')->limit(1)]);
+    }
+
+    public function scopeNewestFirst(Builder $query): Builder
+    {
+        return $query->latest()->orderByDesc('id');
+    }
+
+    /** True when the office has active sitios and this resident has not chosen one yet. */
+    public function needsSitio(): bool
+    {
+        return $this->role === UserRole::Resident && Sitio::active()
+            ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('resident_profiles')
+                ->where('resident_profiles.user_id', $this->id)->whereNotNull('resident_profiles.sitio_id'))
+            ->exists();
+    }
+
+    /** Latest residency review, or null before any review. */
+    public function latestResidencyReview(): ?ResidencyReview
+    {
+        return $this->residency_revision > 0 ? $this->residencyReviews()->latest('id')->first() : null;
+    }
+
+    public function residencyReviewHistory(): HasMany
+    {
+        return $this->residencyReviews()->latest('id');
+    }
+
+    /** Newest first; optionally unread only. */
+    public function notificationHistory(bool $unreadOnly = false): MorphMany
+    {
+        return $this->notifications()->when($unreadOnly, fn ($query) => $query->whereNull('read_at'))
+            ->reorder()->orderByDesc('created_at')->orderByDesc('id');
     }
 }

@@ -21,8 +21,7 @@ class ServiceRequirementController extends Controller
         return view('admin.requirements.index', [
             ...$this->shellData('Requirements'),
             'service' => $service,
-            'requirements' => $service->serviceRequirements()->withExists('attachments')
-                ->orderBy('name')->orderBy('id')->paginate(15),
+            'requirements' => $service->serviceRequirements()->withExists('attachments')->alphabetical()->paginate(15),
         ]);
     }
 

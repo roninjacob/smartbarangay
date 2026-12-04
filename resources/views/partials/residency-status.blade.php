@@ -1,6 +1,6 @@
 @php
     $status = $resident->residency_status;
-    $review = $resident->residency_revision > 0 ? $resident->residencyReviews()->latest('id')->first() : null;
+    $review = $residencyReview;
     $approved = $status === \App\Enums\ResidencyStatus::Approved;
 @endphp
 <section @class(['residency-banner', 'is-approved' => $approved, 'is-pending' => ! $approved]) aria-labelledby="residency-heading">

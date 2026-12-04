@@ -13,10 +13,10 @@
     @elseif($reservation->status !== \App\Enums\ReservationStatus::ReadyForPickup)
         <p class="mb-0 app-note">{{ $reservation->status === \App\Enums\ReservationStatus::Completed ? 'Transaction already completed.' : 'Check-in unavailable. This reservation must be Ready for Pickup.' }}</p>
     @elseif($checkinVerified)
-        @if($reservation->hasAppointmentSnapshot() && app(\App\Services\ReservationFollowups::class)->appointmentEnd($reservation)->isPast())
+        @if($reservation->appointment_ends_at?->isPast())
             <div class="alert alert-info">This is a late visit. Confirm that the office is accepting this arrival before recording check-in. A previous missed-appointment review remains in history.</div>
-        @elseif($reservation->hasAppointmentSnapshot() && ($appointmentStart = \Carbon\CarbonImmutable::parse($reservation->appointment_date->format('Y-m-d').' '.$reservation->appointment_start_time, 'Asia/Manila'))->isFuture())
-            <div class="alert alert-info">This is an early visit. The appointment is on {{ $appointmentStart->format('F j, Y, g:i A') }}. Confirm that the office is accepting this arrival before recording check-in.</div>
+        @elseif($reservation->appointment_starts_at?->isFuture())
+            <div class="alert alert-info">This is an early visit. The appointment is on {{ $reservation->appointment_starts_at->format('F j, Y, g:i A') }}. Confirm that the office is accepting this arrival before recording check-in.</div>
         @endif
         <p>QR verified. Confirm that this Resident has physically arrived for this reservation.</p>
         <p class="app-note">Check-in records arrival only. Payment and completion remain separate actions.</p>

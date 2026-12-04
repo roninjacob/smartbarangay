@@ -5,9 +5,9 @@
 </x-page-intro>
 
 <section class="rv-overview" aria-label="Services on this page">
-    <x-dashboard-stat label="Active" :value="$services->getCollection()->where('is_active', true)->count()" icon="check" tone="teal" note="On this page"/>
-    <x-dashboard-stat label="Inactive" :value="$services->getCollection()->where('is_active', false)->count()" icon="services" tone="indigo" note="On this page"/>
-    <x-dashboard-stat label="Fee setup needed" :value="$services->getCollection()->whereNull('fee_amount')->count()" icon="cash" tone="gold" note="On this page"/>
+    <x-dashboard-stat label="Active" :value="$pageCounts['active']" icon="check" tone="teal" note="On this page"/>
+    <x-dashboard-stat label="Inactive" :value="$pageCounts['inactive']" icon="services" tone="indigo" note="On this page"/>
+    <x-dashboard-stat label="Fee setup needed" :value="$pageCounts['feeMissing']" icon="cash" tone="gold" note="On this page"/>
 </section>
 
 <section class="dashboard-panel rv-worklist admin-catalog" aria-labelledby="catalog-heading">

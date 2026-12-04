@@ -62,7 +62,7 @@ class ReservationNotifications
         // Office "Cancel by office": same identification style. An approved resident request is still pending while it cancels, so it never matches.
         $officeCancelled = $event === 'cancelled' && ! $missed && $source->notes === ReservationFollowups::OFFICE_CANCELLED
             && in_array($source->from_status, [ReservationStatus::Approved, ReservationStatus::ReadyForPickup], true)
-            && is_string($source->resident_message) && ! $reservation->cancellationRequests()->where('status', 'pending')->exists();
+            && is_string($source->resident_message) && ! $reservation->cancellationRequests()->pending()->exists();
         $message = $missed ? 'Your '.$request.' was cancelled because the pickup appointment was missed. You can submit a new request if you still need it.'
             : ($officeCancelled ? 'Your '.$request.' was cancelled by the barangay office. Reason: '.$source->resident_message.' You can submit a new request if you still need it.' : match ($event) {
                 'submitted' => 'Your '.$request.' was submitted successfully. You can track its progress from My Reservations.',
@@ -84,7 +84,7 @@ class ReservationNotifications
         $this->persist($reservation->user, $key, 'resident.'.$type, $category, $title, $message, $context);
         if (in_array($event, ['submitted', 'cancelled'], true)) {
             // Chunk eligible recipients; never load all notification histories or all accounts.
-            User::where('role', UserRole::Admin->value)->where('is_active', true)->whereNotNull('email_verified_at')
+            User::notifiableAdmins()
                 ->chunkById(100, function ($admins) use ($event, $key, $context, $request, $resident, $missed, $officeCancelled) {
                     foreach ($admins as $admin) {
                         $this->persist($admin, $key, $event === 'submitted' ? 'admin.new_reservation' : 'admin.resident_cancelled',
@@ -107,7 +107,7 @@ class ReservationNotifications
         $context = ['reservation_id' => $reservation->id, 'service_label' => $reservation->service->name];
         $key = 'cancellation:'.$request->id.':'.$request->status;
         if ($request->status === 'pending') {
-            User::where('role', UserRole::Admin->value)->where('is_active', true)->whereNotNull('email_verified_at')
+            User::notifiableAdmins()
                 ->chunkById(100, function ($admins) use ($key, $context, $reservation) {
                     foreach ($admins as $admin) {
                         $this->persist($admin, $key, 'admin.cancellation_requested', 'action_required', 'Cancellation Requested',

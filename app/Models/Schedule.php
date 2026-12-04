@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -60,5 +61,41 @@ class Schedule extends Model
     public function lockedOccupancy(): int
     {
         return $this->occupiedReservations()->lockForUpdate()->get(['id'])->count();
+    }
+
+    /** "past" or "upcoming" relative to the given Philippine time; today's slots split by start time. */
+    public function scopeTimeView(Builder $query, string $view, CarbonInterface $asOf): Builder
+    {
+        return $query->where(function ($query) use ($view, $asOf) {
+            $query->whereDate('date', $view === 'past' ? '<' : '>', $asOf->toDateString())
+                ->orWhere(fn ($today) => $today->whereDate('date', $asOf->toDateString())
+                    ->where('start_time', $view === 'past' ? '<=' : '>', $asOf->format('H:i:s')));
+        });
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
+    }
+
+    public function scopeActiveStatus(Builder $query, ?string $status): Builder
+    {
+        return $query->when($status, fn ($query) => $query->where('is_active', $status === 'active'));
+    }
+
+    public function scopeBetweenDates(Builder $query, ?string $from, ?string $to): Builder
+    {
+        return $query->when($from, fn ($query) => $query->whereDate('date', '>=', $from))
+            ->when($to, fn ($query) => $query->whereDate('date', '<=', $to));
+    }
+
+    public function scopeOnDate(Builder $query, ?string $date): Builder
+    {
+        return $query->when($date, fn ($query) => $query->whereDate('date', $date));
+    }
+
+    public function scopeChronological(Builder $query, string $direction = 'asc'): Builder
+    {
+        return $query->orderBy('date', $direction)->orderBy('start_time', $direction)->orderBy('id', $direction);
     }
 }

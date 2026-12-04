@@ -28,7 +28,7 @@
         $paymentStatus === \App\Enums\PaymentStatus::Paid => ['title' => $paymentTitle, 'state' => 'done',
             'note' => 'Paid '.$at($reservation->payment->paid_at).' by '.($reservation->payment->recorder?->name ?? 'Former account').'.'],
         $paymentStatus === \App\Enums\PaymentStatus::IntegrityIssue => ['title' => $paymentTitle, 'state' => 'locked',
-            'action' => ['label' => 'Record payment'], 'reason' => app(\App\Services\ReservationPayments::class)->completionBlockReason($reservation)],
+            'action' => ['label' => 'Record payment'], 'reason' => $paymentBlockReason],
         ! $checkedIn => ['title' => $paymentTitle, 'state' => 'locked', 'action' => ['label' => 'Record payment'], 'reason' => 'Check in the resident first.'],
         default => ['title' => $paymentTitle, 'state' => 'next', 'action' => ['href' => '#payment-heading', 'label' => 'Go to payment']],
     };

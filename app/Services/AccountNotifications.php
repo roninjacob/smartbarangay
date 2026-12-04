@@ -76,7 +76,7 @@ class AccountNotifications
 
     private function toAdmins(User $resident, string $key, string $title, string $message): void
     {
-        User::where('role', UserRole::Admin->value)->where('is_active', true)->whereNotNull('email_verified_at')
+        User::notifiableAdmins()
             ->chunkById(100, function ($admins) use ($resident, $key, $title, $message) {
                 foreach ($admins as $admin) {
                     $this->persist($admin, $key, self::ADMIN_RESIDENT_REVIEW, 'action_required', $title, $message,

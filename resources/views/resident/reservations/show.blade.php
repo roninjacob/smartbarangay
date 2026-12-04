@@ -4,7 +4,7 @@
 @php
     $status = $reservation->status;
     $date = $reservation->appointment->date;
-    $timeRange = \Illuminate\Support\Carbon::parse($reservation->appointment->start_time)->format('g:i A').' – '.\Illuminate\Support\Carbon::parse($reservation->appointment->end_time)->format('g:i A');
+    $timeRange = $reservation->appointment_time_range;
 @endphp
 <a href="{{ route('resident.reservations.index') }}" class="rv-back reservation-details-back"><x-app-icon name="arrow"/>Back to My Reservations</a>
 <div class="rv-detail-grid">

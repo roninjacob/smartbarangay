@@ -5,12 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveSitioRequest;
-use App\Models\ResidentProfile;
 use App\Models\Sitio;
-use App\Models\User;
 use App\Services\AccountEligibility;
 use App\Services\ConfigurationAudit;
-use App\Services\ResidentIdentity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -52,7 +49,7 @@ class SitioController extends Controller
             $locked->forceFill(['name' => $data['name'], 'sort_order' => $data['sort_order'] ?? $locked->sort_order])->save();
             $audit->record($request->user(), $locked, 'updated', $old, $audit->values($locked));
 
-            return $nameChanged ? $this->recomputeAddresses($locked) : 0;
+            return $nameChanged ? $locked->recomputeResidentAddresses() : 0;
         });
 
         return to_route('admin.sitios.index')->with('status', $renamed > 0
@@ -80,7 +77,7 @@ class SitioController extends Controller
         DB::transaction(function () use ($request, $sitio, $audit) {
             app(AccountEligibility::class)->lock($request->user(), UserRole::Admin);
             $locked = Sitio::lockForUpdate()->findOrFail($sitio->id);
-            if (ResidentProfile::where('sitio_id', $locked->id)->exists()) {
+            if ($locked->residentProfiles()->exists()) {
                 throw ValidationException::withMessages(['sitio' => 'Residents use this sitio. Deactivate it instead.']);
             }
             $old = $audit->values($locked);
@@ -89,26 +86,5 @@ class SitioController extends Controller
         });
 
         return to_route('admin.sitios.index')->with('status', 'Sitio deleted.');
-    }
-
-    /**
-     * Recompute users.address for residents in this sitio. No residency reset and no reservation change:
-     * requests keep the address text stored in their own snapshot.
-     */
-    private function recomputeAddresses(Sitio $sitio): int
-    {
-        $count = 0;
-        ResidentProfile::where('sitio_id', $sitio->id)->orderBy('id')->chunkById(100, function ($profiles) use (&$count) {
-            foreach ($profiles as $profile) {
-                $user = User::whereKey($profile->user_id)->lockForUpdate()->first();
-                if (! $user) {
-                    continue;
-                }
-                $user->forceFill(['address' => ResidentIdentity::address($profile)])->save();
-                $count++;
-            }
-        });
-
-        return $count;
     }
 }

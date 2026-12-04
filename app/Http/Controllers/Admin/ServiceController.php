@@ -21,7 +21,7 @@ class ServiceController extends Controller
 {
     public function index(): View
     {
-        $services = Service::with('documentTemplate')->withCount('serviceRequirements')->orderBy('name')->orderBy('id')->paginate(15);
+        $services = Service::with('documentTemplate')->withCount('serviceRequirements')->alphabetical()->paginate(15);
         $readiness = [];
         foreach ($services as $service) {
             try {
@@ -36,6 +36,9 @@ class ServiceController extends Controller
         return view('admin.services.index', [
             ...$this->shellData('Services & Documents'),
             'services' => $services, 'readiness' => $readiness,
+            'pageCounts' => ['active' => $services->getCollection()->where('is_active', true)->count(),
+                'inactive' => $services->getCollection()->where('is_active', false)->count(),
+                'feeMissing' => $services->getCollection()->whereNull('fee_amount')->count()],
         ]);
     }
 
@@ -67,7 +70,10 @@ class ServiceController extends Controller
 
     public function edit(Service $service): View
     {
-        return view('admin.services.form', [...$this->shellData('Edit Service'), 'service' => $service->load('documentTemplate')]);
+        $service->load('documentTemplate');
+
+        return view('admin.services.form', [...$this->shellData('Edit Service'), 'service' => $service,
+            'editRevision' => app(ConfigurationAudit::class)->revision($service)]);
     }
 
     public function update(SaveServiceRequest $request, Service $service, ServiceDocumentTemplates $templates): RedirectResponse

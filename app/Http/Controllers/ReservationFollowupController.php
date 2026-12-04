@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Admin\OfficeCancelRequest;
+use App\Http\Requests\Admin\ReviewCancellationRequest;
 use App\Models\Reservation;
 use App\Services\ReservationFollowups;
 use Illuminate\Http\RedirectResponse;
@@ -17,10 +19,9 @@ class ReservationFollowupController extends Controller
         return to_route('resident.reservations.show', $reservation)->with('status', 'Cancellation requested. Wait for the office decision; your reservation is not cancelled yet.');
     }
 
-    public function reviewCancellation(Request $request, Reservation $reservation, string $cancellation, ReservationFollowups $followups): RedirectResponse
+    public function reviewCancellation(ReviewCancellationRequest $request, Reservation $reservation, string $cancellation, ReservationFollowups $followups): RedirectResponse
     {
-        $data = $request->validate(['decision' => ['required', 'in:approved,declined'],
-            'decision_message' => ['required', 'string', 'max:1000'], 'expected_status' => ['required', 'string'], 'confirm_review' => ['required', 'accepted']]);
+        $data = $request->validated();
         $followups->reviewCancellation($request->user(), $reservation->id, (int) $cancellation,
             $data['decision'], $data['decision_message'], $data['expected_status']);
 
@@ -43,10 +44,9 @@ class ReservationFollowupController extends Controller
         return to_route('admin.reservations.show', $reservation)->with('status', 'Marked as missed. The request is cancelled and the slot is free.');
     }
 
-    public function officeCancel(Request $request, Reservation $reservation, ReservationFollowups $followups): RedirectResponse
+    public function officeCancel(OfficeCancelRequest $request, Reservation $reservation, ReservationFollowups $followups): RedirectResponse
     {
-        $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:500'],
-            'expected_status' => ['required', 'string'], 'confirm_office_cancel' => ['required', 'accepted']]);
+        $data = $request->validated();
         $followups->officeCancel($request->user(), $reservation->id, trim($data['reason']), $data['expected_status']);
 
         return to_route('admin.reservations.show', $reservation)->with('status', 'Request cancelled by the office. The slot is free and the resident was notified.');

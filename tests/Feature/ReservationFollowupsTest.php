@@ -212,11 +212,11 @@ class ReservationFollowupsTest extends TestCase
         [, , $r] = $this->fixture('ready_for_pickup');
         $this->travelTo(CarbonImmutable::parse('2026-10-27 10:00:00', 'Asia/Manila'));
         $query = Reservation::query();
-        app(ReservationFollowups::class)->filter($query, 'past_appointment');
+        $query->followup('past_appointment');
         $this->assertFalse($query->whereKey($r)->exists());
         $this->travelTo(CarbonImmutable::parse('2026-10-27 10:00:01', 'Asia/Manila'));
         $query = Reservation::query();
-        app(ReservationFollowups::class)->filter($query, 'past_appointment');
+        $query->followup('past_appointment');
         $this->assertTrue($query->whereKey($r)->exists());
     }
 

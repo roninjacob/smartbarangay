@@ -5,7 +5,7 @@
 </x-page-intro>
 <form method="POST" action="{{ $service->exists ? route('admin.services.update', $service) : route('admin.services.store') }}" enctype="multipart/form-data" class="admin-editor" data-service-submit>
     @csrf
-    @if($service->exists) @method('PUT')<input type="hidden" name="edit_revision" value="{{ is_string(old('edit_revision')) ? old('edit_revision') : app(\App\Services\ConfigurationAudit::class)->revision($service) }}"> @endif
+    @if($service->exists) @method('PUT')<input type="hidden" name="edit_revision" value="{{ is_string(old('edit_revision')) ? old('edit_revision') : $editRevision }}"> @endif
     @if($errors->any())<div class="alert alert-danger" role="alert">Please correct the highlighted fields. @error('edit_revision')<p class="mb-2 mt-2">{{ $message }}</p><a class="btn btn-outline-primary" href="{{ route('admin.services.edit', $service) }}">Reload current details</a>@enderror</div>@endif
     <div class="admin-editor-grid">
         <section class="dashboard-panel rv-section">

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -42,5 +43,15 @@ class QrTicket extends Model
     public function usedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'used_by');
+    }
+
+    public function scopeOwnedBy(Builder $query, User $resident): Builder
+    {
+        return $query->whereHas('reservation', fn (Builder $reservation) => $reservation->where('user_id', $resident->id));
+    }
+
+    public function scopeNewestFirst(Builder $query): Builder
+    {
+        return $query->orderByDesc('generated_at')->orderByDesc('id');
     }
 }

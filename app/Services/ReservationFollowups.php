@@ -4,13 +4,11 @@ namespace App\Services;
 
 use App\Enums\ReservationStatus;
 use App\Enums\UserRole;
-use App\Models\CheckinLog;
 use App\Models\Reservation;
 use App\Models\ReservationAttendanceReview;
 use App\Models\ReservationCancellationRequest;
 use App\Models\User;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,33 +17,6 @@ class ReservationFollowups
     public const MISSED = 'Missed appointment';
 
     public const OFFICE_CANCELLED = 'Cancelled by office';
-
-    public function filter(Builder $query, ?string $filter): void
-    {
-        if ($filter === 'cancellation') {
-            $query->whereHas('cancellationRequests', fn ($q) => $q->where('status', 'pending'));
-        } elseif ($filter === 'missed') {
-            $query->whereHas('attendanceReview');
-        } elseif ($filter === 'past_not_reviewed') {
-            // Pending / Under Review requests whose preserved appointment has ended. Read-only; the admin decides (e.g. Reject).
-            $now = now('Asia/Manila');
-            $query->whereIn('status', [ReservationStatus::Pending, ReservationStatus::UnderReview])
-                ->whereNotNull('appointment_date')->whereNotNull('appointment_start_time')->whereNotNull('appointment_end_time')
-                ->where(function ($q) use ($now) {
-                    $q->whereDate('appointment_date', '<', $now->toDateString())
-                        ->orWhere(fn ($q) => $q->whereDate('appointment_date', $now->toDateString())->where('appointment_end_time', '<', $now->format('H:i:s')));
-                });
-        } elseif ($filter === 'past_appointment') {
-            $now = now('Asia/Manila');
-            $query->where('status', ReservationStatus::ReadyForPickup)
-                ->whereNotNull('appointment_date')->whereNotNull('appointment_start_time')->whereNotNull('appointment_end_time')
-                ->whereDoesntHave('checkinLogs', fn ($q) => $q->where('verification_result', CheckinLog::ARRIVAL))
-                ->where(function ($q) use ($now) {
-                    $q->whereDate('appointment_date', '<', $now->toDateString())
-                        ->orWhere(fn ($q) => $q->whereDate('appointment_date', $now->toDateString())->where('appointment_end_time', '<', $now->format('H:i:s')));
-                });
-        }
-    }
 
     public function cancellationBlock(Reservation $reservation): ?string
     {
@@ -58,7 +29,7 @@ class ReservationFollowups
         if ($reservation->document()->exists()) {
             return 'A finalized document exists. Contact the office for a separate document correction review.';
         }
-        if ($reservation->checkinLogs()->where('verification_result', CheckinLog::ARRIVAL)->exists()) {
+        if ($reservation->arrival()->exists()) {
             return 'Arrival is already recorded. Contact the office for a separate transaction review.';
         }
 
@@ -73,7 +44,7 @@ class ReservationFollowups
             if ($reasonMessage = $this->cancellationBlock($reservation)) {
                 $this->reject($reasonMessage);
             }
-            if ($reservation->cancellationRequests()->where('status', 'pending')->exists()) {
+            if ($reservation->cancellationRequests()->pending()->exists()) {
                 $this->reject('A cancellation request is already awaiting office review.');
             }
             $request = $reservation->cancellationRequests()->create([
@@ -115,16 +86,9 @@ class ReservationFollowups
         });
     }
 
-    public function appointmentEnd(Reservation $reservation): ?CarbonImmutable
-    {
-        // Legacy mutable master dates cannot establish historical missed-appointment evidence.
-        return $reservation->hasAppointmentSnapshot()
-            ? CarbonImmutable::parse($reservation->appointment_date->format('Y-m-d').' '.$reservation->appointment_end_time, 'Asia/Manila') : null;
-    }
-
     public function attendanceBlock(Reservation $reservation): ?string
     {
-        $end = $this->appointmentEnd($reservation);
+        $end = $reservation->appointment_ends_at;
         if (! $end || $end->greaterThanOrEqualTo(now('Asia/Manila'))) {
             return 'A preserved appointment must have ended before a missed appointment can be confirmed.';
         }
@@ -135,7 +99,7 @@ class ReservationFollowups
         if (! $readyAt || CarbonImmutable::parse($readyAt, 'UTC')->greaterThan($end->utc())) {
             return 'The document was not recorded as ready by the appointment end. Do not attribute the missed visit to the Resident.';
         }
-        if ($reservation->checkinLogs()->where('verification_result', CheckinLog::ARRIVAL)->exists()) {
+        if ($reservation->arrival()->exists()) {
             return 'An arrival is already recorded.';
         }
         if ($reservation->attendanceReview()->exists()) {
@@ -167,7 +131,7 @@ class ReservationFollowups
         if (app(GeneratedReservationDocuments::class)->checkedIn($reservation)) {
             return 'Check-in is already recorded.';
         }
-        $end = $this->appointmentEnd($reservation);
+        $end = $reservation->appointment_ends_at;
         if (! $end) {
             return 'This request has no preserved appointment.';
         }
@@ -213,7 +177,7 @@ class ReservationFollowups
         if (! in_array($reservation->status, [ReservationStatus::Approved, ReservationStatus::ReadyForPickup], true)) {
             return 'Available only for an Approved or Ready for Pickup request.';
         }
-        if ($reservation->cancellationRequests()->where('status', 'pending')->exists()) {
+        if ($reservation->cancellationRequests()->pending()->exists()) {
             return 'The resident asked to cancel. Review that request instead.';
         }
         if (app(GeneratedReservationDocuments::class)->checkedIn($reservation)) {

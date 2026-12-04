@@ -305,7 +305,7 @@ class BookingSafetyTest extends TestCase
         $laterToday = $this->reservation('under_review', Schedule::create(['date' => '2026-10-28', 'start_time' => '14:00', 'end_time' => '15:00', 'capacity' => 5]));
 
         $query = Reservation::query();
-        app(ReservationFollowups::class)->filter($query, 'past_not_reviewed');
+        $query->followup('past_not_reviewed');
         $this->assertEqualsCanonicalizing([$pending->id, $review->id, $endedToday->id], $query->pluck('id')->all());
 
         $this->actingAs($this->admin)->get(route('admin.reservations.index', ['followup' => 'past_not_reviewed']))->assertOk()

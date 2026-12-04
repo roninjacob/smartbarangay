@@ -1,5 +1,4 @@
 {{-- Admin "Cancel by office": cancels an Approved or Ready for Pickup request with a reason the resident sees. Uses the page's required-confirmation pattern. --}}
-@php $officeCancelBlock = app(\App\Services\ReservationFollowups::class)->officeCancelBlock($reservation); @endphp
 @if($officeCancelBlock === null)
     <form method="POST" action="{{ route('admin.reservations.office-cancel.store', $reservation) }}" class="mt-3" data-service-submit>
         @csrf

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\View\Composers\ReservationFollowupsComposer;
+use App\View\Composers\ResidentAccountComposer;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -13,14 +15,6 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        //
-    }
-
     /**
      * Bootstrap any application services.
      */
@@ -41,8 +35,12 @@ class AppServiceProvider extends ServiceProvider
         View::composer('partials.notification-bell', function ($view) {
             $user = auth()->user();
             $view->with('notificationUnreadCount', $user->unreadNotifications()->count())
-                ->with('notificationLatest', $user->notifications()->reorder()->orderByDesc('created_at')->orderByDesc('id')->limit(5)->get());
+                ->with('notificationLatest', $user->notificationHistory()->limit(5)->get());
         });
+        View::composer('reservations.followups', ReservationFollowupsComposer::class);
+        View::composer('partials.residency-status', ResidentAccountComposer::class.'@residencyStatus');
+        View::composer('partials.sitio-missing-note', ResidentAccountComposer::class.'@sitioNote');
+        View::composer('partials.resident-identity-fields', ResidentAccountComposer::class.'@identityFields');
         RateLimiter::for('verification-email', fn (Request $request) => Limit::perMinute(1)->by('verification:'.$request->user()->id));
         RateLimiter::for('verification-status', fn (Request $request) => Limit::perMinute(12)->by('verification-status:'.$request->user()->id));
         RateLimiter::for('residency-review', fn (Request $request) => Limit::perMinute(20)->by('residency-review:'.$request->user()->id));

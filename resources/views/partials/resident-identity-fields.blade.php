@@ -14,11 +14,7 @@
         'address_street' => ['Street / Sitio / Purok', true, 255, 'address-line2'],
         'address_zone_purok' => ['Additional zone / purok', false, 120, null],
     ];
-    // With active sitios the zone is chosen from the admin list; the street becomes an optional landmark.
-    // Without any active sitio the original typed fields stay, so registration never breaks.
-    $sitioMode = \App\Rules\ResidentIdentityRules::sitioMode();
-    $currentSitioId = $identityProfile?->sitio_id;
-    $sitioOptions = $sitioMode ? \App\Models\Sitio::selectableFor($currentSitioId)->get(['id', 'name', 'is_active']) : collect();
+    // $sitioMode, $sitioOptions and $currentSitioId come from ResidentAccountComposer.
     if ($sitioMode) {
         unset($identityFields['address_zone_purok']);
         $identityFields['address_street'] = ['Street / landmark', false, 255, 'address-line2'];

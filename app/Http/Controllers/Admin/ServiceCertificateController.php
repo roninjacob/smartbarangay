@@ -19,9 +19,9 @@ class ServiceCertificateController extends Controller
             ->where('service_id', $service->id)->where('status', ReservationStatus::Approved->value)]]);
         $service->load('documentTemplate');
         $reservations = $service->reservations()->with(['user', 'schedule', 'document'])
-            ->where('status', ReservationStatus::Approved)
+            ->withStatus(ReservationStatus::Approved->value)
             ->when($data['reservation'] ?? null, fn ($query, $id) => $query->whereKey($id))
-            ->oldest()->orderBy('id')->paginate(15)->withQueryString();
+            ->oldestFirst()->paginate(15)->withQueryString();
 
         return view('admin.services.certificates', [
             'roleLabel' => 'Admin', 'navigation' => config('navigation.admin'), 'dashboardDate' => now('Asia/Manila'),

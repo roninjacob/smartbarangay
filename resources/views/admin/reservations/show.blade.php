@@ -7,7 +7,7 @@
     $residentName = $reservation->resident_snapshot ? $reservation->resident_snapshot['resident_name'] : $reservation->user->name;
     $contact = $reservation->resident_snapshot ? ($reservation->resident_snapshot['resident_contact'] ?? null) : $reservation->user->contact_number;
     $date = $reservation->appointment->date;
-    $timeRange = \Illuminate\Support\Carbon::parse($reservation->appointment->start_time)->format('g:i A').' – '.\Illuminate\Support\Carbon::parse($reservation->appointment->end_time)->format('g:i A');
+    $timeRange = $reservation->appointment_time_range;
 @endphp
 <a href="{{ route('admin.reservations.index') }}" class="rv-back reservation-details-back"><x-app-icon name="arrow"/>Back to reservations</a>
 @if($errors->any())<div class="alert alert-danger" role="alert"><strong>Please check your request.</strong><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif

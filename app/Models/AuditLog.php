@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\ResidencyProfileChanges;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -26,5 +28,11 @@ class AuditLog extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Identity / address changes a resident made, newest first. */
+    public function scopeResidencyChangesFor(Builder $query, User $resident): Builder
+    {
+        return $query->where('action', ResidencyProfileChanges::ACTION)->where('target_id', $resident->id)->latest('id');
     }
 }

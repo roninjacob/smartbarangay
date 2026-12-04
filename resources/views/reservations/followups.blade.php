@@ -1,18 +1,3 @@
-@php
-    $isOffice = auth()->user()->role === \App\Enums\UserRole::Admin;
-    $followupService = app(\App\Services\ReservationFollowups::class);
-    $cancellationBlock = $followupService->cancellationBlock($reservation);
-    $cancellationReviews = $reservation->cancellationRequests()->limit(10)->get();
-    $openCancellation = $cancellationReviews->firstWhere('status', 'pending');
-    $attendanceReview = $reservation->attendanceReview()
-        ->when(! $isOffice, fn ($query) => $query->select(['id', 'reservation_id', 'recorded_at']))->first();
-    $hasArrival = $reservation->checkinLogs()->where('verification_result', \App\Models\CheckinLog::ARRIVAL)->exists();
-    $appointmentEnd = $followupService->appointmentEnd($reservation);
-    $pastAppointment = $appointmentEnd && $appointmentEnd->isPast();
-    $reviewBlock = $isOffice ? $followupService->attendanceBlock($reservation) : null;
-    $markMissedBlock = $isOffice ? $followupService->markMissedBlock($reservation) : null;
-    $isCancelled = $reservation->status === \App\Enums\ReservationStatus::Cancelled;
-@endphp
 <section class="card dashboard-panel rv-section text-break" aria-labelledby="followup-heading">
     <div class="dashboard-panel-heading"><h2 id="followup-heading"><span class="panel-icon is-gold" aria-hidden="true"><x-app-icon name="calendar"/></span>Appointment &amp; cancellation follow-up</h2></div>
     <div class="rv-section-body">

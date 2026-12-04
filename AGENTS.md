@@ -124,6 +124,23 @@ ready-made admin dashboards or extra auth frameworks.
 - Format changed PHP files with Laravel Pint (default preset). Do not
   mass-format unrelated files. Follow `.editorconfig` (4 spaces, LF).
 
+### Code structure (MVC)
+
+- Queries live in models (scopes, relationships, methods); controllers and
+  views never build filter, list or aggregate queries. Loading one record by
+  key, through an ownership relationship, or locking it inside the action's
+  own transaction is allowed in a controller.
+- Controllers stay thin: Form Request for validation, call models/services,
+  return a view or redirect.
+- Blade views are UI only: no queries, no `app(...)` or service calls, no
+  business rules; data is prepared by the controller, a view composer or a
+  model accessor.
+- Services only for rules that span several models in one transaction, using
+  model scopes.
+- No dead code, no commented-out code, short "why" comments only; run Pint
+  on changed PHP files.
+- The IoT module is excluded (frozen). See `docs/ARCHITECTURE.md`.
+
 ## 7. Business rules that must not change
 
 - Reservation status flow: Pending -> Under Review -> Approved ->

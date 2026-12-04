@@ -34,7 +34,7 @@
                     <x-status-stepper :status="$reservation->status" :compact="true"/>
                     <dl class="rv-meta">
                         <div><dt>Schedule date</dt><dd><time datetime="{{ $reservation->appointment->date->toDateString() }}">{{ $reservation->appointment->date->format('M j, Y') }}</time></dd></div>
-                        <div><dt>Time</dt><dd>{{ \Illuminate\Support\Carbon::parse($reservation->appointment->start_time)->format('g:i A') }} – {{ \Illuminate\Support\Carbon::parse($reservation->appointment->end_time)->format('g:i A') }}</dd></div>
+                        <div><dt>Time</dt><dd>{{ $reservation->appointment_time_range }}</dd></div>
                         <div><dt>Submitted</dt><dd><time datetime="{{ $reservation->created_at->toIso8601String() }}">{{ $reservation->created_at->timezone('Asia/Manila')->format('M j, Y') }}</time></dd></div>
                     </dl>
                     <div class="rv-card-foot"><span></span><a href="{{ route('resident.reservations.show', $reservation) }}" class="panel-link" aria-label="View Details for request #{{ $reservation->id }}">View Details <x-app-icon name="arrow"/></a></div>

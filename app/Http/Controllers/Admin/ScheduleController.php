@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\FilterSchedulesRequest;
 use App\Http\Requests\Admin\SaveScheduleRequest;
 use App\Http\Requests\Admin\UpdateScheduleStatusRequest;
 use App\Models\Schedule;
@@ -18,36 +19,22 @@ use Illuminate\View\View;
 
 class ScheduleController extends Controller
 {
-    public function index(Request $request): View
+    public function index(FilterSchedulesRequest $request): View
     {
-        $filters = $request->validate([
-            'view' => ['sometimes', 'required', 'in:upcoming,past'],
-            'status' => ['nullable', 'in:active,inactive'],
-            'from' => ['nullable', 'date_format:Y-m-d'],
-            'to' => ['nullable', 'date_format:Y-m-d', ...($request->filled('from') ? ['after_or_equal:from'] : [])],
-        ], [
-            'to.after_or_equal' => 'Through date must be on or after From date.',
-            'from.date_format' => 'Choose a valid From date.',
-            'to.date_format' => 'Choose a valid Through date.',
-        ]);
+        $filters = $request->validated();
         $view = $filters['view'] ?? 'upcoming';
         $asOf = now('Asia/Manila');
-        $query = Schedule::withExists('reservations')->withCount('occupiedReservations');
-        $query->where(function ($query) use ($view, $asOf) {
-            $query->whereDate('date', $view === 'past' ? '<' : '>', $asOf->toDateString())
-                ->orWhere(fn ($today) => $today->whereDate('date', $asOf->toDateString())
-                    ->where('start_time', $view === 'past' ? '<=' : '>', $asOf->format('H:i:s')));
-        });
-        $query->when($filters['status'] ?? null, fn ($query, $status) => $query->where('is_active', $status === 'active'))
-            ->when($filters['from'] ?? null, fn ($query, $date) => $query->whereDate('date', '>=', $date))
-            ->when($filters['to'] ?? null, fn ($query, $date) => $query->whereDate('date', '<=', $date));
+        $query = Schedule::withExists('reservations')->withCount('occupiedReservations')
+            ->timeView($view, $asOf)
+            ->activeStatus($filters['status'] ?? null)
+            ->betweenDates($filters['from'] ?? null, $filters['to'] ?? null);
         $direction = $view === 'past' ? 'desc' : 'asc';
 
         return view('admin.schedules.index', [
             ...$this->shellData('Schedules & Slots'),
             'view' => $view, 'filters' => $filters, 'asOf' => $asOf,
             'returnContext' => [...$filters, 'view' => $view, 'page' => max(1, $request->integer('page', 1))],
-            'schedules' => $query->orderBy('date', $direction)->orderBy('start_time', $direction)->orderBy('id', $direction)->paginate(15)->withQueryString(),
+            'schedules' => $query->chronological($direction)->paginate(15)->withQueryString(),
         ]);
     }
 
@@ -81,7 +68,8 @@ class ScheduleController extends Controller
     {
         $schedule->loadExists('reservations');
 
-        return view('admin.schedules.form', [...$this->shellData('Edit Schedule'), 'schedule' => $schedule, 'returnContext' => $this->returnContext($request)]);
+        return view('admin.schedules.form', [...$this->shellData('Edit Schedule'), 'schedule' => $schedule, 'returnContext' => $this->returnContext($request),
+            'editRevision' => app(ConfigurationAudit::class)->revision($schedule)]);
     }
 
     public function update(SaveScheduleRequest $request, Schedule $schedule): RedirectResponse

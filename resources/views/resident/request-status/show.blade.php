@@ -21,7 +21,7 @@
             <div class="dashboard-panel-heading"><h2 id="summary-heading"><span class="panel-icon is-green" aria-hidden="true"><x-app-icon name="calendar"/></span>Summary</h2></div>
             <div class="rv-section-body">
                 <dl class="rv-facts">
-                    <div><dt>Schedule</dt><dd>{{ $reservation->appointment->date->format('l, F j, Y') }}<br>{{ \Illuminate\Support\Carbon::parse($reservation->appointment->start_time)->format('g:i A') }} – {{ \Illuminate\Support\Carbon::parse($reservation->appointment->end_time)->format('g:i A') }}</dd></div>
+                    <div><dt>Schedule</dt><dd>{{ $reservation->appointment->date->format('l, F j, Y') }}<br>{{ $reservation->appointment_time_range }}</dd></div>
                     <div><dt>Submitted</dt><dd><time datetime="{{ $reservation->created_at->toIso8601String() }}">{{ $reservation->created_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }}</time></dd></div>
                     <div><dt>Latest update</dt><dd><time datetime="{{ $reservation->updated_at->toIso8601String() }}">{{ $reservation->updated_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }}</time></dd></div>
                 </dl>

@@ -7,7 +7,7 @@
         <form method="POST" action="{{ $schedule->exists ? route('admin.schedules.update', $schedule) : route('admin.schedules.store') }}" class="service-form" data-service-submit>
             @csrf
             @include('admin.schedules.return-context')
-            @if($schedule->exists) @method('PUT')<input type="hidden" name="edit_revision" value="{{ is_string(old('edit_revision')) ? old('edit_revision') : app(\App\Services\ConfigurationAudit::class)->revision($schedule) }}"> @endif
+            @if($schedule->exists) @method('PUT')<input type="hidden" name="edit_revision" value="{{ is_string(old('edit_revision')) ? old('edit_revision') : $editRevision }}"> @endif
             @if($errors->any())<div class="alert alert-danger" role="alert">Please correct the highlighted fields and try again. @error('edit_revision')<p class="mb-2 mt-2">{{ $message }}</p><a class="btn btn-outline-primary" href="{{ route('admin.schedules.edit', ['schedule' => $schedule, 'return_filters' => $returnContext]) }}">Reload current details</a>@enderror</div>@endif
             @if($schedule->reservations_exists ?? false)<p class="alert alert-info">This schedule has linked reservations. Its date and times are locked; capacity and activation remain manageable.</p>@endif
             <div class="mb-4">

@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Enums\PaymentStatus;
 use App\Enums\ReservationStatus;
 use App\Enums\UserRole;
-use App\Models\CheckinLog;
 use App\Models\Reservation;
 use App\Models\ReservationDocument;
 use App\Models\Service;
@@ -30,7 +29,7 @@ class GeneratedReservationDocuments
     /** The resident's arrival recorded by CheckInReservations. A verified scan alone is not a check-in. */
     public function checkedIn(Reservation $reservation): bool
     {
-        return $reservation->checkinLogs()->where('verification_result', CheckinLog::ARRIVAL)->exists();
+        return $reservation->arrival()->exists();
     }
 
     public const PAYMENT_REQUIRED = 'Record the payment first.';

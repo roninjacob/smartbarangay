@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ResidentIdentity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -42,5 +43,31 @@ class Sitio extends Model
         $clean = preg_replace('/\s+/u', ' ', trim($name));
 
         return $clean === '' ? null : $clean;
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
+    }
+
+    /**
+     * Recompute users.address for residents in this sitio after a rename. No residency reset and no
+     * reservation change: requests keep the address text stored in their own snapshot.
+     */
+    public function recomputeResidentAddresses(): int
+    {
+        $count = 0;
+        $this->residentProfiles()->orderBy('id')->chunkById(100, function ($profiles) use (&$count) {
+            foreach ($profiles as $profile) {
+                $user = User::whereKey($profile->user_id)->lockForUpdate()->first();
+                if (! $user) {
+                    continue;
+                }
+                $user->forceFill(['address' => ResidentIdentity::address($profile)])->save();
+                $count++;
+            }
+        });
+
+        return $count;
     }
 }

@@ -38,7 +38,7 @@
             <h2 id="qr-ticket-heading">{{ $reservation->service->name }}</h2>
             <dl class="rv-ticket-grid">
                 <div><dt>Date</dt><dd>{{ $reservation->appointment->date->format('l, F j, Y') }}</dd></div>
-                <div><dt>Time</dt><dd>{{ \Illuminate\Support\Carbon::parse($reservation->appointment->start_time)->format('g:i A') }} – {{ \Illuminate\Support\Carbon::parse($reservation->appointment->end_time)->format('g:i A') }}</dd></div>
+                <div><dt>Time</dt><dd>{{ $reservation->appointment_time_range }}</dd></div>
                 <div><dt>Request</dt><dd>#{{ $reservation->id }}</dd></div>
                 <div><dt>Issued</dt><dd>{{ $ticket->generated_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }}</dd></div>
             </dl>

@@ -36,9 +36,9 @@ class ReservationController extends Controller
             $draft = [];
         }
 
-        return $this->page(1, ['services' => Service::where('is_active', true)->withCount('serviceRequirements')->orderBy('name')->get(), 'draft' => $draft,
+        return $this->page(1, ['services' => Service::active()->withCount('serviceRequirements')->byName()->get(), 'draft' => $draft,
             // One occupying request per service: service id => that request's id.
-            'activeRequests' => $request->user()->reservations()->occupyingSlot()->orderBy('id')->get(['id', 'service_id'])
+            'activeRequests' => $request->user()->reservations()->occupyingSlot()->inSubmissionOrder()->get(['id', 'service_id'])
                 ->unique('service_id')->pluck('id', 'service_id')->all()]);
     }
 
@@ -112,8 +112,8 @@ class ReservationController extends Controller
 
         return $this->page(3, [
             'service' => $service, 'draft' => $draft, 'scheduleFilters' => $filters,
-            'schedules' => Schedule::where('is_active', true)->upcoming()->when($filters['date'] ?? null, fn ($query, $date) => $query->whereDate('date', $date))
-                ->withCount('occupiedReservations')->orderBy('date')->orderBy('start_time')->orderBy('id')->paginate(12, ['*'], 'slots_page')->withQueryString(),
+            'schedules' => Schedule::active()->upcoming()->onDate($filters['date'] ?? null)
+                ->withCount('occupiedReservations')->chronological()->paginate(12, ['*'], 'slots_page')->withQueryString(),
         ]);
     }
 
@@ -177,7 +177,7 @@ class ReservationController extends Controller
                 $template = $this->documentInformation($request, $draft, $service);
                 // Parent locks serialize separate sessions; a locking read sees the latest committed reservation.
                 $duplicate = $request->user()->reservations()->occupyingSlot()
-                    ->where('service_id', $service->id)->where('schedule_id', $schedule->id)
+                    ->forService($service->id)->forSchedule($schedule->id)
                     ->lockForUpdate()->first(['id']);
                 if ($duplicate) {
                     throw ValidationException::withMessages([
@@ -331,8 +331,8 @@ class ReservationController extends Controller
 
     private function activeRequestId(Request $request, int $serviceId, bool $lock = false): ?int
     {
-        return $request->user()->reservations()->occupyingSlot()->where('service_id', $serviceId)
-            ->when($lock, fn ($query) => $query->lockForUpdate())->orderBy('id')->value('id');
+        return $request->user()->reservations()->occupyingSlot()->forService($serviceId)
+            ->when($lock, fn ($query) => $query->lockForUpdate())->inSubmissionOrder()->value('id');
     }
 
     private function blockActiveRequest(Request $request, int $serviceId): void

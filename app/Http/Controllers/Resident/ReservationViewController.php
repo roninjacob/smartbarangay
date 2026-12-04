@@ -4,42 +4,27 @@ namespace App\Http\Controllers\Resident;
 
 use App\Enums\ReservationStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Resident\FilterReservationsRequest;
 use App\Models\Reservation;
 use App\Services\ReservationFollowups;
 use App\Services\ReservationPayments;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ReservationViewController extends Controller
 {
-    public function index(Request $request): View
+    public function index(FilterReservationsRequest $request): View
     {
-        $filters = $request->validate([
-            'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::enum(ReservationStatus::class)],
-            'view' => ['nullable', 'in:all,active,history'],
-        ]);
-        $search = trim($filters['search'] ?? '');
-        $query = $request->user()->reservations()->with(['service', 'schedule']);
-        if (($filters['view'] ?? 'all') !== 'all') {
-            $statuses = array_map(fn ($status) => $status->value, ReservationStatus::occupyingStatuses());
-            ($filters['view'] === 'active') ? $query->whereIn('status', $statuses) : $query->whereNotIn('status', $statuses);
-        }
-        $query->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status));
-        if ($search !== '') {
-            $query->where(function ($query) use ($search) {
-                $query->whereHas('service', fn ($service) => $service->where('name', 'like', '%'.$search.'%'));
-                $id = ltrim($search, '#');
-                if (ctype_digit($id) && strlen($id) <= 18) {
-                    $query->orWhere('reservations.id', $id);
-                }
-            });
-        }
+        $filters = $request->validated();
+        $reservations = $request->user()->reservations()->with(['service', 'schedule'])
+            ->inResidentView($filters['view'] ?? 'all')
+            ->withStatus($filters['status'] ?? null)
+            ->searchServiceOrNumber(trim($filters['search'] ?? ''))
+            ->newestFirst()->paginate(10)->withQueryString();
 
         return view('resident.reservations.index', [
             ...$this->shellData('My Reservations'), 'filters' => $filters, 'statuses' => ReservationStatus::cases(),
-            'reservations' => $query->latest()->orderByDesc('id')->paginate(10)->withQueryString(),
+            'reservations' => $reservations,
         ]);
     }
 
@@ -62,7 +47,7 @@ class ReservationViewController extends Controller
         if (! in_array($reservation->status, [ReservationStatus::Rejected, ReservationStatus::Cancelled], true)) {
             return null;
         }
-        $latest = $reservation->statusHistories()->where('to_status', $reservation->status)->orderByDesc('changed_at')->orderByDesc('id')->first(['notes', 'resident_message']);
+        $latest = $reservation->latestHistoryTo($reservation->status, ['notes', 'resident_message']);
         if ($reservation->status === ReservationStatus::Cancelled && $latest?->notes !== ReservationFollowups::OFFICE_CANCELLED) {
             return null;
         }

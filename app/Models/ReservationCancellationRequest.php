@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
@@ -25,5 +26,10 @@ class ReservationCancellationRequest extends Model
             }
         });
         static::deleting(fn () => throw new LogicException('Cancellation history cannot be deleted.'));
+    }
+
+    public function scopePending(Builder $query): Builder
+    {
+        return $query->where('status', 'pending');
     }
 }

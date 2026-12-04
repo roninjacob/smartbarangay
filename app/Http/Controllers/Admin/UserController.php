@@ -15,8 +15,6 @@ use App\Models\User;
 use App\Services\AccountEligibility;
 use App\Services\AccountNotifications;
 use App\Services\ConfigurationAudit;
-use App\Services\ResidencyProfileChanges;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -28,29 +26,15 @@ class UserController extends Controller
     {
         $filters = $request->validated();
         $search = $filters['search'] ?? '';
-        $users = User::query()->where('role', UserRole::Resident->value)
+        $users = User::residents()
             ->select(['id', 'name', 'email', 'contact_number', 'profile_picture', 'is_active', 'email_verified_at', 'created_at', 'residency_status'])
-            ->when($search !== '', function (Builder $query) use ($search) {
-                $query->where(function (Builder $query) use ($search) {
-                    $query->where('name', 'like', '%'.$search.'%')
-                        ->orWhere('email', 'like', '%'.$search.'%')
-                        ->orWhere('contact_number', 'like', '%'.$search.'%');
-                });
-            })
-            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('is_active', $status === 'active'))
-            ->when($filters['verification'] ?? null, function (Builder $query, string $verification) {
-                $verification === 'verified' ? $query->whereNotNull('email_verified_at') : $query->whereNull('email_verified_at');
-            })
-            ->when($filters['residency'] ?? null, fn (Builder $query, string $status) => $query->where('residency_status', $status))
-            ->when($filters['sitio'] ?? null, function (Builder $query, string $sitio) {
-                $sitio === 'none'
-                    ? $query->whereDoesntHave('profile', fn (Builder $profile) => $profile->whereNotNull('sitio_id'))
-                    : $query->whereHas('profile', fn (Builder $profile) => $profile->where('sitio_id', (int) $sitio));
-            })
-            // Sitio name in the same query (no relationship queries per page).
-            ->addSelect(['sitio_name' => Sitio::select('sitios.name')->join('resident_profiles', 'resident_profiles.sitio_id', '=', 'sitios.id')
-                ->whereColumn('resident_profiles.user_id', 'users.id')->limit(1)])
-            ->latest()->orderByDesc('id')->paginate(10)->appends($filters);
+            ->search($search)
+            ->accountStatus($filters['status'] ?? null)
+            ->verification($filters['verification'] ?? null)
+            ->residency($filters['residency'] ?? null)
+            ->inSitio($filters['sitio'] ?? null)
+            ->withSitioName()
+            ->newestFirst()->paginate(10)->appends($filters);
 
         return view('admin.users.index', [...$this->shellData('User Management'), 'users' => $users, 'filters' => $filters,
             'sitios' => Sitio::ordered()->get(['id', 'name', 'is_active'])]);
@@ -61,9 +45,8 @@ class UserController extends Controller
         abort_unless($user->role === UserRole::Resident, 404);
 
         return view('admin.users.show', [...$this->shellData('Resident Account Details'), 'resident' => $user,
-            'residencyReviews' => $user->residencyReviews()->with('reviewer:id,name')->latest('id')->paginate(10)->withQueryString(),
-            'residencyChanges' => AuditLog::where('action', ResidencyProfileChanges::ACTION)->where('target_id', $user->id)
-                ->with('user:id,name')->latest('id')->paginate(10, ['*'], 'profile_changes_page')->withQueryString()]);
+            'residencyReviews' => $user->residencyReviewHistory()->with('reviewer:id,name')->paginate(10)->withQueryString(),
+            'residencyChanges' => AuditLog::residencyChangesFor($user)->with('user:id,name')->paginate(10, ['*'], 'profile_changes_page')->withQueryString()]);
     }
 
     public function reviewResidency(ReviewResidencyRequest $request, User $user): RedirectResponse
@@ -71,7 +54,7 @@ class UserController extends Controller
         $data = $request->validated();
         DB::transaction(function () use ($request, $user, $data) {
             $admin = app(AccountEligibility::class)->lock($request->user(), UserRole::Admin);
-            $resident = User::where('role', UserRole::Resident->value)->lockForUpdate()->findOrFail($user->id);
+            $resident = User::residents()->lockForUpdate()->findOrFail($user->id);
             if ($resident->residency_revision !== (int) $data['expected_residency_revision']) {
                 throw ValidationException::withMessages(['residency_status' => 'This residency review has changed. Reload the account before reviewing again.']);
             }
@@ -99,7 +82,7 @@ class UserController extends Controller
         $data = $request->validated();
         DB::transaction(function () use ($request, $user, $data) {
             app(AccountEligibility::class)->lock($request->user(), UserRole::Admin);
-            $resident = User::where('role', UserRole::Resident->value)->lockForUpdate()->findOrFail($user->id);
+            $resident = User::residents()->lockForUpdate()->findOrFail($user->id);
             if ($resident->is_active !== (bool) $data['expected_is_active']) {
                 throw ValidationException::withMessages(['is_active' => 'This account status has changed. Review the current status before updating.']);
             }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\RemoveServiceTemplateRequest;
 use App\Models\Service;
 use App\Rules\OfficialDocumentTemplate;
 use App\Services\AccountEligibility;
@@ -56,10 +57,8 @@ class ServiceDocumentTemplateController extends Controller
         ]);
     }
 
-    public function destroy(Request $request, Service $service, ServiceDocumentTemplates $templates): RedirectResponse
+    public function destroy(RemoveServiceTemplateRequest $request, Service $service, ServiceDocumentTemplates $templates): RedirectResponse
     {
-        // Explicit confirmation is enforced server-side as well as in the form.
-        $request->validate(['confirm_removal' => ['required', 'accepted'], 'template_id' => ['required', 'integer'], 'template_revision' => ['required', 'string', 'size:64']]);
         $path = DB::transaction(function () use ($request, $service): string {
             app(AccountEligibility::class)->lock($request->user(), UserRole::Admin);
             $locked = Service::lockForUpdate()->findOrFail($service->id);

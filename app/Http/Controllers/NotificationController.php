@@ -26,8 +26,7 @@ class NotificationController extends Controller
             'navigation' => config('navigation.'.$user->role->value), 'dashboardDate' => now('Asia/Manila'),
             'pageHeading' => 'Notifications', 'pageTitle' => 'Notifications', 'pageSection' => 'Your Account',
             'filter' => $filter,
-            'notifications' => $user->notifications()->when($filter === 'unread', fn ($query) => $query->whereNull('read_at'))
-                ->reorder()->orderByDesc('created_at')->orderByDesc('id')->paginate(15)->withQueryString(),
+            'notifications' => $user->notificationHistory($filter === 'unread')->paginate(15)->withQueryString(),
         ]);
     }
 
@@ -35,7 +34,7 @@ class NotificationController extends Controller
     public function summary(Request $request): JsonResponse
     {
         $user = $request->user();
-        $items = $user->unreadNotifications()->reorder()->orderByDesc('created_at')->orderByDesc('id')->limit(5)->get()
+        $items = $user->notificationHistory(unreadOnly: true)->limit(5)->get()
             ->map(fn (DatabaseNotification $notification) => [
                 'id' => $notification->id,
                 'title' => (string) ($notification->data['title'] ?? 'Notification'),
@@ -61,7 +60,7 @@ class NotificationController extends Controller
         }
         if ($user->role === UserRole::Admin && in_array($owned->type, AccountNotifications::ADMIN_TYPES, true)) {
             $resident = $data['resident_user_id'] ?? null;
-            if (is_int($resident) && User::whereKey($resident)->where('role', UserRole::Resident->value)->exists()) {
+            if (is_int($resident) && User::residents()->whereKey($resident)->exists()) {
                 return to_route('admin.users.show', $resident);
             }
 
