@@ -62,8 +62,12 @@ class CheckReporting extends Command
             $this->info('Schema: PASS');
 
             return DB::transaction(function () use ($filters, $period) {
-                app(ReportingExclusions::class)->validatedIds();
-                $this->info('Reviewed manifest and all fixture identities: PASS');
+                if (app(ReportingExclusions::class)->isConfigured()) {
+                    app(ReportingExclusions::class)->validatedIds();
+                    $this->info('Reviewed manifest and all fixture identities: PASS');
+                } else {
+                    $this->info('Configuration: no manifest (all records included)');
+                }
                 $failed = false;
                 foreach (['reservations', 'collections', 'checkins', 'documents'] as $kind) {
                     try {

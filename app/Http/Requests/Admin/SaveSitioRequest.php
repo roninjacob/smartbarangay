@@ -23,7 +23,8 @@ class SaveSitioRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:80'],
-            'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            // Renaming updates residents' addresses, so it is confirmed; adding is not.
+            ...($this->route('sitio') ? ['confirm_rename' => ['required', 'accepted']] : []),
         ];
     }
 
@@ -41,10 +42,5 @@ class SaveSitioRequest extends FormRequest
                 $validator->errors()->add('name', 'A sitio with this name already exists.');
             }
         }];
-    }
-
-    public function attributes(): array
-    {
-        return ['sort_order' => 'order'];
     }
 }

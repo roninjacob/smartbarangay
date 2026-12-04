@@ -94,7 +94,7 @@ class SitiosTest extends TestCase
 
     // Admin Settings > Sitios
 
-    public function test_admin_adds_reorders_deactivates_and_deletes_unused_sitios_with_audit(): void
+    public function test_admin_adds_renames_deactivates_and_deletes_unused_sitios_with_audit(): void
     {
         $this->signIn($this->admin)->get(route('admin.sitios.index'))->assertOk()->assertSee('No sitios yet');
         $this->post(route('admin.sitios.store'), ['name' => '  Sitio   Ilaya '])->assertSessionHasNoErrors();
@@ -107,13 +107,13 @@ class SitiosTest extends TestCase
         $this->post(route('admin.sitios.store'), ['name' => str_repeat('a', 81)])->assertSessionHasErrors('name');
         $this->assertSame(1, Sitio::count());
 
-        $this->patch(route('admin.sitios.update', $sitio), ['name' => 'Sitio Ilaya', 'sort_order' => 5])->assertSessionHasNoErrors();
-        $this->assertSame(5, $sitio->fresh()->sort_order);
-        $this->patch(route('admin.sitios.status', $sitio), ['is_active' => '0'])->assertSessionHasNoErrors();
+        $this->patch(route('admin.sitios.update', $sitio), ['name' => 'Sitio Ilaya Proper', 'confirm_rename' => '1'])->assertSessionHasNoErrors();
+        $this->assertSame('Sitio Ilaya Proper', $sitio->fresh()->name);
+        $this->patch(route('admin.sitios.status', $sitio), ['is_active' => '0', 'confirm_status' => '1'])->assertSessionHasNoErrors();
         $this->assertFalse($sitio->fresh()->is_active);
         $this->assertSame(2, AuditLog::where('action', 'updated_sitio')->where('target_id', $sitio->id)->count());
 
-        $this->delete(route('admin.sitios.destroy', $sitio))->assertSessionHasNoErrors();
+        $this->delete(route('admin.sitios.destroy', $sitio), ['confirm_delete' => '1'])->assertSessionHasNoErrors();
         $this->assertSame(0, Sitio::count());
         $this->assertDatabaseHas('audit_logs', ['action' => 'deleted_sitio', 'target_id' => $sitio->id]);
     }
@@ -122,9 +122,9 @@ class SitiosTest extends TestCase
     {
         $sitio = $this->sitio('Sitio Ilaya');
         $this->resident($sitio);
-        $this->signIn($this->admin)->get(route('admin.sitios.index'))->assertOk()->assertSee('1 resident')->assertSee('In use — deactivate instead')
+        $this->signIn($this->admin)->get(route('admin.sitios.index'))->assertOk()->assertSee('1 resident')->assertSee('A sitio that residents use cannot be deleted.')
             ->assertDontSee('Delete sitio Sitio Ilaya');
-        $this->delete(route('admin.sitios.destroy', $sitio))->assertSessionHasErrors(['sitio' => 'Residents use this sitio. Deactivate it instead.']);
+        $this->delete(route('admin.sitios.destroy', $sitio), ['confirm_delete' => '1'])->assertSessionHasErrors(['sitio' => 'Residents use this sitio. Deactivate it instead.']);
         $this->assertNotNull($sitio->fresh());
     }
 
@@ -136,7 +136,7 @@ class SitiosTest extends TestCase
         $this->signIn($resident)->get(route('admin.sitios.index'))->assertForbidden();
         $this->post(route('admin.sitios.store'), ['name' => 'Sneaky'])->assertForbidden();
         $this->patch(route('admin.sitios.update', $sitio), ['name' => 'Renamed'])->assertForbidden();
-        $this->delete(route('admin.sitios.destroy', $sitio))->assertForbidden();
+        $this->delete(route('admin.sitios.destroy', $sitio), ['confirm_delete' => '1'])->assertForbidden();
         $this->assertSame('Sitio Ilaya', $sitio->fresh()->name);
     }
 
@@ -152,7 +152,7 @@ class SitiosTest extends TestCase
         $snapshot = $reservation->fresh()->resident_snapshot;
         $this->assertSame('Sitio Ilaya', $snapshot['resident_sitio']);
 
-        $this->signIn($this->admin)->patch(route('admin.sitios.update', $sitio), ['name' => 'Sitio Ilaya Proper', 'sort_order' => 0])
+        $this->signIn($this->admin)->patch(route('admin.sitios.update', $sitio), ['name' => 'Sitio Ilaya Proper', 'confirm_rename' => '1'])
             ->assertSessionHasNoErrors()->assertSessionHas('status', fn ($status) => str_contains($status, 'The address of 1 resident was updated'));
 
         $resident->refresh();

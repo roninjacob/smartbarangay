@@ -171,7 +171,7 @@ class CollectionReportsTest extends TestCase
         $this->payment('15.00');
         $bad = $this->payment('4.00', '5.00');
         $this->payment('7.00', '8.00', '2026-09-01 00:00:00');
-        $this->report()->assertSee('1 payment integrity issue within this payment period.');
+        $this->report()->assertSee('1 payment needs checking in this period');
         $data = $this->report(['view' => 'integrity'])->assertSee('These recorded amounts are not included in collections.')->viewData('report');
         $this->assertSame('15.00', $data['amount']);
         $this->assertSame(1, $data['count']);
@@ -201,7 +201,7 @@ class CollectionReportsTest extends TestCase
 
     public static function manifestCases(): array
     {
-        return array_map(fn ($case) => [$case], ['missing', 'malformed', 'empty_object', 'numeric_object', 'duplicate', 'wrong_identity', 'wrong_binding', 'unreviewed']);
+        return array_map(fn ($case) => [$case], ['malformed', 'empty_object', 'numeric_object', 'duplicate', 'wrong_identity', 'wrong_binding', 'unreviewed']);
     }
 
     #[DataProvider('manifestCases')]

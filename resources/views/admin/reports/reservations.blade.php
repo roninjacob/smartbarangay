@@ -2,18 +2,18 @@
 @section('dashboard')
 <div class="reservation-reports">
     <section class="dashboard-panel report-controls p-3 p-md-4" aria-labelledby="report-scope">
-        <h2 id="report-scope" class="h5">Recorded submissions excluding reviewed acceptance fixtures.</h2>
-        <p class="text-secondary">Submission-period report · Philippine time (Asia/Manila). Statuses reflect the current state of these requests, not transitions during the period.</p>
+        <h2 id="report-scope" class="h5">Reservation Report</h2>
+        <p class="text-secondary">Requests submitted in this period, by status. Times are Philippine time. Status is the request's current status.</p>
         @if($errors->any())<div class="alert alert-danger" role="alert">Please correct the filters. No report totals are shown.<ul class="mb-0">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul></div>@endif
         @include('admin.reports.partials.filters', ['reportKind' => 'reservations', 'filterPrefix' => 'report'])
     </section>
     @if($reportError)<div class="alert alert-warning mt-3" role="alert">{{ $reportError }}</div>@endif
     @if($report)
-        <p class="report-period mt-4"><strong>{{ $period['start']->format('M j, Y') }} – {{ $period['end']->format('M j, Y') }}</strong> · Philippine time<br><span class="text-secondary">{{ $report['excluded'] }} reviewed fixture {{ $report['excluded'] === 1 ? 'exclusion' : 'exclusions' }} within this period.</span></p>
+        <p class="report-period mt-4"><strong>{{ $period['start']->format('M j, Y') }} – {{ $period['end']->format('M j, Y') }}</strong> · Philippine time<br>@include('admin.reports.partials.scope-note')</p>
         <section class="report-status-board" aria-label="Submitted request summary">
             <div class="report-total"><span class="report-total-icon"><x-app-icon name="document"/></span><div><h2>Total Requests Submitted</h2><strong>{{ number_format($report['total']) }}</strong><p>Submitted within the selected period</p></div></div>
             <div class="report-status-grid">@foreach($statuses as $status)<div class="report-status-entry"><h3>{{ $status->label() }}</h3><strong>{{ number_format($report['counts'][$status->value]) }}</strong></div>@endforeach</div>
-            <p class="report-status-note">Current status of selected submissions. Counts reflect the same reporting period and reviewed exclusions.</p>
+            <p class="report-status-note">Current status of selected submissions. Counts use the same period.</p>
         </section>
         <div class="row g-3 mt-1 report-chart-grid">
             <section class="col-12 col-xl-7"><div class="dashboard-panel p-3 p-md-4 h-100">
@@ -41,7 +41,7 @@
                 @endif
             </div></section>
         </div>
-        <section class="dashboard-panel p-3 p-md-4 mt-3" aria-labelledby="report-table-title"><div class="report-filter-actions justify-content-between mb-3"><h2 class="h5" id="report-table-title">Submitted Requests</h2>@include('admin.reports.partials.csv-download', ['exportKind' => 'reservations'])</div><p class="text-secondary">Downloads all matching submissions, across all pages, excluding reviewed acceptance fixtures. Status is current at export time.</p>
+        <section class="dashboard-panel p-3 p-md-4 mt-3" aria-labelledby="report-table-title"><div class="report-filter-actions justify-content-between mb-3"><h2 class="h5" id="report-table-title">Submitted Requests</h2>@include('admin.reports.partials.csv-download', ['exportKind' => 'reservations'])</div><p class="text-secondary">Downloads all matching submissions, across all pages. Status is current at export time.</p>
             @if($report['reservations']->isEmpty())<p class="report-empty">No requests on this page. Choose another period or return to the first page.</p>@endif
             <div class="table-responsive report-table" tabindex="0" role="region" aria-label="Submitted requests; scroll horizontally on small screens">
                 <table class="table align-middle"><caption>Newest submissions first. Current status, not historical period-end status.</caption><thead><tr><th scope="col">Request</th><th scope="col">Resident</th><th scope="col">Service</th><th scope="col">Submitted (Philippine time)</th><th scope="col">Current status</th><th scope="col">Action</th></tr></thead><tbody>

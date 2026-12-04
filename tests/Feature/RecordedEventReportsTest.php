@@ -232,7 +232,7 @@ class RecordedEventReportsTest extends TestCase
     {
         $rows = [];
         foreach (self::kinds() as [$kind]) {
-            foreach (['missing', 'malformed', 'duplicate', 'wrong_identity', 'unreviewed', 'wrong_binding', 'object_list'] as $case) {
+            foreach (['malformed', 'duplicate', 'wrong_identity', 'unreviewed', 'wrong_binding', 'object_list'] as $case) {
                 $rows[] = [$kind, $case];
             }
         }

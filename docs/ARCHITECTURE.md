@@ -90,6 +90,21 @@ Reusable UI pieces are Blade components in `resources/views/components`.
 Role, active account, residency approval and IoT device authentication are
 enforced by middleware on the routes, plus ownership checks in queries.
 
+## Operations: reporting manifest and address recompute
+
+The admin reports work without any extra setup. An optional reviewed
+exclusions manifest (`REPORTING_MANIFEST_PATH`, default
+`storage/app/private/reporting/exclusions.json`) can list test reservations to
+leave out of every report; when the file does not exist, all recorded requests
+are included and each report page says so. A manifest that exists but is
+unreadable, invalid, unreviewed or bound to another database still blocks the
+reports. `php artisan smartbarangay:reporting-check` prints
+"Configuration: no manifest (all records included)" in that case.
+`php artisan smartbarangay:recompute-addresses` recomputes the recorded address
+of residents who chose a sitio (for example after the duplicate-street rule).
+It is a dry run that prints counts only; add `--execute` to save. It changes
+only `users.address`, never residency, request snapshots or certificates.
+
 ## IoT module (separate and frozen)
 
 The ESP32-CAM scanner API (`/api/iot`), its controllers, services, models,

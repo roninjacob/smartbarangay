@@ -22,9 +22,10 @@ class Sitio extends Model
         return $this->hasMany(ResidentProfile::class);
     }
 
+    /** Alphabetical by name, ignoring letter case. The legacy sort_order column is no longer used. */
     public function scopeOrdered(Builder $query): Builder
     {
-        return $query->orderBy('sort_order')->orderBy('name')->orderBy('id');
+        return $query->orderByRaw('LOWER(name)')->orderBy('id');
     }
 
     /** Active sitios, plus the given current one even when inactive (a resident keeps their sitio). */

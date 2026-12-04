@@ -43,6 +43,7 @@ class UserController extends Controller
     public function show(User $user): View
     {
         abort_unless($user->role === UserRole::Resident, 404);
+        $user->load('profile.sitio');
 
         return view('admin.users.show', [...$this->shellData('Resident Account Details'), 'resident' => $user,
             'residencyReviews' => $user->residencyReviewHistory()->with('reviewer:id,name')->paginate(10)->withQueryString(),

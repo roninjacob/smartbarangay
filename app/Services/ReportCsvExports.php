@@ -104,7 +104,9 @@ class ReportCsvExports
                     ignore_user_abort((bool) $previous);
                 }
             }, $name, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Length' => (string) $size,
-                'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+                'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
+                'X-Report-Scope' => app(ReportingExclusions::class)->isConfigured()
+                    ? 'Test records listed in the reviewed manifest are excluded.' : 'All recorded requests are included.']);
         } catch (Throwable $exception) {
             $file->close();
             throw $exception;

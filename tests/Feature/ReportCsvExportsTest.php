@@ -229,7 +229,7 @@ class ReportCsvExportsTest extends TestCase
     {
         $cases = [];
         foreach (self::kinds() as [$kind]) {
-            foreach (['missing', 'malformed', 'duplicate', 'identity', 'binding', 'unreviewed', 'object'] as $case) {
+            foreach (['malformed', 'duplicate', 'identity', 'binding', 'unreviewed', 'object'] as $case) {
                 $cases[] = [$kind, $case];
             }
         }

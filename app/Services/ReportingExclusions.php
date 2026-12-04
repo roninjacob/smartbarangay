@@ -19,7 +19,19 @@ class ReportingExclusions
             'database' => (string) $config['database']];
     }
 
-    /** Validate the entire manifest, including fixtures outside the requested period. */
+    /** The exclusions manifest is optional: without the file, every recorded request is included. */
+    public function isConfigured(): bool
+    {
+        $path = config('reporting.manifest');
+        if (! is_string($path) || $path === '') {
+            return true; // An invalid path is reported by validatedIds(), never silently ignored.
+        }
+        clearstatcache(true, $path);
+
+        return is_file($path);
+    }
+
+    /** Validate the entire manifest, including fixtures outside the requested period. No manifest: no exclusions. */
     public function validatedIds(): array
     {
         $path = config('reporting.manifest');
@@ -28,7 +40,7 @@ class ReportingExclusions
         }
         clearstatcache(true, $path);
         if (! is_file($path)) {
-            throw new ReportingConfigurationException('manifest_missing');
+            return [];
         }
         if (! is_readable($path)) {
             throw new ReportingConfigurationException('manifest_unreadable');

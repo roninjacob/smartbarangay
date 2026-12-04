@@ -18,11 +18,27 @@ class ResidentIdentity
         return implode(' ', array_filter(array_map(fn ($key) => preg_replace('/\s+/u', ' ', trim($values[$key] ?? '')), self::NAME_FIELDS), fn ($value) => $value !== ''));
     }
 
-    /** House / unit, street / landmark, sitio name (or the legacy typed zone / purok), then the fixed locality. */
+    /**
+     * House / unit, street / landmark, sitio name (or the legacy typed zone / purok), then the fixed locality.
+     * A street that only repeats the chosen sitio ("Sito. Hulo" with sitio "Hulo") is left out.
+     */
     public static function address(ResidentProfile $profile): string
     {
-        return implode(', ', array_filter([$profile->house_unit_number, $profile->address_street,
-            $profile->sitioLabel(), self::LOCALITY], fn ($value) => is_string($value) && trim($value) !== ''));
+        $sitio = $profile->sitioLabel();
+        $street = $profile->sitio_id && self::streetDuplicatesSitio($profile->address_street, $sitio) ? null : $profile->address_street;
+
+        return implode(', ', array_filter([$profile->house_unit_number, $street, $sitio, self::LOCALITY],
+            fn ($value) => is_string($value) && trim($value) !== ''));
+    }
+
+    /** True when the street, without a leading "Sitio" / "Sito" / "Purok" and ignoring case, spaces and punctuation, is the sitio name. */
+    public static function streetDuplicatesSitio(?string $street, ?string $sitio): bool
+    {
+        $key = fn (?string $value) => preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower(
+            preg_replace('/^\s*(sitio|sito|purok)\b\.?\s*/iu', '', (string) $value)));
+        $streetKey = $key($street);
+
+        return $streetKey !== '' && $streetKey === $key($sitio);
     }
 
     /** Fill only validated identity fields. Call inside the locked profile transaction. */

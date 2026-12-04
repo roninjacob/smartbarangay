@@ -30,8 +30,7 @@ class SitioController extends Controller
         DB::transaction(function () use ($request, $data, $audit) {
             app(AccountEligibility::class)->lock($request->user(), UserRole::Admin);
             $sitio = new Sitio;
-            $sitio->forceFill(['name' => $data['name'], 'is_active' => true,
-                'sort_order' => $data['sort_order'] ?? ((int) Sitio::max('sort_order') + 1)])->save();
+            $sitio->forceFill(['name' => $data['name'], 'is_active' => true])->save();
             $audit->record($request->user(), $sitio, 'created', [], $audit->values($sitio));
         });
 
@@ -46,7 +45,7 @@ class SitioController extends Controller
             $locked = Sitio::lockForUpdate()->findOrFail($sitio->id);
             $old = $audit->values($locked);
             $nameChanged = $locked->name !== $data['name'];
-            $locked->forceFill(['name' => $data['name'], 'sort_order' => $data['sort_order'] ?? $locked->sort_order])->save();
+            $locked->forceFill(['name' => $data['name']])->save();
             $audit->record($request->user(), $locked, 'updated', $old, $audit->values($locked));
 
             return $nameChanged ? $locked->recomputeResidentAddresses() : 0;
@@ -59,7 +58,7 @@ class SitioController extends Controller
 
     public function updateStatus(Request $request, Sitio $sitio, ConfigurationAudit $audit): RedirectResponse
     {
-        $data = $request->validate(['is_active' => ['required', 'boolean']]);
+        $data = $request->validate(['is_active' => ['required', 'boolean'], 'confirm_status' => ['required', 'accepted']]);
         DB::transaction(function () use ($request, $sitio, $data, $audit) {
             app(AccountEligibility::class)->lock($request->user(), UserRole::Admin);
             $locked = Sitio::lockForUpdate()->findOrFail($sitio->id);
@@ -74,6 +73,7 @@ class SitioController extends Controller
 
     public function destroy(Request $request, Sitio $sitio, ConfigurationAudit $audit): RedirectResponse
     {
+        $request->validate(['confirm_delete' => ['required', 'accepted']]);
         DB::transaction(function () use ($request, $sitio, $audit) {
             app(AccountEligibility::class)->lock($request->user(), UserRole::Admin);
             $locked = Sitio::lockForUpdate()->findOrFail($sitio->id);

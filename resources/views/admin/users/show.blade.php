@@ -25,12 +25,14 @@
             @else
                 <div><dt>Personal information</dt><dd>Legacy full name retained. Resident can complete separate name fields in Profile / Account Settings.</dd></div>
             @endif
-            <div><dt>House / Unit number</dt><dd>{{ $resident->profile?->house_unit_number ?: 'Not provided' }}</dd></div>
-            <div><dt>Recorded address</dt><dd>{{ $resident->address ?: 'Not provided' }}</dd></div>
-            <div><dt>Street</dt><dd>{{ $resident->profile?->address_street ?: 'Not provided' }}</dd></div>
-            <div><dt>Zone / Purok</dt><dd>{{ $resident->profile?->address_zone_purok ?: 'Not provided' }}</dd></div>
             @php($legacyAddress = implode(', ', array_filter([$resident->profile?->address_street, $resident->profile?->address_zone_purok])))
+            <div><dt>Address</dt><dd data-resident-address>{{ $resident->address ?: 'Not provided' }}</dd></div>
             <div><dt>Sitio</dt><dd data-resident-sitio>{{ $resident->profile?->sitio?->name ?? 'Not set (typed: '.($legacyAddress !== '' ? $legacyAddress : 'none').')' }}</dd></div>
+            <div><dt>House / unit number</dt><dd>{{ $resident->profile?->house_unit_number ?: 'Not provided' }}</dd></div>
+            <div><dt>Street / landmark</dt><dd>{{ $resident->profile?->address_street ?: 'Not provided' }}</dd></div>
+            @if(! $resident->profile?->sitio_id && $resident->profile?->address_zone_purok)
+                <div><dt>Zone / Purok (typed before sitios)</dt><dd>{{ $resident->profile->address_zone_purok }}</dd></div>
+            @endif
             <div><dt>Privacy consent</dt><dd>{{ $resident->privacy_consented_at ? $resident->privacy_consented_at->timezone('Asia/Manila')->format('M j, Y g:i A').' PHT' : 'Not recorded (registered before consent was required)' }}</dd></div>
         </dl>
         @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif

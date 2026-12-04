@@ -186,7 +186,7 @@ class ReservationReportsTest extends TestCase
 
     public static function badManifest(): array
     {
-        return array_map(fn ($case) => [$case], ['missing', 'malformed', 'unreviewed', 'version', 'binding', 'duplicate',
+        return array_map(fn ($case) => [$case], ['malformed', 'unreviewed', 'version', 'binding', 'duplicate',
             'missing_row', 'user_id', 'service_id', 'schedule_id', 'created_at', 'string_id', 'missing_field', 'not_list',
             'empty_object', 'numeric_object', 'entry_array']);
     }
@@ -341,7 +341,7 @@ class ReservationReportsTest extends TestCase
 
     public static function diagnosticFailures(): array
     {
-        return [['missing', 'manifest_missing'], ['malformed', 'manifest_invalid_json'],
+        return [['malformed', 'manifest_invalid_json'],
             ['unreviewed', 'manifest_not_reviewed'], ['duplicate', 'manifest_duplicate_fixture'],
             ['identity', 'manifest_fixture_identity_mismatch']];
     }
@@ -435,7 +435,7 @@ class ReservationReportsTest extends TestCase
             $this->assertSame(0, DB::table($table)->count());
         }
         $this->assertSame(20, Reservation::where('status', 'pending')->count());
-        $response->assertSee('View exact chart dates and counts')->assertSee('Recorded submissions excluding reviewed acceptance fixtures.');
+        $response->assertSee('View exact chart dates and counts')->assertSee('Requests submitted in this period, by status. Times are Philippine time.');
     }
 
     public function test_empty_states_local_hour_zero_buckets_and_long_range_adaptation(): void

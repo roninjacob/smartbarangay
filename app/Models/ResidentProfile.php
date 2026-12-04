@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -33,5 +34,10 @@ class ResidentProfile extends Model
         $name = $this->sitio_id ? Sitio::whereKey($this->sitio_id)->value('name') : null;
 
         return $name ?? (is_string($this->address_zone_purok) && trim($this->address_zone_purok) !== '' ? $this->address_zone_purok : null);
+    }
+
+    public function scopeWithSitio(Builder $query): Builder
+    {
+        return $query->whereNotNull('sitio_id');
     }
 }

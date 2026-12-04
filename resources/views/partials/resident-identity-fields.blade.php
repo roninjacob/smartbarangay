@@ -57,6 +57,7 @@
                     @if($field === 'birthdate') max="{{ now('Asia/Manila')->toDateString() }}" @endif
                     @error($field) aria-invalid="true" aria-describedby="{{ $field }}-error" @enderror>
                 @error($field)<div class="invalid-feedback" id="{{ $field }}-error">{{ $message }}</div>@enderror
+                @if($field === 'address_street' && ($streetDuplicatesSitio ?? false))<p class="form-text mb-0" data-street-duplicates-sitio>Your sitio is already part of your address. You can leave Street / landmark blank.</p>@endif
                 @endif
             </div>
         @endforeach
