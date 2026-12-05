@@ -32,7 +32,7 @@
                 <tbody>
                 @foreach($schedules as $schedule)
                     <tr>
-                        <th scope="row" data-label="Date"><time datetime="{{ $schedule->date->toDateString() }}">{{ $schedule->date->format('M j, Y') }}</time><span class="reservation-reference">{{ $schedule->date->format('l') }}</span></th>
+                        <th scope="row" data-label="Date"><time datetime="{{ $schedule->date->toDateString() }}">{{ $schedule->date->format('M j, Y') }}</time><span class="reservation-reference">{{ $schedule->date->format('l') }}</span>@isset($closedDates[$schedule->date->toDateString()])<span class="schedule-past-label" data-closed-date>Office closed &middot; {{ $closedDates[$schedule->date->toDateString()] }}</span>@endisset</th>
                         <td class="schedule-time" data-label="Time">{{ \Illuminate\Support\Carbon::createFromFormat('H:i:s', $schedule->start_time)->format('g:i A') }} – {{ \Illuminate\Support\Carbon::createFromFormat('H:i:s', $schedule->end_time)->format('g:i A') }}</td>
                         <td data-label="Capacity">
                             <strong>{{ number_format($schedule->capacity) }} slots</strong>
@@ -67,6 +67,7 @@
         <div class="service-pagination"><span class="app-note">Showing {{ $schedules->firstItem() }}–{{ $schedules->lastItem() }} of {{ $schedules->total() }} schedules</span>{{ $schedules->links('pagination.civic') }}</div>
     @endif
 </section>
+@include('admin.schedules.partials.calendar-tools')
 <p class="app-note mt-3">Past schedules are kept for reference. Moving a slot to the past does not complete or cancel its reservations. Only unused slots can be deleted.</p>
 @foreach($schedules as $schedule)
     @unless($schedule->reservations_exists)

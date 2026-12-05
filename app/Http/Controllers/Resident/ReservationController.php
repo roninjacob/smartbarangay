@@ -15,6 +15,7 @@ use App\Services\RequirementChecklist;
 use App\Services\ReservationDocumentInformation;
 use App\Services\ReservationFileUploads;
 use App\Services\ReservationNotifications;
+use App\Services\ScheduleAvailability;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -109,10 +110,12 @@ class ReservationController extends Controller
 
         $service = $this->service($request, $draft);
         $this->documentInformation($request, $draft, $service);
+        $availability = app(ScheduleAvailability::class);
 
         return $this->page(3, [
             'service' => $service, 'draft' => $draft, 'scheduleFilters' => $filters,
             'schedules' => Schedule::active()->upcoming()->onDate($filters['date'] ?? null)
+                ->withinBookingWindow($availability->lastBookableDate())->excludingDates($availability->closedDatesInWindow())
                 ->withCount('occupiedReservations')->chronological()->paginate(12, ['*'], 'slots_page')->withQueryString(),
         ]);
     }
@@ -124,6 +127,7 @@ class ReservationController extends Controller
         $this->documentInformation($request, $draft, $service);
         $selected = Schedule::findOrFail($request->validated('schedule_id'));
         $this->requireUpcomingSchedule($selected);
+        $this->requireBookableDate($selected);
         if ($selected->remainingSlots() === 0) {
             $this->restartAt('schedule', 'This schedule has just reached full capacity. Please choose another available schedule.');
         }
@@ -174,6 +178,11 @@ class ReservationController extends Controller
                     $this->restartAt('schedule', 'The selected schedule is no longer available. Please choose another schedule.');
                 }
                 $this->requireUpcomingSchedule($schedule);
+                // Locking read of closures: a closure saved at the same moment is either seen here or waits for this booking.
+                if ($problem = app(ScheduleAvailability::class)->bookingProblem($schedule, lock: true)) {
+                    $request->session()->forget([self::SESSION_KEY.'.schedule_id', self::SESSION_KEY.'.confirmation_token']);
+                    $this->restartAt('schedule', $problem);
+                }
                 $template = $this->documentInformation($request, $draft, $service);
                 // Parent locks serialize separate sessions; a locking read sees the latest committed reservation.
                 $duplicate = $request->user()->reservations()->occupyingSlot()
@@ -320,6 +329,7 @@ class ReservationController extends Controller
             $this->restartAt('schedule', 'Please choose an active schedule.');
         }
         $this->requireUpcomingSchedule($schedule);
+        $this->requireBookableDate($schedule);
 
         return $schedule;
     }
@@ -352,6 +362,14 @@ class ReservationController extends Controller
     {
         if (! $schedule->startsInFuture()) {
             $this->restartAt('schedule', 'This schedule has already started. Please choose a future schedule.');
+        }
+    }
+
+    /** Closed dates and dates beyond the booking window cannot be chosen. */
+    private function requireBookableDate(Schedule $schedule): void
+    {
+        if ($problem = app(ScheduleAvailability::class)->bookingProblem($schedule)) {
+            $this->restartAt('schedule', $problem);
         }
     }
 

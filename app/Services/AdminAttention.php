@@ -84,7 +84,9 @@ class AdminAttention
         $now ??= CarbonImmutable::now('Asia/Manila');
 
         return $this->memo($key, fn (): int => match ($key) {
-            'setup_schedule' => Schedule::openForBooking($now, $now->addDays(7))->exists() ? 0 : 1,
+            // Slots on closed dates cannot be booked, so they do not count as open.
+            'setup_schedule' => Schedule::openForBooking($now, $now->addDays(7))
+                ->excludingDates(array_keys(app(ScheduleAvailability::class)->closedDates($now, $now->addDays(7))))->exists() ? 0 : 1,
             'setup_fee' => Service::active()->missingFee()->count(),
             'setup_sitio' => Sitio::active()->exists() ? 0 : 1,
             'payment_check' => Reservation::paymentNeedsChecking()->count(),

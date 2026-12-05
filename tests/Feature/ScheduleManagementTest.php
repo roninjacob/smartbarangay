@@ -175,7 +175,8 @@ class ScheduleManagementTest extends TestCase
         $queries = DB::getQueryLog();
         DB::disableQueryLog();
         $this->assertCount(2, array_filter($queries, fn ($query) => str_contains($query['query'], '"notifications"')));
-        $this->assertLessThanOrEqual(4, count(array_filter($queries, fn ($query) => str_starts_with(strtolower($query['query']), 'select'))) - 2);
+        // Prompt 03: three fixed queries for the closures list, the open days list and the closed dates of this page.
+        $this->assertLessThanOrEqual(7, count(array_filter($queries, fn ($query) => str_starts_with(strtolower($query['query']), 'select'))) - 2);
         $this->assertCount(1, array_filter($queries, fn ($query) => str_contains($query['query'], 'occupied_reservations_count')));
         // Prompt 03g: only per-schedule occupancy COUNTs are forbidden; the nav badge COUNT does not depend on the rows.
         $this->assertCount(0, array_filter($queries, fn ($query) => preg_match('/^select count\(\*\).*from ["`]?reservations.*schedule_id/i', $query['query'])));

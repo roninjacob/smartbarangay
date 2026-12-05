@@ -199,6 +199,12 @@ class Reservation extends Model
         )->first();
     }
 
+    /** Requests whose appointment slot is on a date in the range; an open end means every later date. */
+    public function scopeOnScheduleDates(Builder $query, CarbonInterface $from, ?CarbonInterface $to = null): Builder
+    {
+        return $query->whereHas('schedule', fn (Builder $schedule) => $schedule->betweenDates($from->toDateString(), $to?->toDateString()));
+    }
+
     public function scopeOccupyingSlot(Builder $query): Builder
     {
         return $query->whereIn('status', array_map(fn ($status) => $status->value, ReservationStatus::occupyingStatuses()));

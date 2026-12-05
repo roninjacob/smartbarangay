@@ -5,11 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\FilterSchedulesRequest;
+use App\Http\Requests\Admin\GenerateSchedulesRequest;
 use App\Http\Requests\Admin\SaveScheduleRequest;
 use App\Http\Requests\Admin\UpdateScheduleStatusRequest;
 use App\Models\Schedule;
+use App\Models\ScheduleClosure;
+use App\Models\ScheduleOpenDay;
 use App\Services\AccountEligibility;
 use App\Services\ConfigurationAudit;
+use App\Services\ScheduleAvailability;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,12 +33,21 @@ class ScheduleController extends Controller
             ->activeStatus($filters['status'] ?? null)
             ->betweenDates($filters['from'] ?? null, $filters['to'] ?? null);
         $direction = $view === 'past' ? 'desc' : 'asc';
+        $schedules = $query->chronological($direction)->paginate(15)->withQueryString();
+        $availability = app(ScheduleAvailability::class);
+        $today = $availability->today();
+        $pageDates = $schedules->getCollection()->map(fn (Schedule $schedule) => $schedule->date)->sort()->values();
 
         return view('admin.schedules.index', [
             ...$this->shellData('Schedules & Slots'),
             'view' => $view, 'filters' => $filters, 'asOf' => $asOf,
             'returnContext' => [...$filters, 'view' => $view, 'page' => max(1, $request->integer('page', 1))],
-            'schedules' => $query->chronological($direction)->paginate(15)->withQueryString(),
+            'schedules' => $schedules,
+            'closedDates' => $pageDates->isEmpty() ? [] : $availability->closedDates($pageDates->first(), $pageDates->last()),
+            'closures' => ScheduleClosure::currentAndUpcoming($today)->get(),
+            'openDays' => ScheduleOpenDay::upcoming($today)->get(),
+            'weekdays' => ScheduleClosure::WEEKDAYS, 'slotLengths' => GenerateSchedulesRequest::SLOT_MINUTES,
+            'today' => $today->toDateString(), 'maxGenerateDays' => GenerateSchedulesRequest::MAX_DAYS,
         ]);
     }
 

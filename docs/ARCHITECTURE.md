@@ -122,6 +122,25 @@ change status, payment, check-in or QR use:
 Both rely on the existing `schedule:run` cron (every minute); no new cron
 entry is needed. Event keys make a repeated run safe.
 
+## Calendar: closures, open days, slot generation and availability
+
+- `schedule_closures` close a date range (`dates`, at most 366 days) or weekdays (`weekly`, with or
+  without an end date). `schedule_open_days` reopen one date that a weekly closure covers; a date-range
+  closure still wins. Closing never cancels or edits requests and never deletes slots;
+  `ScheduleAvailability::bookingsOn()` / `bookingsAffectedBy()` list the active requests to review.
+- `App\Services\ScheduleAvailability` is the one source for availability (Philippine dates and times):
+  closed dates, the booking window (`config/scheduling.php`, `max_days_ahead`, default 60), date and slot
+  statuses (`App\Enums\AvailabilityStatus`) and the "Few left" rule (`isFewLeft()`: at most 2 places or
+  20% of capacity). Remaining places use `ReservationStatus::occupyingStatuses()`. Resident-facing output
+  holds only statuses, remaining counts and times. A month costs three queries.
+- `App\Services\ScheduleCalendarChanges` saves closures and open days and generates slots (up to 92 days,
+  15/30/60-minute slots, capacity 1–500), skipping closed dates, existing slots and times that already
+  started. Every change is one transaction with ConfigurationAudit.
+- The booking wizard hides closed and out-of-window slots; `selectSchedule()` and `store()` reject them.
+  In `store()` the closure check is a locking read after the slot row lock, and saving a closure first
+  locks the bookable slots it covers, so a booking and a closure saved at the same moment are serialized.
+- The admin forms are on the Schedules page; the full calendar comes in prompt 04.
+
 ## IoT module (separate and frozen)
 
 The ESP32-CAM scanner API (`/api/iot`), its controllers, services, models,

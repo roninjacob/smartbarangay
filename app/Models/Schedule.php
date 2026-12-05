@@ -45,7 +45,12 @@ class Schedule extends Model
 
     public function startsInFuture(): bool
     {
-        return Carbon::parse($this->date->toDateString().' '.$this->start_time, 'Asia/Manila')->gt(now('Asia/Manila'));
+        return $this->startsAfter(now('Asia/Manila'));
+    }
+
+    public function startsAfter(CarbonInterface $moment): bool
+    {
+        return Carbon::parse($this->date->toDateString().' '.$this->start_time, 'Asia/Manila')->gt($moment);
     }
 
     public function occupiedReservations(): HasMany
@@ -86,6 +91,22 @@ class Schedule extends Model
             ->where('capacity', '>', fn ($occupied) => $occupied->from('reservations')->selectRaw('COUNT(*)')
                 ->whereColumn('reservations.schedule_id', 'schedules.id')
                 ->whereIn('reservations.status', array_map(fn ($status) => $status->value, ReservationStatus::occupyingStatuses())));
+    }
+
+    /** Slots on or before the last bookable date (the booking window). */
+    public function scopeWithinBookingWindow(Builder $query, CarbonInterface $lastDate): Builder
+    {
+        return $query->whereDate('date', '<=', $lastDate->toDateString());
+    }
+
+    /** Leave out slots on the given Y-m-d dates (for example closed dates). */
+    public function scopeExcludingDates(Builder $query, array $dates): Builder
+    {
+        return $query->when($dates !== [], fn (Builder $query) => $query->whereNot(function (Builder $query) use ($dates) {
+            foreach ($dates as $date) {
+                $query->orWhereDate('date', $date);
+            }
+        }));
     }
 
     public function scopeActiveStatus(Builder $query, ?string $status): Builder

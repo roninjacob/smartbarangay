@@ -6,6 +6,8 @@ use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\DocumentTemplate;
 use App\Models\Schedule;
+use App\Models\ScheduleClosure;
+use App\Models\ScheduleOpenDay;
 use App\Models\Service;
 use App\Models\ServiceDocumentTemplate;
 use App\Models\ServiceRequirement;
@@ -45,11 +47,17 @@ class ConfigurationAudit
             ServiceDocumentTemplate::class => ['service_id', 'mime_type', 'file_size'],
             DocumentTemplate::class => ['service_id', 'version', 'is_active', 'source_revision', 'source_content_hash'],
             Sitio::class => ['name', 'sort_order', 'is_active'],
+            ScheduleClosure::class => ['type', 'start_date', 'end_date', 'weekdays', 'reason'],
+            ScheduleOpenDay::class => ['date', 'reason'],
             default => throw new LogicException('Unsupported audit target.'),
         };
         $values = $target->only($fields);
-        if ($target instanceof Schedule) {
+        if ($target instanceof Schedule || $target instanceof ScheduleOpenDay) {
             $values['date'] = $target->date->toDateString();
+        }
+        if ($target instanceof ScheduleClosure) {
+            $values['start_date'] = $target->start_date->toDateString();
+            $values['end_date'] = $target->end_date?->toDateString();
         }
 
         if ($target instanceof ServiceDocumentTemplate) {
@@ -76,6 +84,7 @@ class ConfigurationAudit
             Service::class => 'service', Schedule::class => 'schedule', ServiceRequirement::class => 'requirement',
             User::class => 'resident_account', DocumentTemplate::class => 'document_configuration',
             ServiceDocumentTemplate::class => 'official_template', Sitio::class => 'sitio',
+            ScheduleClosure::class => 'schedule_closure', ScheduleOpenDay::class => 'schedule_open_day',
             default => throw new LogicException('Unsupported audit target.'),
         };
         $admin = User::findOrFail($actor->id);

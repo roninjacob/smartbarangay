@@ -83,7 +83,9 @@ class SitiosTest extends TestCase
         $this->assertTrue(Schema::hasTable('sitios'));
         $this->assertTrue(Schema::hasColumn('resident_profiles', 'sitio_id'));
         $this->assertTrue(Schema::hasColumn('users', 'privacy_consented_at'));
-        Artisan::call('migrate:rollback', ['--database' => 'sqlite', '--force' => true, '--step' => 1]);
+        // Prompt 03: a later migration exists, so roll back this one by its path instead of "the last step".
+        Artisan::call('migrate:rollback', ['--database' => 'sqlite', '--force' => true,
+            '--path' => 'database/migrations/2026_12_04_000037_create_sitios_and_add_resident_sitio_and_privacy_consent.php']);
         $this->assertFalse(Schema::hasTable('sitios'));
         $this->assertFalse(Schema::hasColumn('resident_profiles', 'sitio_id'));
         $this->assertFalse(Schema::hasColumn('users', 'privacy_consented_at'));
