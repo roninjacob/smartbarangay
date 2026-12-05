@@ -56,6 +56,16 @@ class ScheduleAvailability
      */
     public function closedDates(CarbonInterface $from, CarbonInterface $to, bool $lock = false): array
     {
+        return array_map(fn (ScheduleClosure $closure) => $closure->reason, $this->closingClosures($from, $to, $lock));
+    }
+
+    /**
+     * The closure that closes each closed date in the range (date-range closures win over weekly ones).
+     *
+     * @return array<string, ScheduleClosure> Y-m-d => closure
+     */
+    public function closingClosures(CarbonInterface $from, CarbonInterface $to, bool $lock = false): array
+    {
         $from = $this->day($from);
         $to = $this->day($to);
         if ($from->gt($to)) {
@@ -73,7 +83,7 @@ class ScheduleAvailability
             $key = $date->toDateString();
             foreach ($closures as $closure) {
                 if ($closure->coversDate($date) && (! $closure->isWeekly() || ! $openDays->has($key))) {
-                    $closed[$key] = $closure->reason;
+                    $closed[$key] = $closure;
                     break;
                 }
             }
@@ -121,12 +131,7 @@ class ScheduleAvailability
             $key = $date->toDateString();
             $models = ($slotsByDate[$key] ?? collect())->values();
             $slots = $models->map(fn (Schedule $slot) => $this->slot($slot, $now))->all();
-            $status = match (true) {
-                $date->lt($today) => AvailabilityStatus::Past,
-                isset($closed[$key]) => AvailabilityStatus::Closed,
-                $date->gt($lastDate) => AvailabilityStatus::NotOpenYet,
-                default => $this->dateStatus($slots, $models->pluck('capacity')->all()),
-            };
+            $status = $this->dayStatus($date, $today, $lastDate, isset($closed[$key]), $slots, $models->pluck('capacity')->all());
             $open = in_array($status, [AvailabilityStatus::Full, AvailabilityStatus::FewLeft, AvailabilityStatus::Available], true);
             $days[$key] = [
                 'date' => $key, 'status' => $status->value, 'label' => $status->label(),
@@ -180,6 +185,22 @@ class ScheduleAvailability
     }
 
     /**
+     * A date's status, in this order: Past, Closed, Not open yet, then from its active slots (see slot()).
+     *
+     * @param  list<array{remaining: int, status: string}>  $slots
+     * @param  list<int>  $capacities  same order as $slots
+     */
+    public function dayStatus(CarbonImmutable $date, CarbonImmutable $today, CarbonImmutable $lastDate, bool $closed, array $slots, array $capacities): AvailabilityStatus
+    {
+        return match (true) {
+            $date->lt($today) => AvailabilityStatus::Past,
+            $closed => AvailabilityStatus::Closed,
+            $date->gt($lastDate) => AvailabilityStatus::NotOpenYet,
+            default => $this->dateStatus($slots, $capacities),
+        };
+    }
+
+    /**
      * The date's status from its slots that have not started: Full when none has a place left, "Few left" by the same rule on the day's totals.
      *
      * @param  list<array{remaining: int, status: string}>  $slots
@@ -202,7 +223,7 @@ class ScheduleAvailability
     }
 
     /** A Philippine calendar date; the Y-m-d of the value is kept as it is. */
-    private function day(CarbonInterface $value): CarbonImmutable
+    public function day(CarbonInterface $value): CarbonImmutable
     {
         return CarbonImmutable::parse($value->toDateString(), 'Asia/Manila');
     }

@@ -17,7 +17,7 @@ prompt explicitly allows more (see `AGENTS.md`).
 | 03e | Reports fix, Sitios page and clean addresses | Optional reporting manifest, plain report wording, duplicate-street rule and recompute-addresses command, admin resident address layout, Sitios page (alphabetical order, Rename / Deactivate / Delete with confirmations, stacked rows on phones) | done |
 | 03g | Attention center, notices and notifications | Admin "Needs your attention" panel, once-per-session login popup and nav badges, residency review box (old → new fields), notification categories (Reservations, Accounts, Follow-ups, System), contact-number and profile-photo admin notices, resident dashboard attention items, `smartbarangay:admin-daily-summary` (07:00 PHT) and `smartbarangay:resident-reminders` (18:00 PHT) | done |
 | 03 | Calendar scheduling backend | Adds a migration (schedule_closures, schedule_open_days). Date and weekly closures, open days, slot generation, one availability service (booking window 60 days, Few left rule), booking revalidation; minimal forms on the Schedules page | done |
-| 04 | Admin calendar | | planned |
+| 04 | Admin calendar | Admin calendar page (month grid, day panel, agenda below 576px), day actions reusing the 03 routes, "needs action" list and attention item; no migration | done |
 | 05 | Resident calendar picker | | planned |
 | 06A | UI pass: builder and previews | | planned |
 | 06B | UI pass: residents & users, activity logs | | planned |

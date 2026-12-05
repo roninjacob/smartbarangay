@@ -19,8 +19,12 @@ class SaveScheduleClosureRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        // The two closure forms on the Schedules page show their own errors.
-        $this->errorBag = $this->input('type') === ScheduleClosure::TYPE_WEEKLY ? 'weekly' : 'closure';
+        // Each closure form shows its own errors; the calendar day panel's "Close this day" form has its own bag.
+        $this->errorBag = match (true) {
+            $this->input('type') === ScheduleClosure::TYPE_WEEKLY => 'weekly',
+            $this->boolean('day_panel') => 'closeDay',
+            default => 'closure',
+        };
         $values = [];
         foreach (['type', 'start_date', 'end_date', 'reason'] as $field) {
             if (is_string($this->input($field))) {

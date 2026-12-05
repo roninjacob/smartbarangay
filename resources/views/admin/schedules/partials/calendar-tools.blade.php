@@ -1,4 +1,4 @@
-{{-- Prompt 03: slot generation, closures and open days. Each form keeps its own errors (error bags). --}}
+{{-- Prompt 03: slot generation, closures and open days. Each form keeps its own errors (error bags). Shared by the list and calendar pages. --}}
 @php
     $old = fn (string $form, string $key, $default = '') => $errors->getBag($form)->any() && is_scalar(old($key)) ? old($key) : $default;
     $oldDays = fn (string $form) => $errors->getBag($form)->any() && is_array(old('weekdays')) ? array_map('intval', array_filter(old('weekdays'), 'is_scalar')) : [];
@@ -11,6 +11,7 @@
             <div class="dashboard-panel-heading"><div><h3 id="generate-heading" class="h5 mb-0">Generate slots</h3><p class="panel-description">Create many slots at once (up to {{ $maxGenerateDays }} days). Closed dates, slots that already exist and times that already started are skipped.</p></div></div>
             <form method="POST" action="{{ route('admin.schedules.generate') }}" class="service-form" data-service-submit>
                 @csrf
+                @include('admin.schedules.partials.calendar-return')
                 @if($errors->generate->any())<div class="alert alert-danger" role="alert">{{ $errors->generate->first() }}</div>@endif
                 <div class="row g-3">
                     <div class="col-sm-6"><label for="generate-start-date" class="form-label">From date</label><input id="generate-start-date" name="start_date" type="date" min="{{ $today }}" value="{{ $old('generate', 'start_date') }}" @class(['form-control', 'is-invalid' => $errors->generate->has('start_date')]) required></div>
@@ -35,6 +36,7 @@
             <div class="dashboard-panel-heading"><div><h3 id="closure-heading" class="h5 mb-0">Close dates</h3><p class="panel-description">One day or a range of up to 366 days, for example a holiday. Leave the end date empty to close one day.</p></div></div>
             <form method="POST" action="{{ route('admin.schedules.closures.store') }}" class="service-form" data-service-submit>
                 @csrf
+                @include('admin.schedules.partials.calendar-return')
                 <input type="hidden" name="type" value="dates">
                 @if($errors->closure->any())<div class="alert alert-danger" role="alert">{{ $errors->closure->first() }}</div>@endif
                 <div class="row g-3">
@@ -50,6 +52,7 @@
             <div class="dashboard-panel-heading"><div><h3 id="weekly-heading" class="h5 mb-0">Close weekly</h3><p class="panel-description">The office is closed on these weekdays. Leave the end date empty for no end.</p></div></div>
             <form method="POST" action="{{ route('admin.schedules.closures.store') }}" class="service-form" data-service-submit>
                 @csrf
+                @include('admin.schedules.partials.calendar-return')
                 <input type="hidden" name="type" value="weekly">
                 @if($errors->weekly->any())<div class="alert alert-danger" role="alert">{{ $errors->weekly->first() }}</div>@endif
                 <div class="row g-3">
@@ -70,6 +73,7 @@
             <div class="dashboard-panel-heading"><div><h3 id="open-day-heading" class="h5 mb-0">Open day</h3><p class="panel-description">Open one date that a weekly closure would close, for example a Saturday service day. It does not reopen closed date ranges.</p></div></div>
             <form method="POST" action="{{ route('admin.schedules.open-days.store') }}" class="service-form" data-service-submit>
                 @csrf
+                @include('admin.schedules.partials.calendar-return')
                 @if($errors->openDay->any())<div class="alert alert-danger" role="alert">{{ $errors->openDay->first() }}</div>@endif
                 <div class="row g-3">
                     <div class="col-sm-6"><label for="open-day-date" class="form-label">Date</label><input id="open-day-date" name="date" type="date" min="{{ $today }}" value="{{ $old('openDay', 'date') }}" @class(['form-control', 'is-invalid' => $errors->openDay->has('date')]) required></div>
@@ -88,13 +92,13 @@
                     @foreach($closures as $closure)
                         <li class="d-flex flex-wrap align-items-center gap-2 border-top py-2" data-closure-item="{{ $closure->id }}">
                             <div class="flex-grow-1 min-w-0"><strong>Closed: {{ $closure->label() }}</strong><span class="d-block text-secondary small text-break">{{ $closure->reason }}</span></div>
-                            <form method="POST" action="{{ route('admin.schedules.closures.destroy', $closure) }}" data-service-submit>@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove closure: {{ $closure->label() }}" data-saving-label="Removing…">Remove</button></form>
+                            <form method="POST" action="{{ route('admin.schedules.closures.destroy', $closure) }}" data-service-submit>@csrf @method('DELETE')@include('admin.schedules.partials.calendar-return')<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove closure: {{ $closure->label() }}" data-saving-label="Removing…">Remove</button></form>
                         </li>
                     @endforeach
                     @foreach($openDays as $openDay)
                         <li class="d-flex flex-wrap align-items-center gap-2 border-top py-2" data-open-day-item="{{ $openDay->id }}">
                             <div class="flex-grow-1 min-w-0"><strong>Open day: {{ $openDay->date->format('M j, Y') }}</strong>@if($openDay->reason)<span class="d-block text-secondary small text-break">{{ $openDay->reason }}</span>@endif</div>
-                            <form method="POST" action="{{ route('admin.schedules.open-days.destroy', $openDay) }}" data-service-submit>@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove open day {{ $openDay->date->format('M j, Y') }}" data-saving-label="Removing…">Remove</button></form>
+                            <form method="POST" action="{{ route('admin.schedules.open-days.destroy', $openDay) }}" data-service-submit>@csrf @method('DELETE')@include('admin.schedules.partials.calendar-return')<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove open day {{ $openDay->date->format('M j, Y') }}" data-saving-label="Removing…">Remove</button></form>
                         </li>
                     @endforeach
                 </ul>

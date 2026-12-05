@@ -1,5 +1,6 @@
 @extends('layouts.authenticated')
 @section('dashboard')
+@include('admin.schedules.partials.view-switch', ['current' => 'list'])
 <section class="dashboard-panel service-catalog schedule-catalog" aria-labelledby="schedules-heading">
     <div class="dashboard-panel-heading service-panel-heading">
         <div><h2 id="schedules-heading">Barangay appointment slots</h2><p class="panel-description">Plan upcoming appointments and keep past schedules easy to find.</p></div>

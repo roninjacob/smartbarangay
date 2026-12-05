@@ -205,6 +205,17 @@ class Reservation extends Model
         return $query->whereHas('schedule', fn (Builder $schedule) => $schedule->betweenDates($from->toDateString(), $to?->toDateString()));
     }
 
+    /**
+     * Active (slot-occupying) requests on today's or a later date whose slot is inactive or whose date is closed.
+     *
+     * @param  list<string>  $closedDates  Y-m-d
+     */
+    public function scopeNeedingScheduleAction(Builder $query, CarbonInterface $today, array $closedDates): Builder
+    {
+        return $query->occupyingSlot()->whereHas('schedule', fn (Builder $schedule) => $schedule->betweenDates($today->toDateString(), null)
+            ->where(fn (Builder $schedule) => $schedule->where('is_active', false)->orWhere(fn (Builder $closed) => $closed->onDates($closedDates))));
+    }
+
     public function scopeOccupyingSlot(Builder $query): Builder
     {
         return $query->whereIn('status', array_map(fn ($status) => $status->value, ReservationStatus::occupyingStatuses()));

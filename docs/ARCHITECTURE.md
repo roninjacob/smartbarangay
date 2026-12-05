@@ -139,7 +139,27 @@ entry is needed. Event keys make a repeated run safe.
 - The booking wizard hides closed and out-of-window slots; `selectSchedule()` and `store()` reject them.
   In `store()` the closure check is a locking read after the slot row lock, and saving a closure first
   locks the bookable slots it covers, so a booking and a closure saved at the same moment are serialized.
-- The admin forms are on the Schedules page; the full calendar comes in prompt 04.
+- The admin forms are shared by the Schedules list and the admin calendar
+  (`admin/schedules/partials/calendar-tools`).
+
+## Admin calendar
+
+- `GET admin/schedules/calendar` (`ScheduleCalendarController@index`) is the default Schedules page; the
+  list (`admin.schedules.index`) is one click away ("Calendar | List"). `ShowScheduleCalendarRequest` reads
+  `month=YYYY-MM` (a wrong value or one more than 24 months away falls back to the current month) and
+  `date=YYYY-MM-DD` (ignored outside the month; defaults to today in the current month).
+- `App\Services\ScheduleCalendar` holds the admin-only data: `month()` (Monday-first weeks, per day: active
+  slots, places, booked, status from `ScheduleAvailability::dayStatus()`, the closure from
+  `closingClosures()`, "need action" count; 3 queries), `daySlots()` (each slot's requests split into booked
+  = occupying and other; 4 queries), and `needsAction()` / `needsActionCount()` (active requests from today
+  on whose date is closed or whose slot is inactive; scopes `Reservation::needingScheduleAction`,
+  `Schedule::withActiveBookings`, `Schedule::onDates`). Resident names never enter `ScheduleAvailability`.
+- The day panel reuses the existing routes: close the day (`closures.store`, error bag `closeDay`), reopen a
+  single-day closure (`closures.destroy`), open a weekly-closed day (`open-days.store`), add slots for the
+  day (`generate`, error bag `daySlots`), and edit / activate / deactivate a slot (`return_filters[calendar]`
+  brings the admin back). Multi-day ranges are shown, not split. Bookings are never edited or cancelled here.
+- `AdminAttention` item `schedule_action` counts the same "needs action" requests and links to the calendar.
+- Below 576px the grid becomes an agenda list (`resources/css/admin-calendar.css`). No JavaScript.
 
 ## IoT module (separate and frozen)
 

@@ -53,7 +53,9 @@ class ScheduleController extends Controller
 
     public function create(Request $request): View
     {
-        return view('admin.schedules.form', [...$this->shellData('Create Schedule'), 'schedule' => new Schedule, 'returnContext' => $this->returnContext($request)]);
+        $context = $this->returnContext($request);
+
+        return view('admin.schedules.form', [...$this->shellData('Create Schedule'), 'schedule' => new Schedule, 'returnContext' => $context, 'backUrl' => $this->backUrl($context)]);
     }
 
     public function store(SaveScheduleRequest $request): RedirectResponse
@@ -74,14 +76,15 @@ class ScheduleController extends Controller
             throw ValidationException::withMessages(['date' => 'A schedule with this date and time range already exists.']);
         }
 
-        return to_route('admin.schedules.index', $context)->with('status', 'Schedule created successfully.');
+        return redirect()->to($this->backUrl($context))->with('status', 'Schedule created successfully.');
     }
 
     public function edit(Request $request, Schedule $schedule): View
     {
         $schedule->loadExists('reservations');
+        $context = $this->returnContext($request);
 
-        return view('admin.schedules.form', [...$this->shellData('Edit Schedule'), 'schedule' => $schedule, 'returnContext' => $this->returnContext($request),
+        return view('admin.schedules.form', [...$this->shellData('Edit Schedule'), 'schedule' => $schedule, 'returnContext' => $context, 'backUrl' => $this->backUrl($context),
             'editRevision' => app(ConfigurationAudit::class)->revision($schedule)]);
     }
 
@@ -114,7 +117,7 @@ class ScheduleController extends Controller
             throw ValidationException::withMessages(['date' => 'A schedule with this date and time range already exists.']);
         }
 
-        return to_route('admin.schedules.index', $context)->with('status', 'Schedule updated successfully.');
+        return redirect()->to($this->backUrl($context))->with('status', 'Schedule updated successfully.');
     }
 
     public function updateStatus(UpdateScheduleStatusRequest $request, Schedule $schedule): RedirectResponse
@@ -140,7 +143,7 @@ class ScheduleController extends Controller
             return $bookings;
         });
 
-        return to_route('admin.schedules.index', $context)->with('status', $request->boolean('is_active') ? 'Schedule activated.'
+        return redirect()->to($this->backUrl($context))->with('status', $request->boolean('is_active') ? 'Schedule activated.'
             : ($kept > 0 ? 'Schedule deactivated. '.$kept.' existing booking(s) are kept; contact those residents if needed.' : 'Schedule deactivated. Existing records are preserved.'));
     }
 
@@ -160,7 +163,7 @@ class ScheduleController extends Controller
 
             return true;
         });
-        $redirect = to_route('admin.schedules.index', $context);
+        $redirect = redirect()->to($this->backUrl($context));
 
         return $deleted
             ? $redirect->with('status', 'Unused schedule deleted successfully.')
@@ -170,15 +173,24 @@ class ScheduleController extends Controller
     private function returnContext(Request $request): array
     {
         $data = $request->validate([
-            'return_filters' => ['sometimes', 'array:view,status,from,to,page'],
+            'return_filters' => ['sometimes', 'array:view,status,from,to,page,calendar'],
             'return_filters.view' => ['sometimes', 'required', 'in:upcoming,past'],
             'return_filters.status' => ['nullable', 'in:active,inactive'],
             'return_filters.from' => ['nullable', 'date_format:Y-m-d'],
             'return_filters.to' => ['nullable', 'date_format:Y-m-d', ...($request->filled('return_filters.from') ? ['after_or_equal:return_filters.from'] : [])],
             'return_filters.page' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
+            'return_filters.calendar' => ['sometimes', 'date_format:Y-m-d'],
         ]);
 
         return $data['return_filters'] ?? [];
+    }
+
+    /** Back to the calendar day the admin came from, otherwise to the list with its filters. */
+    private function backUrl(array $context): string
+    {
+        return isset($context['calendar'])
+            ? route('admin.schedules.calendar', ['month' => substr($context['calendar'], 0, 7), 'date' => $context['calendar']]).'#day-panel'
+            : route('admin.schedules.index', $context);
     }
 
     private function shellData(string $heading): array

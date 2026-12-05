@@ -109,6 +109,29 @@ class Schedule extends Model
         }));
     }
 
+    /** Only slots on the given Y-m-d dates; an empty list matches nothing. */
+    public function scopeOnDates(Builder $query, array $dates): Builder
+    {
+        return $dates === [] ? $query->whereRaw('1 = 0') : $query->where(function (Builder $query) use ($dates) {
+            foreach ($dates as $date) {
+                $query->orWhereDate('date', $date);
+            }
+        });
+    }
+
+    /** Slots with at least one active (slot-occupying) request. */
+    public function scopeWithActiveBookings(Builder $query): Builder
+    {
+        return $query->whereHas('occupiedReservations');
+    }
+
+    /** Admin calendar day: every request on each slot (any status) with its resident and service, oldest first. */
+    public function scopeWithCalendarBookings(Builder $query): Builder
+    {
+        return $query->with(['reservations' => fn ($reservations) => $reservations->select(['id', 'schedule_id', 'user_id', 'service_id', 'status'])
+            ->orderBy('id')->with(['user:id,name', 'service:id,name'])]);
+    }
+
     public function scopeActiveStatus(Builder $query, ?string $status): Builder
     {
         return $query->when($status, fn ($query) => $query->where('is_active', $status === 'active'));

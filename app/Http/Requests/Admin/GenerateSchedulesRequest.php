@@ -22,6 +22,10 @@ class GenerateSchedulesRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // The calendar day panel's "Add slots for this day" form shows its own errors.
+        if ($this->boolean('day_panel')) {
+            $this->errorBag = 'daySlots';
+        }
         $values = [];
         foreach (['start_date', 'end_date', 'start_time', 'end_time', 'slot_minutes', 'capacity'] as $field) {
             if (is_string($this->input($field))) {

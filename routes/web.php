@@ -204,6 +204,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/reservations/{reservation}/document-preview/pdf', [ReservationDocumentPreviewController::class, 'pdf'])->whereNumber('reservation')->name('reservations.document-preview.pdf');
         Route::get('/reservations/{reservation}', [AdminReservationController::class, 'show'])->whereNumber('reservation')->name('reservations.show');
         Route::patch('/reservations/{reservation}/status', [AdminReservationController::class, 'updateStatus'])->whereNumber('reservation')->name('reservations.status');
+        Route::get('/schedules/calendar', [ScheduleCalendarController::class, 'index'])->name('schedules.calendar');
         Route::post('/schedules/generate', [ScheduleCalendarController::class, 'generate'])->name('schedules.generate');
         Route::post('/schedules/closures', [ScheduleCalendarController::class, 'storeClosure'])->name('schedules.closures.store');
         Route::delete('/schedules/closures/{closure}', [ScheduleCalendarController::class, 'destroyClosure'])->whereNumber('closure')->name('schedules.closures.destroy');

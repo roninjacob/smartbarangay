@@ -165,7 +165,8 @@ class DashboardTest extends TestCase
         // Prompt 03c: the resident dashboard adds one fixed query for the "choose your sitio" note.
         // Prompt 03g: "Needs your attention" adds fixed COUNT/EXISTS queries (resident 2, admin 13; nav badges reuse them).
         // Prompt 03: the "no open schedule" item reads closures once (admin 23 -> 24).
-        $this->assertLessThanOrEqual($role === UserRole::Resident ? 7 : 24, count($queries) - 2);
+        // Prompt 04: the "bookings on closed dates or inactive slots" item adds one query when nothing is booked ahead (24 -> 25).
+        $this->assertLessThanOrEqual($role === UserRole::Resident ? 7 : 25, count($queries) - 2);
     }
 
     #[DataProvider('roles')]
