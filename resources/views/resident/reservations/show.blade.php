@@ -15,7 +15,7 @@
                 <h2 id="reservation-detail-heading">{{ $reservation->service->name }}</h2>
                 @if($reservation->service->description)<p class="rv-summary-desc">{{ $reservation->service->description }}</p>@endif
             </div>
-            <x-reservation-status :status="$status"/>
+            <x-ui.status-badge :status="$status"/>
         </div>
         <div class="rv-summary-row">
             <div class="rv-date">

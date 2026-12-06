@@ -61,6 +61,39 @@
         @case('cash')
             <rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>
             @break
+        @case('clock')
+            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+            @break
+        @case('pin')
+            <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>
+            @break
+        @case('chevron')
+            <path d="m9 6 6 6-6 6"/>
+            @break
+        @case('close')
+            <path d="M6 6l12 12M18 6 6 18"/>
+            @break
+        @case('info')
+            <circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>
+            @break
+        @case('alert')
+            <path d="M12 3 2 20h20L12 3ZM12 10v4M12 17v.01"/>
+            @break
+        @case('check-circle')
+            <circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/>
+            @break
+        @case('x-circle')
+            <circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>
+            @break
+        @case('ban')
+            <circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>
+            @break
+        @case('inbox')
+            <path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6l2-8Z"/>
+            @break
+        @case('sidebar')
+            <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>
+            @break
         @default
             <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5ZM14 3v5h5M8 12h8M8 16h6"/>
     @endswitch

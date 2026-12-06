@@ -30,6 +30,7 @@
         <header class="app-topbar" data-app-topbar>
             <div class="app-topbar-start">
                 <button type="button" class="app-menu-button d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#app-sidebar" aria-controls="app-sidebar" aria-label="Open navigation"><x-app-icon name="menu"/></button>
+                <button type="button" class="app-rail-toggle" data-app-rail-toggle aria-controls="app-sidebar" aria-expanded="true" aria-label="Collapse navigation"><x-app-icon name="sidebar"/></button>
                 <div class="app-title">
                     @hasSection('breadcrumbs')
                         <nav class="app-breadcrumbs" aria-label="Breadcrumb"><ol>@yield('breadcrumbs')</ol></nav>
@@ -47,7 +48,7 @@
         </header>
 
         <main id="main-content" class="app-main" tabindex="-1">
-            @if(session('status'))<div class="alert alert-success civic-feedback" role="status" @if(request()->routeIs('*.profile.*', '*.settings.*')) data-routine-toast @endif><x-app-icon name="check"/><span>{{ session('status') }}</span></div>@endif
+            @if(session('status'))<x-ui.toast :message="session('status')" :routine="request()->routeIs('*.profile.*', '*.settings.*')"/>@endif
             @yield('dashboard')
             <footer class="app-footer">SmartBarangay &middot; Barangay Calayo, Nasugbu, Batangas</footer>
         </main>

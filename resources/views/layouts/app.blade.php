@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#1F5EA8">
+    <meta name="theme-color" content="#1E4E8C">
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/smartbarangay-mark.svg') }}">
     @php
         // Preload the Latin subset of Plus Jakarta Sans so the first paint already uses it (no swap reflow).
@@ -16,6 +16,9 @@
     {{-- Visitors without a saved account preference: apply the theme chosen in this browser before paint. --}}
     <script>try{if(localStorage.getItem('smartbarangay-theme')==='dark')document.documentElement.setAttribute('data-bs-theme','dark');}catch(e){}</script>
     @endunless
+    {{-- Sidebar width before first paint: an icon rail from 992px to 1199px unless the user chose otherwise
+         (the same rule as sidebarIsRail() in resources/js/shell-helpers.js). --}}
+    <script>try{var w=innerWidth,p=localStorage.getItem('sb-sidebar');if(w>=992&&(p==='rail'||(p!=='full'&&w<1200)))document.documentElement.setAttribute('data-sidebar-rail','');}catch(e){}</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="civic-ui civic-refined">

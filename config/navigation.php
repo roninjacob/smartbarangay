@@ -23,27 +23,33 @@ return [
         ],
     ],
     'admin' => [
-        'Overview' => [
+        'Daily work' => [
             ['label' => 'Dashboard', 'icon' => 'dashboard', 'route' => 'admin.home'],
-            ['label' => 'Notifications', 'icon' => 'bell', 'route' => 'admin.notifications.index', 'active' => 'admin.notifications.*'],
-        ],
-        'Barangay operations' => [
-            ['label' => 'Reservations', 'icon' => 'document', 'route' => 'admin.reservations.index', 'active' => 'admin.reservations.*'],
+            ['label' => 'Requests', 'icon' => 'document', 'route' => 'admin.reservations.index', 'active' => 'admin.reservations.*'],
             ['label' => 'Schedules', 'icon' => 'calendar', 'route' => 'admin.schedules.calendar', 'active' => 'admin.schedules.*'],
+            ['label' => 'Residents', 'icon' => 'users', 'route' => 'admin.users.index', 'active' => 'admin.users.*'],
+        ],
+        'Settings' => [
+            // The document builder is opened per service, so Services is its entry point.
+            ['label' => 'Services & documents', 'icon' => 'services', 'route' => 'admin.services.index', 'active' => 'admin.services.*'],
+            ['label' => 'Sitios', 'icon' => 'pin', 'route' => 'admin.sitios.index', 'active' => 'admin.sitios.*'],
+            // A section of the Schedules page; Schedules itself carries the current-page state.
+            ['label' => 'Office hours', 'icon' => 'clock', 'route' => 'admin.schedules.calendar', 'fragment' => 'office-hours', 'active' => false],
+        ],
+        'Insights' => [
+            ['label' => 'Reports', 'icon' => 'chart', 'active' => 'admin.reports.*', 'children' => [
+                ['label' => 'Reservation Report', 'route' => 'admin.reports.reservations'],
+                ['label' => 'Collections', 'route' => 'admin.reports.collections'],
+                ['label' => 'Recorded Check-ins', 'route' => 'admin.reports.checkins'],
+                ['label' => 'Finalized PDFs', 'route' => 'admin.reports.documents'],
+            ]],
+            ['label' => 'Activity log', 'icon' => 'history', 'route' => 'admin.reservation-logs.index', 'active' => 'admin.reservation-logs.*'],
+        ],
+        'System' => [
             ['label' => 'QR Verification', 'icon' => 'qr', 'route' => 'admin.qr-verification.index', 'active' => 'admin.qr-verification.*'],
             ['label' => 'IoT Dashboard', 'icon' => 'chip', 'route' => 'admin.iot-dashboard.index', 'active' => 'admin.iot-dashboard.*'],
-            ['label' => 'Services & Documents', 'icon' => 'services', 'route' => 'admin.services.index', 'active' => 'admin.services.*'],
-            ['label' => 'Residents & Users', 'icon' => 'users', 'route' => 'admin.users.index', 'active' => 'admin.users.*'],
-            ['label' => 'Sitios', 'icon' => 'globe', 'route' => 'admin.sitios.index', 'active' => 'admin.sitios.*'],
-            ['label' => 'Activity Logs', 'icon' => 'history', 'route' => 'admin.reservation-logs.index', 'active' => 'admin.reservation-logs.*'],
         ],
-        'Reports' => [
-            ['label' => 'Reservation Report', 'icon' => 'chart', 'route' => 'admin.reports.reservations', 'active' => 'admin.reports.reservations'],
-            ['label' => 'Collections', 'icon' => 'cash', 'route' => 'admin.reports.collections', 'active' => 'admin.reports.collections'],
-            ['label' => 'Recorded Check-ins', 'icon' => 'history', 'route' => 'admin.reports.checkins', 'active' => 'admin.reports.checkins'],
-            ['label' => 'Finalized PDFs', 'icon' => 'document', 'route' => 'admin.reports.documents', 'active' => 'admin.reports.documents'],
-        ],
-        'Administration' => [
+        'Preferences' => [
             ['label' => 'Settings', 'icon' => 'account', 'route' => 'admin.settings.edit', 'active' => 'admin.settings.*'],
             ['label' => 'Public Website', 'icon' => 'globe', 'route' => 'home'],
         ],

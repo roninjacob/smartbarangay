@@ -11,8 +11,8 @@
     @if($report)
         <p class="report-period mt-4"><strong>{{ $period['start']->format('M j, Y') }} &ndash; {{ $period['end']->format('M j, Y') }}</strong> &middot; Philippine {{ $documents ? 'generation' : 'arrival' }} dates<br>@include('admin.reports.partials.scope-note')</p>
         <section class="row g-3" aria-label="Recorded event summary">
-            <div class="col-12 col-md-6"><x-dashboard-stat :label="$title" :value="$report['count']" icon="document" note="Valid attributed events within the selected period" tone="green"/></div>
-            <div class="col-12 col-md-6"><x-dashboard-stat label="Needs checking" :value="$report['issues']" icon="status" note="Records with missing or mismatched details; not counted in the totals"/></div>
+            <div class="col-12 col-md-6"><x-ui.stat :label="$title" :value="$report['count']" icon="document" note="Valid attributed events within the selected period" tone="green"/></div>
+            <div class="col-12 col-md-6"><x-ui.stat label="Needs checking" :value="$report['issues']" icon="status" note="Records with missing or mismatched details; not counted in the totals"/></div>
         </section>
         @if($report['issues'] > 0)<div class="alert alert-warning mt-3" role="alert">{{ $report['issues'] }} {{ $documents ? 'legacy or incomplete document' : 'unlinked or malformed arrival' }} {{ $report['issues'] === 1 ? 'record' : 'records' }} within this event period. {{ $report['issues'] === 1 ? 'This record is' : 'These records are' }} excluded from the valid totals, charts and table. No records have been repaired or changed.</div>@endif
         <div class="row g-3 mt-1 report-chart-grid">

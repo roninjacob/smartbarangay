@@ -11,8 +11,8 @@
     @if($report)
         <p class="report-period mt-4"><strong>{{ $period['start']->format('M j, Y') }} – {{ $period['end']->format('M j, Y') }}</strong> · Philippine payment dates<br>@include('admin.reports.partials.scope-note')</p>
         <section class="row g-3" aria-label="Valid collection summary">
-            <div class="col-12 col-md-6"><x-dashboard-stat label="Valid Recorded Collections" :value="$report['amount']" :formatted="\App\Support\ServiceFee::format($report['amount'])" icon="document" note="Actual recorded payment amounts" tone="green"/></div>
-            <div class="col-12 col-md-6"><x-dashboard-stat label="Valid Paid Transactions" :value="$report['count']" icon="status" note="Valid payments within the selected period"/></div>
+            <div class="col-12 col-md-6"><x-ui.stat label="Valid Recorded Collections" :value="$report['amount']" :formatted="\App\Support\ServiceFee::format($report['amount'])" icon="document" note="Actual recorded payment amounts" tone="green"/></div>
+            <div class="col-12 col-md-6"><x-ui.stat label="Valid Paid Transactions" :value="$report['count']" icon="status" note="Valid payments within the selected period"/></div>
         </section>
         @if($report['integrity_count'] > 0)<div class="alert alert-danger mt-3" role="alert">{{ $report['integrity_count'] }} {{ $report['integrity_count'] === 1 ? 'payment needs' : 'payments need' }} checking in this period: the recorded amount does not match the request's fee. They are left out of all totals and charts. Select Needs checking below to review them.</div>@endif
         <div class="row g-3 mt-1 report-chart-grid">

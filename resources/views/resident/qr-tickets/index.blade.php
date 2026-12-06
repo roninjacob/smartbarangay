@@ -1,21 +1,19 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-<x-page-intro subtitle="Tickets are issued after approval. Keep them private.">
+<x-ui.page-header subtitle="Tickets are issued after approval. Keep them private.">
     <x-slot:actions><a href="{{ route('resident.reservations.index') }}" class="btn btn-outline-primary">My Reservations</a></x-slot:actions>
-</x-page-intro>
+</x-ui.page-header>
 <section class="dashboard-panel resident-reservation-list" aria-labelledby="ticket-list-heading">
     <div class="dashboard-panel-heading">
         <h2 id="ticket-list-heading"><span class="panel-icon is-gold" aria-hidden="true"><x-app-icon name="qr"/></span>Your tickets</h2>
         @if($tickets->total() > 0)<span class="panel-count">{{ number_format($tickets->total()) }} {{ \Illuminate\Support\Str::plural('ticket', $tickets->total()) }}</span>@endif
     </div>
     @if($tickets->total() === 0)
-        <div class="service-empty">
-            <span class="service-empty-icon"><x-app-icon name="qr"/></span>
-            <h3>No QR tickets yet</h3><p>QR tickets are issued after an eligible reservation is approved.</p>
+        <x-ui.empty-state title="No QR tickets yet" icon="qr"><p>QR tickets are issued after an eligible reservation is approved.</p>
             <a href="{{ route('resident.reservations.index') }}" class="btn btn-outline-primary">View your reservations</a>
-        </div>
+        </x-ui.empty-state>
     @elseif($tickets->isEmpty())
-        <div class="service-empty"><h3>No tickets on this page</h3><p>Return to the first page to see your tickets.</p><a href="{{ route('resident.qr-tickets.index') }}" class="btn btn-outline-primary">Back to first page</a></div>
+        <x-ui.empty-state title="No tickets on this page"><p>Return to the first page to see your tickets.</p><a href="{{ route('resident.qr-tickets.index') }}" class="btn btn-outline-primary">Back to first page</a></x-ui.empty-state>
     @else
         <div class="rv-list is-grid">
             @foreach($tickets as $ticket)
@@ -28,7 +26,7 @@
                             <h3 id="ticket-{{ $ticket->id }}">{{ $ticket->reservation->service->name }}</h3>
                         </div>
                     </div>
-                    <div class="rv-card-top"><x-reservation-status :status="$ticketStatus"/>@if($ticketStatus === \App\Enums\ReservationStatus::Completed)<span class="rv-badge is-muted">Historical ticket · Request completed</span>@endif</div>
+                    <div class="rv-card-top"><x-ui.status-badge :status="$ticketStatus"/>@if($ticketStatus === \App\Enums\ReservationStatus::Completed)<span class="rv-badge is-muted">Historical ticket · Request completed</span>@endif</div>
                     <dl class="rv-meta">
                         <div><dt>Schedule date</dt><dd>{{ $ticket->reservation->appointment->date->format('M j, Y') }}</dd></div>
                         <div><dt>Time</dt><dd>{{ $ticket->reservation->appointment_time_range }}</dd></div>

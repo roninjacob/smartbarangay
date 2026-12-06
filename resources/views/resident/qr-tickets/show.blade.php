@@ -34,7 +34,7 @@
         @endif
         <div class="rv-ticket-cut" aria-hidden="true"></div>
         <div class="rv-ticket-body">
-            <div class="rv-card-top"><span class="rv-card-ref">Request #{{ $reservation->id }}</span><x-reservation-status :status="$status"/></div>
+            <div class="rv-card-top"><span class="rv-card-ref">Request #{{ $reservation->id }}</span><x-ui.status-badge :status="$status"/></div>
             <h2 id="qr-ticket-heading">{{ $reservation->service->name }}</h2>
             <dl class="rv-ticket-grid">
                 <div><dt>Date</dt><dd>{{ $reservation->appointment->date->format('l, F j, Y') }}</dd></div>

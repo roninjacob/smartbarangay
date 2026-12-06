@@ -28,17 +28,17 @@
         <a class="dash-hero-card dash-hero-latest" href="{{ route('resident.reservations.show', $latest) }}" aria-label="Latest request: {{ $latest->service->name }}, {{ $latest->status->label() }}">
             <small>Latest request</small>
             <strong class="dash-hero-latest-name">{{ $latest->service->name }}</strong>
-            <x-reservation-status :status="$latest->status"/>
+            <x-ui.status-badge :status="$latest->status"/>
             <span class="dash-hero-latest-date"><x-app-icon name="calendar"/>{{ $latest->appointment->date->format('M j, Y') }}</span>
         </a>
     @endif
 </section>
 
 <section class="dash-stats" aria-label="Your reservation summary">
-    <x-dashboard-stat label="Total reservations" :value="$totalReservations" icon="document"/>
-    <x-dashboard-stat label="In progress" :value="$inProgress" icon="status" note="Pending, under review or approved" tone="gold"/>
-    <x-dashboard-stat label="Ready for pickup" :value="$readyCount" icon="services" tone="teal"/>
-    <x-dashboard-stat label="Completed" :value="$counts[\App\Enums\ReservationStatus::Completed->value]" icon="check" tone="indigo"/>
+    <x-ui.stat label="Total reservations" :value="$totalReservations" icon="document"/>
+    <x-ui.stat label="In progress" :value="$inProgress" icon="status" note="Pending, under review or approved" tone="gold"/>
+    <x-ui.stat label="Ready for pickup" :value="$readyCount" icon="services" tone="teal"/>
+    <x-ui.stat label="Completed" :value="$counts[\App\Enums\ReservationStatus::Completed->value]" icon="check" tone="indigo"/>
 </section>
 
 <div class="dash-grid">

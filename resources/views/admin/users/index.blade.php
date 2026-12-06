@@ -13,7 +13,7 @@
         <div class="col-12 resident-account-filter-actions"><button type="submit" class="btn btn-primary">Apply filters</button><a href="{{ route('admin.users.index') }}" class="btn btn-outline-secondary">Clear</a></div>
     </form>
     @if($users->isEmpty())
-        <div class="service-empty"><span class="service-empty-icon"><x-app-icon name="users"/></span><h3>{{ ($filters['search'] ?? '') === '' && empty($filters['status']) && empty($filters['verification']) && $users->total() === 0 ? 'No Resident accounts yet' : 'No matching residents on this page' }}</h3><p>Try another search or filter, or return to the full Resident list.</p><a href="{{ route('admin.users.index') }}" class="btn btn-outline-primary">View all residents</a></div>
+        <x-ui.empty-state icon="users"><x-slot:title>{{ ($filters['search'] ?? '') === '' && empty($filters['status']) && empty($filters['verification']) && $users->total() === 0 ? 'No Resident accounts yet' : 'No matching residents on this page' }}</x-slot:title><p>Try another search or filter, or return to the full Resident list.</p><a href="{{ route('admin.users.index') }}" class="btn btn-outline-primary">View all residents</a></x-ui.empty-state>
     @else
         <div class="table-responsive" tabindex="0" role="region" aria-label="Resident accounts table">
             <table class="table dashboard-table resident-account-table align-middle mb-0">

@@ -1,0 +1,6 @@
+/* Utilities: small single-purpose helpers shared by every page. Motion utilities (u-lift, u-press,
+   u-skeleton, data-reveal) live in motion.css. */
+
+.min-w-0 { min-width: 0; }
+.app-icon { width: 21px; height: 21px; flex: 0 0 21px; }
+:where(.civic-ui.civic-refined) .app-note { color: var(--ds-muted); font-size: var(--ds-fs-sm); line-height: 1.65; }

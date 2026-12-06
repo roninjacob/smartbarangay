@@ -1,0 +1,46 @@
+/* Motion utilities (Direction D: 380ms rise with a soft overshoot, 60ms stagger, 3px lift).
+   Transform and opacity only. Everything is off when the user prefers reduced motion (last block).
+   JS hooks live in app-shell.js: [data-reveal] gets .is-revealed when it enters the viewport,
+   [data-reveal-group] children get --reveal-i for the stagger. */
+
+@keyframes ds-rise { from { opacity: 0; transform: translateY(var(--ds-rise)); } to { opacity: 1; transform: none; } }
+@keyframes ds-toast-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes ds-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ds-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes ds-spin { to { transform: rotate(360deg); } }
+@keyframes ds-sunrise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+/* Reveal with stagger. */
+[data-reveal].is-revealed { animation: ds-rise var(--ds-dur-reveal) var(--ds-ease-reveal) both; animation-delay: calc(var(--reveal-i, 0) * var(--ds-stagger)); }
+
+/* Hover lift and press. */
+.u-lift { transition: transform var(--ds-dur) var(--ds-ease-spring), box-shadow var(--ds-dur) var(--ds-ease), border-color var(--ds-dur) var(--ds-ease); }
+.u-lift:hover { transform: translateY(calc(var(--ds-lift) * -1)); box-shadow: var(--ds-shadow-lift); }
+.civic-ui .btn { transition: transform var(--ds-dur-fast) var(--ds-ease-spring), background-color var(--ds-dur) var(--ds-ease), border-color var(--ds-dur) var(--ds-ease), color var(--ds-dur) var(--ds-ease), box-shadow var(--ds-dur) var(--ds-ease); }
+.civic-ui :is(.btn-primary, .btn-danger, .btn-light):where(:not(:disabled, .disabled)):hover { transform: translateY(-1px); }
+.u-press:active,
+.civic-ui .btn:where(:not(:disabled, .disabled)):active { transform: translateY(0) scale(.98); }
+.civic-ui.civic-refined .rv-option:where(:not(.is-disabled)):hover { transform: translateY(-2px); }
+
+/* Theme switch: colours cross-fade briefly. theme-toggle.js adds .is-theme-switching to <html> for one frame set. */
+html.is-theme-switching,
+html.is-theme-switching *,
+html.is-theme-switching *::before,
+html.is-theme-switching *::after { transition: background-color var(--ds-dur-slow) var(--ds-ease), border-color var(--ds-dur-slow) var(--ds-ease), color var(--ds-dur-slow) var(--ds-ease), fill var(--ds-dur-slow) var(--ds-ease), stroke var(--ds-dur-slow) var(--ds-ease) !important; }
+
+/* Toast slide-in (flash toast and live notifications). */
+.civic-toast.showing, .civic-toast.show, .notification-toast { animation: ds-toast-in var(--ds-dur-slow) var(--ds-ease-reveal) both; }
+.civic-ui .civic-feedback:not([hidden]) { animation: ds-fade-in var(--ds-dur) var(--ds-ease) both; }
+
+/* Skeleton shimmer for loading placeholders. */
+.u-skeleton { border-radius: var(--ds-radius-xs); background: linear-gradient(90deg, var(--ds-soft) 0%, var(--ds-hover) 50%, var(--ds-soft) 100%); background-size: 200% 100%; animation: ds-shimmer 1.4s linear infinite; color: transparent; }
+
+/* Greeting illustration: the sun rises once. */
+.ui-illustration .sunrise { animation: ds-sunrise 1.2s var(--ds-ease-reveal) .3s both; }
+
+/* Reduced motion: no animation, no transitions, no transforms on hover; the final state shows at once. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
+    .u-lift:hover, .u-press:active, .civic-ui .btn:hover, .civic-ui .btn:active, .civic-ui.civic-refined .rv-option:hover { transform: none; }
+    .u-skeleton { animation: none; }
+}

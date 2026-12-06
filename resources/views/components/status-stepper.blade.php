@@ -18,6 +18,6 @@
         @endforeach
     </ol>
     @if($terminal)
-        <p class="rv-stepper-terminal"><x-reservation-status :status="$status"/> <span>{{ $status === ReservationStatus::Rejected ? 'This request was not approved.' : 'This request was cancelled and will not be processed.' }}</span></p>
+        <p class="rv-stepper-terminal"><x-ui.status-badge :status="$status"/> <span>{{ $status === ReservationStatus::Rejected ? 'This request was not approved.' : 'This request was cancelled and will not be processed.' }}</span></p>
     @endif
 </div>

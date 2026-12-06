@@ -10,5 +10,5 @@
     <input type="hidden" name="requirement_signature" value="{{ $requirementSignature }}">
     @include('resident.reservations.document-form')
     <p class="form-text">Continue to save your answers. Unsaved changes are lost if you open Profile / Account Settings first.</p>
-    <x-action-bar><a href="{{ route('resident.reservations.create') }}" class="btn btn-outline-secondary">Change service</a><button class="btn btn-primary" type="submit" @disabled(!empty($missingProfileFields))>Continue to schedules <x-app-icon name="arrow"/></button></x-action-bar>
+    <x-ui.action-bar><a href="{{ route('resident.reservations.create') }}" class="btn btn-outline-secondary">Change service</a><button class="btn btn-primary" type="submit" @disabled(!empty($missingProfileFields))>Continue to schedules <x-app-icon name="arrow"/></button></x-ui.action-bar>
 </form>

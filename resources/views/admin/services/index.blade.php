@@ -1,13 +1,13 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-<x-page-intro class="admin-catalog-intro" subtitle="Manage service fees, requirements and official documents.">
+<x-ui.page-header class="admin-catalog-intro" subtitle="Manage service fees, requirements and official documents.">
     <x-slot:actions><a class="btn btn-primary" href="{{ route('admin.services.create') }}"><x-app-icon name="plus"/> Create Service</a></x-slot:actions>
-</x-page-intro>
+</x-ui.page-header>
 
 <section class="rv-overview" aria-label="Services on this page">
-    <x-dashboard-stat label="Active" :value="$pageCounts['active']" icon="check" tone="teal" note="On this page"/>
-    <x-dashboard-stat label="Inactive" :value="$pageCounts['inactive']" icon="services" tone="indigo" note="On this page"/>
-    <x-dashboard-stat label="Fee setup needed" :value="$pageCounts['feeMissing']" icon="cash" tone="gold" note="On this page"/>
+    <x-ui.stat label="Active" :value="$pageCounts['active']" icon="check" tone="teal" note="On this page"/>
+    <x-ui.stat label="Inactive" :value="$pageCounts['inactive']" icon="services" tone="indigo" note="On this page"/>
+    <x-ui.stat label="Fee setup needed" :value="$pageCounts['feeMissing']" icon="cash" tone="gold" note="On this page"/>
 </section>
 
 <section class="dashboard-panel rv-worklist admin-catalog" aria-labelledby="catalog-heading">
@@ -18,9 +18,9 @@
     @if($errors->any())<div class="rv-toolbar"><div class="alert alert-danger mb-0" role="alert">{{ $errors->first() }}</div></div>@endif
     @if($setupFilter === 'fee_missing')<div class="rv-toolbar"><p class="app-note mb-0" data-service-setup-filter>Showing active services without a fee. Set a fee so residents can request them. <a href="{{ route('admin.services.index') }}">Show all services</a></p></div>@endif
     @if($services->isEmpty())
-        <div class="service-empty"><span class="service-empty-icon"><x-app-icon name="services"/></span><h3>{{ $services->total() ? 'No services on this page' : 'No services yet' }}</h3>
+        <x-ui.empty-state icon="services"><x-slot:title>{{ $services->total() ? 'No services on this page' : 'No services yet' }}</x-slot:title>
             @if($services->total())<a href="{{ route('admin.services.index') }}">Back to the first page</a>@endif
-        </div>
+        </x-ui.empty-state>
     @else
         <ul class="admin-service-grid list-unstyled">
             @foreach($services as $service)

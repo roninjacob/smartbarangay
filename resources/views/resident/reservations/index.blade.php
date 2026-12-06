@@ -1,8 +1,8 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-<x-page-intro subtitle="Your document requests and where each one is.">
+<x-ui.page-header subtitle="Your document requests and where each one is.">
     <x-slot:actions><a href="{{ route('resident.reservations.create') }}" class="btn btn-primary"><x-app-icon name="plus"/> New Reservation</a></x-slot:actions>
-</x-page-intro>
+</x-ui.page-header>
 <section class="dashboard-panel resident-reservation-list" aria-labelledby="reservation-list-heading">
     <div class="dashboard-panel-heading reservation-list-heading">
         <h2 id="reservation-list-heading"><span class="panel-icon is-green" aria-hidden="true"><x-app-icon name="document"/></span>Your submitted requests</h2>
@@ -18,18 +18,17 @@
     </div>
     @if($errors->any())<div class="alert alert-danger mx-3 mt-3" role="alert">{{ $errors->first() }}</div>@endif
     @if($reservations->total() === 0)
-        <div class="service-empty">
-            <span class="service-empty-icon"><x-app-icon name="document"/></span>
-            <h3>{{ array_filter($filters) ? 'No matching requests' : 'No reservations yet' }}</h3><p>Adjust the filters, or start a new reservation to request a document.</p>
+        <x-ui.empty-state icon="document">
+            <x-slot:title>{{ array_filter($filters) ? 'No matching requests' : 'No reservations yet' }}</x-slot:title><p>Adjust the filters, or start a new reservation to request a document.</p>
             <a href="{{ route('resident.reservations.create') }}" class="btn btn-primary">Create your first reservation</a>
-        </div>
+        </x-ui.empty-state>
     @elseif($reservations->isEmpty())
-        <div class="service-empty"><h3>No reservations on this page</h3><p>Return to the first page to see your submitted requests.</p><a href="{{ route('resident.reservations.index') }}" class="btn btn-outline-primary">Back to first page</a></div>
+        <x-ui.empty-state title="No reservations on this page"><p>Return to the first page to see your submitted requests.</p><a href="{{ route('resident.reservations.index') }}" class="btn btn-outline-primary">Back to first page</a></x-ui.empty-state>
     @else
         <div class="rv-list is-grid">
             @foreach($reservations as $reservation)
                 <article class="rv-card tone-{{ $reservation->status->value }}" aria-labelledby="request-{{ $reservation->id }}">
-                    <div class="rv-card-top"><span class="rv-card-ref">Request #{{ $reservation->id }}</span><x-reservation-status :status="$reservation->status"/></div>
+                    <div class="rv-card-top"><span class="rv-card-ref">Request #{{ $reservation->id }}</span><x-ui.status-badge :status="$reservation->status"/></div>
                     <h3 id="request-{{ $reservation->id }}">{{ $reservation->service->name }}</h3>
                     <x-status-stepper :status="$reservation->status" :compact="true"/>
                     <dl class="rv-meta">

@@ -28,19 +28,19 @@
 </section>
 
 <section class="dash-stats" aria-label="Barangay operations summary">
-    <x-dashboard-stat label="Needs attention" :value="$needsAttention" icon="status" note="Pending and under review" tone="gold"/>
-    <x-dashboard-stat label="Ready for pickup" :value="$counts[\App\Enums\ReservationStatus::ReadyForPickup->value]" icon="services" tone="teal"/>
-    <x-dashboard-stat label="Total reservations" :value="$totalReservations" icon="document"/>
-    <x-dashboard-stat label="Registered residents" :value="$totalResidents" icon="users" tone="indigo"/>
+    <x-ui.stat label="Needs attention" :value="$needsAttention" icon="status" note="Pending and under review" tone="gold"/>
+    <x-ui.stat label="Ready for pickup" :value="$counts[\App\Enums\ReservationStatus::ReadyForPickup->value]" icon="services" tone="teal"/>
+    <x-ui.stat label="Total reservations" :value="$totalReservations" icon="document"/>
+    <x-ui.stat label="Registered residents" :value="$totalResidents" icon="users" tone="indigo"/>
 </section>
 
 <section class="dash-group" aria-labelledby="collections-heading">
     <h2 id="collections-heading" class="dash-group-title">Collections</h2>
     <div class="dash-stats">
-        <x-dashboard-stat label="Collections Today" :value="$collections['today']" :formatted="\App\Support\ServiceFee::format($collections['today'])" icon="cash" tone="green"/>
-        <x-dashboard-stat label="Collections This Month" :value="$collections['month']" :formatted="\App\Support\ServiceFee::format($collections['month'])" icon="cash" tone="green"/>
-        <x-dashboard-stat label="Paid Transactions Today" :value="$collections['paid_today']" icon="check"/>
-        <x-dashboard-stat label="Ready for Pickup — Unpaid" :value="$collections['ready_unpaid']" icon="services" note="Known positive fees without a payment" tone="gold"/>
+        <x-ui.stat label="Collections Today" :value="$collections['today']" :formatted="\App\Support\ServiceFee::format($collections['today'])" icon="cash" tone="green"/>
+        <x-ui.stat label="Collections This Month" :value="$collections['month']" :formatted="\App\Support\ServiceFee::format($collections['month'])" icon="cash" tone="green"/>
+        <x-ui.stat label="Paid Transactions Today" :value="$collections['paid_today']" icon="check"/>
+        <x-ui.stat label="Ready for Pickup — Unpaid" :value="$collections['ready_unpaid']" icon="services" note="Known positive fees without a payment" tone="gold"/>
     </div>
     <p class="dash-group-note">Collections use payment time in Philippine time.</p>
 </section>

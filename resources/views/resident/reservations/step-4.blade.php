@@ -47,5 +47,5 @@
             @endforeach
         </fieldset>
     @endif
-    <x-action-bar><a href="{{ route('resident.reservations.schedule') }}" class="btn btn-outline-secondary">Change schedule</a><button class="btn btn-primary" type="submit" data-saving-label="Submitting…">Confirm Reservation</button></x-action-bar>
+    <x-ui.action-bar><a href="{{ route('resident.reservations.schedule') }}" class="btn btn-outline-secondary">Change schedule</a><button class="btn btn-primary" type="submit" data-saving-label="Submitting…">Confirm Reservation</button></x-ui.action-bar>
 </form>

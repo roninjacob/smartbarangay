@@ -3,7 +3,7 @@
 <div class="reservation-wizard resident-account-details">
     <a href="{{ route('admin.users.index') }}" class="btn btn-link px-0 mb-3 reservation-details-back"><x-app-icon name="arrow"/> Back to residents</a>
     @if($pendingReview !== null)
-        <x-notice class="sb-review-box" severity="action" icon="users" title="Waiting for your review" :heading-level="2"
+        <x-ui.notice class="sb-review-box" severity="action" icon="users" title="Waiting for your review" :heading-level="2"
             :reason="$pendingReview['changed'] ? 'Changed since last approval' : 'New account: this resident has not been reviewed before.'" data-residency-review-box>
             @if($pendingReview['changed'])
                 @if($pendingReview['fields'] === [])
@@ -18,7 +18,7 @@
             @endif
             @if($errors->any())<div class="alert alert-danger mt-3" role="alert">{{ $errors->first() }}</div>@endif
             @include('admin.users.partials.residency-form')
-        </x-notice>
+        </x-ui.notice>
     @endif
     <section class="dashboard-panel reservation-panel" aria-labelledby="resident-name">
         <div class="reservation-detail-header"><div class="resident-identity"><x-resident-avatar :user="$resident" :large="true"/><div class="min-w-0"><span class="reservation-step-label">RESIDENT ACCOUNT #{{ $resident->id }}</span><h2 id="resident-name">{{ $resident->name }}</h2></div></div><x-account-status :active="$resident->is_active"/></div>

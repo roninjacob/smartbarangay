@@ -5,21 +5,19 @@
         <a class="panel-link" href="{{ route($admin ? 'admin.reservations.index' : 'resident.reservations.index') }}">View all <x-app-icon name="arrow"/></a>
     </div>
     @if($reservations->isEmpty())
-        <div class="dashboard-empty">
-            <span class="empty-icon"><x-app-icon name="document"/></span>
-            <h3>No reservations yet</h3>
+        <x-ui.empty-state title="No reservations yet" illustration="documents" class="dashboard-empty">
             <p>{{ $admin ? 'New document requests from residents will show up here.' : 'Your document requests will show up here.' }}</p>
             @if(! $admin && auth()->user()->canSubmitReservations())
                 <a class="btn btn-primary btn-sm" href="{{ route('resident.reservations.create') }}"><x-app-icon name="plus"/> New reservation</a>
             @endif
-        </div>
+        </x-ui.empty-state>
     @elseif(! $admin)
         <div class="resident-recent-cards">
             @foreach($reservations as $reservation)
                 <article class="resident-recent-card tone-{{ $reservation->status->value }}" aria-labelledby="recent-request-{{ $reservation->id }}">
                     <div class="resident-recent-top">
                         <span class="reservation-reference">Request #{{ $reservation->id }} · {{ $reservation->created_at->timezone('Asia/Manila')->format('M j, Y') }}</span>
-                        <x-reservation-status :status="$reservation->status"/>
+                        <x-ui.status-badge :status="$reservation->status"/>
                     </div>
                     <h3 id="recent-request-{{ $reservation->id }}">{{ $reservation->service->name }}</h3>
                     <p>@switch($reservation->status)
@@ -48,7 +46,7 @@
                             <th scope="row"><div class="recent-person"><x-resident-avatar :user="$reservation->user" :initials="true"/><div><span class="recent-resident-name">{{ $reservation->user->name }}</span><span class="reservation-reference">Request #{{ $reservation->id }}</span></div></div></th>
                             <td data-label="Service"><span class="reservation-service">{{ $reservation->service->name }}</span></td>
                             <td class="recent-appointment" data-label="Appointment"><time datetime="{{ $reservation->appointment->date->toDateString() }}">{{ $reservation->appointment->date->format('M j, Y') }}</time><span class="reservation-reference">{{ $reservation->appointment_time_range }}</span></td>
-                            <td data-label="Status"><x-reservation-status :status="$reservation->status"/></td>
+                            <td data-label="Status"><x-ui.status-badge :status="$reservation->status"/></td>
                             <td class="recent-action"><a class="recent-open" href="{{ route('admin.reservations.show', $reservation) }}" aria-label="View request #{{ $reservation->id }}"><span class="recent-action-label">View</span><x-app-icon name="arrow"/></a></td>
                         </tr>
                     @endforeach

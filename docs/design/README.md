@@ -1,5 +1,10 @@
 # SmartBarangay redesign: design directions (Prompt 06A-1)
 
+> **Decision (06A-2):** the team chose **Direction D, "Warm Civic"** (`direction-d.html`): Warm Barangay
+> shapes and motion with the Civic Calm palette, set in Plus Jakarta Sans, and **logo option 1, "Bahay
+> Check"**. Both are now implemented in the application (see `docs/ARCHITECTURE.md`, "UI foundation").
+> Directions A–C are kept for reference only.
+
 Design exploration only. Nothing here is used by the application; these are static mockups for the
 team to choose a direction and a logo before the redesign starts.
 
@@ -16,6 +21,7 @@ no CDN, no build step. XAMPP's Apache does not serve the `docs/` folder, so open
 | `direction-a.html` | Direction A, Civic Calm |
 | `direction-b.html` | Direction B, Warm Barangay |
 | `direction-c.html` | Direction C, Modern Dashboard |
+| `direction-d.html` | Direction D, Warm Civic (chosen) |
 
 Each direction page has the same sections:
 

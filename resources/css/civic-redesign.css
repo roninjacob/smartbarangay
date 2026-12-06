@@ -23,40 +23,6 @@ body.civic-ui {
     flex: 0 0 44px;
     display: block;
 }
-.civic-ui .brand-lockup {
-    gap: 12px;
-}
-.civic-ui .brand-name {
-    color: var(--main-text);
-    font-size: 22px;
-    font-weight: 750;
-    letter-spacing: -.055em;
-}
-.civic-ui .brand-location {
-    color: var(--muted-text);
-    font-size: 10px;
-    line-height: 1.5;
-}
-.civic-ui .brand-lockup>div {
-    min-width: 0;
-}
-.civic-ui .btn {
-    min-height: 44px;
-    padding: 10px 17px;
-    font-size: 14px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    white-space: normal;
-    line-height: 1.5;
-}
-.civic-ui .btn-sm {
-    min-height: 40px;
-    padding: 8px 13px;
-    font-size: 13px;
-    border-radius: 10px;
-}
 .civic-ui .btn-primary {
     background: #225FE5;
     border-color: #225FE5;
@@ -146,15 +112,6 @@ body.civic-ui {
     --bs-alert-color: var(--community-green);
     --bs-alert-border-color: var(--border-color);
 }
-.civic-ui .civic-feedback {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-}
-.civic-feedback .app-icon {
-    margin-top: 3px;
-    flex-shrink: 0;
-}
 .civic-ui .modal-content {
     background: var(--surface);
     color: var(--main-text);
@@ -189,10 +146,6 @@ body.civic-ui {
 .civic-ui .offcanvas {
     background: var(--surface);
     color: var(--main-text);
-}
-.civic-ui .app-main {
-    padding: 34px;
-    max-width: 1500px;
 }
 .civic-ui .table-responsive {
     position: relative;
@@ -311,18 +264,7 @@ body.civic-ui {
 [data-bs-theme=dark] .civic-ui .btn-outline-primary:hover {
     color: #152133;
 }
-@media(max-width:1199.98px) {
-    .civic-ui .app-main {
-        padding: 27px;
-    }
-}
 @media(max-width:991.98px) {
-    .civic-ui .app-main {
-        padding: 25px;
-    }
-    .civic-ui .app-role-resident .app-main {
-        padding-bottom: 105px;
-    }
     .civic-ui .admin-reservation-table tbody tr {
         padding: 23px;
     }
@@ -340,9 +282,6 @@ body.civic-ui {
     }
 }
 @media(max-width:575.98px) {
-    .civic-ui .app-main {
-        padding: 25px 17px;
-    }
     .civic-ui .reservation-panel {
         padding: 23px 20px;
     }
@@ -371,42 +310,13 @@ body.civic-ui {
     .civic-ui .modal-footer {
         padding: 14px 20px 20px;
     }
-    .civic-ui .brand-name {
-        font-size: 21px;
-    }
-    .civic-ui .brand-location {
-        font-size: 9px;
-    }
-    .civic-ui .btn {
-        padding-inline: 14px;
-    }
 }
 @media(prefers-reduced-motion:no-preference) {
-    .civic-ui .civic-feedback {
-        animation: civic-feedback-in .2s ease-out;
-    }
     .civic-ui .service-catalog-card {
         transition: border-color .16s ease,box-shadow .16s ease;
     }
     .civic-ui .service-catalog-card:focus-within {
         border-color: var(--civic-blue);
-    }
-    @keyframes civic-feedback-in {
-        from {
-            opacity: .25;
-            transform: translateY(4px);
-        }
-        to {
-            opacity: 1;
-            transform: none;
-        }
-    }
-}
-@media(prefers-reduced-motion:reduce) {
-    .civic-ui *, .civic-ui *::before,.civic-ui *::after {
-        scroll-behavior: auto!important;
-        animation: none!important;
-        transition: none!important;
     }
 }
 .civic-ui .request-section-nav {

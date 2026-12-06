@@ -24,7 +24,9 @@
     </div>
     @if($errors->any())<div class="alert alert-danger mx-3" role="alert">{{ $errors->first() }}</div>@endif
     @if($schedules->isEmpty())
-        <div class="service-empty"><span class="service-empty-icon"><x-app-icon name="calendar"/></span><h3>{{ $schedules->total() > 0 ? 'No slots on this page' : ($view === 'past' ? 'No past schedules found' : 'No upcoming schedules found') }}</h3>@if($schedules->total() > 0)<a class="btn btn-primary" href="{{ route('admin.schedules.index', $filters) }}">Back to first page</a>@endif<p>Try adjusting the filters{{ $view === 'upcoming' ? ' or create a new appointment slot.' : '. Past schedules will appear here once their start time is reached.' }}</p><a href="{{ route('admin.schedules.index', ['view' => $view]) }}" class="btn btn-outline-primary">Clear filters</a></div>
+        <x-ui.empty-state icon="calendar"><x-slot:title>{{ $schedules->total() > 0 ? 'No slots on this page' : ($view === 'past' ? 'No past schedules found' : 'No upcoming schedules found') }}</x-slot:title>
+            @if($schedules->total() > 0)<a class="btn btn-primary" href="{{ route('admin.schedules.index', $filters) }}">Back to first page</a>@endif
+            <p>Try adjusting the filters{{ $view === 'upcoming' ? ' or create a new appointment slot.' : '. Past schedules will appear here once their start time is reached.' }}</p><a href="{{ route('admin.schedules.index', ['view' => $view]) }}" class="btn btn-outline-primary">Clear filters</a></x-ui.empty-state>
     @else
         <div class="table-responsive" role="region" aria-label="Appointment schedules table" tabindex="0">
             <table class="table dashboard-table schedule-table align-middle mb-0">

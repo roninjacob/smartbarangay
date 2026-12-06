@@ -1,11 +1,11 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-<x-page-intro class="admin-catalog-intro" :subtitle="$service->name">
+<x-ui.page-header class="admin-catalog-intro" :subtitle="$service->name">
     <x-slot:actions>
         <a class="btn btn-outline-secondary" href="{{ route('admin.services.index') }}">Back to services</a>
         <a class="btn btn-primary" href="{{ route('admin.services.requirements.create', $service) }}"><x-app-icon name="plus"/> Add Requirement</a>
     </x-slot:actions>
-</x-page-intro>
+</x-ui.page-header>
 <section class="dashboard-panel rv-worklist admin-catalog" aria-labelledby="requirements-heading">
     <div class="dashboard-panel-heading">
         <h2 id="requirements-heading"><span class="panel-icon is-gold"><x-app-icon name="document"/></span>Submission requirements</h2>
@@ -13,9 +13,9 @@
     </div>
     @if($errors->any())<div class="rv-toolbar"><div class="alert alert-danger mb-0" role="alert">{{ $errors->first() }}</div></div>@endif
     @if($requirements->isEmpty())
-        <div class="service-empty"><span class="service-empty-icon"><x-app-icon name="document"/></span><h3>{{ $requirements->total() ? 'No requirements on this page' : 'No requirements yet' }}</h3>
+        <x-ui.empty-state icon="document"><x-slot:title>{{ $requirements->total() ? 'No requirements on this page' : 'No requirements yet' }}</x-slot:title>
             @if($requirements->total())<a href="{{ route('admin.services.requirements.index', $service) }}">Back to the first page</a>@endif
-        </div>
+        </x-ui.empty-state>
     @else
         <div class="table-responsive admin-requirements-table" tabindex="0" role="region" aria-label="Service requirements table">
             <table class="table dashboard-table rv-worklist-table align-middle mb-0">

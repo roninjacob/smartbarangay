@@ -1,8 +1,8 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-<x-page-intro class="admin-catalog-intro" :subtitle="$service->exists ? $service->name : 'New services start active.'">
+<x-ui.page-header class="admin-catalog-intro" :subtitle="$service->exists ? $service->name : 'New services start active.'">
     <x-slot:actions><a class="btn btn-outline-secondary" href="{{ route('admin.services.index') }}">Back to services</a></x-slot:actions>
-</x-page-intro>
+</x-ui.page-header>
 <form method="POST" action="{{ $service->exists ? route('admin.services.update', $service) : route('admin.services.store') }}" enctype="multipart/form-data" class="admin-editor" data-service-submit>
     @csrf
     @if($service->exists) @method('PUT')<input type="hidden" name="edit_revision" value="{{ is_string(old('edit_revision')) ? old('edit_revision') : $editRevision }}"> @endif
@@ -59,10 +59,10 @@
             </div>
         </section>
     </div>
-    <x-action-bar>
+    <x-ui.action-bar>
         <a class="btn btn-outline-secondary" href="{{ route('admin.services.index') }}">Cancel</a>
         <button class="btn btn-primary" type="submit" data-saving-label="Saving…">{{ $service->exists ? 'Save Changes' : 'Create Service' }}</button>
-    </x-action-bar>
+    </x-ui.action-bar>
 </form>
 @if($service->exists && $service->documentTemplate)
     <section class="dashboard-panel rv-section p-4" aria-labelledby="remove-template-heading">

@@ -173,7 +173,7 @@
                         @if($row['booked']->isNotEmpty())
                             <ul class="admin-cal-bookings" aria-label="Booked residents">
                                 @foreach($row['booked'] as $reservation)
-                                    <li data-booking="{{ $reservation->id }}"><a href="{{ route('admin.reservations.show', $reservation) }}" class="text-break"><strong>{{ $reservation->user->name }}</strong></a><span class="small text-break">{{ $reservation->service->name }} &middot; #{{ $reservation->id }}</span><x-reservation-status :status="$reservation->status"/></li>
+                                    <li data-booking="{{ $reservation->id }}"><a href="{{ route('admin.reservations.show', $reservation) }}" class="text-break"><strong>{{ $reservation->user->name }}</strong></a><span class="small text-break">{{ $reservation->service->name }} &middot; #{{ $reservation->id }}</span><x-ui.status-badge :status="$reservation->status"/></li>
                                 @endforeach
                             </ul>
                         @else

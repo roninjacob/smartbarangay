@@ -20,7 +20,7 @@
     </form>
 
     @if($sitios->isEmpty())
-        <div class="service-empty"><span class="service-empty-icon"><x-app-icon name="globe"/></span><h3>No sitios yet</h3><p>Until you add one, residents type their street and zone / purok as before.</p></div>
+        <x-ui.empty-state title="No sitios yet" icon="pin"><p>Until you add one, residents type their street and zone / purok as before.</p></x-ui.empty-state>
     @else
         {{-- On phones each row stacks: name and status, resident count, then the actions. --}}
         <div class="table-responsive" role="region" aria-label="Sitios table" tabindex="0">

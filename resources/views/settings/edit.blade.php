@@ -3,7 +3,7 @@
 @section('dashboard')
 @php($savedTheme = auth()->user()->preferredTheme())
 <div class="user-preferences">
-    <x-page-intro subtitle="Your appearance preference follows your account when you sign in again."/>
+    <x-ui.page-header subtitle="Your appearance preference follows your account when you sign in again."/>
     <div class="ac-grid is-settings">
         <section class="card dashboard-panel" aria-labelledby="appearance-heading">
             <div class="dashboard-panel-heading"><h2 id="appearance-heading"><span class="panel-icon is-indigo" aria-hidden="true"><x-app-icon name="dashboard"/></span>Appearance</h2></div>
@@ -18,16 +18,16 @@
                     <fieldset class="m-0 p-0 border-0">
                         <legend class="visually-hidden">Interface theme</legend>
                         <div class="rv-options ac-theme-options">
-                            <x-option-card name="theme_preference" value="light" id="light-mode" :checked="$savedTheme !== 'dark'" describedby="theme-help">
+                            <x-ui.option-card name="theme_preference" value="light" id="light-mode" :checked="$savedTheme !== 'dark'" describedby="theme-help">
                                 <span class="ac-theme-preview is-light" aria-hidden="true"></span>
                                 <span class="rv-option-title">Light mode</span>
                                 <span class="rv-option-text">Bright surfaces for daytime use.</span>
-                            </x-option-card>
-                            <x-option-card name="theme_preference" value="dark" id="dark-mode" :checked="$savedTheme === 'dark'" describedby="theme-help">
+                            </x-ui.option-card>
+                            <x-ui.option-card name="theme_preference" value="dark" id="dark-mode" :checked="$savedTheme === 'dark'" describedby="theme-help">
                                 <span class="ac-theme-preview is-dark" aria-hidden="true"></span>
                                 <span class="rv-option-title">Dark mode</span>
                                 <span class="rv-option-text">Navy surfaces that are easier at night.</span>
-                            </x-option-card>
+                            </x-ui.option-card>
                         </div>
                     </fieldset>
                     <p class="form-text" id="theme-help">Preview the appearance here, then save to apply it to your account.</p>

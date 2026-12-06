@@ -6,11 +6,11 @@
         @if(count($items) > 0)
             <ul class="sb-attention-list list-unstyled mb-0">
                 @foreach($items as $item)
-                    <li><x-notice :severity="$item->severity" :icon="$item->icon" :title="$item->label" :count="$item->showCount ? $item->count : null" :reason="$item->reason" :href="$item->url" :action="$item->action" data-attention-item="{{ $item->key }}"/></li>
+                    <li><x-ui.notice :severity="$item->severity" :icon="$item->icon" :title="$item->label" :count="$item->showCount ? $item->count : null" :reason="$item->reason" :href="$item->url" :action="$item->action" data-attention-item="{{ $item->key }}"/></li>
                 @endforeach
             </ul>
         @else
-            <x-notice severity="success" icon="check" :title="$empty" data-attention-empty/>
+            <x-ui.notice severity="success" icon="check" :title="$empty" data-attention-empty/>
         @endif
     </section>
 @endif

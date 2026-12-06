@@ -7,7 +7,7 @@
     <section class="rv-summary tone-{{ $status->value }}" aria-labelledby="progress-heading">
         <div class="rv-summary-top">
             <div><span class="rv-summary-ref">Request #{{ $reservation->id }}</span><h2 id="progress-heading">{{ $reservation->service->name }}</h2></div>
-            <x-reservation-status :status="$status"/>
+            <x-ui.status-badge :status="$status"/>
         </div>
         <x-status-stepper :status="$status"/>
         <div class="rv-callout tone-{{ $status->value }}">
@@ -45,7 +45,7 @@
                         <li class="tone-{{ $history->to_status->value }}">
                             <span class="rv-timeline-dot" aria-hidden="true"></span>
                             <div class="rv-timeline-head">
-                                <div class="rv-timeline-change">@if($history->from_status)<x-reservation-status :status="$history->from_status"/><span aria-hidden="true">→</span><span class="visually-hidden"> changed to </span>@else<span>Initial status</span>@endif<x-reservation-status :status="$history->to_status"/></div>
+                                <div class="rv-timeline-change">@if($history->from_status)<x-ui.status-badge :status="$history->from_status"/><span aria-hidden="true">→</span><span class="visually-hidden"> changed to </span>@else<span>Initial status</span>@endif<x-ui.status-badge :status="$history->to_status"/></div>
                                 <time datetime="{{ $history->changed_at->toIso8601String() }}">{{ $history->changed_at->timezone('Asia/Manila')->format('M j, Y, g:i A') }}</time>
                             </div>
                             @if($history->resident_message)<p class="rv-note"><strong>Message from the office:</strong> {{ $history->resident_message }}</p>@endif

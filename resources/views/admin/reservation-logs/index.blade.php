@@ -8,7 +8,7 @@
         <div class="col-md-3"><label class="form-label" for="log-type">Activity type</label><select class="form-select" id="log-type" name="type"><option value="">All activities</option>@foreach($types as $type => $label)<option value="{{ $type }}" @selected(($filters['type'] ?? '') === $type)>{{ $label }}</option>@endforeach</select></div>
         <div class="col-md-4 reservation-filter-actions"><button type="submit" class="btn btn-primary">Apply filters</button><a href="{{ route('admin.reservation-logs.index') }}" class="btn btn-outline-secondary">Clear</a></div>
     </form>
-    @if($activities->isEmpty())<div class="service-empty"><h3>No matching activities</h3><p>Try another search or activity type. Older requests may have only partial history.</p><a href="{{ route('admin.reservation-logs.index') }}" class="btn btn-outline-primary">View all activities</a></div>@else
+    @if($activities->isEmpty())<x-ui.empty-state title="No matching activities"><p>Try another search or activity type. Older requests may have only partial history.</p><a href="{{ route('admin.reservation-logs.index') }}" class="btn btn-outline-primary">View all activities</a></x-ui.empty-state>@else
         <ol class="reservation-log-feed" aria-label="Recent reservation activities">
             @foreach($activities as $activity)
                 <li><span class="activity-feed-marker" aria-hidden="true"><x-app-icon name="history"/></span><div class="activity-context"><a href="{{ route('admin.reservations.show', $activity['reservation_id']) }}">Request #{{ $activity['reservation_id'] }}</a><span>{{ $activity['service'] }}</span><span class="text-secondary">{{ $activity['resident'] }}</span></div>

@@ -1,7 +1,14 @@
+/* Stylesheet entry. Order matters:
+   1. vendor and tokens; 2. base and utilities; 3. page stylesheets (kept until each page is redesigned);
+   4. the UI foundation (layout, components, motion), last so it wins ties with older page rules.
+   See docs/ARCHITECTURE.md, "UI foundation". */
 @import '@fontsource-variable/plus-jakarta-sans';
 @import './document-designer.css';
 @import 'bootstrap/dist/css/bootstrap.min.css';
 @import './tokens.css';
+@import './base.css';
+@import './utilities.css';
+
 @import './services.css';
 @import './reservations.css';
 @import './reservation-activity.css';
@@ -20,61 +27,13 @@
 @import './civic-workspaces.css';
 @import './landing.css';
 @import './auth.css';
-@import './app-shell.css';
 @import './notification-live.css';
 @import './attention.css';
 @import './dashboard.css';
 @import './modules-reservations.css';
 @import './modules-account.css';
 @import './modules-admin.css';
-@import './buttons.css';
 
-
-html, body { min-height: 100%; }
-body { margin: 0; }
-a { text-underline-offset: 3px; }
-button, a, input, textarea { touch-action: manipulation; }
-:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 3px; }
-
-.skip-link {
-    position: fixed;
-    top: -100px;
-    left: 16px;
-    padding: 12px 18px;
-    background: var(--surface);
-    border: 2px solid var(--civic-blue);
-    border-radius: 10px;
-    z-index: 1000;
-}
-.skip-link:focus { top: 12px; }
-.brand-lockup { display: flex; align-items: center; gap: 12px; }
-.brand-name { display: block; font-size: 21px; font-weight: 700; letter-spacing: -.5px; }
-.brand-location { display: block; margin-top: 3px; font-size: 11px; opacity: .85; }
-.form-label { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
-.form-control {
-    min-height: 48px;
-    padding: 11px 14px;
-    font-size: 14px;
-    border-color: #CDD5DF;
-    border-radius: 10px;
-    background: var(--surface);
-}
-.form-control::placeholder { color: #788494; }
-.form-control:focus { border-color: var(--civic-blue); box-shadow: 0 0 0 3px rgb(31 94 168 / 14%); }
-.form-control.is-invalid { border-color: var(--danger); }
-.form-text { color: #5D6878; font-size: 11px; line-height: 1.5; margin-top: 7px; }
-.invalid-feedback { font-size: 12px; }
-.alert { font-size: 13px; border-radius: 10px; line-height: 1.5; }
-.back-link { display: inline-block; margin-bottom: 26px; font-size: 12px; font-weight: 600; text-decoration: none; }
-.back-link span { margin-right: 5px; }
-
-@media (max-width: 1199.98px) {
-    .brand-location { max-width: 200px; }
-}
-@media (max-width: 991.98px) {
-    .brand-location { max-width: none; }
-}
-@media (max-width: 575.98px) {
-    .brand-name { font-size: 20px; }
-    .brand-location { font-size: 10px; }
-}
+@import './layout.css';
+@import './components.css';
+@import './motion.css';

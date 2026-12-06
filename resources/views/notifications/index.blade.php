@@ -4,7 +4,7 @@
     $notificationRoute = auth()->user()->role->value.'.notifications.';
     $groups = $notifications->getCollection()->groupBy(fn ($n) => $n->created_at->copy()->timezone('Asia/Manila')->isToday() ? 'Today' : 'Earlier');
 @endphp
-<x-page-intro subtitle="Updates about your {{ auth()->user()->role->value === 'admin' ? 'Residents’ requests' : 'requests' }}. Read notifications stay in your history."/>
+<x-ui.page-header subtitle="Updates about your {{ auth()->user()->role->value === 'admin' ? 'Residents’ requests' : 'requests' }}. Read notifications stay in your history."/>
 <section class="dashboard-panel notification-history" aria-label="Notification history">
     <div class="ac-notif-toolbar">
         <div>
@@ -35,11 +35,10 @@
             </ul>
         </div>
     @empty
-        <div class="notification-empty">
-            <span class="service-empty-icon"><x-app-icon name="bell"/></span>
-            <h2>{{ $filter === 'unread' ? "You're all caught up." : 'No notifications yet.' }}</h2>
+        <x-ui.empty-state illustration="inbox" :heading-level="2" class="notification-empty">
+            <x-slot:title>{{ $filter === 'unread' ? "You're all caught up." : 'No notifications yet.' }}</x-slot:title>
             <p>{{ $category ? 'Nothing in '.$category->label().' yet. Choose All categories to see every update.' : ($filter === 'unread' ? 'You have no unread notifications. Your read updates remain in All.' : 'New request updates will appear here.') }}</p>
-        </div>
+        </x-ui.empty-state>
     @endforelse
     <div class="ac-notif-pagination">{{ $notifications->links('pagination.civic', ['showSummary' => true]) }}</div>
 </section>

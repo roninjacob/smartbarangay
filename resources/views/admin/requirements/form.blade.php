@@ -1,8 +1,8 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-<x-page-intro class="admin-catalog-intro" :subtitle="$service->name">
+<x-ui.page-header class="admin-catalog-intro" :subtitle="$service->name">
     <x-slot:actions><a class="btn btn-outline-secondary" href="{{ route('admin.services.requirements.index', $service) }}">Back to requirements</a></x-slot:actions>
-</x-page-intro>
+</x-ui.page-header>
 <form method="POST" action="{{ $requirement->exists ? route('admin.services.requirements.update', [$service, $requirement]) : route('admin.services.requirements.store', $service) }}" class="admin-editor" data-service-submit>
     @csrf
     @if($requirement->exists) @method('PUT') @endif
@@ -40,10 +40,10 @@
             </div>
         </section>
     </div>
-    <x-action-bar>
+    <x-ui.action-bar>
         <a class="btn btn-outline-secondary" href="{{ route('admin.services.requirements.index', $service) }}">Cancel</a>
         <button class="btn btn-primary" type="submit" data-saving-label="Saving…">{{ $requirement->exists ? 'Save Changes' : 'Add Requirement' }}</button>
-    </x-action-bar>
+    </x-ui.action-bar>
 </form>
 
 @endsection

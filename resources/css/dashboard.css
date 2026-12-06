@@ -1,23 +1,5 @@
-/* Shared building blocks (panels, tables, status colours, stat cards, empty states, modal) and the dashboards.
-   Selectors use :where() so module stylesheets can still adjust them. Tokens come from tokens.css. */
-
-.min-w-0 { min-width: 0; }
-.app-icon { width: 21px; height: 21px; flex: 0 0 21px; }
-
-/* ---------- Status colour system: one definition per status, read by pills, bars, steppers and timelines ---------- */
-:where(.status-pending, .tone-pending) { --st-bg: var(--ds-tint-gold); --st-fg: var(--ds-gold-dark); --st-solid: var(--ds-gold); }
-:where(.status-under_review, .tone-under_review) { --st-bg: var(--ds-tint); --st-fg: var(--ds-blue-dark); --st-solid: var(--ds-blue-bright); }
-:where(.status-approved, .tone-approved) { --st-bg: var(--ds-tint-green); --st-fg: var(--ds-green-dark); --st-solid: var(--ds-green); }
-:where(.status-ready_for_pickup, .tone-ready_for_pickup) { --st-bg: var(--ds-tint-teal); --st-fg: var(--ds-teal); --st-solid: var(--ds-teal-bright); }
-:where(.status-completed, .tone-completed) { --st-bg: var(--ds-tint-indigo); --st-fg: var(--ds-indigo); --st-solid: #6C55D4; }
-:where(.status-rejected, .tone-rejected) { --st-bg: var(--ds-tint-red); --st-fg: var(--ds-danger); --st-solid: var(--ds-danger-bright); }
-:where(.status-cancelled, .tone-cancelled) { --st-bg: var(--ds-tint-gray); --st-fg: var(--ds-muted); --st-solid: #94A3B8; }
-
-:where(.civic-ui.civic-refined) .reservation-status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--st-bg, var(--ds-tint-gray)); color: var(--st-fg, var(--ds-muted)); font-size: .75rem; font-weight: 700; line-height: 1.4; white-space: nowrap; }
-:where(.civic-ui.civic-refined) .reservation-status > span { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: var(--st-solid, currentColor); }
-
-/* ---------- Shared text helpers (also used by module pages) ---------- */
-:where(.civic-ui.civic-refined) .app-note { color: var(--ds-muted); font-size: .8125rem; line-height: 1.65; }
+/* Dashboards and shared panels (panels, tables, the account modal). Status colours, stat cards, empty states,
+   page header, option card and action bar moved to components.css. Selectors use :where(). */
 :where(.civic-ui.civic-refined) .app-eyebrow { display: block; margin-bottom: 6px; color: var(--ds-muted); font-size: .6875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 :where(.civic-ui.civic-refined) .panel-description { margin: 4px 0 0; color: var(--ds-muted); font-size: .875rem; line-height: 1.55; }
 :where(.civic-ui.civic-refined) .panel-link { display: inline-flex; align-items: center; gap: 6px; color: var(--ds-blue); font-size: .875rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
@@ -54,30 +36,6 @@
 :where(.civic-ui.civic-refined .app-main) :is(.table, .dashboard-table) > tbody > tr:where(:hover, :focus-within) > * { background: var(--ds-hover); }
 :where(.civic-ui.civic-refined) .dashboard-table > tbody > tr > th { font-weight: 500; }
 :where(.civic-ui.civic-refined .app-main) .table-sm > tbody > tr > :is(th, td) { padding-block: 8px; }
-
-/* ---------- Empty states (dashboard and module pages) ---------- */
-:where(.civic-ui.civic-refined) :is(.dashboard-empty, .service-empty) { padding: 40px 24px 44px; text-align: center; }
-:where(.civic-ui.civic-refined) :is(.empty-icon, .service-empty-icon) { display: inline-grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 16px; background: linear-gradient(140deg, var(--ds-tint), var(--ds-tint-green)); color: var(--ds-blue); box-shadow: inset 0 0 0 1px var(--ds-tint-border); }
-:where(.civic-ui.civic-refined) :is(.empty-icon, .service-empty-icon) .app-icon { width: 26px; height: 26px; flex: 0 0 26px; }
-:where(.civic-ui.civic-refined) :is(.dashboard-empty, .service-empty) h3 { margin: 0 0 6px; color: var(--ds-ink); font-size: 1.0625rem; font-weight: 800; }
-:where(.civic-ui.civic-refined) :is(.dashboard-empty, .service-empty) p { max-width: 380px; margin: 0 auto 16px; color: var(--ds-muted); font-size: .875rem; line-height: 1.6; }
-:where(.civic-ui.civic-refined) :is(.dashboard-empty, .service-empty) p:last-child { margin-bottom: 0; }
-
-/* ---------- Stat cards: tone sets the accent bar, glow and icon tile ---------- */
-:where(.civic-ui.civic-refined) .dashboard-stat { --stat-fg: var(--ds-blue); --stat-bg: var(--ds-tint); --stat-solid: var(--ds-blue-bright); position: relative; overflow: hidden; height: 100%; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: radial-gradient(140px 90px at 100% 0%, color-mix(in srgb, var(--stat-solid) 12%, transparent), transparent 70%), var(--ds-surface); box-shadow: var(--ds-shadow); color: var(--ds-text); }
-:where(.civic-ui.civic-refined) .dashboard-stat::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--stat-solid), color-mix(in srgb, var(--stat-solid) 35%, transparent)); }
-:where(.civic-ui.civic-refined) .stat-gold { --stat-fg: var(--ds-gold-dark); --stat-bg: var(--ds-tint-gold); --stat-solid: var(--ds-gold); }
-:where(.civic-ui.civic-refined) .stat-green { --stat-fg: var(--ds-green-dark); --stat-bg: var(--ds-tint-green); --stat-solid: var(--ds-green); }
-:where(.civic-ui.civic-refined) .stat-teal { --stat-fg: var(--ds-teal); --stat-bg: var(--ds-tint-teal); --stat-solid: var(--ds-teal-bright); }
-:where(.civic-ui.civic-refined) :is(.stat-indigo, .stat-violet) { --stat-fg: var(--ds-indigo); --stat-bg: var(--ds-tint-indigo); --stat-solid: #6C55D4; }
-:where(.civic-ui.civic-refined) .dashboard-stat .card-body { display: flex; align-items: flex-start; gap: 14px; padding: 18px; }
-:where(.civic-ui.civic-refined) .stat-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border-radius: var(--ds-radius); background: var(--stat-bg); color: var(--stat-fg); }
-:where(.civic-ui.civic-refined) .stat-icon .app-icon { width: 22px; height: 22px; flex: 0 0 22px; }
-:where(.civic-ui.civic-refined) .stat-text { min-width: 0; }
-:where(.civic-ui.civic-refined) .dashboard-stat h2 { margin: 2px 0 4px; color: var(--ds-muted); font-size: .8125rem; font-weight: 700; line-height: 1.35; }
-:where(.civic-ui.civic-refined) .stat-value { margin: 0; color: var(--ds-ink); font-size: 1.875rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-:where(.civic-ui.civic-refined) .stat-note { margin-top: 6px; color: var(--ds-muted); font-size: .75rem; line-height: 1.45; }
-
 /* ---------- Dashboard hero (admin: brand blue; resident: blue to green) ---------- */
 :where(.civic-ui.civic-refined) .dash-hero { position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 24px; align-items: center; margin-bottom: 24px; padding: 28px 32px; border-radius: var(--ds-radius-xl); color: #DCE8F7; box-shadow: 0 20px 44px rgb(23 74 133 / 22%); }
 :where(.civic-ui.civic-refined) .dash-hero-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(28rem 18rem at 100% 0%, rgb(255 255 255 / 16%), transparent 70%), radial-gradient(24rem 18rem at 0% 120%, rgb(47 133 90 / 42%), transparent 70%), radial-gradient(14rem 10rem at 70% 90%, rgb(224 169 59 / 18%), transparent 70%), var(--ds-brand-gradient); }
@@ -203,33 +161,6 @@
 :where(.civic-ui.civic-refined) .account-details dt { margin-bottom: 4px; color: var(--ds-muted); font-size: .75rem; font-weight: 600; }
 :where(.civic-ui.civic-refined) .account-details dd { margin-bottom: 16px; color: var(--ds-ink); font-size: .9375rem; font-weight: 600; overflow-wrap: anywhere; }
 
-/* ---------- Shared page pieces used by module pages ---------- */
-/* Page intro: one-line subtitle on the left, page actions on the right (the H1 is in the topbar). */
-:where(.civic-ui.civic-refined) .rv-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 4px 0 20px; }
-:where(.civic-ui.civic-refined) .rv-intro-text { flex: 1 1 320px; margin: 0; color: var(--ds-muted); font-size: .9375rem; line-height: 1.55; }
-:where(.civic-ui.civic-refined) .rv-intro-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-
-/* Option card: a native radio styled as a selectable card. */
-:where(.civic-ui.civic-refined) .rv-option { position: relative; display: flex; align-items: flex-start; gap: 12px; min-width: 0; height: 100%; padding: 16px 44px 16px 16px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: var(--ds-surface); cursor: pointer; transition: transform var(--ds-dur) var(--ds-ease); }
-:where(.civic-ui.civic-refined) .rv-option:hover { border-color: var(--ds-border-strong); background: var(--ds-hover); }
-:where(.civic-ui.civic-refined) .rv-option-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-:where(.civic-ui.civic-refined) .rv-option-body { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; color: var(--ds-text); }
-:where(.civic-ui.civic-refined) .rv-option-check { position: absolute; top: 16px; right: 16px; width: 20px; height: 20px; border: 2px solid var(--ds-border-strong); border-radius: 50%; background: var(--ds-surface); }
-:where(.civic-ui.civic-refined) .rv-option:has(.rv-option-input:checked) { border-color: var(--ds-blue); background: var(--ds-tint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-blue) 18%, transparent); }
-:where(.civic-ui.civic-refined) .rv-option:has(.rv-option-input:checked) .rv-option-check { border: 6px solid var(--ds-solid); }
-:where(.civic-ui.civic-refined) .rv-option:has(.rv-option-input:focus-visible) { outline: 3px solid var(--ds-focus); outline-offset: 2px; }
-:where(.civic-ui.civic-refined) .rv-option.is-disabled { cursor: not-allowed; opacity: .6; background: var(--ds-soft); }
-:where(.civic-ui.civic-refined) .rv-option.is-disabled:hover { border-color: var(--ds-border); background: var(--ds-soft); }
-:where(.civic-ui.civic-refined) .rv-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; margin: 0; padding: 0; border: 0; }
-
-/* Action bar: Back on the left, primary action on the right; sticky at the bottom on phones. */
-:where(.civic-ui.civic-refined) .rv-action-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--ds-border); }
-@media (max-width: 767.98px) {
-    :where(.civic-ui.civic-refined) .rv-action-bar { position: sticky; bottom: 0; z-index: 5; margin-inline: -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--ds-border); background: var(--ds-surface); box-shadow: 0 -8px 20px rgb(15 27 45 / 8%); }
-    :where(.civic-ui.civic-refined) .rv-action-bar .btn { flex: 1 1 0; }
-    :where(.civic-ui.civic-refined) .app-role-resident .rv-action-bar { bottom: calc(84px + env(safe-area-inset-bottom)); border-radius: var(--ds-radius); margin-inline: 0; }
-}
-
 /* ---------- Dashboard intro (JS adds .dash-motion once per session; transform and opacity only) ---------- */
 @media (prefers-reduced-motion: no-preference) {
     :where(.civic-ui.civic-refined) .dash-motion :is(.dash-hero, .dashboard-stat, .dash-main, .dash-side > *) { animation: dash-rise var(--ds-dur-reveal) var(--ds-ease) both; }
@@ -251,10 +182,6 @@
     :where(.civic-ui.civic-refined) .dash-hero { padding: 22px 20px; border-radius: 18px; }
     :where(.civic-ui.civic-refined) .dash-hero-actions .btn { flex: 1 1 auto; }
     :where(.civic-ui.civic-refined) .dash-stats { gap: 10px; }
-    :where(.civic-ui.civic-refined) .dashboard-stat .card-body { flex-direction: column; gap: 10px; padding: 14px; }
-    :where(.civic-ui.civic-refined) .stat-icon { width: 36px; height: 36px; flex-basis: 36px; border-radius: var(--ds-radius-sm); }
-    :where(.civic-ui.civic-refined) .stat-icon .app-icon { width: 18px; height: 18px; flex-basis: 18px; }
-    :where(.civic-ui.civic-refined) .stat-value { font-size: 1.625rem; }
     :where(.civic-ui.civic-refined) .dashboard-panel-heading { padding: 14px 18px; }
     :where(.civic-ui.civic-refined) .status-bars { padding: 16px 18px 18px; }
 }

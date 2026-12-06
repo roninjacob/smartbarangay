@@ -1,4 +1,5 @@
 import { THEME_STORAGE_KEY, nextTheme, normalizeTheme, preferenceFormData } from './theme-toggle-helpers';
+import { prefersReducedMotion } from './motion';
 
 // Light/dark toggle on the public and account pages.
 // Signed-in verified users save to their account preference; guests save in this browser.
@@ -16,6 +17,11 @@ toggles.forEach((button) => {
     button.addEventListener('click', async () => {
         const previous = normalizeTheme(document.documentElement.getAttribute('data-bs-theme'));
         const theme = nextTheme(previous);
+        // Cross-fade colours for one switch only (motion.css); never on page load.
+        if (!prefersReducedMotion()) {
+            document.documentElement.classList.add('is-theme-switching');
+            window.setTimeout(() => document.documentElement.classList.remove('is-theme-switching'), 320);
+        }
         applyTheme(theme);
         const saveUrl = button.dataset.themeSaveUrl;
         if (!saveUrl) {

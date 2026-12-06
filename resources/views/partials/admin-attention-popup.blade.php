@@ -10,7 +10,7 @@
                 <div class="modal-body">
                     <ul class="sb-attention-list list-unstyled mb-0">
                         @foreach($attentionPopupItems as $item)
-                            <li><x-notice class="is-compact" :severity="$item->severity" :icon="$item->icon" :title="$item->label" :count="$item->showCount ? $item->count : null" :reason="$item->reason" :href="$item->url" :action="$item->action"/></li>
+                            <li><x-ui.notice class="is-compact" :severity="$item->severity" :icon="$item->icon" :title="$item->label" :count="$item->showCount ? $item->count : null" :reason="$item->reason" :href="$item->url" :action="$item->action"/></li>
                         @endforeach
                     </ul>
                 </div>

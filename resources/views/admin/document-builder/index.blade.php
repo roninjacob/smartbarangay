@@ -31,7 +31,7 @@
             </form>
         @endif
         @if(!$template && !$pdfAvailable)
-            <div class="service-empty p-3"><h3>Upload an official PDF first</h3><p>Use Edit Service to upload the document that this configuration will reference.</p><a class="btn btn-outline-primary" href="{{ route('admin.services.edit', $service) }}">Edit Service</a></div>
+            <x-ui.empty-state title="Upload an official PDF first" class="p-3"><p>Use Edit Service to upload the document that this configuration will reference.</p><a class="btn btn-outline-primary" href="{{ route('admin.services.edit', $service) }}">Edit Service</a></x-ui.empty-state>
         @else
             <form method="POST" action="{{ $template ? route('admin.services.document-configuration.update', $service) : route('admin.services.document-configuration.store', $service) }}" class="builder-status-form" data-service-submit>
                 @csrf
@@ -59,7 +59,7 @@
                 @forelse($field->positions as $position)<p class="app-note">Placed on page {{ $position->page_number }} &middot; {{ ucfirst($position->alignment) }} aligned &middot; {{ $position->text_behavior === 'wrap' ? 'Wrap' : 'Auto resize' }}</p>@empty<p class="app-note">Not placed yet. Use Design Document Layout.</p>@endforelse
                 <div class="builder-actions"><a class="btn btn-outline-primary" href="{{ route('admin.services.document-fields.edit', [$service, $field]) }}">Edit Field</a><form method="POST" action="{{ route('admin.services.document-fields.destroy', [$service, $field]) }}" data-service-submit>@csrf @method('DELETE')<input type="hidden" name="version" value="{{ $template->version }}"><button class="btn btn-outline-danger" type="submit" aria-label="Delete {{ $field->label }}">Delete Field</button></form></div>
             </article>
-        @empty<div class="service-empty p-3"><h3>No document fields yet</h3><p>Add a system field or a custom field to begin configuring this document.</p></div>@endforelse</div>
+        @empty<x-ui.empty-state title="No document fields yet" class="p-3"><p>Add a system field or a custom field to begin configuring this document.</p></x-ui.empty-state>@endforelse</div>
     </div>
 </section>
 @endif
