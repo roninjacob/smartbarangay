@@ -1,80 +1,63 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-@php
-    $now = now('Asia/Manila');
-    $greeting = $now->hour < 12 ? 'Good morning' : ($now->hour < 18 ? 'Good afternoon' : 'Good evening');
-    $viewer = auth()->user();
-    $firstName = filled($viewer->first_name) ? $viewer->first_name : \Illuminate\Support\Str::before(trim($viewer->name).' ', ' ');
-    $canSubmit = $viewer->canSubmitReservations();
-    $latest = $recentReservations->first();
-    $readyCount = $counts[\App\Enums\ReservationStatus::ReadyForPickup->value];
-@endphp
+{{-- Resident Home, screen 4 of docs/design/direction-d.html: greeting, the newest request with its progress,
+     the next appointment with the QR ticket, "New request". On wider screens the recent requests and the status
+     summary sit beside it. Data: ResidentHomePresenter. --}}
+@php($latest = $home->latest())
+@php($next = $home->nextAppointment())
+@php($readyCount = $counts[\App\Enums\ReservationStatus::ReadyForPickup->value])
+<div class="rh-hello" data-reveal>
+    <h2 id="welcome-heading">{{ $home->greeting() }}</h2>
+    <p>{{ $home->subline() }}</p>
+</div>
 @if($showResidencyBanner)
-    @include('partials.residency-status', ['resident' => $viewer])
+    @include('partials.residency-status', ['resident' => auth()->user()])
 @endif
 <x-attention-panel :items="$attention"/>
 
-<section class="dash-hero" aria-labelledby="welcome-heading">
-    <div class="dash-hero-bg" aria-hidden="true"></div>
-    <div class="dash-hero-copy">
-        <p class="dash-hero-date"><time datetime="{{ $now->toDateString() }}">{{ $now->format('l, F j, Y') }}</time></p>
-        <h2 id="welcome-heading">{{ $greeting }}, {{ $firstName }}</h2>
-        <p>Request barangay documents and follow each request here.</p>
-        <div class="dash-hero-actions">
-            <a href="{{ route($canSubmit ? 'resident.reservations.create' : 'resident.profile.edit') }}" class="btn btn-light">{{ $canSubmit ? 'Request a document' : 'Review your profile' }} <x-app-icon name="arrow"/></a>
-        </div>
-    </div>
-    @if($latest)
-        <a class="dash-hero-card dash-hero-latest" href="{{ route('resident.reservations.show', $latest) }}" aria-label="Latest request: {{ $latest->service->name }}, {{ $latest->status->label() }}">
-            <small>Latest request</small>
-            <strong class="dash-hero-latest-name">{{ $latest->service->name }}</strong>
-            <x-ui.status-badge :status="$latest->status"/>
-            <span class="dash-hero-latest-date"><x-app-icon name="calendar"/>{{ $latest->appointment->date->format('M j, Y') }}</span>
-        </a>
-    @endif
-</section>
-
-<section class="dash-stats" aria-label="Your reservation summary">
-    <x-ui.stat label="Total reservations" :value="$totalReservations" icon="document"/>
-    <x-ui.stat label="In progress" :value="$inProgress" icon="status" note="Pending, under review or approved" tone="gold"/>
-    <x-ui.stat label="Ready for pickup" :value="$readyCount" icon="services" tone="teal"/>
-    <x-ui.stat label="Completed" :value="$counts[\App\Enums\ReservationStatus::Completed->value]" icon="check" tone="indigo"/>
-</section>
-
-<div class="dash-grid">
-    <div class="dash-main">
+<div class="rh-grid">
+    <div class="u-stack">
+        @if($latest)
+            <article class="ui-card rh-request" aria-labelledby="rh-request-title" data-reveal>
+                <div class="rh-request-top">
+                    <div class="min-w-0"><p class="ui-card-sub">Request #{{ $latest->id }}</p><h3 id="rh-request-title">{{ $latest->service->name }}</h3></div>
+                    <x-ui.status-badge :status="$latest->status"/>
+                </div>
+                @if($steps = $home->progress($latest))
+                    <div class="rh-progress" role="img" aria-label="Step {{ $steps }} of {{ $home->flowLength() }}">
+                        <div class="rh-steps">@for($i = 1; $i <= $home->flowLength(); $i++)<span @class(['is-on' => $i <= $steps])></span>@endfor</div>
+                        <div class="rh-step-labels" aria-hidden="true"><span>Submitted</span><span>Approved</span><span>Completed</span></div>
+                    </div>
+                @endif
+                <p class="rh-request-text">{{ $latest->status->residentMessage() }}</p>
+                <a class="btn btn-ghost rh-request-link" href="{{ route('resident.reservations.show', $latest) }}">Open request<x-app-icon name="arrow"/></a>
+            </article>
+        @endif
         <x-recent-reservations :reservations="$recentReservations"/>
     </div>
-    <div class="dash-side">
-        <section @class(['dash-tip', 'is-ready' => $readyCount > 0]) aria-labelledby="tip-heading">
-            <span class="dash-tip-icon" aria-hidden="true"><x-app-icon :name="$readyCount > 0 ? 'qr' : 'status'"/></span>
-            <div>
-                @if($readyCount > 0)
-                    <h2 id="tip-heading">Ready for pickup</h2>
-                    <p>You have documents ready for pickup. Bring your QR ticket to the Barangay Calayo office.</p>
-                    <a class="panel-link" href="{{ route('resident.qr-tickets.index') }}">Open my QR tickets <x-app-icon name="arrow"/></a>
-                @elseif($inProgress > 0)
-                    <h2 id="tip-heading">Requests in progress</h2>
-                    <p>The barangay office is processing your requests. You get a notification when a status changes.</p>
-                @elseif(! $canSubmit)
-                    <h2 id="tip-heading">Residency review</h2>
-                    <p>Keep your profile up to date while the barangay office reviews your residency.</p>
-                @else
-                    <h2 id="tip-heading">Need a document?</h2>
-                    <p>Start a new reservation to choose a service and an available schedule.</p>
-                @endif
+    <div class="u-stack">
+        @if($next)
+            <article class="ui-card rh-next" aria-labelledby="rh-next-heading" data-reveal>
+                <p class="ui-stat-label" id="rh-next-heading"><x-app-icon name="calendar"/>Next appointment</p>
+                <div class="rh-next-body">
+                    <span class="rh-date-chip" aria-hidden="true"><small>{{ $next->appointment->date->format('M') }}</small>{{ $next->appointment->date->format('j') }}</span>
+                    <div class="min-w-0"><b><time datetime="{{ $next->appointment->date->toDateString() }}">{{ $next->appointment->date->format('l, F j') }}</time></b><p>{{ $next->appointment_time_range }}</p></div>
+                </div>
+                <a class="btn btn-secondary rh-block" href="{{ route('resident.qr-tickets.index') }}"><x-app-icon name="qr"/>Show QR ticket</a>
+            </article>
+        @endif
+        @if($readyCount > 0)
+            <p class="alert alert-info mb-0" data-reveal>You have documents ready for pickup. Bring your QR ticket to the Barangay Calayo office.</p>
+        @endif
+        @if($home->canSubmit())
+            <div class="rh-new" data-reveal>
+                <a class="btn btn-primary btn-lg rh-block" href="{{ route('resident.reservations.create') }}"><x-app-icon name="plus"/>New request</a>
+                <p class="ui-card-sub">You can have one active request per service.</p>
             </div>
-        </section>
+        @else
+            <a class="btn btn-secondary rh-block" href="{{ route('resident.profile.edit') }}" data-reveal>Review your profile<x-app-icon name="arrow"/></a>
+        @endif
         <x-dashboard-statuses :statuses="$statuses" :counts="$counts" :total="$totalReservations"/>
-        <section class="card dashboard-panel" aria-labelledby="quick-actions-heading">
-            <div class="dashboard-panel-heading"><h2 id="quick-actions-heading"><span class="panel-icon is-gold" aria-hidden="true"><x-app-icon name="dashboard"/></span>Quick access</h2></div>
-            <div class="quick-tiles">
-                @if($canSubmit)<a class="quick-tile" href="{{ route('resident.reservations.create') }}"><span class="quick-tile-icon"><x-app-icon name="plus"/></span>New reservation</a>@endif
-                <a class="quick-tile" href="{{ route('resident.reservations.index') }}"><span class="quick-tile-icon"><x-app-icon name="document"/></span>My reservations</a>
-                <a class="quick-tile" href="{{ route('resident.qr-tickets.index') }}"><span class="quick-tile-icon"><x-app-icon name="qr"/></span>QR tickets</a>
-                <a class="quick-tile" href="{{ route('resident.request-status.index') }}"><span class="quick-tile-icon"><x-app-icon name="status"/></span>Request status</a>
-            </div>
-        </section>
     </div>
 </div>
 @endsection

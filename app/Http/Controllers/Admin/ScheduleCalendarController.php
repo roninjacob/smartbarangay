@@ -17,6 +17,8 @@ use App\Services\OfficeHoursSessions;
 use App\Services\ScheduleAvailability;
 use App\Services\ScheduleCalendar;
 use App\Services\ScheduleCalendarChanges;
+use App\View\Presenters\OfficeHoursFormPresenter;
+use App\View\Presenters\ScheduleCalendarPresenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,6 +54,9 @@ class ScheduleCalendarController extends Controller
             'needsAction' => $calendar->needsAction(),
             'calendarReturn' => ['calendar_month' => $month->format('Y-m'), 'calendar_date' => $selected?->toDateString()],
             'officeHours' => $officeHours, 'officeSummary' => $officeHours['saved'] ? $this->sessions->summary($officeHours) : null,
+            'officeForm' => new OfficeHoursFormPresenter($officeHours, $request->session()->getOldInput(),
+                (bool) $request->session()->get('errors')?->getBag('officeHours')->any()),
+            'cal' => new ScheduleCalendarPresenter($grid['days']),
             'openChoices' => collect(OfficeHour::SESSIONS)->map(fn (string $name, string $session) => $name.' · '
                 .Schedule::formatRange($officeHours['times'][$session][0], $officeHours['times'][$session][1]))->all(),
             'weekdays' => OfficeHour::WEEK, 'sessionNames' => OfficeHour::SESSIONS, 'maxCapacity' => OfficeHour::MAX_CAPACITY,

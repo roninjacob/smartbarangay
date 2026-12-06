@@ -247,7 +247,9 @@ class AttentionNotificationsTest extends TestCase
             $seed();
         }
         $this->assertSame($small, $measure());
-        $this->assertLessThanOrEqual(30, $small);
+        // Prompt 06B: the redesigned dashboard reads this month's requests, today's sessions and today's agenda
+        // (with its resident, service, slot and arrival) instead of the recent list and resident total (30 -> 31).
+        $this->assertLessThanOrEqual(31, $small);
     }
 
     // 3. Login popup

@@ -39,7 +39,7 @@
 <div class="landing" data-landing>
     <header class="lp-header" data-lp-header>
         <nav class="navbar navbar-expand-lg lp-container" aria-label="Public navigation">
-            <a class="lp-brand" href="{{ route('home') }}"><x-brand-mark/><span><strong>SmartBarangay</strong><small>Barangay Calayo &middot; Nasugbu, Batangas</small></span></a>
+            <a class="lp-brand" href="{{ route('home') }}"><x-brand-mark/><span><strong>Smart<span class="sb-wordmark-gold">Barangay</span></strong><small>Barangay Calayo &middot; Nasugbu, Batangas</small></span></a>
             <x-theme-toggle class="lp-theme" />
             <button class="navbar-toggler lp-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#public-nav" aria-controls="public-nav" aria-expanded="false" aria-label="Toggle public navigation"><x-app-icon name="menu"/></button>
             <div class="collapse navbar-collapse" id="public-nav">
@@ -265,7 +265,7 @@
     <footer class="lp-footer" id="contact">
         <div class="lp-container lp-footer-grid">
             <div class="lp-footer-brand">
-                <a class="lp-brand" href="{{ route('home') }}"><x-brand-mark/><span><strong>SmartBarangay</strong><small>Barangay Calayo &middot; Nasugbu, Batangas</small></span></a>
+                <a class="lp-brand" href="{{ route('home') }}"><x-brand-mark/><span><strong>Smart<span class="sb-wordmark-gold">Barangay</span></strong><small>Barangay Calayo &middot; Nasugbu, Batangas</small></span></a>
                 <p>Document reservations for Barangay Calayo, Nasugbu, Batangas.</p>
             </div>
             <nav aria-label="Page sections">

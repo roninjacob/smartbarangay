@@ -167,6 +167,12 @@ class Schedule extends Model
             ->orderBy('id')->with(['user:id,name', 'service:id,name'])]);
     }
 
+    /** Active sessions on one date with their booked (slot-occupying) count, in time order. */
+    public function scopeDaySessions(Builder $query, CarbonInterface $day): Builder
+    {
+        return $query->active()->onDate($day->toDateString())->withCount('occupiedReservations')->chronological();
+    }
+
     public function scopeActiveStatus(Builder $query, ?string $status): Builder
     {
         return $query->when($status, fn ($query) => $query->where('is_active', $status === 'active'));

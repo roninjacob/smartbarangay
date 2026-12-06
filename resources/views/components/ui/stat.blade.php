@@ -1,13 +1,8 @@
-@props(['label', 'value', 'icon' => 'document', 'note' => '', 'tone' => 'blue', 'formatted' => null])
-{{-- A KPI card. Whole numbers count up during the dashboard intro (data-count-to, app-shell.js); the
-     server-rendered text is always the final value. --}}
-<article {{ $attributes->class(['card dashboard-stat ui-stat', 'stat-'.$tone]) }} aria-label="{{ $label }}: {{ $formatted ?? number_format($value) }}">
-    <div class="card-body">
-        <span class="stat-icon" aria-hidden="true"><x-app-icon :name="$icon"/></span>
-        <div class="stat-text">
-            <h2>{{ $label }}</h2>
-            <p class="stat-value text-break" @if($formatted === null && is_numeric($value)) data-count-to="{{ (int) $value }}" @endif>{{ $formatted ?? number_format($value) }}</p>
-            @if($note !== '')<p class="stat-note mb-0">{{ $note }}</p>@endif
-        </div>
-    </div>
+@props(['label', 'value', 'icon' => 'document', 'note' => '', 'formatted' => null, 'prefix' => '', 'decimals' => 0])
+{{-- A KPI card (mockup .stat-card): icon and label, a big number, a hint. The number counts up once when it
+     comes into view (motion.js); the server-rendered text is always the final value. --}}
+<article {{ $attributes->class(['ui-card ui-stat u-lift']) }} aria-label="{{ $label }}: {{ $formatted ?? number_format($value) }}">
+    <p class="ui-stat-label"><x-app-icon :name="$icon"/>{{ $label }}</p>
+    <p class="ui-stat-num"><span @if(is_numeric($value)) data-count="{{ $value }}" data-pre="{{ $prefix }}" data-dec="{{ $decimals }}" @endif>{{ $formatted ?? number_format($value) }}</span></p>
+    @if($note !== '')<p class="ui-stat-foot">{{ $note }}</p>@endif
 </article>

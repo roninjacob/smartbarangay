@@ -20,4 +20,15 @@ enum ResidencyStatus: string
             self::Rejected => 'Residency rejected',
         };
     }
+
+    /** Badge colour tone (one of the reservation status tones in components.css). */
+    public function tone(): string
+    {
+        return match ($this) {
+            self::Approved => 'completed',
+            self::Pending => 'pending',
+            self::NeedsCorrection => 'under_review',
+            self::Rejected => 'rejected',
+        };
+    }
 }

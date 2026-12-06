@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\ReservationReportRequest;
 use App\Services\RecordedEventReports;
 use App\Services\ReportingExclusions;
 use App\Services\ReservationReports;
+use App\View\Presenters\ReportChartPresenter;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -45,6 +46,6 @@ class RecordedEventReportController extends Controller
             'dashboardDate' => now('Asia/Manila'), 'pageTitle' => $title, 'pageHeading' => $title,
             'pageSection' => 'Reports & Analytics', 'modes' => ReservationReportRequest::MODES,
             'filters' => $filters, 'period' => $period, 'report' => $report, 'reportError' => $reportError,
-            'kind' => $kind, 'title' => $title]);
+            'kind' => $kind, 'title' => $title, 'charts' => new ReportChartPresenter]);
     }
 }

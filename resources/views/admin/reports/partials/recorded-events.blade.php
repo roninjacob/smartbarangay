@@ -1,38 +1,52 @@
-@php($documents = $kind === 'documents')
-<div class="reservation-reports">
-    <section class="dashboard-panel report-controls p-3 p-md-4" aria-labelledby="event-scope">
-        <h2 class="h5" id="event-scope">{{ $documents ? 'Finalized PDFs' : 'Recorded Check-ins' }}</h2>
-        <p class="text-secondary">{{ $documents ? 'Certificates finalized in this period. A finalized certificate is not proof that it was printed or released.' : 'Residents whose arrival was confirmed by an admin in this period. A QR scan alone is not counted.' }} Philippine time.</p>
-        <p class="text-secondary">Appointment reporting is not included. Current schedules can change and are not historical appointment snapshots.</p>
+@php $documents = $kind === 'documents'; @endphp
+{{-- Recorded check-ins and finalized PDFs in the Reports layout of docs/design/direction-d.html (screen 3). --}}
+<div class="report-page">
+    <x-ui.card :title="$documents ? 'Finalized PDFs' : 'Recorded Check-ins'" heading-id="event-scope" :subtitle="($documents ? 'Certificates finalized in this period. A finalized certificate is not proof that it was printed or released.' : 'Residents whose arrival was confirmed by an admin in this period. A QR scan alone is not counted.').' Philippine time.'" class="report-controls" data-reveal>
+        <x-slot:actions>@if($report)@include('admin.reports.partials.csv-download', ['exportKind' => $kind])@endif</x-slot:actions>
+        <p class="app-note">Appointment reporting is not included. Current schedules can change and are not historical appointment snapshots.</p>
         @if($errors->any())<div class="alert alert-danger" role="alert">Please correct the filters. No report totals are shown.<ul class="mb-0">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul></div>@endif
         @include('admin.reports.partials.filters', ['reportKind' => $kind, 'filterPrefix' => 'event'])
-    </section>
-    @if($reportError)<div class="alert alert-warning mt-3" role="alert">{{ $reportError }}</div>@endif
+    </x-ui.card>
+    @if($reportError)<div class="alert alert-warning" role="alert">{{ $reportError }}</div>@endif
     @if($report)
-        <p class="report-period mt-4"><strong>{{ $period['start']->format('M j, Y') }} &ndash; {{ $period['end']->format('M j, Y') }}</strong> &middot; Philippine {{ $documents ? 'generation' : 'arrival' }} dates<br>@include('admin.reports.partials.scope-note')</p>
-        <section class="row g-3" aria-label="Recorded event summary">
-            <div class="col-12 col-md-6"><x-ui.stat :label="$title" :value="$report['count']" icon="document" note="Valid attributed events within the selected period" tone="green"/></div>
-            <div class="col-12 col-md-6"><x-ui.stat label="Needs checking" :value="$report['issues']" icon="status" note="Records with missing or mismatched details; not counted in the totals"/></div>
+        <p class="report-period"><strong>{{ $period['start']->format('M j, Y') }} &ndash; {{ $period['end']->format('M j, Y') }}</strong> &middot; Philippine {{ $documents ? 'generation' : 'arrival' }} dates &middot; @include('admin.reports.partials.scope-note')</p>
+        <section class="ui-stats is-2" aria-label="Recorded event summary" data-reveal-group>
+            <x-ui.stat :label="$title" :value="$report['count']" :icon="$documents ? 'document' : 'check-circle'" note="Valid attributed events within the selected period" data-reveal/>
+            <x-ui.stat label="Needs checking" :value="$report['issues']" icon="alert" note="Records with missing or mismatched details; not counted in the totals" data-reveal/>
         </section>
-        @if($report['issues'] > 0)<div class="alert alert-warning mt-3" role="alert">{{ $report['issues'] }} {{ $documents ? 'legacy or incomplete document' : 'unlinked or malformed arrival' }} {{ $report['issues'] === 1 ? 'record' : 'records' }} within this event period. {{ $report['issues'] === 1 ? 'This record is' : 'These records are' }} excluded from the valid totals, charts and table. No records have been repaired or changed.</div>@endif
-        <div class="row g-3 mt-1 report-chart-grid">
-            <section class="col-12 col-xl-7"><div class="dashboard-panel p-3 p-md-4 h-100"><h2 class="h5">{{ $title }} Over Time</h2><p class="text-secondary">{{ ucfirst($report['bucket']) }} buckets &middot; Philippine time</p>
-                @if($report['count'] === 0)<p class="report-empty">No valid recorded events in this period.</p>@else
-                    <svg class="report-line" viewBox="0 0 680 290" role="img" aria-labelledby="event-chart-title event-chart-description"><title id="event-chart-title">{{ $title }} over time</title><desc id="event-chart-description">Exact dates and event counts are provided below.</desc><path d="M55 35 V215 H650" fill="none" stroke="#6B7280"/><text x="55" y="25">Peak: {{ $report['peak'] }} {{ $report['peak'] === 1 ? 'event' : 'events' }}</text><text x="45" y="219" text-anchor="end">0</text><polyline points="{{ $report['points'] }}" fill="none" stroke="#1F5EA8" stroke-width="3"/>@if(count($report['series']) === 1)<circle cx="55" cy="45" r="4" fill="#1F5EA8"/>@endif<text x="55" y="243">{{ $report['series'][0]['label'] }}</text><text x="645" y="264" text-anchor="end">{{ $report['series'][count($report['series'])-1]['label'] }}</text><text x="350" y="286" text-anchor="middle">{{ $documents ? 'Generation' : 'Arrival' }} date / time</text></svg>
-                    <details><summary>View exact chart dates and counts</summary><div class="report-chart-data"><table class="table table-sm"><caption>Events per {{ $report['bucket'] }} &middot; Philippine time</caption><thead><tr><th scope="col">Date / time</th><th scope="col">Events</th></tr></thead><tbody>@foreach($report['series'] as $row)<tr><th scope="row">{{ $row['label'] }}</th><td>{{ $row['count'] }}</td></tr>@endforeach</tbody></table></div></details>
+        @if($report['issues'] > 0)<div class="alert alert-warning" role="alert">{{ $report['issues'] }} {{ $documents ? 'legacy or incomplete document' : 'unlinked or malformed arrival' }} {{ $report['issues'] === 1 ? 'record' : 'records' }} within this event period. {{ $report['issues'] === 1 ? 'This record is' : 'These records are' }} excluded from the valid totals, charts and table. No records have been repaired or changed.</div>@endif
+
+        @php
+            [$noun, $nounPlural] = $documents ? ['finalized PDF', 'finalized PDFs'] : ['check-in', 'check-ins'];
+            $overTime = $charts->columns($report['series'], $report['bucket'], $noun, $nounPlural);
+            $byService = $charts->eventServices($report['ranking'], $noun, $nounPlural);
+        @endphp
+        <section class="report-charts" aria-label="Charts">
+            <x-ui.chart-card :title="$overTime['title'] ?? $title.' Over Time'" :subtitle="ucfirst($nounPlural).' per '.$report['bucket'].' · Philippine time'" data-reveal>
+                @if($overTime)
+                    <x-ui.chart-columns :chart="$overTime" :label="$title.' over time'"/>
+                    <details class="report-chart-data"><summary>View exact chart dates and counts</summary><div class="table-responsive"><table class="table table-sm"><caption>Events per {{ $report['bucket'] }} &middot; Philippine time</caption><thead><tr><th scope="col">Date / time</th><th scope="col" class="num">Events</th></tr></thead><tbody>@foreach($report['series'] as $row)<tr><th scope="row">{{ $row['label'] }}</th><td class="num">{{ $row['count'] }}</td></tr>@endforeach</tbody></table></div></details>
+                @else
+                    <x-ui.empty-state title="No valid recorded events in this period." illustration="calendar"/>
                 @endif
-            </div></section>
-            <section class="col-12 col-xl-5"><div class="dashboard-panel p-3 p-md-4 h-100"><h2 class="h5">Events by Service</h2><p class="text-secondary">Top 5 by event count, plus Other services. Current linked service names.</p>
-                @if($report['ranking'] === [])<p class="report-empty">No services with valid recorded events.</p>@else
-                    <ol class="report-services">@foreach($report['ranking'] as $row)<li><div class="report-bar-label"><span>{{ $row['name'] }}</span><strong>{{ $row['count'] }}</strong></div><div class="report-bar-track" aria-hidden="true"><div style="width: {{ $row['width'] }}%"></div></div></li>@endforeach</ol>
+            </x-ui.chart-card>
+            <x-ui.chart-card :title="$byService['title'] ?? 'Events by Service'" subtitle="Top 5 by event count, plus Other services. Current linked service names." data-reveal>
+                @if($byService)
+                    <x-ui.chart-bars :chart="$byService" :label="$title.' by service'"/>
+                @else
+                    <x-ui.empty-state title="No services with valid recorded events."/>
                 @endif
-            </div></section>
-        </div>
-        <section class="dashboard-panel p-3 p-md-4 mt-3"><h2 class="h5">Complete Service Breakdown</h2><p class="text-secondary">Includes inactive services and accounts. Names are current labels, not historical snapshots.</p><div class="table-responsive" tabindex="0" role="region" aria-label="Complete service breakdown"><table class="table"><caption>Service counts add up to the total above.</caption><thead><tr><th scope="col">Service</th><th scope="col">Events</th></tr></thead><tbody>@forelse($report['services'] as $row)<tr><th scope="row">{{ $row['name'] }}</th><td>{{ $row['count'] }}</td></tr>@empty<tr><td colspan="2">No matching services.</td></tr>@endforelse</tbody><tfoot><tr><th scope="row">Total</th><td>{{ $report['count'] }}</td></tr></tfoot></table></div></section>
-        <section class="dashboard-panel p-3 p-md-4 mt-3"><div class="report-filter-actions justify-content-between mb-3"><h2 class="h5">Recorded Event Details</h2>@include('admin.reports.partials.csv-download', ['exportKind' => $kind])</div><p class="text-secondary">Downloads all valid matching events, across all pages. {{ $documents ? 'Older and incomplete document records' : 'Arrivals with missing or mismatched details' }} are left out.</p>
+            </x-ui.chart-card>
+        </section>
+
+        <x-ui.card title="Complete Service Breakdown" subtitle="Includes inactive services and accounts. Names are current labels, not historical snapshots." :padded="false" data-reveal>
+            <div class="table-responsive" tabindex="0" role="region" aria-label="Complete service breakdown"><table class="table"><caption class="visually-hidden">Service counts add up to the total above.</caption><thead><tr><th scope="col">Service</th><th scope="col" class="num">Events</th></tr></thead><tbody>@forelse($report['services'] as $row)<tr><th scope="row">{{ $row['name'] }}</th><td class="num">{{ $row['count'] }}</td></tr>@empty<tr><td colspan="2">No matching services.</td></tr>@endforelse</tbody><tfoot><tr><th scope="row">Total</th><td class="num">{{ $report['count'] }}</td></tr></tfoot></table></div>
+        </x-ui.card>
+
+        <x-ui.card title="Recorded Event Details" :subtitle="'The CSV download has all valid matching events, across all pages. '.($documents ? 'Older and incomplete document records' : 'Arrivals with missing or mismatched details').' are left out.'" :padded="false" data-reveal>
             @if($report['events']->isEmpty())<p class="report-empty">No matching events on this page. Apply filters to return to page one.</p>@endif
-            <div class="table-responsive report-table" tabindex="0" role="region" aria-label="Recorded event details; scroll horizontally on small screens"><table class="table align-middle"><caption>Newest event time first &middot; Philippine time &middot; Current linked account and service names</caption><thead><tr><th scope="col">Request</th><th scope="col">Resident</th><th scope="col">Service</th><th scope="col">{{ $documents ? 'Finalized at' : 'Checked in at' }}</th><th scope="col">Recorded by</th><th scope="col">Action</th></tr></thead><tbody>@foreach($report['events'] as $event)<tr><th scope="row">Request #{{ $event->reservation_id }}</th><td>{{ $event->resident_name }}</td><td>{{ $event->service_name }}</td><td>{{ \Carbon\CarbonImmutable::parse($event->occurred_at, 'UTC')->timezone('Asia/Manila')->format('M j, Y g:i A') }}</td><td>{{ $event->actor_name ?? 'Former account' }}</td><td><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.reservations.show', $event->reservation_id) }}" aria-label="View Request #{{ $event->reservation_id }}">View details</a></td></tr>@endforeach</tbody></table></div>
+            <div class="table-responsive report-table" tabindex="0" role="region" aria-label="Recorded event details; scroll horizontally on small screens"><table class="table align-middle"><caption class="visually-hidden">Newest event time first &middot; Philippine time &middot; Current linked account and service names</caption><thead><tr><th scope="col">Request</th><th scope="col">Resident</th><th scope="col">Service</th><th scope="col">{{ $documents ? 'Finalized at' : 'Checked in at' }}</th><th scope="col">Recorded by</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead><tbody>@foreach($report['events'] as $event)<tr><th scope="row">Request #{{ $event->reservation_id }}</th><td>{{ $event->resident_name }}</td><td>{{ $event->service_name }}</td><td>{{ \Carbon\CarbonImmutable::parse($event->occurred_at, 'UTC')->timezone('Asia/Manila')->format('M j, Y g:i A') }}</td><td>{{ $event->actor_name ?? 'Former account' }}</td><td class="text-end"><a class="btn btn-ghost btn-sm" href="{{ route('admin.reservations.show', $event->reservation_id) }}" aria-label="View Request #{{ $event->reservation_id }}">View details</a></td></tr>@endforeach</tbody></table></div>
             <div class="report-pagination"><span>{{ $report['events']->total() }} matching {{ $report['events']->total() === 1 ? 'event' : 'events' }}</span>{{ $report['events']->links('pagination.civic') }}</div>
-        </section>
+        </x-ui.card>
     @endif
 </div>

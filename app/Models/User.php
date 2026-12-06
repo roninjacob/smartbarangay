@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\NotificationCategory;
 use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
+use App\Services\AccountNotifications;
 use App\Services\ResidentIdentity;
 use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
@@ -123,6 +124,13 @@ class User extends Authenticatable implements MustVerifyEmail
     public function preferredTheme(): string
     {
         return $this->theme_preference === 'dark' ? 'dark' : 'light';
+    }
+
+    /** Up to two initials for avatars ("Liza Mercado" -> "LM"). */
+    public function initials(): string
+    {
+        return mb_strtoupper(collect(preg_split('/\s+/u', trim((string) $this->name)))
+            ->filter()->take(2)->map(fn (string $part) => mb_substr($part, 0, 1))->implode(''));
     }
 
     public function entryRouteName(): string
@@ -246,6 +254,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function residencyReviewHistory(): HasMany
     {
         return $this->residencyReviews()->latest('id');
+    }
+
+    /** This admin's contact-number and profile-photo notices about one resident, newest first. */
+    public function residentChangeNotices(User $resident): MorphMany
+    {
+        return $this->notifications()->whereIn('type', [AccountNotifications::ADMIN_CONTACT_UPDATED, AccountNotifications::ADMIN_PHOTO_UPDATED])
+            ->where('data->resident_user_id', $resident->id)
+            ->reorder()->orderByDesc('created_at')->orderByDesc('id');
     }
 
     /** Newest first; optionally unread only and/or one category. */

@@ -6,7 +6,7 @@
     <div class="au-brand-bg" aria-hidden="true"></div>
     <x-theme-toggle tone="on-dark" class="au-theme-corner" />
     <div class="au-center-inner">
-        <a class="au-lockup" href="{{ route('home') }}"><x-brand-mark/><span><strong>SmartBarangay</strong><small>Barangay Calayo &middot; Nasugbu, Batangas</small></span></a>
+        <a class="au-lockup" href="{{ route('home') }}"><x-brand-mark/><span><strong>Smart<span class="sb-wordmark-gold is-on-brand">Barangay</span></strong><small>Barangay Calayo &middot; Nasugbu, Batangas</small></span></a>
         <section class="au-card" aria-labelledby="auth-heading">
             <x-auth-symbol :type="$icon ?? 'mail'" />
             <h1 id="auth-heading">@yield('heading')</h1>

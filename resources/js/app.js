@@ -23,8 +23,9 @@ import './civic-interactions';
 import './landing';
 import './theme-toggle';
 import './app-shell';
+import './toast';
+import './confirm-dialog';
 import './notification-live';
 import './attention-popup';
 import './scrollbar-lock';
 
-import './report-interactions';

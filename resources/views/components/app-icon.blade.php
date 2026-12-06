@@ -1,100 +1,50 @@
 @props(['name' => 'document'])
-<svg {{ $attributes->class(['app-icon']) }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-    @switch($name)
-        @case('support')
-            <path d="M4 13v-2a8 8 0 0 1 16 0v2M4 12H3v6h4v-6H4ZM20 12h1v6h-4v-6h3ZM20 18c0 3-3 3-6 3"/>
-            @break
-        @case('search')
-            <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>
-            @break
-        @case('bell')
-            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
-            @break
-        @case('dashboard')
-            <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
-            @break
-        @case('calendar')
-            <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18M8 15h2M14 15h2M8 18h2"/>
-            @break
-        @case('qr')
-            <path d="M3 3h6v6H3ZM15 3h6v6h-6ZM3 15h6v6H3ZM15 15h3v3h-3ZM21 14v4M14 21h4M21 21h-1"/>
-            @break
-        @case('plus')
-            <rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>
-            @break
-        @case('status')
-            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
-            @break
-        @case('check')
-            <circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>
-            @break
-        @case('users')
-            <circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 5v2"/>
-            @break
-        @case('account')
-            <circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/>
-            @break
-        @case('services')
-            <path d="m3 9 9-6 9 6M5 10v10M10 10v10M14 10v10M19 10v10M3 21h18"/>
-            @break
-        @case('history')
-            <path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/>
-            @break
-        @case('logout')
-            <path d="M9 4H4v16h5M9 12h12m-4-4 4 4-4 4"/>
-            @break
-        @case('menu')
-            <path d="M4 6h16M4 12h16M4 18h16"/>
-            @break
-        @case('arrow')
-            <path d="M5 12h14m-5-5 5 5-5 5"/>
-            @break
-        @case('globe')
-            <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/>
-            @break
-        @case('chip')
-            <rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 10h4v4h-4zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/>
-            @break
-        @case('chart')
-            <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>
-            @break
-        @case('cash')
-            <rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>
-            @break
-        @case('clock')
-            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
-            @break
-        @case('pin')
-            <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>
-            @break
-        @case('chevron')
-            <path d="m9 6 6 6-6 6"/>
-            @break
-        @case('close')
-            <path d="M6 6l12 12M18 6 6 18"/>
-            @break
-        @case('info')
-            <circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>
-            @break
-        @case('alert')
-            <path d="M12 3 2 20h20L12 3ZM12 10v4M12 17v.01"/>
-            @break
-        @case('check-circle')
-            <circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/>
-            @break
-        @case('x-circle')
-            <circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>
-            @break
-        @case('ban')
-            <circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>
-            @break
-        @case('inbox')
-            <path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6l2-8Z"/>
-            @break
-        @case('sidebar')
-            <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>
-            @break
-        @default
-            <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5ZM14 3v5h5M8 12h8M8 16h6"/>
-    @endswitch
-</svg>
+{{-- Line icons (24px grid, 2px stroke). Paths marked "mockup" are copied from docs/design/direction-d.html. --}}
+@php
+    $iconPaths = [
+    'check' => 'M5 12.5l4.5 4.5L19 7',                                                              // mockup
+    'lock' => 'M6 11h12v10H6z M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',                                     // mockup
+    'inbox' => 'M4 4h16v10h-4l-2 3h-4l-2-3H4z M4 14v6h16v-6',                                        // mockup
+    'arrow' => 'M5 12h14 M13 6l6 6-6 6',                                                             // mockup
+    'bag' => 'M5 8h14l-1.2 12.5H6.2z M9 8V6.5a3 3 0 0 1 6 0V8',                                      // mockup
+    'calendar' => 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5',                                           // mockup
+    'search' => 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M21 21l-5-5',                                 // mockup
+    'exclaim' => 'M12 4v10 M12 18.5h.01',                                                            // mockup
+    'dashboard' => 'M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',                      // mockup
+    'users' => 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21c0-4 3-6 7-6s7 2 7 6 M16 4a4 4 0 0 1 0 7 M18 15c2.5.5 4 2.5 4 6', // mockup
+    'document' => 'M6 3h8l5 5v13H6z M14 3v5h5 M9 13h7 M9 17h5',                                      // mockup
+    'clock' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2',                                  // mockup
+    'status' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2',
+    'bell' => 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4',                                           // mockup
+    'qr' => 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2h-2z M18 18h2v2h-2z M14 19h2 M19 14h1', // mockup
+    'chart' => 'M4 20V11 M10 20V4 M16 20v-8 M2 20h20',                                               // mockup
+    'minus-circle' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M7 12h10',                              // mockup
+    'services' => 'M12 3 2 8l10 5 10-5z M2 13l10 5 10-5',                                            // mockup
+    'pin' => 'M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z M12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', // mockup
+    'list' => 'M8 6h13 M8 12h13 M8 18h13 M3.5 6h.01 M3.5 12h.01 M3.5 18h.01',                         // mockup
+    'close' => 'M6 6l12 12 M18 6 6 18',                                                              // mockup
+    'cash' => 'M3 7h18v10H3z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 10v4 M18 10v4',                   // mockup
+    'refresh' => 'M4 12a8 8 0 1 0 2.4-5.7 M4 4v5h5',                                                 // mockup
+    'moon' => 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',                                   // mockup
+    'download' => 'M12 3v12 M7 10l5 5 5-5 M4 21h16',                                                 // mockup
+    'plus' => 'M12 5v14 M5 12h14',                                                                   // mockup
+    'alert' => 'M12 3.5 2.5 20h19z M12 10v4.5 M12 17.2h.01',                                         // mockup
+    'check-circle' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M8 12.2l2.8 2.8L16 9.5',               // mockup
+    'ban' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M5.8 18.2 18.2 5.8',                             // mockup
+    'x-circle' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9 9l6 6 M15 9l-6 6',
+    'support' => 'M4 13v-2a8 8 0 0 1 16 0v2 M4 12H3v6h4v-6H4z M20 12h1v6h-4v-6h3z M20 18c0 3-3 3-6 3',
+    'account' => 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21v-1a8 8 0 0 1 16 0v1',
+    'history' => 'M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l3 2',
+    'logout' => 'M9 4H4v16h5 M9 12h12 M17 8l4 4-4 4',
+    'menu' => 'M4 6h16 M4 12h16 M4 18h16',
+    'globe' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z',
+    'chip' => 'M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4',
+    'chevron' => 'M9 6l6 6-6 6',
+    'chevron-left' => 'M15 6l-6 6 6 6',
+    'info' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 11v6 M12 7.5h.01',
+    'sidebar' => 'M3 4h18v16H3z M9 4v16',
+    'print' => 'M7 9V3h10v6 M7 18H4v-8h16v8h-3 M7 14h10v7H7z',
+    'trash' => 'M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14',
+    ];
+@endphp
+<svg {{ $attributes->class(['app-icon']) }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="{{ $iconPaths[$name] ?? $iconPaths['document'] }}"/></svg>

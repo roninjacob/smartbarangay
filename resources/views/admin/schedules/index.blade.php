@@ -28,9 +28,7 @@
             @if($schedules->total() > 0)<a class="btn btn-primary" href="{{ route('admin.schedules.index', $filters) }}">Back to first page</a>@endif
             <p>Try adjusting the filters{{ $view === 'upcoming' ? ' or create a new appointment slot.' : '. Past schedules will appear here once their start time is reached.' }}</p><a href="{{ route('admin.schedules.index', ['view' => $view]) }}" class="btn btn-outline-primary">Clear filters</a></x-ui.empty-state>
     @else
-        <div class="table-responsive" role="region" aria-label="Appointment schedules table" tabindex="0">
-            <table class="table dashboard-table schedule-table align-middle mb-0">
-                <caption class="visually-hidden">Barangay Calayo appointment dates, Philippine local times, capacity, status and actions.</caption>
+        <x-ui.table label="Appointment schedules table" caption="Barangay Calayo appointment dates, Philippine local times, capacity, status and actions." table-class="schedule-table">
                 <thead><tr><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Capacity</th><th scope="col">Status</th><th scope="col">Manage slot</th></tr></thead>
                 <tbody>
                 @foreach($schedules as $schedule)
@@ -65,8 +63,7 @@
                     </tr>
                 @endforeach
                 </tbody>
-            </table>
-        </div>
+        </x-ui.table>
         <div class="service-pagination"><span class="app-note">Showing {{ $schedules->firstItem() }}–{{ $schedules->lastItem() }} of {{ $schedules->total() }} schedules</span>{{ $schedules->links('pagination.civic') }}</div>
     @endif
 </section>

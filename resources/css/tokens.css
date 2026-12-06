@@ -1,7 +1,8 @@
-/* SmartBarangay design tokens (Prompt 06A-2, Direction D "Warm Civic"): the single source of truth for colour,
-   status, availability, chart, type, spacing, radius, shadow and motion. Every other stylesheet reads these.
-   Dark mode uses the existing switch, html[data-bs-theme="dark"]. Every text pair meets WCAG AA (4.5:1) in both
-   themes; tests/Js/design-tokens.test.js checks it. */
+/* SmartBarangay design tokens, ported from docs/design/direction-d.html (Direction D "Warm Civic").
+   The mockup is the source of truth: every value below is copied from its :root and html[data-theme="dark"]
+   blocks (mockup names in comments where they differ). Dark mode uses the app's switch,
+   html[data-bs-theme="dark"]. Every text pair meets WCAG AA (4.5:1) in both themes and chart colours reach 3:1;
+   tests/Js/design-tokens.test.js checks it. */
 
 /* Metric-matched fallback so the Plus Jakarta Sans swap does not reflow text (values measured against Arial). */
 @font-face {
@@ -14,9 +15,8 @@
 }
 
 :root {
-    /* Surfaces and text */
+    /* Surfaces and text (--bg, --surface, --soft, --border, --ink, --text, --muted) */
     --ds-page: #F4F7FB;
-    --ds-page-gradient: linear-gradient(180deg, #EAF1FA 0, #F4F7FB 360px, #F4F7FB 100%);
     --ds-surface: #FFFFFF;
     --ds-soft: #F7F9FC;
     --ds-hover: #EFF4FA;
@@ -27,10 +27,9 @@
     --ds-text: #344257;
     --ds-muted: #566479;
 
-    /* Primary, accent and danger */
+    /* Primary, accent and danger (--primary, --tint, --solid, --accent, --danger …) */
     --ds-primary: #1E4E8C;
     --ds-primary-strong: #14396B;
-    --ds-primary-bright: #3A72C4;
     --ds-tint: #EAF1FA;
     --ds-tint-border: #C9DAEE;
     --ds-solid: #1E4E8C;
@@ -38,15 +37,22 @@
     --ds-solid-active: #12325C;
     --ds-on-solid: #FFFFFF;
     --ds-accent: #E0B14A;
+    --ds-on-accent: #1A1300;
     --ds-accent-text: #7D5608;
     --ds-accent-tint: #FBF3DE;
     --ds-danger-solid: #B42318;
     --ds-danger-text: #B42318;
     --ds-on-danger: #FFFFFF;
-    --ds-success-text: #1D6B42;
     --ds-focus: #1E4E8C;
 
-    /* Sidebar */
+    /* Wordmark signature: "Smart" in primary blue, "Barangay" in gold (3:1 or more for the large bold wordmark).
+       Light: a deep gold derived from the logo gold (#A8740C, 4.06:1 on white). On the blue brand panel of the
+       sign-in pages the bright logo gold is used in both themes. */
+    --ds-brand-blue-text: #1E4E8C;
+    --ds-brand-gold-text: #A8740C;
+    --ds-brand-gold-on-brand: #F4CD6B;
+
+    /* Sidebar (--side-*) */
     --ds-side-bg: #FFFFFF;
     --ds-side-text: #344257;
     --ds-side-muted: #5C6A80;
@@ -54,7 +60,7 @@
     --ds-side-active-text: #14396B;
     --ds-side-border: #E1E7F0;
 
-    /* Request status (text on tint, both AA) */
+    /* Request status (--st-*-fg / --st-*-bg) */
     --ds-st-pending-fg: #6A4A00;       --ds-st-pending-bg: #FBF0D4;
     --ds-st-under-review-fg: #3F33A0;  --ds-st-under-review-bg: #EDEAFB;
     --ds-st-approved-fg: #16457E;      --ds-st-approved-bg: #E3EEFA;
@@ -63,13 +69,13 @@
     --ds-st-rejected-fg: #A3271B;      --ds-st-rejected-bg: #FDECEA;
     --ds-st-cancelled-fg: #4A5568;     --ds-st-cancelled-bg: #EDF0F4;
 
-    /* Schedule availability */
+    /* Schedule availability (--av-*) */
     --ds-av-available-fg: #1D6B42;     --ds-av-available-bg: #E3F4EA;
     --ds-av-few-fg: #6A4A00;           --ds-av-few-bg: #FBF0D4;
     --ds-av-full-fg: #A3271B;          --ds-av-full-bg: #FBE6E3;
     --ds-av-closed-fg: #4A5568;        --ds-av-closed-bg: #ECEFF3;
 
-    /* Charts (3:1 against a card) */
+    /* Charts (--grid, --c1 … --c7) */
     --ds-chart-grid: #E6EBF2;
     --ds-c1: #1E4E8C; --ds-c2: #A8740C; --ds-c3: #2F8A6A; --ds-c4: #6A5ACD; --ds-c5: #3E8FC4; --ds-c6: #B4493E; --ds-c7: #8793A6;
 
@@ -79,103 +85,89 @@
     --ds-logo-mark: #E9B949;
     --ds-logo-wave: #9CC3F0;
 
-    /* Brand bands and glass (solid rgba: no backdrop-filter, which seams under animation) */
-    --ds-brand-gradient: linear-gradient(135deg, #1E4E8C 0%, #173E70 60%, #122F57 100%);
-    --ds-brand-gradient-warm: linear-gradient(135deg, #1E4E8C 0%, #1D5585 52%, #1F6B5A 100%);
+    /* Translucent surfaces (sticky bars). Solid rgba: no backdrop-filter, which seams under animation. */
     --ds-glass: rgb(255 255 255 / 88%);
     --ds-glass-border: rgb(255 255 255 / 90%);
-    --ds-glass-on-brand: rgb(255 255 255 / 14%);
-    --ds-glass-on-brand-border: rgb(255 255 255 / 28%);
 
-    /* Shape and depth */
+    /* Shape and depth (--radius 22, --radius-sm 14, --radius-btn 999, --radius-input 14, --shadow, --shadow-lift) */
     --ds-radius-xs: 10px;
     --ds-radius-sm: 14px;
     --ds-radius: 16px;
     --ds-radius-lg: 22px;
-    --ds-radius-xl: 28px;
+    --ds-radius-input: 14px;
     --ds-radius-pill: 999px;
     --ds-shadow: 0 1px 2px rgb(20 33 61 / 4%), 0 10px 30px rgb(20 33 61 / 6%);
     --ds-shadow-lift: 0 2px 6px rgb(20 33 61 / 6%), 0 20px 44px rgb(30 78 140 / 14%);
+    --ds-shadow-frame: 0 30px 60px -30px rgb(0 0 0 / 30%);
 
-    /* Spacing (4px base) */
+    /* Spacing (8px base: 4 8 12 16 24 32 48) */
     --ds-space-1: 4px; --ds-space-2: 8px; --ds-space-3: 12px; --ds-space-4: 16px; --ds-space-5: 20px;
     --ds-space-6: 24px; --ds-space-7: 32px; --ds-space-8: 40px; --ds-space-9: 56px;
 
-    /* Type */
+    /* Type (--fs-body 15.5, --fs-display 29, --fs-h1 25, --fs-h2 19, --fs-kpi 34, --kpi-weight 800) */
     --ds-font: "Plus Jakarta Sans Variable", "Plus Jakarta Sans Fallback", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
-    --ds-fs-xs: .75rem;      /* 12 */
-    --ds-fs-sm: .8125rem;    /* 13 */
-    --ds-fs-body: .9375rem;  /* 15 */
-    --ds-fs-md: 1.0625rem;   /* 17 */
-    --ds-fs-h3: 1.1875rem;   /* 19 */
-    --ds-fs-h2: 1.5625rem;   /* 25 */
-    --ds-fs-h1: 1.8125rem;   /* 29 */
-    --ds-fs-kpi: 2.125rem;   /* 34 */
+    --ds-fs-xs: .75rem;        /* 12 */
+    --ds-fs-sm: .8125rem;      /* 13 */
+    --ds-fs-body: .96875rem;   /* 15.5 */
+    --ds-fs-md: 1.0625rem;     /* 17 */
+    --ds-fs-h3: 1.1875rem;     /* 19 = --fs-h2 */
+    --ds-fs-h2: 1.5625rem;     /* 25 = --fs-h1 */
+    --ds-fs-h1: 1.8125rem;     /* 29 = --fs-display */
+    --ds-fs-kpi: 2.125rem;     /* 34 */
 
-    /* Motion: soft overshoot for lifts and reveals, plain ease for everything else; reveals capped at 380ms */
+    /* Motion (--ease = spring, --ease-reveal; plain ease for colour fades; --reveal 380ms, --stagger 60ms, --lift 3px, --rise 14px) */
     --ds-ease: cubic-bezier(.2, .7, .2, 1);
     --ds-ease-spring: cubic-bezier(.34, 1.3, .64, 1);
     --ds-ease-reveal: cubic-bezier(.34, 1.4, .64, 1);
     --ds-dur-fast: 150ms;
     --ds-dur: 200ms;
     --ds-dur-slow: 300ms;
+    --ds-dur-theme: 350ms;
     --ds-dur-reveal: 380ms;
+    --ds-dur-toast: 450ms;
+    --ds-dur-chart: 800ms;
     --ds-stagger: 60ms;
     --ds-lift: 3px;
     --ds-rise: 14px;
 
-    /* Layout */
-    --ds-sidebar-width: 264px;
+    /* Layout (.app 240px sidebar, topbar 16px/32px padding, content 28px 32px 40px) */
+    --ds-sidebar-width: 240px;
     --ds-sidebar-rail: 76px;
-    --ds-topbar-height: 64px;
+    --ds-topbar-height: 72px;
+    --ds-content-max: 1440px;
 
-    /* Aliases kept for stylesheets not yet redesigned (removed in later phases; see docs/ARCHITECTURE.md). */
+    /* Names read by the frozen stylesheets (landing.css, auth.css, qr-verification.css). They are not used by the
+       app's own stylesheets; they stay until those files may be edited. */
     --ds-blue: var(--ds-primary);
     --ds-blue-dark: var(--ds-primary-strong);
-    --ds-blue-bright: var(--ds-primary-bright);
-    --ds-green: var(--ds-success-text);
-    --ds-green-dark: var(--ds-success-text);
+    --ds-green: var(--ds-st-completed-fg);
     --ds-gold: var(--ds-accent);
     --ds-gold-dark: var(--ds-accent-text);
-    --ds-teal: var(--ds-st-ready-fg);
-    --ds-teal-bright: var(--ds-c3);
-    --ds-indigo: var(--ds-st-under-review-fg);
     --ds-danger: var(--ds-danger-text);
-    --ds-danger-bright: var(--ds-danger-solid);
-    --ds-tint-green: var(--ds-st-completed-bg);
-    --ds-tint-gold: var(--ds-st-pending-bg);
-    --ds-tint-teal: var(--ds-st-ready-bg);
-    --ds-tint-indigo: var(--ds-st-under-review-bg);
-    --ds-tint-red: var(--ds-st-rejected-bg);
-    --ds-tint-gray: var(--ds-st-cancelled-bg);
     --civic-blue: var(--ds-primary);
-    --civic-dark: var(--ds-primary-strong);
-    --community-green: var(--ds-success-text);
-    --page-background: var(--ds-page);
-    --surface: var(--ds-surface);
+    --community-green: var(--ds-st-completed-fg);
     --main-text: var(--ds-ink);
     --muted-text: var(--ds-muted);
     --border-color: var(--ds-border);
     --danger: var(--ds-danger-solid);
-    --sb-soft: var(--ds-tint);
-    --sb-mint: var(--ds-st-completed-bg);
-    --interaction-blue: var(--ds-primary);
-    --interaction-soft: var(--ds-tint);
 
-    /* Bootstrap */
+    /* Bootstrap reads these */
     --bs-body-font-family: var(--ds-font);
     --bs-body-color: var(--ds-text);
     --bs-body-bg: var(--ds-page);
+    --bs-emphasis-color: var(--ds-ink);
+    --bs-heading-color: var(--ds-ink);
     --bs-primary-rgb: 30, 78, 140;
     --bs-link-color: var(--ds-primary);
+    --bs-link-color-rgb: 30, 78, 140;
     --bs-link-hover-color: var(--ds-primary-strong);
     --bs-border-color: var(--ds-border);
     --bs-secondary-color: var(--ds-muted);
+    --bs-tertiary-bg: var(--ds-soft);
 }
 
 :root[data-bs-theme="dark"] {
     --ds-page: #0B1322;
-    --ds-page-gradient: linear-gradient(180deg, #101C33 0, #0B1322 360px, #0B1322 100%);
     --ds-surface: #121C30;
     --ds-soft: #0F182A;
     --ds-hover: #18253D;
@@ -188,7 +180,6 @@
 
     --ds-primary: #9CC0F2;
     --ds-primary-strong: #C2D8F7;
-    --ds-primary-bright: #7FAEF0;
     --ds-tint: #18294A;
     --ds-tint-border: #2C4370;
     --ds-solid: #3566AD;
@@ -201,8 +192,10 @@
     --ds-danger-solid: #C8372B;
     --ds-danger-text: #FFB0A8;
     --ds-on-danger: #FFFFFF;
-    --ds-success-text: #94DDB4;
     --ds-focus: #9CC0F2;
+
+    --ds-brand-blue-text: #8DB8F2;
+    --ds-brand-gold-text: #F4CD6B;
 
     --ds-side-bg: #0F182A;
     --ds-side-text: #C9D4E3;
@@ -232,8 +225,6 @@
     --ds-logo-mark: #F4CD6B;
     --ds-logo-wave: #CFE2FA;
 
-    --ds-brand-gradient: linear-gradient(135deg, #1B3B6B 0%, #142E55 60%, #0F2342 100%);
-    --ds-brand-gradient-warm: linear-gradient(135deg, #173F70 0%, #123A52 55%, #10372F 100%);
     --ds-glass: rgb(18 28 48 / 90%);
     --ds-glass-border: rgb(255 255 255 / 10%);
 
@@ -241,4 +232,5 @@
     --ds-shadow-lift: 0 2px 6px rgb(0 0 0 / 30%), 0 20px 44px rgb(0 0 0 / 45%);
 
     --bs-primary-rgb: 156, 192, 242;
+    --bs-link-color-rgb: 156, 192, 242;
 }

@@ -16,7 +16,9 @@ use App\Services\AccountEligibility;
 use App\Services\AccountNotifications;
 use App\Services\ConfigurationAudit;
 use App\Services\ResidencyProfileChanges;
+use App\View\Presenters\ResidentDetailPresenter;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -42,12 +44,16 @@ class UserController extends Controller
             'sitios' => Sitio::ordered()->get(['id', 'name', 'is_active']), 'reviewQueues' => User::REVIEW_QUEUES]);
     }
 
-    public function show(User $user): View
+    public function show(Request $request, User $user): View
     {
         abort_unless($user->role === UserRole::Resident, 404);
         $user->load('profile.sitio');
 
         return view('admin.users.show', [...$this->shellData('Resident Account Details'), 'resident' => $user,
+            'profile' => new ResidentDetailPresenter($user),
+            'requests' => $user->reservations()->with(['service', 'schedule'])->newestFirst()->limit(10)->get(),
+            'requestCount' => $user->reservations()->count(),
+            'changeNotices' => $request->user()->residentChangeNotices($user)->limit(5)->get(),
             'pendingReview' => $user->residency_status === ResidencyStatus::Pending ? app(ResidencyProfileChanges::class)->sinceLastApproval($user) : null,
             'residencyReviews' => $user->residencyReviewHistory()->with('reviewer:id,name')->paginate(10)->withQueryString(),
             'residencyChanges' => AuditLog::residencyChangesFor($user)->with('user:id,name')->paginate(10, ['*'], 'profile_changes_page')->withQueryString()]);

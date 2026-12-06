@@ -25,11 +25,11 @@
         @endif
     </div>
     <ul class="rc-legend" aria-label="Legend">
-        <li><span class="rc-dot is-available" aria-hidden="true"></span>Available</li>
-        <li><span class="rc-dot is-few_left" aria-hidden="true"></span>Few left</li>
-        <li><span class="rc-dot is-full" aria-hidden="true"></span>Full</li>
-        <li><span class="rc-dot is-closed" aria-hidden="true"></span>Closed</li>
-        <li><span class="rc-dot is-today" aria-hidden="true"></span>Today</li>
+        <li><x-ui.availability-badge :status="\App\Enums\AvailabilityStatus::Available"/></li>
+        <li><x-ui.availability-badge :status="\App\Enums\AvailabilityStatus::FewLeft"/></li>
+        <li><x-ui.availability-badge :status="\App\Enums\AvailabilityStatus::Full"/></li>
+        <li><x-ui.availability-badge :status="\App\Enums\AvailabilityStatus::Closed"/></li>
+        <li><span class="rc-today-key" aria-hidden="true"></span>Today</li>
     </ul>
 
     <div class="rc-weekdays" aria-hidden="true">@foreach(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $weekday)<span>{{ $weekday }}</span>@endforeach</div>
@@ -71,18 +71,18 @@
 <section id="sessions" class="rc-sessions" aria-labelledby="rc-sessions-heading" tabindex="-1" data-resident-sessions>
     @if($selected === null)
         <div class="rc-empty">
-            <span class="rc-empty-icon" aria-hidden="true"><x-app-icon name="calendar"/></span>
+            <x-ui.illustration name="calendar" class="rc-empty-art"/>
             <h3 id="rc-sessions-heading">{{ $picker['emptyNote'] }}</h3>
             @if($picker['next'] && $picker['emptyNote'] === 'No open dates this month. Try next month.')
-                <a class="btn btn-outline-primary" href="{{ route('resident.reservations.schedule', ['month' => $picker['next']]) }}">See {{ $month->addMonth()->format('F') }}</a>
+                <a class="btn btn-secondary" href="{{ route('resident.reservations.schedule', ['month' => $picker['next']]) }}">See {{ $month->addMonth()->format('F') }}</a>
             @endif
         </div>
-        <x-ui.action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-outline-secondary">Back to information</a></x-ui.action-bar>
+        <x-ui.action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-secondary">Back to information</a></x-ui.action-bar>
     @else
         <h3 id="rc-sessions-heading" class="rc-sessions-heading">{{ $selected['heading'] }}</h3>
         @if($picker['sessions'] === [])
             <p class="rc-note">{{ $selected['note'] }}</p>
-            <x-ui.action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-outline-secondary">Back to information</a></x-ui.action-bar>
+            <x-ui.action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-secondary">Back to information</a></x-ui.action-bar>
         @else
             @if(! $bookableSessions && $selected['note'])<p class="rc-note">{{ $selected['note'] }}</p>@endif
             <form method="POST" action="{{ route('resident.reservations.schedule.select') }}" data-service-submit>
@@ -94,12 +94,12 @@
                                 :checked="$session['bookable'] && $checkedId === (string) $session['id']" :class="'rc-card is-'.$session['status']" data-rc-session="{{ $session['id'] }}">
                                 <span class="rv-option-title">{{ $session['session'] ?? $session['time'] }}</span>
                                 @if($session['session'])<span class="rc-card-time">{{ $session['time'] }}</span>@endif
-                                <span class="rv-option-meta"><span @class(['rv-badge', 'is-green' => $session['status'] === 'available', 'is-gold' => $session['status'] === 'few_left', 'is-muted' => ! $session['bookable']])>{{ $session['note'] }}</span></span>
+                                <span class="rv-option-meta"><x-ui.availability-badge :status="\App\Enums\AvailabilityStatus::from($session['status'])" :label="$session['note']"/></span>
                             </x-ui.option-card>
                         @endforeach
                     </div>
                 </fieldset>
-                <x-ui.action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-outline-secondary">Back to information</a>@if($bookableSessions)<button class="btn btn-primary" type="submit">Review reservation <x-app-icon name="arrow"/></button>@endif</x-ui.action-bar>
+                <x-ui.action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-secondary">Back to information</a>@if($bookableSessions)<button class="btn btn-primary" type="submit">Review reservation <x-app-icon name="arrow"/></button>@endif</x-ui.action-bar>
             </form>
         @endif
     @endif

@@ -23,11 +23,16 @@ prompt explicitly allows more (see `AGENTS.md`).
 | 06A-1 | Design directions and logo options | Static mockups in `docs/design/` (directions A–C, then D "Warm Civic"); three logo options; nothing used by the app | done |
 | 06A-2 | Design foundation | Direction D tokens (light and dark, AA-checked), Bahay Check logo files, shared `x-ui.*` components replacing the old duplicates, motion utilities, the new sidebar groups (Daily work, Settings, Insights, System) with an icon rail and a Reports submenu, CSS split into base/layout/components/motion/utilities; page content not redesigned; no migration | done |
 | 06A | UI pass: builder and previews | | planned |
-| 06B | UI pass: residents & users, activity logs | | planned |
-| 06C | UI pass: reports, QR verification page chrome, document chrome | Without touching IoT behavior | planned |
-| 06D | UI pass: remaining admin pages | | planned |
-| 07 | Resident and mobile pass | | planned |
-| — | Final QA | | planned |
+| 06B | Admin daily work | Direction D admin dashboard (greeting, attention, four stats, today's appointments, quick actions); request list with search, status chips with counts, service and date filters, table on desktop and cards on phones; request details with one main action, the pickup checklist, side cards and a "More actions" area (mark missed, office cancel, reject); schedules and residents restyled; logo `?v=` cache-busting; presenters in `app/View/Presenters`; no migration | done |
+| 06B-2 | Port Direction D to the whole app | The core CSS rebuilt from `docs/design/direction-d.html` (tokens, shell, components, motion) and the old stylesheets removed; admin dashboard, request details, reports (four inline SVG charts from the report services, `ReportChartPresenter`), Resident Home and the schedule step drawn from the mockup; toasts for every flash and live notification, the confirm dialog, bell menu and theme cross-fade; the gold "Barangay" wordmark; no migration | done |
+| 06C | Settings & documents | Services, requirements, certificates, sitios and document chrome in the Warm Civic components | planned |
+| 06D | Resident | Remaining resident pages and the mobile pass | planned |
+| 06E | Notifications & profile | Notification list, bell, profile and account pages | planned |
+| 06F | Reports | Partly done in 06B-2 (charts, filters, tables); remaining polish | planned |
+| 06G | Activity log | | planned |
+| 06H | Polish | | planned |
+| 06I | Code cleanup | | planned |
+| 07 | Final QA | | planned |
 
 ## Already done
 

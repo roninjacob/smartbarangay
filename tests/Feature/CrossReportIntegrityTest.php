@@ -73,7 +73,7 @@ class CrossReportIntegrityTest extends TestCase
         $this->assertSame('999.30', $operational['today']);
         $this->assertSame(3, $operational['paid_today']);
         $this->assertSame('0.30', $reviewed['amount']);
-        $this->actingAs($this->reportAdmin)->get(route('admin.home'))->assertOk()->assertViewHas('totalReservations', 8);
+        $this->actingAs($this->reportAdmin)->get(route('admin.home'))->assertOk()->assertViewHas('counts', fn (array $counts) => array_sum($counts) === 8);
         $this->get(route('admin.reports.reservations', $this->filters))->assertOk()->assertViewHas('reportError', null);
     }
 }

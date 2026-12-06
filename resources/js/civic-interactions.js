@@ -1,4 +1,3 @@
-import { Toast } from 'bootstrap';
 import { filePresentation } from './civic-interaction-helpers';
 
 // Presentation enhancements never run inside the dedicated official print view.
@@ -24,38 +23,6 @@ if (!document.querySelector('[data-print-document]')) {
         table.classList.add('friendly-records');
     });
 
-
-    // Only routine profile/preferences success becomes a persistent dismissible toast.
-    document.querySelectorAll('[data-routine-toast]').forEach((feedback) => {
-        const region = document.createElement('div');
-        region.className = 'civic-toast-region';
-        region.setAttribute('aria-live', 'polite');
-        const toast = document.createElement('div');
-        toast.className = 'toast civic-toast';
-        toast.setAttribute('role', 'status');
-        toast.setAttribute('aria-atomic', 'true');
-        const body = document.createElement('div');
-        body.className = 'toast-body';
-        const icon = document.createElement('span');
-        icon.className = 'civic-toast-check';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.textContent = '✓';
-        const message = document.createElement('span');
-        message.className = 'civic-toast-message';
-        message.textContent = feedback.textContent.trim();
-        const close = document.createElement('button');
-        close.type = 'button';
-        close.className = 'btn-close';
-        close.setAttribute('aria-label', 'Dismiss success message');
-        close.setAttribute('data-bs-dismiss', 'toast');
-        body.append(icon, message, close);
-        toast.append(body);
-        region.append(toast);
-        document.body.append(region);
-        toast.addEventListener('shown.bs.toast', () => { feedback.hidden = true; }, { once: true });
-        toast.addEventListener('hidden.bs.toast', () => { Toast.getInstance(toast)?.dispose(); region.remove(); }, { once: true });
-        Toast.getOrCreateInstance(toast, { autohide: false }).show();
-    });
 
     // Progressive disclosure on phones; the same GET forms and validation remain authoritative.
     const mobile = window.matchMedia('(max-width: 767px)');

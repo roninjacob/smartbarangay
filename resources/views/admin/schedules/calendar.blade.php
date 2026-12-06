@@ -1,15 +1,5 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-@php
-    $dayUrl = fn (string $date) => route('admin.schedules.calendar', ['month' => substr($date, 0, 7), 'date' => $date]).'#day-panel';
-    $statusText = fn (array $info) => $info['label'].($info['reason'] !== null ? ' · '.$info['reason'] : '');
-    $places = fn (array $info) => $info['booked'].'/'.$info['places'].' booked';
-    $sessionCount = fn (int $count) => $count.' '.($count === 1 ? 'session' : 'sessions');
-    $cellLabel = fn (array $info) => $info['date']->format('l, F j, Y').': '.$statusText($info)
-        .($info['slots'] > 0 ? ', '.$info['booked'].' of '.$info['places'].' places booked, '.$sessionCount($info['slots']) : '')
-        .($info['needsAction'] > 0 ? ', '.$info['needsAction'].' need action' : '').($info['isToday'] ? ', today' : '');
-    $slotLabel = fn ($slot) => ($slot->sessionName() ? $slot->sessionName().' · ' : '').$slot->timeRange();
-@endphp
 @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
 
 @if($needsAction->isNotEmpty())
@@ -17,11 +7,10 @@
     <div class="dashboard-panel-heading"><div><h2 id="needs-action-heading" class="h5 mb-0">Needs action <span class="admin-cal-count">{{ $needsAction->count() }}</span></h2><p class="panel-description">Active requests on a closed date or an inactive slot, from today on. They are kept as booked; contact these residents.</p></div></div>
     <ul class="admin-cal-action-list">
         @foreach($needsAction as $row)
-            @php($reservation = $row['reservation'])
-            <li data-needs-action-item="{{ $reservation->id }}">
-                <div class="min-w-0"><strong class="text-break">{{ $reservation->user->name }}</strong><span class="d-block small text-break">{{ $reservation->service->name }} &middot; Request #{{ $reservation->id }}</span><span class="d-block small text-secondary">{{ $reservation->schedule->date->format('D, M j, Y') }} &middot; {{ $slotLabel($reservation->schedule) }}</span></div>
+            <li data-needs-action-item="{{ $row['reservation']->id }}">
+                <div class="min-w-0"><strong class="text-break">{{ $row['reservation']->user->name }}</strong><span class="d-block small text-break">{{ $row['reservation']->service->name }} &middot; Request #{{ $row['reservation']->id }}</span><span class="d-block small text-secondary">{{ $row['reservation']->schedule->date->format('D, M j, Y') }} &middot; {{ $cal->slotLabel($row['reservation']->schedule) }}</span></div>
                 <span class="admin-cal-flag">{{ $row['reason'] }}</span>
-                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.reservations.show', $reservation) }}" aria-label="Open request #{{ $reservation->id }}">Open request</a>
+                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.reservations.show', $row['reservation']) }}" aria-label="Open request #{{ $row['reservation']->id }}">Open request</a>
             </li>
         @endforeach
     </ul>
@@ -54,27 +43,26 @@
                         @if($cell['day'] === null)
                             <li class="admin-cal-cell is-outside" aria-hidden="true" data-cal-outside="{{ $cell['date']->toDateString() }}"><span class="admin-cal-number">{{ $cell['date']->day }}</span></li>
                         @else
-                            @php($info = $cell['day'])
-                            <li class="admin-cal-cell" data-cal-day="{{ $info['key'] }}">
-                                <a href="{{ $dayUrl($info['key']) }}" @class(['admin-cal-link', 'is-'.$info['status']->value, 'is-today' => $info['isToday'], 'is-selected' => $day && $day['key'] === $info['key']]) aria-label="{{ $cellLabel($info) }}" @if($day && $day['key'] === $info['key']) aria-current="true" @endif>
-                                    <span class="admin-cal-cell-head"><span class="admin-cal-number">{{ $info['date']->day }}</span>@if($info['needsAction'] > 0)<span class="admin-cal-flag" data-cal-warning>{{ $info['needsAction'] }} need action</span>@endif</span>
-                                    <span class="admin-cal-status">{{ $info['label'] }}</span>
-                                    @if($info['reason'] !== null)<span class="admin-cal-meta">{{ $info['reason'] }}</span>@endif
-                                    @if($info['slots'] > 0)<span class="admin-cal-meta">{{ $places($info) }}</span>@endif
-                                    @if($info['slots'] > 0 && $info['reason'] === null)<span class="admin-cal-meta">{{ $sessionCount($info['slots']) }}</span>@endif
+                            <li class="admin-cal-cell" data-cal-day="{{ $cell['day']['key'] }}">
+                                <a href="{{ $cal->dayUrl($cell['day']['key']) }}" @class(['admin-cal-link', 'is-'.$cell['day']['status']->value, 'is-today' => $cell['day']['isToday'], 'is-selected' => $day && $day['key'] === $cell['day']['key']]) aria-label="{{ $cal->cellLabel($cell['day']) }}" @if($day && $day['key'] === $cell['day']['key']) aria-current="true" @endif>
+                                    <span class="admin-cal-cell-head"><span class="admin-cal-number">{{ $cell['day']['date']->day }}</span>@if($cell['day']['needsAction'] > 0)<span class="admin-cal-flag" data-cal-warning>{{ $cell['day']['needsAction'] }} need action</span>@endif</span>
+                                    <span class="admin-cal-status">{{ $cell['day']['label'] }}</span>
+                                    @if($cell['day']['reason'] !== null)<span class="admin-cal-meta">{{ $cell['day']['reason'] }}</span>@endif
+                                    @if($cell['day']['slots'] > 0)<span class="admin-cal-meta">{{ $cal->places($cell['day']) }}</span>@endif
+                                    @if($cell['day']['slots'] > 0 && $cell['day']['reason'] === null)<span class="admin-cal-meta">{{ $cal->sessionCount($cell['day']['slots']) }}</span>@endif
+                                    @if($cell['day']['slots'] > 0)<span class="admin-cal-fill" aria-hidden="true"><span style="width: {{ $cal->fill($cell['day']) }}%"></span></span>@endif
                                 </a>
                             </li>
                         @endif
                     @endforeach
                 @endforeach
             </ol>
-            @php($agenda = collect($monthDays)->filter(fn ($info) => $info['hasContent'] || $info['bookings'] > 0))
             <ol class="admin-cal-agenda" aria-label="{{ $month->format('F Y') }} days with sessions, closures or bookings" data-calendar-agenda>
-                @forelse($agenda as $info)
-                    <li><a href="{{ $dayUrl($info['key']) }}" @class(['admin-cal-agenda-link', 'is-'.$info['status']->value, 'is-today' => $info['isToday'], 'is-selected' => $day && $day['key'] === $info['key']]) aria-label="{{ $cellLabel($info) }}">
+                @forelse($cal->agenda() as $info)
+                    <li><a href="{{ $cal->dayUrl($info['key']) }}" @class(['admin-cal-agenda-link', 'is-'.$info['status']->value, 'is-today' => $info['isToday'], 'is-selected' => $day && $day['key'] === $info['key']]) aria-label="{{ $cal->cellLabel($info) }}">
                         <span class="admin-cal-agenda-date">{{ $info['date']->format('D, M j') }}</span>
-                        <span class="admin-cal-status text-break">{{ $statusText($info) }}</span>
-                        @if($info['slots'] > 0)<span class="admin-cal-meta">{{ $places($info) }} &middot; {{ $sessionCount($info['slots']) }}</span>@endif
+                        <span class="admin-cal-status text-break">{{ $cal->statusText($info) }}</span>
+                        @if($info['slots'] > 0)<span class="admin-cal-meta">{{ $cal->places($info) }} &middot; {{ $cal->sessionCount($info['slots']) }}</span>@endif
                         @if($info['needsAction'] > 0)<span class="admin-cal-flag">{{ $info['needsAction'] }} need action</span>@endif
                     </a></li>
                 @empty
@@ -146,8 +134,7 @@
                         @if($errors->dayCapacity->any())<div class="alert alert-danger py-2" role="alert">{{ $errors->dayCapacity->first() }}</div>@endif
                         <div class="admin-cal-capacity">
                             @foreach($daySlots as $row)
-                                @php($slot = $row['schedule'])
-                                <div><label for="capacity-{{ $slot->id }}" class="form-label">{{ $slot->sessionName() ?? $slot->timeRange() }}</label><input id="capacity-{{ $slot->id }}" name="capacities[{{ $slot->id }}]" type="number" min="{{ max(1, $row['booked']->count()) }}" max="4294967295" step="1" required value="{{ $errors->dayCapacity->any() && is_scalar(old('capacities.'.$slot->id)) ? old('capacities.'.$slot->id) : $slot->capacity }}" @class(['form-control', 'is-invalid' => $errors->dayCapacity->has('capacities.'.$slot->id)])>@if($row['booked']->isNotEmpty())<span class="form-text">At least {{ $row['booked']->count() }} (booked)</span>@endif</div>
+                                <div><label for="capacity-{{ $row['schedule']->id }}" class="form-label">{{ $row['schedule']->sessionName() ?? $row['schedule']->timeRange() }}</label><input id="capacity-{{ $row['schedule']->id }}" name="capacities[{{ $row['schedule']->id }}]" type="number" min="{{ max(1, $row['booked']->count()) }}" max="4294967295" step="1" required value="{{ $errors->dayCapacity->any() && is_scalar(old('capacities.'.$row['schedule']->id)) ? old('capacities.'.$row['schedule']->id) : $row['schedule']->capacity }}" @class(['form-control', 'is-invalid' => $errors->dayCapacity->has('capacities.'.$row['schedule']->id)])>@if($row['booked']->isNotEmpty())<span class="form-text">At least {{ $row['booked']->count() }} (booked)</span>@endif</div>
                             @endforeach
                         </div>
                         <button type="submit" class="btn btn-outline-primary mt-2" data-saving-label="Saving…">Save capacity</button>
@@ -156,17 +143,16 @@
 
                 <h4 class="h6 mt-3 mb-2">Sessions</h4>
                 @forelse($daySlots as $row)
-                    @php($slot = $row['schedule'])
-                    <article class="admin-cal-slot" aria-label="{{ $slotLabel($slot) }}" data-day-slot="{{ $slot->id }}">
+                    <article class="admin-cal-slot" aria-label="{{ $cal->slotLabel($row['schedule']) }}" data-day-slot="{{ $row['schedule']->id }}">
                         <div class="admin-cal-slot-head">
-                            <strong>{{ $slotLabel($slot) }}</strong>
-                            <span @class(['service-status', 'is-active' => $slot->is_active])>{{ $slot->is_active ? 'On' : 'Off' }}</span>
+                            <strong>{{ $cal->slotLabel($row['schedule']) }}</strong>
+                            <span @class(['service-status', 'is-active' => $row['schedule']->is_active])>{{ $row['schedule']->is_active ? 'On' : 'Off' }}</span>
                         </div>
-                        <p class="small mb-2">{{ $row['booked']->count() }}/{{ $slot->capacity }} booked &middot; {{ $row['remaining'] }} left</p>
+                        <p class="small mb-2">{{ $row['booked']->count() }}/{{ $row['schedule']->capacity }} booked &middot; {{ $row['remaining'] }} left</p>
                         @unless($day['isPast'])
                             <div class="admin-cal-slot-actions">
-                                @if($slot->is_active || ! $row['started'])
-                                    <form method="POST" action="{{ route('admin.schedules.status', $slot) }}" data-service-submit>@csrf @method('PATCH')<input type="hidden" name="return_filters[calendar]" value="{{ $day['key'] }}"><input type="hidden" name="is_active" value="{{ $slot->is_active ? '0' : '1' }}">@if($slot->is_active && $row['booked']->isNotEmpty())<div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="day-confirm-{{ $slot->id }}" name="confirm_deactivate" value="1" required><label class="form-check-label small" for="day-confirm-{{ $slot->id }}">Keep {{ $row['booked']->count() }} active {{ $row['booked']->count() === 1 ? 'booking' : 'bookings' }} and turn off</label></div>@endif<button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Turn {{ $slot->is_active ? 'off' : 'on' }} {{ $slotLabel($slot) }}">{{ $slot->is_active ? 'Turn off' : 'Turn on' }}</button></form>
+                                @if($row['schedule']->is_active || ! $row['started'])
+                                    <form method="POST" action="{{ route('admin.schedules.status', $row['schedule']) }}" data-service-submit>@csrf @method('PATCH')<input type="hidden" name="return_filters[calendar]" value="{{ $day['key'] }}"><input type="hidden" name="is_active" value="{{ $row['schedule']->is_active ? '0' : '1' }}">@if($row['schedule']->is_active && $row['booked']->isNotEmpty())<div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="day-confirm-{{ $row['schedule']->id }}" name="confirm_deactivate" value="1" required><label class="form-check-label small" for="day-confirm-{{ $row['schedule']->id }}">Keep {{ $row['booked']->count() }} active {{ $row['booked']->count() === 1 ? 'booking' : 'bookings' }} and turn off</label></div>@endif<button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Turn {{ $row['schedule']->is_active ? 'off' : 'on' }} {{ $cal->slotLabel($row['schedule']) }}">{{ $row['schedule']->is_active ? 'Turn off' : 'Turn on' }}</button></form>
                                 @endif
                             </div>
                         @endunless
@@ -193,6 +179,8 @@
     </div>
 </section>
 
-@include('admin.schedules.partials.office-hours')
-@include('admin.schedules.partials.closed-days')
+<div class="sched-cards">
+    @include('admin.schedules.partials.office-hours')
+    @include('admin.schedules.partials.closed-days')
+</div>
 @endsection

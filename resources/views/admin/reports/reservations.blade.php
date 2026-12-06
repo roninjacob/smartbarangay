@@ -1,55 +1,61 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-<div class="reservation-reports">
-    <section class="dashboard-panel report-controls p-3 p-md-4" aria-labelledby="report-scope">
-        <h2 id="report-scope" class="h5">Reservation Report</h2>
-        <p class="text-secondary">Requests submitted in this period, by status. Times are Philippine time. Status is the request's current status.</p>
+{{-- Reports (screen 3 of docs/design/direction-d.html): filters, four charts whose titles state the takeaway,
+     then the request table. The charts read the report services' data through ReportChartPresenter. --}}
+<div class="report-page">
+    <x-ui.card title="Reservation Report" heading-id="report-scope" subtitle="Requests submitted in this period, by status. Times are Philippine time. Status is the request's current status." class="report-controls" data-reveal>
+        <x-slot:actions>@if($report)@include('admin.reports.partials.csv-download', ['exportKind' => 'reservations'])@endif</x-slot:actions>
         @if($errors->any())<div class="alert alert-danger" role="alert">Please correct the filters. No report totals are shown.<ul class="mb-0">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul></div>@endif
         @include('admin.reports.partials.filters', ['reportKind' => 'reservations', 'filterPrefix' => 'report'])
-    </section>
-    @if($reportError)<div class="alert alert-warning mt-3" role="alert">{{ $reportError }}</div>@endif
+    </x-ui.card>
+    @if($reportError)<div class="alert alert-warning" role="alert">{{ $reportError }}</div>@endif
     @if($report)
-        <p class="report-period mt-4"><strong>{{ $period['start']->format('M j, Y') }} – {{ $period['end']->format('M j, Y') }}</strong> · Philippine time<br>@include('admin.reports.partials.scope-note')</p>
-        <section class="report-status-board" aria-label="Submitted request summary">
-            <div class="report-total"><span class="report-total-icon"><x-app-icon name="document"/></span><div><h2>Total Requests Submitted</h2><strong>{{ number_format($report['total']) }}</strong><p>Submitted within the selected period</p></div></div>
-            <div class="report-status-grid">@foreach($statuses as $status)<div class="report-status-entry"><h3>{{ $status->label() }}</h3><strong>{{ number_format($report['counts'][$status->value]) }}</strong></div>@endforeach</div>
-            <p class="report-status-note">Current status of selected submissions. Counts use the same period.</p>
+        <p class="report-period"><strong>{{ $period['start']->format('M j, Y') }} – {{ $period['end']->format('M j, Y') }}</strong> · Philippine time · @include('admin.reports.partials.scope-note')</p>
+        <section class="ui-stats is-3" aria-label="Submitted request summary" data-reveal-group>
+            <x-ui.stat label="Total Requests Submitted" :value="$report['total']" icon="document" note="Submitted within the selected period" data-reveal/>
+            <x-ui.stat label="Completed" :value="$report['counts']['completed']" icon="check-circle" note="Current status of these requests" data-reveal/>
+            <x-ui.stat label="Still in progress" :value="$report['counts']['pending'] + $report['counts']['under_review'] + $report['counts']['approved'] + $report['counts']['ready_for_pickup']" icon="clock" note="Pending to Ready for Pickup" data-reveal/>
         </section>
-        <div class="row g-3 mt-1 report-chart-grid">
-            <section class="col-12 col-xl-7"><div class="dashboard-panel p-3 p-md-4 h-100">
-                <h2 class="h5">Requests Submitted Over Time</h2><p class="text-secondary">{{ ucfirst($report['bucket']) }} buckets · Philippine time · Missing buckets count as zero.</p>
-                @if($report['total'] === 0)<p class="report-empty">No submissions in this period.</p>@else
-                    @php
-                        $series = $report['series']; $peak = max(1, max(array_column($series, 'count'))); $last = max(1, count($series) - 1);
-                        $points = implode(' ', array_map(fn ($row, $i) => (55 + $i * 590 / $last).','. (215 - $row['count'] * 170 / $peak), $series, array_keys($series)));
-                    @endphp
-                    <svg class="report-line" viewBox="0 0 680 290" role="img" aria-labelledby="submission-chart-title submission-chart-desc">
-                        <title id="submission-chart-title">Requests submitted over time</title><desc id="submission-chart-desc">{{ $report['total'] }} submissions. Highest bucket: {{ $peak }}. Exact dates and counts follow in the chart data table.</desc>
-                        <path d="M55 35 V215 H650" fill="none" stroke="#6B7280"/>
-                        @foreach([0, 1, 2] as $tick)<text x="45" y="{{ 219 - $tick * 85 }}" text-anchor="end">{{ round($peak * $tick / 2, 1) }}</text>@endforeach
-                        <polyline points="{{ $points }}" fill="none" stroke="#1F5EA8" stroke-width="3"/>
-                        <text x="55" y="243">{{ $series[0]['label'] }}</text><text x="645" y="264" text-anchor="end">{{ $series[count($series)-1]['label'] }}</text>
-                        <text x="350" y="286" text-anchor="middle">Philippine time</text>
-                    </svg>
-                    <details><summary>View exact chart dates and counts</summary><div class="report-chart-data"><table class="table table-sm"><caption>Submissions per {{ $report['bucket'] }} in Philippine time</caption><thead><tr><th scope="col">Date / time</th><th scope="col">Requests</th></tr></thead><tbody>@foreach($series as $row)<tr><th scope="row">{{ $row['label'] }}</th><td>{{ $row['count'] }}</td></tr>@endforeach</tbody></table></div></details>
+
+        @php
+            $overTime = $charts->columns($report['series'], $report['bucket'], 'request', 'requests');
+            $byService = $charts->requestServices($report['services']);
+            $byStatus = $charts->donut($report['counts'], $report['total']);
+        @endphp
+        <section class="report-charts" aria-label="Charts">
+            <x-ui.chart-card :title="$overTime['title'] ?? 'Requests Submitted Over Time'" :subtitle="'Requests submitted per '.$report['bucket'].' · Philippine time · Missing '.$report['bucket'].'s count as zero.'" data-reveal>
+                @if($overTime)
+                    <x-ui.chart-columns :chart="$overTime" label="Requests submitted over time"/>
+                    <details class="report-chart-data"><summary>View exact chart dates and counts</summary><div class="table-responsive"><table class="table table-sm"><caption>Submissions per {{ $report['bucket'] }} in Philippine time</caption><thead><tr><th scope="col">Date / time</th><th scope="col" class="num">Requests</th></tr></thead><tbody>@foreach($report['series'] as $row)<tr><th scope="row">{{ $row['label'] }}</th><td class="num">{{ $row['count'] }}</td></tr>@endforeach</tbody></table></div></details>
+                @else
+                    <x-ui.empty-state title="No submissions in this period." illustration="calendar"/>
                 @endif
-            </div></section>
-            <section class="col-12 col-xl-5"><div class="dashboard-panel p-3 p-md-4 h-100"><h2 class="h5">Most Requested Services</h2><p class="text-secondary">Top 5 by submissions. Names reflect the current linked Service records.</p>
-                @if($report['services']->isEmpty())<p class="report-empty">No services to rank in this period.</p>@else
-                    <ol class="report-services">@foreach($report['services'] as $service)<li><div class="report-bar-label"><span>{{ $service->name }}</span><strong>{{ $service->total }} {{ (int) $service->total === 1 ? 'request' : 'requests' }}</strong></div><div class="report-bar-track" aria-hidden="true"><div style="width: {{ 100 * $service->total / $report['services']->first()->total }}%"></div></div></li>@endforeach</ol>
-                    <p class="small text-secondary mb-0">Ties ordered by service record. Top 5 may represent only part of the total.</p>
+            </x-ui.chart-card>
+            <x-ui.chart-card :title="$byService['title'] ?? 'Most Requested Services'" subtitle="Top 5 by submissions. Names reflect the current linked Service records. Ties are ordered by service record." data-reveal>
+                @if($byService)
+                    <x-ui.chart-bars :chart="$byService" label="Requests by service"/>
+                @else
+                    <x-ui.empty-state title="No services to rank in this period."/>
                 @endif
-            </div></section>
-        </div>
-        <section class="dashboard-panel p-3 p-md-4 mt-3" aria-labelledby="report-table-title"><div class="report-filter-actions justify-content-between mb-3"><h2 class="h5" id="report-table-title">Submitted Requests</h2>@include('admin.reports.partials.csv-download', ['exportKind' => 'reservations'])</div><p class="text-secondary">Downloads all matching submissions, across all pages. Status is current at export time.</p>
+            </x-ui.chart-card>
+            <x-ui.chart-card :title="$byStatus['title'] ?? 'Requests by status'" subtitle="Current status of the requests submitted in this period" data-reveal>
+                @if($byStatus)
+                    <x-ui.chart-donut :chart="$byStatus" label="Status breakdown"/>
+                @else
+                    <x-ui.empty-state title="No requests to break down by status."/>
+                @endif
+            </x-ui.chart-card>
+        </section>
+
+        <x-ui.card title="Submitted Requests" heading-id="report-table-title" subtitle="Newest first. The CSV download has all matching submissions, across all pages. Status is current at export time." :padded="false" data-reveal>
             @if($report['reservations']->isEmpty())<p class="report-empty">No requests on this page. Choose another period or return to the first page.</p>@endif
             <div class="table-responsive report-table" tabindex="0" role="region" aria-label="Submitted requests; scroll horizontally on small screens">
-                <table class="table align-middle"><caption>Newest submissions first. Current status, not historical period-end status.</caption><thead><tr><th scope="col">Request</th><th scope="col">Resident</th><th scope="col">Service</th><th scope="col">Submitted (Philippine time)</th><th scope="col">Current status</th><th scope="col">Action</th></tr></thead><tbody>
-                @foreach($report['reservations'] as $reservation)<tr><th scope="row">Request #{{ $reservation->id }}</th><td>{{ $reservation->user?->name ?? 'Former account' }}</td><td>{{ $reservation->service?->name ?? 'Unavailable service' }}</td><td>{{ $reservation->created_at->timezone('Asia/Manila')->format('M j, Y g:i A') }}</td><td><x-ui.status-badge :status="$reservation->status"/></td><td><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.reservations.show', $reservation) }}" aria-label="View Request #{{ $reservation->id }}">View details</a></td></tr>@endforeach
+                <table class="table align-middle"><caption class="visually-hidden">Newest submissions first. Current status, not historical period-end status.</caption><thead><tr><th scope="col">Request</th><th scope="col">Resident</th><th scope="col">Service</th><th scope="col">Submitted (Philippine time)</th><th scope="col">Current status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead><tbody>
+                @foreach($report['reservations'] as $reservation)<tr><th scope="row">Request #{{ $reservation->id }}</th><td>{{ $reservation->user?->name ?? 'Former account' }}</td><td>{{ $reservation->service?->name ?? 'Unavailable service' }}</td><td>{{ $reservation->created_at->timezone('Asia/Manila')->format('M j, Y g:i A') }}</td><td><x-ui.status-badge :status="$reservation->status"/></td><td class="text-end"><a class="btn btn-ghost btn-sm" href="{{ route('admin.reservations.show', $reservation) }}" aria-label="View Request #{{ $reservation->id }}">View details</a></td></tr>@endforeach
                 </tbody></table>
             </div>
             <div class="report-pagination"><span>{{ $report['reservations']->total() }} matching requests</span>{{ $report['reservations']->links('pagination.civic') }}</div>
-        </section>
+        </x-ui.card>
     @endif
 </div>
 @endsection

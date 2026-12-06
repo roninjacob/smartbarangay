@@ -1,14 +1,15 @@
+{{-- Resident Home: requests by status as labelled bars (mockup horizontal bar language). --}}
 @props(['statuses', 'counts', 'total'])
 @php($largest = max(1, ...array_values($counts)))
-<section class="card dashboard-panel status-bars-panel" aria-labelledby="status-overview-heading">
-    <div class="dashboard-panel-heading"><h2 id="status-overview-heading"><span class="panel-icon is-indigo" aria-hidden="true"><x-app-icon name="chart"/></span>Requests by status</h2><span class="panel-count">{{ number_format($total) }} total</span></div>
-    <dl class="status-bars mb-0" data-status-bars>
+<x-ui.card title="Requests by status" headingId="status-overview-heading" data-reveal>
+    <x-slot:actions><span class="ui-badge tone-info">{{ number_format($total) }} total</span></x-slot:actions>
+    <dl class="rh-bars">
         @foreach($statuses as $status)
-            <div class="status-bar tone-{{ $status->value }}" style="--bar: {{ round(100 * $counts[$status->value] / $largest, 2) }}%">
+            <div class="status-{{ $status->value }}" style="--bar: {{ round(100 * $counts[$status->value] / $largest, 2) }}%">
                 <dt>{{ $status->label() }}</dt>
                 <dd>{{ number_format($counts[$status->value]) }}</dd>
-                <span class="status-bar-track" aria-hidden="true"><span></span></span>
+                <span class="rh-bar" aria-hidden="true"><span></span></span>
             </div>
         @endforeach
     </dl>
-</section>
+</x-ui.card>

@@ -17,10 +17,11 @@ toggles.forEach((button) => {
     button.addEventListener('click', async () => {
         const previous = normalizeTheme(document.documentElement.getAttribute('data-bs-theme'));
         const theme = nextTheme(previous);
-        // Cross-fade colours for one switch only (motion.css); never on page load.
+        // Cross-fade every colour for one switch only (mockup: .theme-switching, 350ms, removed after 420ms);
+        // never on page load, so there is no flash or jump.
         if (!prefersReducedMotion()) {
-            document.documentElement.classList.add('is-theme-switching');
-            window.setTimeout(() => document.documentElement.classList.remove('is-theme-switching'), 320);
+            document.documentElement.classList.add('theme-switching');
+            window.setTimeout(() => document.documentElement.classList.remove('theme-switching'), 420);
         }
         applyTheme(theme);
         const saveUrl = button.dataset.themeSaveUrl;

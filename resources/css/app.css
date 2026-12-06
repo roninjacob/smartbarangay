@@ -1,39 +1,30 @@
-/* Stylesheet entry. Order matters:
-   1. vendor and tokens; 2. base and utilities; 3. page stylesheets (kept until each page is redesigned);
-   4. the UI foundation (layout, components, motion), last so it wins ties with older page rules.
-   See docs/ARCHITECTURE.md, "UI foundation". */
+/* Stylesheet entry. One design system, ported from docs/design/direction-d.html (see docs/ARCHITECTURE.md,
+   "UI foundation"):
+   1. vendor, tokens and base;
+   2. the protected and frozen stylesheets (QR verification, landing, sign-in pages), unchanged, in the same
+      position relative to the system as before so they render exactly as they did;
+   3. the system: layout (shell), components, motion, utilities;
+   4. page stylesheets, which only arrange system components for one area.
+   document-designer.css stays before Bootstrap: its print and paper rules must not be overridden by it. */
 @import '@fontsource-variable/plus-jakarta-sans';
 @import './document-designer.css';
 @import 'bootstrap/dist/css/bootstrap.min.css';
 @import './tokens.css';
 @import './base.css';
-@import './utilities.css';
 
-@import './services.css';
-@import './reservations.css';
-@import './reservation-activity.css';
-@import './reports.css';
-@import './users.css';
 @import './qr-verification.css';
-@import './document-builder.css';
-@import './theme.css';
-@import './civic-redesign.css';
-@import './civic-refinements.css';
-@import './module-refinements.css';
-@import './schedules.css';
-@import './admin-calendar.css';
-@import './resident-calendar.css';
-@import './civic-interactions.css';
-@import './civic-workspaces.css';
 @import './landing.css';
 @import './auth.css';
-@import './notification-live.css';
-@import './attention.css';
-@import './dashboard.css';
-@import './modules-reservations.css';
-@import './modules-account.css';
-@import './modules-admin.css';
 
 @import './layout.css';
 @import './components.css';
 @import './motion.css';
+@import './utilities.css';
+
+@import './dashboard.css';
+@import './requests.css';
+@import './calendar.css';
+@import './reports.css';
+@import './admin.css';
+@import './account.css';
+@import './document-builder.css';

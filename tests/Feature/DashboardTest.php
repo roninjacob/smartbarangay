@@ -8,6 +8,7 @@ use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
+use App\View\Presenters\AdminDashboardPresenter;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -56,10 +57,10 @@ class DashboardTest extends TestCase
         $user = $this->user($role);
         $this->actingAs($user)->get($path)->assertOk()
             ->assertViewIs('dashboards.'.strtolower($label))
-            ->assertViewHas('totalReservations', 0)
+            ->assertViewHas('counts', fn (array $counts) => array_sum($counts) === 0)
             ->assertSee($label.' Area')->assertSee('Dashboard')->assertSee($user->name)
             ->assertSee('Barangay Calayo')->assertSee('Nasugbu, Batangas')
-            ->assertSee('No reservations yet')->assertSee('Profile / Account Settings')
+            ->assertSee($role === UserRole::Admin ? 'No appointments today' : 'No reservations yet')->assertSee('Profile / Account Settings')
             ->assertSee('aria-current="page"', false)
             ->assertSee('data-bs-target="#app-sidebar"', false)
             ->assertSee('method="POST"', false)->assertSee('name="_token"', false)
@@ -126,14 +127,14 @@ class DashboardTest extends TestCase
         $this->reservation($resident, ReservationStatus::Approved, 'Tomorrow service', '2026-10-08');
 
         $this->actingAs($admin)->get('/admin/home')->assertOk()
-            ->assertViewHas('totalResidents', 2)->assertViewHas('totalReservations', count(ReservationStatus::cases()) + 2)
-            ->assertViewHas('needsAttention', 3)->assertViewHas('todayReservations', count(ReservationStatus::cases()))
             ->assertViewHas('counts', fn ($counts) => $counts['pending'] === 2
                 && $counts['under_review'] === 1 && $counts['approved'] === 2
                 && $counts['ready_for_pickup'] === 1 && $counts['completed'] === 1 && $counts['rejected'] === 1)
             ->assertViewHas('dashboardDate', fn ($date) => $date->toDateString() === '2026-10-07')
-            ->assertViewHas('recentReservations', fn ($rows) => $rows->count() === 6)
-            ->assertSee('Tomorrow service');
+            // Today's appointments leave out Cancelled and Rejected requests; tomorrow's request is not listed.
+            ->assertViewHas('home', fn (AdminDashboardPresenter $home) => $home->waitingForReview() === 3
+                && $home->appointmentCount() === count(ReservationStatus::cases()) - 2)
+            ->assertSee('Ready for Pickup service')->assertDontSee('Cancelled service')->assertDontSee('Tomorrow service');
     }
 
     public function test_recent_rows_show_status_and_schedule_without_private_processing_details(): void

@@ -23,6 +23,31 @@ export function countUp(element, target, duration = COUNT_DURATION) {
     requestAnimationFrame(tick);
 }
 
+// Number text as the server prints it: optional prefix, thousands separators, fixed decimals.
+export function formatCount(value, decimals = 0, prefix = '') {
+    return prefix + value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+}
+
+// Mockup count-up: 900ms with a cubic ease-out from zero to data-count (data-pre, data-dec), then the exact
+// server-rendered text. Reduced motion shows the final text at once.
+export function countUpTo(element, duration = 900) {
+    const end = Number.parseFloat(element.dataset.count);
+    if (!Number.isFinite(end) || end <= 0 || prefersReducedMotion()) return;
+    const finalText = element.textContent;
+    const decimals = Number(element.dataset.dec || 0);
+    const prefix = element.dataset.pre || '';
+    let startedAt = null;
+    const step = (now) => {
+        startedAt ??= now;
+        const progress = Math.min(1, (now - startedAt) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        element.textContent = progress >= 1 ? finalText : formatCount(end * eased, decimals, prefix);
+        if (progress < 1) requestAnimationFrame(step);
+    };
+    element.textContent = formatCount(0, decimals, prefix);
+    requestAnimationFrame(step);
+}
+
 // Decorative status chip that cycles through real status labels (landing and account pages only).
 export function cycleStatusChip(chip, statuses, onStep = () => {}, interval = 2600) {
     if (!chip || statuses.length < 2) return;

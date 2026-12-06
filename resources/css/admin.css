@@ -1,0 +1,767 @@
+:is(.service-status,.account-status,.requirement-label) {
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 6px 10px;
+}
+.resident-account-contact {
+    display: block;
+    color: var(--ds-muted);
+    font-weight: 400;
+    margin-top: .35rem;
+    font-size: .85rem;
+    overflow-wrap: anywhere;
+}
+.reservation-log-feed>li {
+    display: grid;
+    grid-template-columns: 32px minmax(150px,.7fr) minmax(0,1.5fr);
+    gap: 16px;
+    border: 1px solid var(--ds-border);
+    border-left: 3px solid var(--ds-primary);
+    border-radius: 14px;
+    background: var(--ds-surface);
+    padding: 22px;
+}
+.activity-feed-marker {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: var(--ds-soft);
+    color: var(--ds-ink);
+    display: grid;
+    place-items: center;
+}
+.activity-feed-marker svg {
+    width: 16px;
+    height: 16px;
+}
+.activity-context {
+    overflow-wrap: anywhere;
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    font-size: .9rem;
+    min-width: 0;
+}
+.activity-context>a {
+    font-weight: 700;
+    text-decoration: none;
+}
+.reservation-log-feed .activity-content,
+.admin-editor,
+.document-preview,
+.reservation-log-panel {
+    min-width: 0;
+}
+.reservation-log-feed {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.activity-content {
+    padding-block: 4px;
+    min-width: 0;
+}
+.admin-catalog-intro.rv-intro {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: clamp(1rem, 2.2vw, 1.75rem);
+    border: 1px solid var(--ds-tint-border);
+    border-inline-start: .35rem solid var(--ds-primary);
+    border-radius: var(--ds-radius-lg);
+    background: linear-gradient(110deg, var(--ds-tint), var(--ds-surface) 80%);
+}
+.admin-catalog-intro::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 0 40%;
+    pointer-events: none;
+    background: repeating-radial-gradient(ellipse at 100% 160%, transparent 0 19px, var(--ds-tint-border) 20px, transparent 21px 34px);
+    opacity: .65;
+}
+.admin-catalog-intro .rv-intro-text {
+    color: var(--ds-ink);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.admin-service-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+    gap: 1rem;
+    padding: clamp(.85rem, 2vw, 1.5rem);
+    margin: 0;
+}
+.admin-service-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--ds-border-strong);
+    border-radius: var(--ds-radius-lg);
+    background: var(--ds-surface);
+}
+.admin-service-card header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .65rem;
+    padding: 1rem;
+    border-radius: inherit;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    border-bottom: 1px solid var(--ds-border);
+    background: linear-gradient(115deg, var(--ds-tint), var(--ds-surface));
+}
+.admin-service-card header .panel-icon {
+    width: 2.65rem;
+    height: 2.65rem;
+    color: white;
+    background: linear-gradient(120deg, var(--ds-tint), var(--ds-accent-tint));
+}
+.admin-service-card h3 {
+    margin: 0;
+    font-size: 1.08rem;
+    line-height: 1.3;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    color: var(--ds-ink);
+}
+.admin-service-description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: .85rem 1rem 0;
+    color: var(--ds-muted);
+}
+.admin-service-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .85rem 1rem;
+    margin: 0;
+    padding: 1rem;
+}
+.admin-service-facts dt {
+    color: var(--ds-muted);
+    font-size: .76rem;
+    font-weight: 600;
+}
+.admin-service-facts dd {
+    margin: .18rem 0 0;
+    font-size: .87rem;
+    color: var(--ds-ink);
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+.admin-service-facts .catalog-metric {
+    background: var(--ds-soft);
+    padding: .7rem .8rem;
+    border-radius: var(--ds-radius-sm);
+}
+.admin-service-facts .catalog-metric dd {
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+}
+.admin-service-facts .fee-missing {
+    background: var(--ds-accent-tint);
+}
+.admin-service-facts .fee-missing dd {
+    font-size: .92rem;
+}
+.admin-service-facts .fee-free {
+    background: var(--ds-st-completed-bg);
+}
+.admin-service-facts small {
+    display: block;
+    font-size: .75rem;
+    font-weight: 450;
+    color: var(--ds-muted);
+}
+.admin-service-card .admin-row-actions {
+    justify-content: flex-end;
+    margin-top: auto;
+    padding: .7rem 1rem;
+    border-top: 1px solid var(--ds-border);
+}
+.admin-service-card:focus-within {
+    border-color: var(--ds-focus);
+}
+.admin-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+.admin-catalog.dashboard-panel,
+.admin-catalog .admin-requirements-table {
+    overflow: visible;
+}
+.admin-catalog .dropdown-menu {
+    z-index: 10;
+}
+.admin-catalog .dropdown-item {
+    min-height: 2.5rem;
+    display: flex;
+    align-items: center;
+}
+.admin-editor-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+}
+.admin-editor .rv-section-body {
+    display: grid;
+    gap: 1rem;
+}
+.admin-editor .rv-action-bar {
+    margin-block: 1rem;
+    border-inline-start: .25rem solid var(--ds-primary);
+}
+.admin-editor .dashboard-panel-heading,
+.admin-catalog > .dashboard-panel-heading {
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+    background: linear-gradient(100deg, var(--ds-tint), var(--ds-surface) 80%);
+    border-bottom: 1px solid var(--ds-border);
+}
+.admin-editor .catalog-file-panel .dashboard-panel-heading {
+    background: linear-gradient(100deg, var(--ds-st-under-review-bg), var(--ds-surface));
+}
+.admin-editor .catalog-rule-panel .dashboard-panel-heading {
+    background: linear-gradient(100deg, var(--ds-accent-tint), var(--ds-surface));
+}
+.admin-editor .catalog-file-panel input[type=file] {
+    padding: .85rem;
+    border-style: dashed;
+    background: var(--ds-soft);
+}
+.admin-editor .catalog-file-panel input[type=file]::file-selector-button {
+    margin: -.4rem .85rem -.4rem -.4rem;
+}
+.admin-editor .admin-form-field:focus-within .form-label {
+    color: var(--ds-ink);
+    text-decoration: underline;
+    text-underline-offset: .25em;
+    text-decoration-color: var(--ds-primary);
+}
+.catalog-amount-input {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: stretch;
+}
+.catalog-amount-input > span {
+    display: grid;
+    place-items: center;
+    padding-inline: .9rem;
+    color: var(--ds-ink);
+    background: var(--ds-tint);
+    border: 1px solid var(--ds-input-border);
+    border-inline-end: 0;
+    border-radius: var(--ds-radius-sm) 0 0 var(--ds-radius-sm);
+    font-weight: 700;
+}
+.catalog-amount-input .form-control {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+}
+.catalog-template-record {
+    display: grid;
+    gap: .65rem;
+    padding: .9rem 1rem;
+    margin: 0;
+    background: var(--ds-soft);
+    border-radius: var(--ds-radius);
+}
+.catalog-template-record div + div {
+    padding-top: .65rem;
+    border-top: 1px solid var(--ds-border);
+}
+.catalog-template-record dt {
+    font-size: .75rem;
+    color: var(--ds-muted);
+}
+.catalog-template-record dd {
+    margin: .15rem 0 0;
+    overflow-wrap: anywhere;
+    color: var(--ds-ink);
+}
+.requirement-label {
+    font-size: .8rem;
+    color: var(--ds-ink);
+    background: var(--ds-tint);
+    border-radius: 6px;
+    padding: .2rem .6rem;
+}
+.reservation-filters,
+.resident-account-filters {
+    margin: 0;
+    padding: 0 1.25rem 1.5rem;
+}
+.reservation-filter-actions {
+    display: flex;
+    align-items: flex-end;
+    gap: .5rem;
+    flex-wrap: wrap;
+}
+.service-panel-heading {
+    align-items: center;
+    flex-wrap: wrap;
+}
+.service-create-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+.service-catalog .table-responsive,
+.resident-account-catalog .table-responsive {
+    overflow-y: hidden;
+}
+.service-status {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 9px;
+    border-radius: 5px;
+    background: var(--ds-st-cancelled-bg);
+    color: var(--ds-st-cancelled-fg);
+}
+.service-status.is-active {
+    background: var(--ds-st-completed-bg);
+    color: var(--ds-st-completed-fg);
+}
+.service-form {
+    padding: 0 22px 24px;
+}
+.service-form .form-control,
+.service-form .form-select {
+    background-color: var(--ds-surface);
+}
+.service-form .form-label {
+    font-size: 13px;
+    font-weight: 600;
+}
+.service-form .form-text {
+    font-size: 12px;
+}
+.service-form-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+}
+.service-form-note {
+    padding: 24px;
+}
+.service-form-note h2 {
+    font-size: 15px;
+    font-weight: 600;
+}
+.service-form-note p {
+    font-size: 13px;
+    color: var(--ds-muted);
+    line-height: 1.7;
+}
+.requirement-service-name,
+.ra-head h2 {
+    overflow-wrap: anywhere;
+}
+.requirement-delete-modal .modal-content {
+    background: var(--ds-surface);
+}
+.requirement-delete-modal .btn-close {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 10px;
+}
+.document-preview-frame {
+    display: block;
+    width: 100%;
+    padding: clamp(8px, 2vw, 20px);
+    border: 1px solid var(--ds-border);
+    border-radius: 8px;
+    background: var(--ds-soft);
+}
+.pdf-preview-sheet {
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+    background: #fff;
+    box-shadow: var(--ds-shadow);
+}
+.document-preview-frame canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.pdf-preview-controls {
+    justify-content: center;
+    margin-bottom: 12px;
+}
+.document-preview-frame [hidden],
+.resident-account-field-label {
+    display: none;
+}
+.certificate-print-page {
+    background: var(--ds-page);
+    padding: 24px;
+}
+.certificate-print-page main,
+.certificate-print-controls {
+    max-width: 850px;
+    margin: 0 auto 24px;
+}
+.resident-account-filter-actions {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+.resident-account-table {
+    min-width: 800px;
+}
+.resident-account-details-link,
+.resident-account-details button[type="submit"] {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: normal;
+}
+.resident-residency-badge {
+    display: inline-flex;
+    margin-top: 4px;
+    white-space: normal;
+}
+.ra-head .resident-identity {
+    flex: 1 1 18rem;
+    min-width: 0;
+}
+.ra-history {
+    padding: 12px 0;
+    border-top: 1px solid var(--ds-border);
+}
+.ra-history strong {
+    color: var(--ds-ink);
+}
+.ra-request-icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-tint);
+    color: var(--ds-primary);
+}
+.ra-request-icon .app-icon {
+    width: 18px;
+    height: 18px;
+}
+.reservation-log-feed > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 1.5rem;
+    padding: 1.25rem 1.5rem;
+    border-top: 1px solid var(--ds-border);
+    overflow-wrap: anywhere;
+}
+.activity-context a {
+    font-weight: 600;
+}
+.sb-review-box {
+    margin-bottom: 20px;
+}
+.sb-review-box form {
+    margin-top: 14px;
+}
+.builder-guide {
+    color: var(--ds-muted);
+    font-size: 13px;
+    line-height: 1.8;
+    padding: 0 0 18px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--ds-border);
+}
+.builder-flow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+.builder-flow a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--ds-surface);
+    border: 1px solid var(--ds-border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    min-height: 48px;
+    color: var(--ds-ink);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+}
+.builder-flow span {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: var(--ds-soft);
+    font-size: 11px;
+}
+.builder-status-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 16px;
+    padding-top: 22px;
+    border-top: 1px solid var(--ds-border);
+}
+.builder-status-form>div {
+    flex: 1 1 240px;
+    max-width: 440px;
+}
+.builder-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 20px;
+    align-items: start;
+}
+.designer-help {
+    padding: 14px 16px;
+    border: 1px solid var(--ds-border);
+    border-radius: 12px;
+    margin-bottom: 18px;
+}
+.designer-help summary {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ds-ink);
+    cursor: pointer;
+}
+.designer-help .app-note {
+    margin: 12px 0 0;
+    line-height: 1.8;
+}
+.requirement-delete-modal .modal-header {
+    background: linear-gradient(120deg, var(--ds-st-rejected-bg), var(--ds-surface));
+}
+.adm-appointments {
+    display: grid;
+    gap: 8px;
+}
+.adm-appointment {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius);
+    background: var(--ds-surface);
+    color: var(--ds-text);
+    text-decoration: none;
+}
+.adm-appointment:hover {
+    border-color: var(--ds-tint-border);
+    color: var(--ds-text);
+}
+.adm-appointment .resident-avatar {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+}
+.adm-appointment-text {
+    display: grid;
+    min-width: 0;
+}
+.adm-appointment-text strong {
+    color: var(--ds-ink);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.adm-appointment-text span {
+    color: var(--ds-muted);
+    font-size: var(--ds-fs-sm);
+    overflow-wrap: anywhere;
+}
+.adm-appointment-state {
+    display: grid;
+    justify-items: end;
+    gap: 4px;
+}
+
+@media (max-width: 1199.98px) {
+    .resident-account-table {
+        display: block;
+        min-width: 0;
+    }
+    .resident-account-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .resident-account-table tbody {
+        display: block;
+    }
+    .resident-account-table tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        padding: 1.25rem;
+        border-top: 1px solid var(--ds-border);
+        gap: .85rem;
+    }
+    .resident-account-table tbody tr > * {
+        display: block;
+        width: auto;
+        padding: 0;
+        border: 0;
+    }
+    .resident-account-table th:first-child,
+    .resident-account-table td:last-child {
+        padding: 0;
+    }
+    .resident-account-field-label {
+        display: block;
+        color: var(--ds-muted);
+        font-size: .75rem;
+        margin-bottom: .25rem;
+    }
+    .resident-account-details-link {
+        width: 100%;
+    }
+}
+
+@media(max-width:991.98px) {
+    .resident-account-table tbody tr>*,
+    .resident-account-table th:first-child {
+        padding: 0;
+    }
+}
+
+@media(max-width:767px) {
+    .reservation-log-feed>li {
+        grid-template-columns: 28px minmax(0,1fr);
+        padding: 18px 16px;
+        gap: 10px;
+    }
+    .reservation-log-feed .activity-content {
+        grid-column: 2;
+    }
+    .builder-fields-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width:767.98px) {
+    .reservation-log-feed {
+        padding: 12px 16px 20px;
+    }
+    .reservation-log-feed>li {
+        padding: 18px;
+        gap: 16px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .admin-editor-grid,
+    .admin-service-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .admin-requirements-table .catalog-submission {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    .admin-requirements-table .catalog-file-type {
+        grid-column: 1 / -1;
+    }
+    .admin-requirements-table .admin-row-actions {
+        padding-top: .5rem;
+        border-top: 1px solid var(--ds-border);
+    }
+    .reservation-log-feed > li {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .8rem;
+        padding: 1.1rem;
+    }
+    .reservation-log-panel .service-pagination {
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .service-panel-heading,
+    .service-form {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+    .service-create-link {
+        width: 100%;
+    }
+    .service-form-actions .btn {
+        flex: 1;
+    }
+    .certificate-print-page {
+        padding: 16px;
+    }
+    .pdf-preview-controls .btn {
+        padding-inline: 10px;
+        font-size: 12px;
+    }
+    .adm-appointment {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+    .adm-appointment-state {
+        grid-column: 2;
+        justify-items: start;
+    }
+}
+
+@media (max-width: 479.98px) {
+    .resident-account-details button[type="submit"] {
+        width: 100%;
+    }
+}
+
+@media (hover: hover) {
+    .admin-service-card:hover {
+        border-color: var(--ds-primary);
+    }
+}
+
+@media print {
+    .unified-certificate-print {
+        margin: 0;
+        padding: 0;
+        background: #fff;
+    }
+    .unified-certificate-print .certificate-print-controls,
+    .unified-certificate-print .document-preview > h3,
+    .unified-certificate-print .document-preview > p,
+    .unified-certificate-print .document-preview-frame > :not(.certificate-print-pages) {
+        display: none;
+    }
+    .unified-certificate-print main,
+    .unified-certificate-print .document-preview,
+    .unified-certificate-print .document-preview-frame {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: #fff;
+    }
+    .unified-certificate-print .certificate-print-pages {
+        display: block;
+    }
+}
+.service-empty-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 12px; border-radius: 12px; background: var(--ds-tint); color: var(--ds-primary); }

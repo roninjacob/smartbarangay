@@ -1,46 +1,78 @@
-/* Motion utilities (Direction D: 380ms rise with a soft overshoot, 60ms stagger, 3px lift).
-   Transform and opacity only. Everything is off when the user prefers reduced motion (last block).
-   JS hooks live in app-shell.js: [data-reveal] gets .is-revealed when it enters the viewport,
-   [data-reveal-group] children get --reveal-i for the stagger. */
+/* Motion, as in docs/design/direction-d.html: 380ms rise with a soft overshoot and a 60ms stagger, a 3px hover
+   lift, a button press, count-up, charts that draw in, the toast that slides in and out, the dialog that eases
+   in, and the 350ms light/dark cross-fade. Transform and opacity only.
+   JS hooks: layouts/app adds html.js before paint; app-shell.js marks [data-reveal] items .is-revealed,
+   counts [data-count] numbers up, draws .chart elements (.drawn) and toast.js shows .ui-toast (.is-shown).
+   Everything is off with reduced motion (last block). */
 
 @keyframes ds-rise { from { opacity: 0; transform: translateY(var(--ds-rise)); } to { opacity: 1; transform: none; } }
-@keyframes ds-toast-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
-@keyframes ds-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes ds-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-@keyframes ds-spin { to { transform: rotate(360deg); } }
 @keyframes ds-sunrise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes ds-dialog-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes ds-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ds-spin { to { transform: rotate(360deg); } }
+@keyframes ds-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
-/* Reveal with stagger. */
-[data-reveal].is-revealed { animation: ds-rise var(--ds-dur-reveal) var(--ds-ease-reveal) both; animation-delay: calc(var(--reveal-i, 0) * var(--ds-stagger)); }
+@media (prefers-reduced-motion: no-preference) {
+    /* Staggered reveal (.rv): hidden only while JavaScript runs, and never past the safety timeout. */
+    html.js:not(.reveal-timeout) .sb-app [data-reveal]:not(.is-revealed) { opacity: 0; transform: translateY(var(--ds-rise)); }
+    html.js .sb-app [data-reveal].is-revealed { animation: ds-rise var(--ds-dur-reveal) var(--ds-ease-reveal) both; animation-delay: calc(var(--reveal-i, 0) * var(--ds-stagger)); }
 
-/* Hover lift and press. */
-.u-lift { transition: transform var(--ds-dur) var(--ds-ease-spring), box-shadow var(--ds-dur) var(--ds-ease), border-color var(--ds-dur) var(--ds-ease); }
+    /* Banner illustration: the sun rises once. */
+    html.js .sb-app .ui-illus .sunrise { animation: ds-sunrise 1.2s var(--ds-ease-reveal) .3s both; }
+
+    /* Native dialogs and Bootstrap modals ease in. */
+    .ui-confirm[open] { animation: ds-dialog-in var(--ds-dur-slow) var(--ds-ease-reveal) both; }
+    .ui-confirm[open]::backdrop { animation: ds-fade-in var(--ds-dur) var(--ds-ease) both; }
+    .sb-app .modal.fade .modal-dialog { transform: translateY(14px) scale(.98); transition: transform var(--ds-dur-slow) var(--ds-ease-reveal); }
+    .sb-app .modal.show .modal-dialog { transform: none; }
+    .sb-app .dropdown-menu.show { animation: ds-dialog-in var(--ds-dur) var(--ds-ease-reveal) both; }
+}
+
+/* Hover lift (.lift) and press. */
+.u-lift { transition: transform var(--ds-dur) var(--ds-ease-spring), box-shadow var(--ds-dur) var(--ds-ease-spring), border-color var(--ds-dur) var(--ds-ease-spring); }
 .u-lift:hover { transform: translateY(calc(var(--ds-lift) * -1)); box-shadow: var(--ds-shadow-lift); }
-.civic-ui .btn { transition: transform var(--ds-dur-fast) var(--ds-ease-spring), background-color var(--ds-dur) var(--ds-ease), border-color var(--ds-dur) var(--ds-ease), color var(--ds-dur) var(--ds-ease), box-shadow var(--ds-dur) var(--ds-ease); }
+.civic-ui .btn { transition: transform var(--ds-dur-fast) var(--ds-ease-spring), background-color var(--ds-dur-fast) var(--ds-ease-spring), box-shadow var(--ds-dur-fast) var(--ds-ease-spring), border-color var(--ds-dur) var(--ds-ease), color var(--ds-dur) var(--ds-ease); }
+.sb-app .btn:where(:not(:disabled, .disabled, .btn-close)):hover { transform: translateY(-1px); }
 .civic-ui :is(.btn-primary, .btn-danger, .btn-light):where(:not(:disabled, .disabled)):hover { transform: translateY(-1px); }
-.u-press:active,
-.civic-ui .btn:where(:not(:disabled, .disabled)):active { transform: translateY(0) scale(.98); }
-.civic-ui.civic-refined .rv-option:where(:not(.is-disabled)):hover { transform: translateY(-2px); }
+.u-press:active, .civic-ui .btn:where(:not(:disabled, .disabled)):active { transform: translateY(0); }
+.rv-option:where(:not(.is-disabled)):hover { transform: translateY(-2px); }
 
-/* Theme switch: colours cross-fade briefly. theme-toggle.js adds .is-theme-switching to <html> for one frame set. */
-html.is-theme-switching,
-html.is-theme-switching *,
-html.is-theme-switching *::before,
-html.is-theme-switching *::after { transition: background-color var(--ds-dur-slow) var(--ds-ease), border-color var(--ds-dur-slow) var(--ds-ease), color var(--ds-dur-slow) var(--ds-ease), fill var(--ds-dur-slow) var(--ds-ease), stroke var(--ds-dur-slow) var(--ds-ease) !important; }
+/* Charts draw in (.chart.drawn): bars grow, the line draws, labels fade in after. */
+.chart .bar { transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); transition: transform var(--ds-dur-chart) var(--ds-ease-spring); }
+.chart .hbar { transform-box: fill-box; transform-origin: left; transform: scaleX(0); transition: transform var(--ds-dur-chart) var(--ds-ease-spring); }
+.chart .line { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.1s var(--ds-ease-spring); }
+.chart :is(.area, .pt, .val, .seg-label) { opacity: 0; transition: opacity .5s var(--ds-ease-spring) .6s; }
+.chart .seg { transition: stroke-dasharray .9s var(--ds-ease-spring); }
+.chart.drawn .bar { transform: scaleY(1); }
+.chart.drawn .hbar { transform: scaleX(1); }
+.chart.drawn .line { stroke-dashoffset: 0; }
+.chart.drawn :is(.area, .pt, .val, .seg-label) { opacity: 1; }
+/* Without JavaScript the charts are drawn as they are. */
+html:not(.js) .chart :is(.bar, .hbar) { transform: none; }
+html:not(.js) .chart .line { stroke-dashoffset: 0; }
+html:not(.js) .chart :is(.area, .pt, .val, .seg-label) { opacity: 1; }
 
-/* Toast slide-in (flash toast and live notifications). */
-.civic-toast.showing, .civic-toast.show, .notification-toast { animation: ds-toast-in var(--ds-dur-slow) var(--ds-ease-reveal) both; }
-.civic-ui .civic-feedback:not([hidden]) { animation: ds-fade-in var(--ds-dur) var(--ds-ease) both; }
+/* Toast slides in from below and out again. Without JavaScript it is simply shown. */
+html.js .ui-toast { transform: translateY(140%); opacity: 0; transition: transform var(--ds-dur-toast) var(--ds-ease-spring), opacity var(--ds-dur-toast) var(--ds-ease-spring); }
+html.js .ui-toast.is-shown { transform: none; opacity: 1; }
 
 /* Skeleton shimmer for loading placeholders. */
 .u-skeleton { border-radius: var(--ds-radius-xs); background: linear-gradient(90deg, var(--ds-soft) 0%, var(--ds-hover) 50%, var(--ds-soft) 100%); background-size: 200% 100%; animation: ds-shimmer 1.4s linear infinite; color: transparent; }
 
-/* Greeting illustration: the sun rises once. */
-.ui-illustration .sunrise { animation: ds-sunrise 1.2s var(--ds-ease-reveal) .3s both; }
+/* Theme switch (.theme-switching of the mockup): every colour cross-fades for 350ms, once per switch.
+   theme-toggle.js adds the class for one switch only, never on page load, so nothing flashes or jumps.
+   !important is the mockup's own rule: it must win over every component's own transition for that moment. */
+html.theme-switching, html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after {
+    transition: background-color var(--ds-dur-theme) ease, color var(--ds-dur-theme) ease, border-color var(--ds-dur-theme) ease, fill var(--ds-dur-theme) ease, stroke var(--ds-dur-theme) ease, box-shadow var(--ds-dur-theme) ease !important;
+}
 
-/* Reduced motion: no animation, no transitions, no transforms on hover; the final state shows at once. */
+/* Reduced motion (the mockup's rule): no animation or transition anywhere; final states show at once. */
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
-    .u-lift:hover, .u-press:active, .civic-ui .btn:hover, .civic-ui .btn:active, .civic-ui.civic-refined .rv-option:hover { transform: none; }
-    .u-skeleton { animation: none; }
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    .u-lift:hover, .civic-ui .btn:hover, .civic-ui .btn:active, .rv-option:hover { transform: none; }
+    .chart :is(.bar, .hbar) { transform: none; }
+    .chart .line { stroke-dashoffset: 0; }
+    .chart :is(.area, .pt, .val, .seg-label) { opacity: 1; }
+    html.js .ui-toast { transform: none; opacity: 0; }
+    html.js .ui-toast.is-shown { opacity: 1; }
 }

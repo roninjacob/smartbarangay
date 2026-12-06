@@ -89,16 +89,24 @@ class AdminReservationProcessingTest extends TestCase
         DB::enableQueryLog();
         DB::flushQueryLog();
         $this->get('/admin/reservations?search=Document&status=pending')->assertOk()->assertSee('Showing 1–10 of 11 reservations')
-            ->assertSee('Document 11')->assertDontSee('Document 01')->assertSee('search=Document', false)->assertSee('status=pending', false);
+            ->assertSee($this->row('Document 11'), false)->assertDontSee($this->row('Document 01'), false)
+            ->assertSee('search=Document', false)->assertSee('status=pending', false);
         $selects = collect(DB::getQueryLog())->filter(fn ($query) => str_starts_with(strtolower($query['query']), 'select'));
         // Header and operational overview are bounded queries, independent of row count.
         $notificationQueries = $selects->filter(fn ($query) => str_contains($query['query'], '"notifications"'));
         $this->assertCount(2, $notificationQueries);
         // Prompt 03g: the admin nav badges add two fixed COUNT queries (requests and residents waiting for review).
         // Prompt 04b: session labels read the office-hours times once per request (8 -> 9).
-        $this->assertLessThanOrEqual(9, $selects->count() - $notificationQueries->count());
+        // Prompt 06B: the status tabs count requests per status and the Service filter lists services (9 -> 11).
+        $this->assertLessThanOrEqual(11, $selects->count() - $notificationQueries->count());
         DB::disableQueryLog();
-        $this->get('/admin/reservations?search=Document&status=pending&page=2')->assertOk()->assertSee('Document 01')->assertDontSee('Document 11');
+        $this->get('/admin/reservations?search=Document&status=pending&page=2')->assertOk()->assertSee($this->row('Document 01'), false)->assertDontSee($this->row('Document 11'), false);
+    }
+
+    /** The service cell of a list row (the Service filter also lists every service name). */
+    private function row(string $service): string
+    {
+        return '<span class="reservation-service">'.$service.'</span>';
     }
 
     public function test_details_show_contacts_requirements_and_history_without_credentials_or_uploads(): void

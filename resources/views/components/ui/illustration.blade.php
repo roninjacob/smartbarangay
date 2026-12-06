@@ -1,31 +1,27 @@
 @props(['name' => 'greeting'])
-{{-- Decorative inline illustrations drawn from tokens (they follow light and dark). Hidden from assistive tech.
-     Names: greeting (home, sea and sun), inbox, calendar, documents. --}}
-<svg {{ $attributes->class(['ui-illustration', 'is-'.$name]) }} viewBox="{{ $name === 'greeting' ? '0 0 300 170' : '0 0 120 96' }}" aria-hidden="true" focusable="false">
-    @switch($name)
-        @case('greeting')
-            <circle class="ui-ill-sun sunrise" cx="226" cy="58" r="26"/>
-            <path class="ui-ill-hill" d="M0 132c40-22 84-26 132-12s96 14 168-10v60H0Z"/>
-            <path class="ui-ill-sea" d="M0 150c22-8 40-8 62 0s40 8 62 0 40-8 62 0 40 8 62 0 34-8 52-2v24H0Z"/>
-            <path class="ui-ill-roof" d="M70 92 112 58l42 34"/>
-            <rect class="ui-ill-wall" x="80" y="88" width="64" height="44" rx="4"/>
-            <path class="ui-ill-check" d="m98 110 9 9 17-19"/>
-            @break
-        @case('inbox')
-            <rect class="ui-ill-wall" x="18" y="22" width="84" height="58" rx="10"/>
-            <path class="ui-ill-roof" d="M18 54h24l6 10h24l6-10h24"/>
-            <circle class="ui-ill-sun" cx="94" cy="20" r="9"/>
-            @break
-        @case('calendar')
-            <rect class="ui-ill-wall" x="20" y="18" width="80" height="66" rx="10"/>
-            <path class="ui-ill-roof" d="M20 38h80M42 12v12M78 12v12"/>
-            <path class="ui-ill-check" d="m48 60 8 8 16-17"/>
-            @break
-        @default
-            <rect class="ui-ill-hill" x="34" y="14" width="56" height="70" rx="8"/>
-            <rect class="ui-ill-wall" x="24" y="22" width="56" height="70" rx="8"/>
-            <path class="ui-ill-roof" d="M36 42h32M36 54h32M36 66h20"/>
-            <circle class="ui-ill-sun" cx="84" cy="78" r="12"/>
-            <path class="ui-ill-check-dark" d="m79 78 4 4 7-7"/>
-    @endswitch
+{{-- Decorative drawings copied from docs/design/direction-d.html, painted with tokens so they follow light and
+     dark. Hidden from assistive tech. greeting: the dashboard banner (sun rises once); inbox: the empty state;
+     calendar and documents: the same empty-state sheet with a different mark. --}}
+@if($name === 'greeting')
+<svg {{ $attributes->class(['ui-illus']) }} viewBox="0 0 300 150" aria-hidden="true" focusable="false">
+    <circle class="sunrise" cx="220" cy="62" r="30" style="fill:var(--ds-accent)" opacity=".9"/>
+    <path d="M0 112 70 58l40 32 44-46 70 68Z" style="fill:color-mix(in srgb,var(--ds-primary) 55%,var(--ds-surface))"/>
+    <path d="M150 112 210 70l90 42Z" style="fill:color-mix(in srgb,var(--ds-primary) 35%,var(--ds-surface))"/>
+    <rect x="0" y="108" width="300" height="42" style="fill:color-mix(in srgb,var(--ds-c5) 35%,var(--ds-surface))"/>
+    <path d="M0 124c18-8 32-8 50 0s32 8 50 0 32-8 50 0 32 8 50 0 32-8 50 0 32 8 50 0" fill="none" style="stroke:var(--ds-surface)" stroke-width="3" opacity=".8"/>
+    <path d="M88 108V84l22-18 22 18v24Z" style="fill:var(--ds-surface)"/><path d="M84 86l26-22 26 22" fill="none" style="stroke:var(--ds-primary)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="103" y="90" width="14" height="18" rx="2" style="fill:var(--ds-accent)"/>
 </svg>
+@else
+<svg {{ $attributes->class(['ui-illus']) }} width="120" height="96" viewBox="0 0 120 96" aria-hidden="true" focusable="false">
+    <ellipse cx="60" cy="86" rx="44" ry="6" style="fill:var(--ds-border)"/>
+    <rect x="30" y="14" width="60" height="70" rx="10" style="fill:var(--ds-surface);stroke:var(--ds-border)" stroke-width="2"/>
+    @if($name === 'calendar')
+        <path d="M30 32h60M46 8v12M74 8v12" style="stroke:var(--ds-border)" stroke-width="5" stroke-linecap="round"/>
+        <path d="M42 48h10M58 48h10M42 62h10" style="stroke:var(--ds-border)" stroke-width="5" stroke-linecap="round"/>
+    @else
+        <path d="M42 34h36M42 46h28M42 58h20" style="stroke:var(--ds-border)" stroke-width="5" stroke-linecap="round"/>
+    @endif
+    <circle cx="84" cy="62" r="17" style="fill:var(--ds-tint)"/><path d="m76.5 62 5 5 9.5-10" fill="none" style="stroke:var(--ds-primary)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+@endif

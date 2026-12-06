@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ReservationReportRequest;
 use App\Services\ReportingExclusions;
 use App\Services\ReservationReports;
+use App\View\Presenters\ReportChartPresenter;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -34,6 +35,7 @@ class ReservationReportController extends Controller
             'pageTitle' => 'Reservation Reports', 'pageHeading' => 'Reservation Reports', 'pageSection' => 'Reports & Analytics',
             'filters' => $filters, 'period' => $period, 'modes' => ReservationReportRequest::MODES,
             'statuses' => ReservationStatus::cases(), 'report' => $data, 'reportError' => $error,
+            'charts' => new ReportChartPresenter,
         ]);
     }
 }

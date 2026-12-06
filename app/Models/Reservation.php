@@ -325,6 +325,30 @@ class Reservation extends Model
         };
     }
 
+    /** Admin request list filters other than status: search, follow-up list, service and appointment date. */
+    public function scopeAdminFilters(Builder $query, array $filters): Builder
+    {
+        return $query->searchResidentOrService($filters['search'] ?? '')
+            ->followup($filters['followup'] ?? null)
+            ->when($filters['service'] ?? null, fn (Builder $query, $service) => $query->forService((int) $service))
+            ->when($filters['date'] ?? null, fn (Builder $query, string $date) => $query->onAppointmentDate($date));
+    }
+
+    /** Admin dashboard "Today's appointments": requests on the date that are still coming or already collected. */
+    public function scopeDayAgenda(Builder $query, CarbonInterface $day): Builder
+    {
+        return $query->onAppointmentDate($day->toDateString())
+            ->whereNotIn('status', [ReservationStatus::Cancelled, ReservationStatus::Rejected])
+            ->with(['user', 'service', 'schedule', 'arrival'])
+            ->orderBy('appointment_start_time')->orderBy('id');
+    }
+
+    /** Requests submitted from $from up to (not including) $until. */
+    public function scopeSubmittedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
+    {
+        return $query->where('created_at', '>=', $from)->where('created_at', '<', $until);
+    }
+
     /** Pending and Under Review: requests waiting for the office's review. */
     public function scopeAwaitingReview(Builder $query): Builder
     {

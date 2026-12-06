@@ -4,6 +4,6 @@
     <div class="report-filter-field"><label for="{{ $filterPrefix }}-start" class="form-label">Range start</label><input class="form-control" id="{{ $filterPrefix }}-start" name="start" type="date" value="{{ old('start', $filters['start'] ?? '') }}"></div>
     <div class="report-filter-field"><label for="{{ $filterPrefix }}-end" class="form-label">Range end (inclusive)</label><input class="form-control" id="{{ $filterPrefix }}-end" name="end" type="date" value="{{ old('end', $filters['end'] ?? '') }}"></div>
     @if($reportKind === 'collections')<input name="view" type="hidden" value="{{ $filters['view'] }}">@endif
-    <div class="report-filter-actions"><button class="btn btn-primary" type="submit">Apply filters</button><a class="btn btn-outline-secondary" href="{{ route('admin.reports.'.$reportKind) }}">Reset to This Month</a></div>
+    <div class="report-filter-actions"><button class="btn btn-primary" type="submit">Apply filters</button><a class="btn btn-secondary" href="{{ route('admin.reports.'.$reportKind) }}">Reset to This Month</a></div>
     <p class="report-filter-help">Weeks run Monday&ndash;Sunday. Custom ranges include the end date. Choose Specific Date or Custom Date Range to enter dates.</p>
 </form>

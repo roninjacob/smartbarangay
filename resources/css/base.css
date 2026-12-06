@@ -1,22 +1,30 @@
-/* Base: page background, typography, links, focus and the skip link. Tokens only. */
+/* Base: page, type, links, focus, skip link and Bootstrap's form, table, alert, modal and dropdown primitives,
+   with the values of docs/design/direction-d.html. Tokens only.
+   Two contexts: the signed-in app (body.sb-app, the mockup sizes) and the public and sign-in pages, whose
+   protected stylesheets were tuned to the sizes kept in the :where(body:not(.sb-app)) rules below. */
 
-/* Always reserve the scrollbar track so short and long pages share the same width (no horizontal jump).
-   overflow-y: scroll is used because scrollbar-gutter on the root is not honoured by every engine. */
+/* Always reserve the scrollbar track so short and long pages share the same width (no horizontal jump). */
 html { overflow-y: scroll; }
 html, body { min-height: 100%; }
 body { margin: 0; }
-body.civic-ui { font-family: var(--ds-font); color: var(--ds-text); background: var(--ds-page); }
+body.civic-ui { font-family: var(--ds-font); color: var(--ds-text); background: var(--ds-page); -webkit-font-smoothing: antialiased; }
+body.civic-ui:not(.sb-app) { font-size: 15px; line-height: 1.65; }
+:where(body.civic-ui:not(.sb-app)) :is(h1, h2, h3) { font-weight: 700; }
+body.sb-app { font-size: var(--ds-fs-body); line-height: 1.55; overflow-x: clip; }
 
 .civic-ui :is(h1, h2, h3, h4) { font-family: var(--ds-font); }
+.sb-app :is(h1, h2, h3, h4, h5, h6) { color: var(--ds-ink); line-height: 1.25; }
+.sb-app :is(h1, h2, h3, h4, h5) { font-weight: 800; }
 
 a { color: var(--ds-primary); text-underline-offset: 3px; }
 a:hover { color: var(--ds-primary-strong); }
 button, a, input, textarea, select { touch-action: manipulation; }
 .civic-ui :is(a, button, input, select, textarea) { -webkit-tap-highlight-color: transparent; }
 
-/* One visible focus ring everywhere (keyboard only). */
+/* One visible focus ring everywhere (keyboard only): 3px, the focus token. */
 :focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 3px; }
 .civic-ui :is(a, button):focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 3px; }
+.sb-app :focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 2px; }
 
 ::selection { background: var(--ds-tint-border); color: var(--ds-ink); }
 
@@ -27,18 +35,100 @@ button, a, input, textarea, select { touch-action: manipulation; }
 }
 .skip-link:focus { top: 12px; }
 
-.back-link { display: inline-block; margin-bottom: 26px; font-size: var(--ds-fs-xs); font-weight: 600; text-decoration: none; }
-.back-link span { margin-right: 5px; }
-
-/* Forms (shared with the auth pages, so sizes stay as they were; colours come from tokens). */
-.form-label { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
-.form-control {
+/* ---------- Forms: public and sign-in pages (sizes their stylesheets were built around) ---------- */
+:where(body:not(.sb-app)) .form-label { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+:where(body:not(.sb-app)) .form-control {
     min-height: 48px; padding: 11px 14px; font-size: 14px;
     border-color: var(--ds-input-border); border-radius: 10px; background: var(--ds-surface);
 }
-.form-control::placeholder { color: var(--ds-muted); opacity: .85; }
-.form-control:focus { border-color: var(--ds-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-primary) 16%, transparent); }
-.form-control.is-invalid { border-color: var(--ds-danger-text); }
-.form-text { color: var(--ds-muted); font-size: 11px; line-height: 1.5; margin-top: 7px; }
-.invalid-feedback { font-size: 12px; color: var(--ds-danger-text); }
-.alert { font-size: 13px; border-radius: 10px; line-height: 1.5; }
+:where(body:not(.sb-app)) .form-select {
+    min-height: 48px; padding: 11px 38px 11px 14px; font-size: 15px; line-height: 1.5;
+    border-color: var(--ds-border); border-radius: 12px; background-color: var(--ds-surface); color: var(--ds-ink);
+}
+:where(body:not(.sb-app)) .form-select:focus { border-color: var(--ds-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-primary) 16%, transparent); }
+:where(body:not(.sb-app)) .form-check { min-height: 30px; }
+:where(body:not(.sb-app)) .form-check-label { padding-block: 3px; }
+:where(body:not(.sb-app)) .form-control::placeholder { color: var(--ds-muted); opacity: .85; }
+:where(body:not(.sb-app)) .form-control:focus { border-color: var(--ds-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-primary) 16%, transparent); }
+:where(body:not(.sb-app)) .form-control.is-invalid { border-color: var(--ds-danger-text); }
+:where(body:not(.sb-app)) .form-text { color: var(--ds-muted); font-size: 11px; line-height: 1.5; margin-top: 7px; }
+:where(body:not(.sb-app)) .invalid-feedback { font-size: 12px; color: var(--ds-danger-text); }
+:where(body:not(.sb-app)) .alert { font-size: 13px; border-radius: 10px; line-height: 1.5; }
+
+/* ---------- Forms: the app (.field, .input, .select of the mockup) ---------- */
+.sb-app .form-label { display: block; margin-bottom: 6px; color: var(--ds-ink); font-size: 13px; font-weight: 700; }
+.sb-app :is(.form-control, .form-select) {
+    min-height: 42px; padding: 9px 12px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-input);
+    background-color: var(--ds-surface); color: var(--ds-ink); font-size: 14px; line-height: 1.5;
+    transition: border-color var(--ds-dur) var(--ds-ease), box-shadow var(--ds-dur) var(--ds-ease);
+}
+.sb-app .form-select { padding-right: 36px; background-position: right 12px center; }
+.sb-app textarea.form-control { min-height: 96px; }
+.sb-app :is(.form-control, .form-select):hover { border-color: var(--ds-muted); }
+.sb-app :is(.form-control, .form-select):focus { border-color: var(--ds-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-primary) 18%, transparent); }
+.sb-app :is(.form-control, .form-select):disabled { background-color: var(--ds-soft); color: var(--ds-muted); opacity: 1; }
+.sb-app .form-control::placeholder { color: var(--ds-muted); opacity: .9; }
+.sb-app :is(.form-control, .form-select).is-invalid { border-color: var(--ds-danger-text); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-danger-text) 18%, transparent); background-image: none; padding-right: 12px; }
+.sb-app .form-select.is-invalid { padding-right: 36px; background-image: var(--bs-form-select-bg-img); }
+.sb-app .form-text { margin-top: 6px; color: var(--ds-muted); font-size: 12.5px; line-height: 1.5; }
+.sb-app .invalid-feedback { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--ds-danger-text); font-size: 13px; font-weight: 600; }
+.sb-app .form-control-sm, .sb-app .form-select-sm { min-height: 36px; padding-block: 6px; font-size: 13px; }
+.sb-app .form-control[type="file"] { padding: 7px 10px; }
+.sb-app .form-control::file-selector-button { margin: -7px 12px -7px -10px; padding: 9px 14px; border: 0; border-right: 1px solid var(--ds-border); background: var(--ds-soft); color: var(--ds-ink); font-weight: 700; }
+
+.sb-app .form-check { min-height: 24px; padding-left: 30px; }
+.sb-app .form-check-input { width: 20px; height: 20px; margin-top: .12em; margin-left: -30px; border: 2px solid var(--ds-input-border); background-color: var(--ds-surface); }
+.sb-app .form-check-input[type="checkbox"] { border-radius: 6px; }
+.sb-app .form-check-input:checked { border-color: var(--ds-solid); background-color: var(--ds-solid); }
+.sb-app .form-check-input:focus { border-color: var(--ds-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-primary) 18%, transparent); }
+.sb-app .form-check-label { color: var(--ds-text); font-size: 14px; }
+.sb-app .form-switch { padding-left: 50px; }
+.sb-app .form-switch .form-check-input { width: 40px; height: 22px; margin-left: -50px; border-radius: 999px; }
+.sb-app .form-range::-webkit-slider-thumb { background: var(--ds-solid); }
+.sb-app .form-range::-moz-range-thumb { background: var(--ds-solid); }
+
+/* ---------- Alerts: soft tinted rows (the mockup's notice language) ---------- */
+.sb-app .alert {
+    --bs-alert-border-color: transparent;
+    display: block; margin-bottom: 16px; padding: 14px 16px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-sm);
+    background: var(--ds-soft); color: var(--ds-text); font-size: 14px; line-height: 1.55;
+}
+.sb-app .alert > :last-child { margin-bottom: 0; }
+.sb-app .alert-info { border-color: var(--ds-tint-border); background: var(--ds-tint); color: var(--ds-ink); }
+.sb-app .alert-success { border-color: color-mix(in srgb, var(--ds-st-completed-fg) 25%, transparent); background: var(--ds-st-completed-bg); color: var(--ds-st-completed-fg); }
+.sb-app .alert-warning { border-color: color-mix(in srgb, var(--ds-st-pending-fg) 25%, transparent); background: var(--ds-st-pending-bg); color: var(--ds-st-pending-fg); }
+.sb-app .alert-danger { border-color: color-mix(in srgb, var(--ds-st-rejected-fg) 25%, transparent); background: var(--ds-st-rejected-bg); color: var(--ds-st-rejected-fg); }
+.sb-app .alert ul { margin: 6px 0 0; padding-left: 20px; }
+
+/* ---------- Tables (.tbl of the mockup) ---------- */
+.sb-app .table {
+    --bs-table-bg: transparent; --bs-table-color: var(--ds-ink); --bs-table-border-color: var(--ds-border);
+    --bs-table-striped-bg: var(--ds-soft); --bs-table-hover-bg: var(--ds-soft); --bs-table-hover-color: var(--ds-ink);
+    margin-bottom: 0; font-size: 14px; color: var(--ds-ink);
+}
+.sb-app .table > thead > tr > th { padding: 10px 14px; border-bottom: 1px solid var(--ds-border); color: var(--ds-muted); font-size: 12.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; vertical-align: bottom; }
+.sb-app .table > tbody > tr > :is(td, th) { padding: 12px 14px; border-bottom: 1px solid var(--ds-border); vertical-align: middle; }
+.sb-app .table > tbody > tr:last-child > :is(td, th) { border-bottom: 0; }
+.sb-app .table > tfoot > tr > td { padding: 12px 14px; border-top: 1px solid var(--ds-border); border-bottom: 0; background: var(--ds-soft); font-weight: 800; }
+.sb-app .table-sm > tbody > tr > :is(td, th) { padding: 8px 12px; }
+.sb-app .table :is(.num, .text-end) { text-align: right; font-variant-numeric: tabular-nums; }
+.sb-app .table-responsive { overflow-y: hidden; }
+.sb-app .table-responsive:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 2px; border-radius: var(--ds-radius-sm); }
+
+/* ---------- Modals and dropdowns (styled overlays; Bootstrap keeps focus, Esc and dismissal) ---------- */
+.sb-app .modal { --bs-modal-bg: var(--ds-surface); --bs-modal-color: var(--ds-text); --bs-modal-border-color: var(--ds-border); --bs-modal-border-radius: var(--ds-radius-lg); --bs-modal-inner-border-radius: calc(var(--ds-radius-lg) - 1px); --bs-modal-box-shadow: var(--ds-shadow-lift); --bs-modal-header-border-color: var(--ds-border); --bs-modal-footer-border-color: var(--ds-border); --bs-modal-padding: 20px 24px; --bs-modal-header-padding: 18px 24px; }
+.sb-app .modal-content { border: 1px solid var(--ds-border); box-shadow: var(--ds-shadow-lift); }
+.sb-app .modal-title { color: var(--ds-ink); font-size: var(--ds-fs-h3); font-weight: 800; }
+.sb-app .modal-footer { gap: 10px; padding: 14px 24px 18px; }
+.sb-app .modal-footer > * { margin: 0; }
+.sb-app .modal-backdrop, .modal-backdrop { --bs-backdrop-bg: #0B1322; --bs-backdrop-opacity: .45; }
+.sb-app .btn-close { width: 40px; height: 40px; padding: 0; border-radius: 50%; background-size: 12px; opacity: .7; }
+.sb-app .btn-close:hover { background-color: var(--ds-hover); opacity: 1; }
+[data-bs-theme="dark"] .sb-app .btn-close { filter: invert(1) grayscale(1) brightness(1.8); }
+
+.sb-app .dropdown-menu { --bs-dropdown-bg: var(--ds-surface); --bs-dropdown-color: var(--ds-text); --bs-dropdown-border-color: var(--ds-border); --bs-dropdown-border-radius: var(--ds-radius-sm); --bs-dropdown-link-color: var(--ds-ink); --bs-dropdown-link-hover-bg: var(--ds-soft); --bs-dropdown-link-hover-color: var(--ds-ink); --bs-dropdown-link-active-bg: var(--ds-tint); --bs-dropdown-link-active-color: var(--ds-primary); padding: 6px; box-shadow: var(--ds-shadow-lift); }
+.sb-app .dropdown-item { padding: 9px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+
+/* ---------- Lists, definition lists, code ---------- */
+.sb-app hr { border-color: var(--ds-border); opacity: 1; }
+.sb-app .badge { border-radius: var(--ds-radius-pill); font-weight: 700; }

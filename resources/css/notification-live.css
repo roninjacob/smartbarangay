@@ -1,9 +1,0 @@
-/* The "request was updated" banner (resources/js/notification-live.js). The live toasts are styled in components.css. */
-.notification-live-banner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin: 0 0 16px;
-}

@@ -75,7 +75,7 @@ class ScheduleManagementTest extends TestCase
         $this->assertSame('2026-10-20', Schedule::firstOrFail()->date->toDateString());
         $this->assertDatabaseMissing('schedules', ['id' => 999]);
         $this->get('/admin/schedules')->assertOk()->assertSee('Oct 20, 2026')->assertSee('8:00 AM')->assertSee('9:00 AM')->assertSee('Active');
-        $this->get('/admin/home')->assertOk()->assertSee('href="'.route('admin.schedules.index').'"', false);
+        $this->get('/admin/home')->assertOk()->assertSee('href="'.route('admin.schedules.calendar').'"', false);
         $this->actingAs($this->user(UserRole::Resident))->get('/resident/home')->assertOk()->assertDontSee(route('admin.schedules.index'), false);
     }
 

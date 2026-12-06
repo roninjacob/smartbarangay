@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\FilterReservationsRequest;
 use App\Http\Requests\Admin\UpdateReservationStatusRequest;
 use App\Models\Reservation;
+use App\Models\Service;
 use App\Services\AccountEligibility;
 use App\Services\CertificatePreparationState;
 use App\Services\CheckInReservations;
@@ -18,6 +19,8 @@ use App\Services\ReservationDocumentPreview;
 use App\Services\ReservationFollowups;
 use App\Services\ReservationNotifications;
 use App\Services\ReservationPayments;
+use App\View\Presenters\AdminRequestListPresenter;
+use App\View\Presenters\ReservationDetailPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -30,13 +33,11 @@ class ReservationController extends Controller
     public function index(FilterReservationsRequest $request): View
     {
         $filters = $request->validated();
-        $search = $filters['search'] ?? '';
         $today = now('Asia/Manila')->startOfDay();
         $overview = Reservation::adminOverview($today->copy()->utc(), $today->copy()->addDay()->utc());
         $reservations = Reservation::with(['user', 'service', 'schedule'])
-            ->searchResidentOrService($search)
+            ->adminFilters($filters)
             ->withStatus($filters['status'] ?? null)
-            ->followup($filters['followup'] ?? null)
             ->newestFirst()->paginate(10)->appends($filters);
         // Only the Past appointment list offers "Mark as missed"; null means the action is available for that row.
         $markMissed = ($filters['followup'] ?? null) === 'past_appointment'
@@ -44,13 +45,15 @@ class ReservationController extends Controller
             : [];
 
         return view('admin.reservations.index', [...$this->shellData('Reservations'),
-            'overview' => $overview, 'reservations' => $reservations, 'filters' => $filters, 'statuses' => ReservationStatus::cases(),
+            'overview' => $overview, 'reservations' => $reservations, 'filters' => $filters,
+            'list' => new AdminRequestListPresenter($filters, Reservation::countsByStatus(Reservation::adminFilters($filters))),
+            'services' => Service::alphabetical()->get(['id', 'name']),
             'followups' => Reservation::FOLLOWUPS, 'markMissed' => $markMissed]);
     }
 
-    public function show(Reservation $reservation, CertificatePreparationState $documents, GeneratedReservationDocuments $generated): View
+    public function show(Reservation $reservation, CertificatePreparationState $documents, GeneratedReservationDocuments $generated, ReservationFollowups $followups, ReservationPayments $payments): View
     {
-        $reservation->load(['user', 'service.serviceRequirements', 'service.documentTemplate', 'document.generator', 'schedule', 'qrTicket.usedBy', 'attachments.requirementSnapshot', 'requirementSnapshots', 'documentAnswers', 'payment.recorder']);
+        $reservation->load(['user', 'service.serviceRequirements', 'service.documentTemplate', 'document.generator', 'schedule', 'qrTicket.usedBy', 'attachments.requirementSnapshot', 'requirementSnapshots', 'documentAnswers', 'payment.recorder', 'arrival.verifier']);
         $previewAvailable = ! $reservation->document && app(ReservationDocumentPreview::class)->data($reservation) !== null;
         $snapshot = $reservation->document_template_snapshot;
         $prepared = $documents->isPrepared($reservation);
@@ -58,27 +61,35 @@ class ReservationController extends Controller
         if ($certificateState['available'] && ! $prepared) {
             $certificateState = ['available' => false, 'can_print' => false, 'message' => GeneratedReservationDocuments::INVALID];
         }
+        $checkin = $reservation->arrival;
+        $checkinVerified = app(CheckInReservations::class)->hasEvidence(request()->session()->get(CheckInReservations::SESSION_KEY), request()->user(), $reservation);
+        $paymentStatus = $payments->status($reservation);
+        $paymentBlockReason = $payments->completionBlockReason($reservation);
+        $completionBlockReason = $reservation->status === ReservationStatus::ReadyForPickup
+            ? ($paymentBlockReason ?? ($generated->checkedIn($reservation) ? null : self::COMPLETION_CHECKIN_REQUIRED)
+                ?? $generated->completionBlock($reservation)) : null;
+        $finalizeBlock = $generated->finalizeBlock($reservation);
+        $canGenerateCertificate = $finalizeBlock === null && $previewAvailable && is_int($snapshot['version'] ?? null) && $snapshot['version'] > 0;
+        $markMissedBlock = $followups->markMissedBlock($reservation);
+        $officeCancelBlock = $followups->officeCancelBlock($reservation);
 
         return view('admin.reservations.show', [
+            ...$this->shellData('Request #'.$reservation->id), 'reservation' => $reservation,
             'residentExplanation' => $reservation->status === ReservationStatus::Rejected
                 ? $reservation->latestHistoryTo(ReservationStatus::Rejected, ['resident_message'])?->resident_message : null,
-            'checkin' => $reservation->loadMissing('arrival.verifier')->arrival,
-            'checkinVerified' => app(CheckInReservations::class)->hasEvidence(request()->session()->get(CheckInReservations::SESSION_KEY), request()->user(), $reservation),
-            ...$this->shellData('Request #'.$reservation->id), 'reservation' => $reservation,
-            'paymentStatus' => app(ReservationPayments::class)->status($reservation),
-            'paymentBlockReason' => app(ReservationPayments::class)->completionBlockReason($reservation),
-            'completionBlockReason' => $reservation->status === ReservationStatus::ReadyForPickup
-                ? (app(ReservationPayments::class)->completionBlockReason($reservation)
-                    ?? ($generated->checkedIn($reservation) ? null : self::COMPLETION_CHECKIN_REQUIRED)
-                    ?? $generated->completionBlock($reservation)) : null,
-            'transitions' => $reservation->status->allowedTransitions(),
+            'checkin' => $checkin,
+            'checkinVerified' => $checkinVerified,
+            'paymentStatus' => $paymentStatus,
+            'completionBlockReason' => $completionBlockReason,
             'hasPreparedCertificate' => $prepared,
             'certificateState' => $certificateState,
             'documentPreviewAvailable' => $previewAvailable,
-            'finalizeBlock' => $generated->finalizeBlock($reservation),
-            'canGenerateCertificate' => $generated->finalizeBlock($reservation) === null && $previewAvailable
-                && is_int($snapshot['version'] ?? null) && $snapshot['version'] > 0,
+            'finalizeBlock' => $finalizeBlock,
+            'canGenerateCertificate' => $canGenerateCertificate,
+            'markMissedBlock' => $markMissedBlock,
             'activities' => app(ReservationActivityTimeline::class)->forReservation($reservation->id),
+            'detail' => new ReservationDetailPresenter($reservation, $checkin, $checkinVerified, $paymentStatus, $paymentBlockReason,
+                $completionBlockReason, $certificateState, $finalizeBlock, $canGenerateCertificate, $markMissedBlock, $officeCancelBlock),
         ]);
     }
 

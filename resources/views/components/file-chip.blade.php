@@ -1,15 +1,12 @@
 @props(['name', 'size' => null, 'href' => null, 'label' => null, 'linkText' => 'View'])
-@php
-    $extension = strtoupper(pathinfo($name, PATHINFO_EXTENSION) ?: 'FILE');
-    $kind = in_array($extension, ['JPG', 'JPEG', 'PNG', 'WEBP'], true) ? 'image' : ($extension === 'PDF' ? 'pdf' : 'file');
-@endphp
-{{-- A submitted file: type badge, name, size and a view/download link. --}}
-<div {{ $attributes->class(['rv-file', 'is-'.$kind]) }}>
-    <span class="rv-file-type" aria-hidden="true">{{ $extension }}</span>
+@php($extension = strtoupper(pathinfo($name, PATHINFO_EXTENSION) ?: 'FILE'))
+{{-- A submitted file (mockup .file): a document icon, the requirement and file name with type and size, and a
+     View or Download link. --}}
+<div {{ $attributes->class(['rv-file']) }}>
+    <span class="rv-file-icon" aria-hidden="true"><x-app-icon name="document"/></span>
     <span class="rv-file-text">
-        @if($label)<span class="rv-file-label">{{ $label }}</span>@endif
-        <strong class="rv-file-name">{{ $name }}</strong>
-        @if($size !== null)<span class="rv-file-size">{{ number_format($size / 1024, 1) }} KB</span>@endif
+        <b class="rv-file-name">{{ $label ?? $name }}</b>
+        <small>@if($label){{ $name }} · @endif{{ $extension }}@if($size !== null) · {{ number_format($size / 1024, 1) }} KB @endif</small>
     </span>
-    @if($href)<a class="rv-file-link" href="{{ $href }}" aria-label="{{ $linkText }} {{ $name }}">{{ $linkText }} <x-app-icon name="arrow"/></a>@endif
+    @if($href)<a class="btn btn-ghost btn-sm rv-file-link" href="{{ $href }}" aria-label="{{ $linkText }} {{ $name }}">{{ $linkText }}</a>@endif
 </div>

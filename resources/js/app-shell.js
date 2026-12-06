@@ -1,5 +1,4 @@
-import { headerIsCondensed } from './landing-helpers';
-import { countUp, prefersReducedMotion } from './motion';
+import { countUpTo, prefersReducedMotion } from './motion';
 import { nextSidebarPreference, revealIndex, sidebarIsRail } from './shell-helpers';
 
 // Presentation-only behaviour for the authenticated shell. The server renders the final layout; the only
@@ -43,8 +42,8 @@ if (railToggle && sidebar) {
     applyRail();
 }
 
-// Reveal: [data-reveal] elements rise in once when they enter the viewport; siblings inside a
-// [data-reveal-group] are staggered. Nothing is hidden before this runs, and reduced motion skips it.
+// Reveal (.rv of the mockup): [data-reveal] items rise in once when they enter the viewport; siblings inside a
+// [data-reveal-group] are staggered. They are hidden by motion.css only while this runs (html.js).
 const revealTargets = document.querySelectorAll('[data-reveal]');
 if (revealTargets.length && !prefersReducedMotion() && 'IntersectionObserver' in window) {
     document.querySelectorAll('[data-reveal-group]').forEach((group) => {
@@ -58,13 +57,31 @@ if (revealTargets.length && !prefersReducedMotion() && 'IntersectionObserver' in
         });
     }, { rootMargin: '0px 0px -8% 0px' });
     revealTargets.forEach((target) => observer.observe(target));
+} else {
+    revealTargets.forEach((target) => target.classList.add('is-revealed'));
 }
 
-// Topbar: a background fades in after scrolling. Only real scroll events toggle it, never page load.
-const topbar = document.querySelector('[data-app-topbar]');
-if (topbar) {
-    window.addEventListener('scroll', () => topbar.classList.toggle('is-scrolled', headerIsCondensed(window.scrollY, 4)), { passive: true });
+// Count-up numbers ([data-count]) and charts (.chart: bars grow, lines draw, donut segments sweep) start when a
+// quarter of them is visible, once. Reduced motion draws them at once.
+const drawChart = (chart) => {
+    chart.classList.add('drawn');
+    chart.querySelectorAll('.seg[data-dash]').forEach((segment) => { segment.style.strokeDasharray = segment.dataset.dash; });
+};
+const fire = (element) => (element.hasAttribute('data-count') ? countUpTo(element) : drawChart(element));
+const motionTargets = document.querySelectorAll('.sb-app [data-count], .sb-app .chart');
+if ('IntersectionObserver' in window && !prefersReducedMotion()) {
+    const drawObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            drawObserver.unobserve(entry.target);
+            fire(entry.target);
+        });
+    }, { threshold: 0.25 });
+    motionTargets.forEach((element) => drawObserver.observe(element));
+} else {
+    document.querySelectorAll('.sb-app .chart').forEach(drawChart);
 }
+root.classList.add('motion-ready');
 
 // Sidebar: remember the scroll position across pages (restored inline before paint) and fade the bottom
 // edge only while more items are below.
@@ -77,21 +94,4 @@ if (navScroll) {
     }, { passive: true });
     window.addEventListener('resize', updateFade, { passive: true });
     updateFade();
-}
-
-// Dashboards: a short intro (staggered rise, count-up, bar fill) at most once per browser session.
-const dashboard = document.querySelector('.app-main .dash-hero')?.closest('.app-main');
-if (dashboard && !prefersReducedMotion()) {
-    let firstVisit = true;
-    try {
-        firstVisit = !sessionStorage.getItem('sb-dash-intro');
-        sessionStorage.setItem('sb-dash-intro', '1');
-    } catch { /* storage unavailable: play once for this page */ }
-    if (firstVisit) {
-        dashboard.classList.add('dash-motion');
-        dashboard.querySelectorAll('[data-count-to]').forEach((element) => countUp(element, Number(element.dataset.countTo)));
-        dashboard.querySelectorAll('[data-status-bars]').forEach((bars) => {
-            requestAnimationFrame(() => requestAnimationFrame(() => bars.classList.add('is-filled')));
-        });
-    }
 }

@@ -1,48 +1,9 @@
+import { showToast } from './toast';
 import { badgeLabel, createPoller, matchesReservation, newItems, reservationIdFromPath } from './notification-live-helpers';
 
 // Live notification updates for signed-in pages only: the bell partial (authenticated layout) carries
 // data-notification-live. Guest and public pages have no bell, so nothing polls there.
 const root = document.querySelector('[data-notification-live]');
-
-const TOAST_MS = 8000;
-
-function toastRegion() {
-    let region = document.getElementById('notification-toasts');
-    if (!region) {
-        region = document.createElement('div');
-        region.id = 'notification-toasts';
-        region.className = 'notification-toasts';
-        region.setAttribute('role', 'status');
-        region.setAttribute('aria-live', 'polite');
-        document.body.append(region);
-    }
-
-    return region;
-}
-
-function showToast(item) {
-    const toast = document.createElement('div');
-    toast.className = 'notification-toast';
-    const body = document.createElement('div');
-    const title = document.createElement('strong');
-    title.textContent = item.title;
-    const message = document.createElement('p');
-    message.textContent = item.message;
-    body.append(title, message);
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'btn-close';
-    close.setAttribute('aria-label', 'Dismiss notification');
-    const dismiss = () => toast.remove();
-    close.addEventListener('click', dismiss);
-    toast.append(body, close);
-    toastRegion().append(toast);
-    let hide = setTimeout(dismiss, TOAST_MS);
-    // Keep it while the pointer or focus is on it.
-    toast.addEventListener('mouseenter', () => clearTimeout(hide));
-    toast.addEventListener('focusin', () => clearTimeout(hide));
-    toast.addEventListener('mouseleave', () => { hide = setTimeout(dismiss, TOAST_MS); });
-}
 
 function showReservationBanner() {
     if (document.querySelector('[data-live-reservation-banner]')) return;
@@ -104,7 +65,7 @@ if (root && root.dataset.summaryUrl) {
             const fresh = newItems(summary?.items, since, seen);
             fresh.forEach((item) => {
                 seen.add(item.id);
-                showToast(item);
+                showToast({ title: item.title, message: item.message, icon: 'bell' });
             });
             if (fresh.length) since = fresh[fresh.length - 1].created_at;
             if (matchesReservation(fresh, reservationId)) showReservationBanner();

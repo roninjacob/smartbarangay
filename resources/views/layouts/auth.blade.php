@@ -13,7 +13,7 @@
 <main id="main-content" class="auth-page au-split @yield('shell-class')" data-auth-page>
     <aside class="au-brand" aria-label="About SmartBarangay">
         <div class="au-brand-bg" aria-hidden="true"></div>
-        <a class="au-lockup" href="{{ route('home') }}"><x-brand-mark/><span><strong>SmartBarangay</strong><small>Barangay Calayo &middot; Nasugbu, Batangas</small></span></a>
+        <a class="au-lockup" href="{{ route('home') }}"><x-brand-mark/><span><strong>Smart<span class="sb-wordmark-gold is-on-brand">Barangay</span></strong><small>Barangay Calayo &middot; Nasugbu, Batangas</small></span></a>
         <div class="au-brand-body">
             <p class="au-brand-title">@yield('brand-title', 'Request Barangay Calayo documents online.')</p>
             <ul class="au-facts">

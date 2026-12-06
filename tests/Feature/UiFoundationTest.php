@@ -117,7 +117,7 @@ class UiFoundationTest extends TestCase
     {
         $html = $this->actingAs($this->admin())->get(route('admin.home'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('<span class="brand-smart">Smart</span>Barangay', $html);
+        $this->assertStringContainsString('<span class="sb-wordmark-smart">Smart</span><span class="sb-wordmark-gold">Barangay</span>', $html);
         $this->assertStringContainsString('Barangay Calayo · Nasugbu', $html);
         $this->assertStringContainsString('data-app-rail-toggle aria-controls="app-sidebar" aria-expanded="true"', $html);
         $this->assertStringContainsString('id="notification-bell"', $html);
@@ -129,7 +129,7 @@ class UiFoundationTest extends TestCase
         foreach (ReservationStatus::cases() as $status) {
             $html = Blade::render('<x-ui.status-badge :status="$status"/>', ['status' => $status]);
 
-            $this->assertStringContainsString('class="reservation-status ui-status-badge status-'.$status->value.'"', $html);
+            $this->assertStringContainsString('class="ui-badge reservation-status ui-status-badge status-'.$status->value.'"', $html);
             $this->assertMatchesRegularExpression('#</svg>\s*'.preg_quote(e($status->label()), '#').'</span>#', $html);
             $this->assertStringContainsString('<svg class="app-icon"', $html);
         }
@@ -148,15 +148,15 @@ class UiFoundationTest extends TestCase
     public function test_empty_state_and_button_components_render_their_props(): void
     {
         $empty = Blade::render('<x-ui.empty-state title="No sitios yet" icon="pin"><p>Add one.</p></x-ui.empty-state>');
-        $this->assertStringContainsString('class="service-empty ui-empty"', $empty);
-        $this->assertStringContainsString('<h3>No sitios yet</h3>', $empty);
+        $this->assertStringContainsString('class="ui-empty"', $empty);
+        $this->assertStringContainsString('<h3 class="ui-empty-title">No sitios yet</h3>', $empty);
 
         $loading = Blade::render('<x-ui.button loading>Saving</x-ui.button>');
         $this->assertStringContainsString('disabled', $loading);
         $this->assertStringContainsString('aria-busy="true"', $loading);
 
         $link = Blade::render('<x-ui.button variant="secondary" href="/x">Back</x-ui.button>');
-        $this->assertStringContainsString('<a class="btn btn-outline-secondary" href="/x">Back</a>', $link);
+        $this->assertStringContainsString('<a class="btn btn-secondary" href="/x">Back</a>', $link);
     }
 
     public function test_logo_files_exist_are_svg_and_are_referenced(): void
@@ -169,7 +169,7 @@ class UiFoundationTest extends TestCase
             $this->assertNotFalse(simplexml_load_string($svg), $file.' is not well-formed');
         }
 
-        $this->get(route('home'))->assertOk()->assertSee('href="'.asset('images/smartbarangay-mark.svg').'"', false);
+        $this->get(route('home'))->assertOk()->assertSee('href="'.asset('images/smartbarangay-mark.svg').'?v=', false);
         $this->get(route('login'))->assertOk()->assertSee('images/smartbarangay-mark.svg');
     }
 }

@@ -81,10 +81,31 @@ no business rules. Data comes from:
   (`app/View/Composers/ReservationFollowupsComposer` for the follow-up panel,
   `ResidentAccountComposer` for the residency banner, the sitio note and the
   address fields; registered in `AppServiceProvider`);
-- model accessors (for example `$reservation->appointment_time_range`).
+- model accessors (for example `$reservation->appointment_time_range`);
+- a presenter for pages with a lot of display logic (see "Presenters" below).
 
 Reusable UI pieces are Blade components in `resources/views/components`; the shared design-system
 components are in `components/ui/` (see "UI foundation").
+
+### Presenters (`app/View/Presenters`)
+
+A presenter is a small `final` class that turns data the controller already loaded into labels,
+links and states for one page, so the Blade file keeps no `@php` blocks. Presenters run no queries
+and change nothing; the controller builds them and passes them to the view.
+
+| Presenter | Page | What it prepares |
+| --- | --- | --- |
+| `AdminDashboardPresenter` | `dashboards/admin` | greeting, office line, the four stats, collections line, today's appointments grouped by session, quick actions |
+| `AdminRequestListPresenter` | `admin/reservations/index` | status chips with counts (keeping the other filters), empty-state title |
+| `ReservationDetailPresenter` | `admin/reservations/show` | header meta, the one main action per status or pickup step, pickup checklist steps, which "More actions" are shown |
+| `ScheduleCalendarPresenter` | `admin/schedules/calendar` | day links, status text, places left, fill bar, phone agenda |
+| `OfficeHoursFormPresenter` | `admin/schedules/partials/office-hours` | form values after a failed save (old input first) |
+| `ResidentDetailPresenter` | `admin/users/show` | sitio and contact lines with their fallbacks |
+| `ResidentHomePresenter` | `dashboards/resident` | Filipino greeting, newest request progress, next appointment, whether a new request is allowed |
+| `ReportChartPresenter` | `admin/reports/*` | chart geometry and a takeaway title from the report services' data (columns, service bars, status donut, collections line) |
+
+The queries these pages need are model scopes: `Reservation::adminFilters()`, `dayAgenda()`,
+`submittedBetween()`, `Schedule::daySessions()` and `User::residentChangeNotices()`.
 
 ## Middleware — access (`app/Http/Middleware`)
 
@@ -200,87 +221,94 @@ entry is needed. Event keys make a repeated run safe.
 - Styles in `resources/css/resident-calendar.css` (tokens only; the grid becomes a list of open days below
   576px). No JavaScript. The page uses a fixed number of queries whatever the number of slots or bookings.
 
-## UI foundation (06A-2)
+## UI foundation (06B-2: Direction D "Warm Civic")
 
-Direction D "Warm Civic" (see `docs/design/`), set in Plus Jakarta Sans, with the "Bahay Check" logo.
-Dark mode is `html[data-bs-theme="dark"]` (account preference, or `localStorage` for guests).
+The whole signed-in app is drawn from `docs/design/direction-d.html`, the chosen mockup: its tokens,
+components, popups, motion and the smooth light/dark change. The earlier stylesheets were removed in 06B-2
+(the list is in the 06B-2 report). Plus Jakarta Sans, the "Bahay Check" logo, and the wordmark "Smart" in
+primary blue with "Barangay" in gold. Dark mode is `html[data-bs-theme="dark"]` (the account preference, or
+`localStorage` for guests).
 
 ### Tokens (`resources/css/tokens.css`)
 
-Every colour, radius, shadow, space, type size and motion value is a `--ds-*` custom property with a light
-value in `:root` and a dark value in `:root[data-bs-theme="dark"]`. Groups: surfaces and text, primary /
-accent / danger, sidebar (`--ds-side-*`), request status (`--ds-st-{pending,under-review,approved,ready,
-completed,rejected,cancelled}-{fg,bg}`), availability (`--ds-av-{available,few,full,closed}-{fg,bg}`),
-charts (`--ds-c1`…`--ds-c7`), logo (`--ds-logo-*`), radius (`xs` 10, `sm` 14, default 16, `lg` 22, `xl` 28,
-`pill`), shadows, spacing (`--ds-space-1`…`9`), type (`--ds-fs-*`) and motion (`--ds-ease`, `--ds-ease-reveal`,
-`--ds-dur-*`, `--ds-stagger` 60ms, `--ds-lift` 3px, `--ds-rise` 14px). `tests/Js/design-tokens.test.js` checks
-that every text pair passes AA (4.5:1) and every chart colour reaches 3:1 in both themes.
+Every colour, radius, shadow, space, type size and motion value is a `--ds-*` custom property copied from the
+mockup's `:root` and dark blocks (the mockup name is in the comment where it differs). Groups: surfaces and
+text, primary / accent / danger, wordmark (`--ds-brand-blue-text`, `--ds-brand-gold-text`, and
+`--ds-brand-gold-on-brand` for the blue sign-in panel), sidebar (`--ds-side-*`), request status
+(`--ds-st-*-{fg,bg}`), availability (`--ds-av-*-{fg,bg}`), charts (`--ds-chart-grid`, `--ds-c1`…`--ds-c7`), logo,
+radius (`xs` 10, `sm` 14, default 16, `lg` 22, `input` 14, `pill`), shadows, spacing, type and motion
+(`--ds-ease`, `--ds-ease-spring`, `--ds-ease-reveal`, `--ds-dur-*`, `--ds-stagger`, `--ds-lift`, `--ds-rise`).
+`tests/Js/design-tokens.test.js` checks that every text pair passes AA (4.5:1) and every chart colour reaches
+3:1 in both themes. A short, labelled block at the end of `:root` keeps the few older names that the frozen
+stylesheets (`landing.css`, `auth.css`, `qr-verification.css`) still read; the app's own files never use them.
 
-Older names (`--ds-blue`, `--ds-gold`, `--ds-tint-green`, `--civic-blue`, `--surface`, `--border-color`, …)
-remain as aliases at the end of `:root` so page stylesheets that are not redesigned yet keep working. New
-code uses the canonical names; aliases are removed as each page is redesigned.
+### CSS files (`resources/css/app.css`, in this order)
 
-### CSS structure (`resources/css/app.css`)
+| File | What it holds |
+| --- | --- |
+| `document-designer.css`, Bootstrap, `tokens.css`, `base.css` | vendor, tokens; page type, forms, alerts, tables (mockup `.tbl`), modals, focus ring, skip link |
+| `qr-verification.css`, `landing.css`, `auth.css` | frozen or protected pages, before the system files so their cascade is unchanged |
+| `layout.css` | shell: sidebar, topbar, search, bell, avatar, resident bottom bar, pagination, print |
+| `components.css` | wordmark, badges, buttons, theme switch, cards, stats, empty states, notices, toasts, confirm dialog, tables, fields, option cards, notification menu |
+| `motion.css` | reveal and stagger, lift, press, chart draw-in, toast slide, theme cross-fade, reduced motion |
+| `utilities.css` | small layout helpers (`u-grid-2`, `u-stack`, `u-row`, `u-num`, `min-w-0`) |
+| `dashboard.css` | Admin dashboard (screen 1) and Resident Home (screen 4) |
+| `requests.css` | request lists, request details (screen 2), the new-request wizard, QR tickets, resident request pages |
+| `calendar.css` | Admin schedules calendar and the resident schedule step (screen 4) |
+| `reports.css` | report filters, chart cards and tables (screen 3) |
+| `admin.css` | services, requirements, certificates, residents, sitios, activity log |
+| `account.css` | profile, settings, notifications, residency banner, account overview |
+| `document-builder.css` | document builder pages |
 
-1. vendor, `tokens.css`, `base.css` (page background, type, links, focus ring, skip link, form basics) and
-   `utilities.css`;
-2. the existing page stylesheets (services, reservations, reports, calendars, dashboards, …), kept until each
-   page is redesigned;
-3. `layout.css` (shell), `components.css` (ui components, buttons, theme toggle, toasts) and `motion.css`,
-   last so they win ties. Component rules use `:where()` so a page stylesheet can still adjust a component in
-   context.
+Public pages (landing, sign-in, register, password) keep their earlier sizes through `:where(body:not(.sb-app))`
+rules in `base.css`; the app body has the `sb-app` class. No `!important` is used, except in the mockup's own
+theme cross-fade and reduced-motion rules (`motion.css`), which must win over every transition.
 
 ### Shell (`layouts/authenticated.blade.php`, `layout.css`)
 
-- Sidebar from `config/navigation.php`, rendered by `x-app-navigation`. Admin groups: Daily work (Dashboard,
-  Requests, Schedules, Residents), Settings (Services & documents, Sitios, Office hours), Insights (Reports
-  submenu, Activity log), System (QR Verification, IoT Dashboard), Preferences, Account. Resident groups are
-  unchanged. Item keys: `route`, `active` (pattern, or `false` for a link that is never current), `fragment`
-  (a page section, for example `#office-hours`) and `children` (a `<details>` submenu, open while one of its
-  routes is current). The current link has `aria-current="page"`. Badges come from `AttentionComposer`.
-- Widths: full sidebar at 1200px and wider, an icon rail from 992px to 1199px, an off-canvas drawer below
-  992px. The topbar button switches rail/full and stores the choice in `localStorage` (`sb-sidebar`); the rule
-  is `sidebarIsRail()` in `resources/js/shell-helpers.js` and is repeated inline in `layouts/app.blade.php`
-  so the first paint is correct.
-- Topbar: page title (and breadcrumbs), theme toggle, notification bell, avatar (account overview).
-- Residents also get the bottom bar on phones and tablets (Home, Requests, QR tickets, Account).
+- Sidebar from `config/navigation.php`, rendered by `x-app-navigation` (groups, `aria-current`, badges from
+  `AttentionComposer`). Full sidebar at 1200px and wider, an icon rail from 992px, an off-canvas drawer below.
+- Topbar: page title, the Admin request search (a GET form to the request list, `search` field), theme switch,
+  bell and the avatar (account overview). Residents also get the bottom bar on phones and tablets.
+- After the shell: the toast region (`#ui-toasts`), the confirm dialog and, for Admins, the attention popup.
 
 ### Components (`resources/views/components/ui/`)
 
 | Component | Props | Notes |
 | --- | --- | --- |
-| `x-ui.button` | `variant` (primary, secondary, ghost, danger), `size` (sm, lg), `href`, `icon`, `iconOnly`, `loading`, `type` | link or button; loading disables it and sets `aria-busy` |
-| `x-ui.card` | `title`, `subtitle`, `headingLevel`, `padded`; slot `actions` | radius 22, soft shadow |
-| `x-ui.section` | `title`, `id`, `subtitle`, `headingLevel`; slot `actions` | labelled by its heading |
-| `x-ui.page-header` | `subtitle`; slot `actions` | the H1 stays in the topbar |
-| `x-ui.stat` | `label`, `value`, `icon`, `note`, `tone`, `formatted` | whole numbers count up in the dashboard intro |
-| `x-ui.status-badge` | `status` (`ReservationStatus`) | enum label + icon + colour |
-| `x-ui.availability-badge` | `status` (`AvailabilityStatus`), `label` | label + icon + colour |
-| `x-ui.empty-state` | `title` (attribute or slot), `icon`, `illustration`, `headingLevel` | text and actions in the slot |
-| `x-ui.notice` | `severity` (urgent, action, info, success), `icon`, `title`, `count`, `reason`, `href`, `action`, `headingLevel` | attention rows and alerts |
-| `x-ui.toast` | `message`, `routine` | flash after a redirect; routine messages become a dismissible toast (`civic-interactions.js`); live notification toasts share the look |
-| `x-ui.table` | `label`, `caption` | keyboard-scrollable labelled region |
-| `x-ui.field` | `name`, `label`, `type`, `id`, `value`, `help`, `required` | label, help and server error wired with `aria-describedby` (the sign-in pages keep `x-form-field`) |
-| `x-ui.option-card` | `name`, `value`, `id`, `checked`, `disabled`, `required`, `describedby` | native radio as a card |
-| `x-ui.action-bar` | slot | Back left, primary right; sticky on phones |
-| `x-ui.illustration` | `name` (greeting, inbox, calendar, documents) | decorative, drawn from tokens |
+| `x-ui.button` | `variant` (primary, secondary, ghost, danger), `size`, `href`, `icon`, `iconOnly`, `loading`, `type` | pill buttons; loading sets `aria-busy` |
+| `x-ui.card` | `title`, `subtitle`, `headingLevel`, `headingId`, `padded`; slot `actions` | mockup `.card`; an empty `actions` slot is not drawn |
+| `x-ui.stat` | `label`, `value`, `icon`, `note`, `formatted`, `prefix`, `decimals` | KPI card; the number counts up once in view |
+| `x-ui.status-badge`, `x-ui.availability-badge`, `x-ui.badge` | enum or `tone` + `icon` | label, icon and colour together, never colour alone |
+| `x-ui.notice` | `severity`, `icon`, `title`, `count`, `reason`, `href`, `action` | attention items |
+| `x-ui.toast` | `message`, `title`, `tone` (success, error) | `role="status"` or `role="alert"`; errors stay until closed |
+| `x-ui.confirm-dialog` | – | one native `<dialog>`; a form opts in with `data-confirm` (`confirm-dialog.js`) |
+| `x-ui.chart-card`, `x-ui.chart-columns`, `x-ui.chart-bars`, `x-ui.chart-donut`, `x-ui.chart-line` | `title`, `subtitle` / `chart`, `label` | inline SVG charts from `ReportChartPresenter`; `role="img"` with every value in the label |
+| `x-ui.empty-state`, `x-ui.illustration` | `title`, `icon`, `illustration` | mockup drawings, from tokens |
+| `x-ui.table`, `x-ui.field`, `x-ui.option-card`, `x-ui.action-bar`, `x-ui.page-header`, `x-ui.section` | as before | |
 
-Components never query: they receive enums, models or prepared values.
+Shared non-`ui` components follow the same look: `x-status-stepper` (the mockup status timeline, or a
+five-segment bar with `compact`), `x-file-chip` (a file row), `x-attention-panel`, `x-app-icon` (the
+mockup's single-path icons). Components never query.
 
-### Motion (`motion.css`, `app-shell.js`, `motion.js`)
+### Popups and motion
 
-Reveal with stagger (`data-reveal`, `data-reveal-group`), hover lift (`.u-lift`), press, theme cross-fade
-(`html.is-theme-switching`, added by `theme-toggle.js` for one switch), toast slide-in, skeleton shimmer
-(`.u-skeleton`) and count-up (`countUp()` in `motion.js`). Transform and opacity only. With
-`prefers-reduced-motion: reduce` every animation and transition is cut to 1ms and hover transforms are off.
+- Toasts: every flash (`session('status')`) and the first validation error render as server-side toasts, so
+  they exist without JavaScript; `toast.js` slides them in and out (success hides after 4.2s, hover or focus
+  pauses it). Live notifications use the same toast (`showToast()` from `notification-live.js`).
+- Confirm dialog: `confirm-dialog.js` stops a `data-confirm` form, opens the dialog, and submits the same form
+  on Confirm. Bootstrap modals (ready for pickup, cancellation, requirement removal, account overview,
+  attention popup) use the same tokens.
+- Motion (`motion.css`, `app-shell.js`, `motion.js`): reveal with stagger (`data-reveal`, `data-reveal-group`),
+  hover lift, press, count-up (`data-count`), chart draw-in (`.chart.drawn`), toast slide and the 350ms theme
+  cross-fade (`html.theme-switching`). With `prefers-reduced-motion: reduce` all of it is off.
 
-### Adding or redesigning a page
+### Adding or changing a page
 
 1. Extend `layouts.authenticated`; pass `pageHeading`, `roleLabel` and `navigation` as the other controllers do.
-2. Build the page from `x-ui.*` components and tokens; add page-only styles to a page stylesheet imported in
-   section 2 of `app.css`, using canonical `--ds-*` names only.
-3. If the page needs a sidebar entry, add it to `config/navigation.php` (existing routes only).
-4. Check 1440, 1024, 768, 390 and 320px in light and dark.
+2. Build the page from `x-ui.*` components; put page-only rules in the matching page file above, with
+   `--ds-*` tokens only.
+3. Check 1440, 1024, 768, 390 and 320px in light and dark.
 
 ## IoT module (separate and frozen)
 

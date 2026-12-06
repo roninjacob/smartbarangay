@@ -1,7 +1,7 @@
 @props(['variant' => 'primary', 'size' => null, 'href' => null, 'icon' => null, 'iconOnly' => false, 'loading' => false, 'type' => 'button'])
-{{-- Button or link styled as a button. Variants: primary, secondary, ghost, danger. Sizes: sm, lg.
+{{-- Button or link styled as a button (mockup .btn). Variants: primary, secondary, ghost, danger. Sizes: sm, lg.
      An icon-only button needs an aria-label. "loading" disables it and shows a spinner (aria-busy). --}}
-@php($variantClass = ['primary' => 'btn-primary', 'secondary' => 'btn-outline-secondary', 'ghost' => 'btn-ghost', 'danger' => 'btn-danger'][$variant] ?? 'btn-primary')
+@php($variantClass = ['primary' => 'btn-primary', 'secondary' => 'btn-secondary', 'ghost' => 'btn-ghost', 'danger' => 'btn-danger'][$variant] ?? 'btn-primary')
 @php($classes = ['btn', $variantClass, 'btn-'.$size => $size, 'btn-icon' => $iconOnly, 'is-loading' => $loading])
 @if($href)
     <a {{ $attributes->class($classes) }} href="{{ $href }}">@if($icon)<x-app-icon :name="$icon"/>@endif{{ $slot }}</a>

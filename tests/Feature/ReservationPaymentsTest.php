@@ -251,9 +251,9 @@ class ReservationPaymentsTest extends TestCase
             $record = $reservation->replicate();
             $record->forceFill(['fee_snapshot' => $fee, 'status' => $status])->save();
         }
-        $this->get('/admin/home')->assertOk()->assertSee('Collections Today')->assertSee('Collections This Month')
+        $this->get('/admin/home')->assertOk()->assertSee('Collected this month')->assertSee('₱100.00')->assertSee('Collected today: ₱30.00 from 2 payments')
             ->assertViewHas('collections', fn ($c) => $c === ['today' => '30.00', 'month' => '100.00', 'paid_today' => 2, 'ready_unpaid' => 1, 'integrity_issues' => 0]);
-        $this->actingAs($resident)->get('/resident/home')->assertDontSee('Collections Today');
+        $this->actingAs($resident)->get('/resident/home')->assertDontSee('Collected this month')->assertDontSee('Collected today');
     }
 
     public function test_existing_reservations_have_no_backfilled_payments_and_empty_collections_are_zero(): void

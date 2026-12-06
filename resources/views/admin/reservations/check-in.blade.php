@@ -1,11 +1,15 @@
 @if (session('checkin_recorded'))
     <div data-iot-sound="checkin" data-audio-scope="{{ auth()->id() }}" hidden></div>
 @endif
-<section class="card dashboard-panel rv-section" aria-labelledby="checkin-heading">
-    <div class="dashboard-panel-heading"><h2 id="checkin-heading"><span class="panel-icon is-teal" aria-hidden="true"><x-app-icon name="qr"/></span>Resident Check-In</h2></div>
-    <div class="rv-section-body">
+<x-ui.card title="Appointment and check-in" heading-id="checkin-heading" class="rq-card" data-reveal>
+    <div class="rq-appt">
+        <b>{{ $reservation->appointment->date->format('l, F j, Y') }}</b>
+        <span>{{ $reservation->appointment_time_range }}</span>
+    </div>
+    @include('reservations.appointment-note')
+    <h3 class="rq-subheading">Resident Check-In</h3>
     @if($checkin)
-        <p class="mb-2"><span class="reservation-status tone-approved"><span aria-hidden="true"></span>Checked In</span> <span class="app-note">Already checked in</span></p>
+        <p class="mb-2"><x-ui.badge tone="ok" icon="check">Checked In</x-ui.badge> <span class="app-note">Already checked in</span></p>
         <dl class="rv-facts">
             <div><dt>Arrival</dt><dd>{{ $checkin->verified_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }} · Philippine time</dd></div>
             <div><dt>Recorded by</dt><dd>{{ $checkin->verifier?->name ?? 'Former account' }}</dd></div>
@@ -27,7 +31,6 @@
         </form>
     @else
         <p class="mb-3">Not checked in. Scan and verify this QR ticket before confirming arrival.</p>
-        <a class="btn btn-outline-primary w-100" href="{{ route('admin.qr-verification.index') }}">Scan QR &amp; Check In</a>
+        <a class="btn btn-secondary w-100" href="{{ route('admin.qr-verification.index') }}">Scan QR &amp; Check In</a>
     @endif
-    </div>
-</section>
+</x-ui.card>

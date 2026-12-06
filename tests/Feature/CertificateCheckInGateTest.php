@@ -362,7 +362,7 @@ class CertificateCheckInGateTest extends TestCase
 
         $this->assertSame([1 => 'next', 2 => 'locked', 3 => 'locked', 4 => 'locked'], $this->checklist($reservation));
         $this->get($show)->assertSee('2. Record payment (₱50.00 received)')->assertSee('Check in the resident first.')
-            ->assertSee('<button type="button" class="btn btn-sm btn-outline-secondary mt-2" disabled>Mark as completed</button>', false);
+            ->assertSee('data-step="4" data-state="locked"', false);
         // Locked steps are rejected by the server too.
         $this->finalize($reservation)->assertForbidden();
         $complete()->assertSessionHasErrors('status');

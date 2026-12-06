@@ -19,11 +19,6 @@
     @elseif(! $reservation->hasAppointmentSnapshot())
         <p class="app-note">This legacy request has no preserved appointment snapshot. Its current schedule cannot establish a historical missed appointment.</p>
     @endif
-    @if($isOffice && ! $markMissedBlock)
-        @include('admin.reservations.mark-missed')
-    @elseif($isOffice && $reservation->status === \App\Enums\ReservationStatus::ReadyForPickup)
-        <p class="app-note mt-3">Mark as missed: {{ $markMissedBlock }}</p>
-    @endif
     @if($isOffice && ! $reviewBlock && $markMissedBlock)
         <form class="mt-3" method="POST" action="{{ route('admin.reservations.missed.store', $reservation) }}" data-service-submit>
             @csrf
@@ -32,9 +27,6 @@
             <div class="form-check my-3"><input id="confirm-missed" class="form-check-input" type="checkbox" name="confirm_missed" value="1" required><label class="form-check-label" for="confirm-missed">I confirmed the appointment was missed; absence of a scan alone is not proof.</label></div>
             <button class="btn btn-outline-secondary w-100" type="submit">Record missed appointment</button>
         </form>
-    @endif
-    @if($isOffice)
-        @include('admin.reservations.office-cancel')
     @endif
     @if($isOffice && $reservation->status === \App\Enums\ReservationStatus::ReadyForPickup && $pastAppointment && ! $attendanceReview && $reviewBlock)<p class="app-note">Attendance review: {{ $reviewBlock }}</p>@endif
     @if($openCancellation)

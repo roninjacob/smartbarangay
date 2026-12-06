@@ -1,30 +1,75 @@
-.reservation-reports { min-width: 0; }
-.reservation-reports .dashboard-panel { min-width: 0; overflow-wrap: anywhere; }
-.report-filter-actions, .report-pagination { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
-.report-filter-actions .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
-.report-filter-actions span { flex: 1 1 240px; }
-.report-line { display: block; width: 100%; height: auto; min-height: 180px; }
-.report-line text { font: 14px "Segoe UI", Arial, sans-serif; fill: #374151; }
-.report-chart-data { max-height: 320px; overflow: auto; margin-top: .75rem; }
-.report-services { padding-left: 1.4rem; margin: 1.5rem 0; }
-.report-services li { margin-bottom: 1.25rem; padding-left: .25rem; }
-.report-bar-label { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; margin-bottom: .4rem; }
-.report-bar-label span { flex: 1 1 160px; overflow-wrap: anywhere; }
-.report-bar-label strong { white-space: nowrap; }
-.report-bar-track { background: #E5E7EB; height: 12px; border-radius: 6px; overflow: hidden; }
-.report-bar-track > div { background: #1F5EA8; height: 100%; }
-.report-empty { padding: 1.5rem 0; color: #6B7280; }
-.report-table table { min-width: 720px; table-layout: fixed; }
-.report-table td, .report-table th { overflow-wrap: anywhere; }
-.report-table .btn { white-space: normal; }
-.report-pagination { justify-content: space-between; margin-top: 1rem; }
-.report-pagination nav { max-width: 100%; }
-.report-pagination .pagination { flex-wrap: wrap; margin-bottom: 0; }
-.reservation-reports input[type="date"] { min-width: 0; max-width: 100%; }
-.collection-table table { min-width: 1000px; table-layout: fixed; }
-.collection-table td, .collection-table th { overflow-wrap: anywhere; }
-.collection-table .btn { white-space: normal; }
-@media (max-width: 400px) {
-    .report-filter-actions .btn { width: 100%; }
-    .report-line text { font-size: 26px; }
+/* Reports (screen 3 of docs/design/direction-d.html): filter card, totals, a two-column grid of chart cards
+   whose titles state the takeaway, then tables. The draw-in motion of .chart lives in motion.css. */
+
+.report-page { display: grid; gap: 24px; min-width: 0; }
+
+/* ---------- Filters (.filters, .field) ---------- */
+.report-filter-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
+.report-filter-field { display: grid; gap: 6px; min-width: 0; }
+.report-filter-field .form-label { margin: 0; }
+.report-filter-field :is(.form-control, .form-select) { min-width: 200px; }
+.report-filter-field :is(.form-control, .form-select):disabled { cursor: not-allowed; }
+.report-filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.report-filter-help { flex-basis: 100%; margin: 0; color: var(--ds-muted); font-size: 13px; }
+.report-controls .app-note { margin: 0 0 14px; }
+.report-controls .alert { margin-bottom: 16px; }
+.report-period { margin: 0; color: var(--ds-muted); font-size: 13.5px; }
+.report-period strong { color: var(--ds-ink); }
+
+/* ---------- Chart cards (.charts, .chart-card, .chart) ---------- */
+.report-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.report-charts > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.chart-card { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.chart-card-title { margin: 0; color: var(--ds-ink); font-size: 17px; font-weight: 800; line-height: 1.35; }
+.chart-card .ui-card-sub { margin: 0 0 12px; }
+.chart-card .ui-empty { padding-block: 24px; }
+.chart { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--ds-muted); font: 12px var(--ds-font); }
+.chart .val { fill: var(--ds-ink); font-weight: 700; }
+.chart .chart-name { fill: var(--ds-ink); font-weight: 600; }
+.chart .chart-total { fill: var(--ds-ink); font-size: 30px; font-weight: 800; }
+.chart .gl { stroke: var(--ds-chart-grid); stroke-width: 1; }
+.chart-donut { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: center; gap: 20px; }
+.chart-donut .chart { max-width: 220px; }
+.chart-legend { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.chart-legend li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 10px; color: var(--ds-text); }
+.chart-legend i { width: 12px; height: 12px; border-radius: 3px; }
+.chart-legend b { color: var(--ds-ink); font-variant-numeric: tabular-nums; }
+.report-chart-data { margin-top: 12px; font-size: 13px; }
+.report-chart-data summary { width: fit-content; color: var(--ds-primary); font-weight: 700; cursor: pointer; }
+.report-chart-data summary:hover { text-decoration: underline; }
+.report-chart-data table { margin: 10px 0 0; }
+.report-chart-data caption { padding-top: 0; caption-side: top; color: var(--ds-muted); }
+.report-chart-link { display: inline-flex; align-items: center; gap: 6px; width: fit-content; margin-top: 10px; color: var(--ds-primary); font-size: 13.5px; font-weight: 700; text-decoration: none; }
+.report-chart-link:hover { text-decoration: underline; }
+.report-chart-link .app-icon { width: 16px; height: 16px; flex-basis: 16px; }
+
+/* ---------- Tables (.tbl) and their tools ---------- */
+:is(.report-table, .collection-table) .table > tbody > tr > th, :is(.report-table, .collection-table) .table > tbody > tr > td:last-child { white-space: nowrap; }
+.report-table-tools { display: grid; gap: 10px; padding: 16px 26px; border-bottom: 1px solid var(--ds-border); }
+.report-empty { margin: 0; padding: 16px 26px; color: var(--ds-muted); font-size: 14px; }
+.report-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 26px; border-top: 1px solid var(--ds-border); color: var(--ds-muted); font-size: 13px; }
+.report-pagination nav { margin-left: auto; }
+
+@media (max-width: 1199.98px) {
+    .report-charts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767.98px) {
+    .report-filter-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .report-filter-field :is(.form-control, .form-select) { min-width: 0; }
+    .report-filter-actions, .report-filter-help { grid-column: 1 / -1; }
+    .chart-donut { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+    .chart-legend { width: 100%; }
+    .report-table-tools, .report-empty { padding-inline: 18px; }
+    .report-pagination { padding-inline: 18px; }
+}
+@media (max-width: 399.98px) {
+    .report-filter-form { grid-template-columns: minmax(0, 1fr); }
+    .report-filter-actions .btn { flex: 1 1 auto; }
+}
+
+@media print {
+    .report-controls form, .report-filter-actions, .report-chart-link, .report-pagination nav { display: none; }
+    .report-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .report-chart-data { display: none; }
 }

@@ -20,6 +20,7 @@ class FilterReservationsRequest extends FormRequest
     public function rules(): array
     {
         return ['search' => ['nullable', 'string', 'max:255'], 'status' => ['nullable', Rule::enum(ReservationStatus::class)],
-            'followup' => ['nullable', Rule::in(array_keys(Reservation::FOLLOWUPS))]];
+            'followup' => ['nullable', Rule::in(array_keys(Reservation::FOLLOWUPS))],
+            'service' => ['nullable', 'integer', Rule::exists('services', 'id')], 'date' => ['nullable', 'date_format:Y-m-d']];
     }
 }

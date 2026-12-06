@@ -17,7 +17,7 @@
         <time datetime="{{ $notification->created_at->toIso8601String() }}">{{ $notification->created_at->copy()->timezone('Asia/Manila')->format('M j, Y · g:i A') }} PHT</time>
         <div class="notification-actions">
             <form method="POST" action="{{ route($notificationRoute.'open', $notification->id) }}">@csrf<button class="btn btn-sm {{ $compact ? 'btn-link' : 'btn-outline-primary' }}" type="submit" aria-label="Open {{ $content['title'] ?? 'notification' }}">{{ $openLabel }} <x-app-icon name="arrow"/></button></form>
-            @if($unread && !$compact)<form method="POST" action="{{ route($notificationRoute.'read', $notification->id) }}">@csrf<button class="btn btn-sm btn-light" type="submit" aria-label="Mark {{ $content['title'] ?? 'notification' }} as read">Mark as read</button></form>@endif
+            @if($unread && !$compact)<form method="POST" action="{{ route($notificationRoute.'read', $notification->id) }}">@csrf<button class="btn btn-sm btn-secondary" type="submit" aria-label="Mark {{ $content['title'] ?? 'notification' }} as read">Mark as read</button></form>@endif
         </div>
     </div>
 </article>

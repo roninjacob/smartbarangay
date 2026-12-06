@@ -14,7 +14,8 @@ class ReservationFollowupsComposer
 
     public function compose(View $view): void
     {
-        $reservation = $view->getData()['reservation'];
+        $data = $view->getData();
+        $reservation = $data['reservation'];
         $isOffice = auth()->user()->role === UserRole::Admin;
         $cancellationBlock = $this->followups->cancellationBlock($reservation);
         $cancellationReviews = $reservation->cancellationRequests()->limit(10)->get();
@@ -33,8 +34,8 @@ class ReservationFollowupsComposer
             'hasArrival' => $hasArrival,
             'pastAppointment' => $appointmentEnd && $appointmentEnd->isPast(),
             'reviewBlock' => $isOffice ? $this->followups->attendanceBlock($reservation) : null,
-            'markMissedBlock' => $isOffice ? $this->followups->markMissedBlock($reservation) : null,
-            'officeCancelBlock' => $isOffice ? $this->followups->officeCancelBlock($reservation) : null,
+            // The Admin details page already computed this for its "More actions" area.
+            'markMissedBlock' => $isOffice ? (array_key_exists('markMissedBlock', $data) ? $data['markMissedBlock'] : $this->followups->markMissedBlock($reservation)) : null,
             'isCancelled' => $reservation->status === ReservationStatus::Cancelled,
         ]);
     }

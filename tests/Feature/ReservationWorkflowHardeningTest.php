@@ -161,7 +161,7 @@ class ReservationWorkflowHardeningTest extends TestCase
         $admin = User::factory()->create(['role' => UserRole::Admin, 'is_active' => true]);
         $this->actingAs($admin)->get(route('admin.reservations.show', $reservation))->assertOk()->assertSee('Original ID')
             ->assertSee('Original instructions')->assertSee('November 1, 2026')->assertDontSee('Renamed current ID');
-        $this->get(route('admin.home'))->assertOk()->assertViewHas('todayReservations', 1);
+        $this->get(route('admin.home'))->assertOk()->assertViewHas('home', fn ($home) => $home->appointmentCount() === 1);
         $this->assertTrue($snapshot->fresh()->is_required);
         $this->assertSame(ReservationStatus::Pending, $reservation->fresh()->status);
     }

@@ -15,22 +15,19 @@
     @if($users->isEmpty())
         <x-ui.empty-state icon="users"><x-slot:title>{{ ($filters['search'] ?? '') === '' && empty($filters['status']) && empty($filters['verification']) && $users->total() === 0 ? 'No Resident accounts yet' : 'No matching residents on this page' }}</x-slot:title><p>Try another search or filter, or return to the full Resident list.</p><a href="{{ route('admin.users.index') }}" class="btn btn-outline-primary">View all residents</a></x-ui.empty-state>
     @else
-        <div class="table-responsive" tabindex="0" role="region" aria-label="Resident accounts table">
-            <table class="table dashboard-table resident-account-table align-middle mb-0">
-                <caption class="visually-hidden">Resident accounts, contact information, access and verification status, registration dates and details.</caption>
+        <x-ui.table label="Resident accounts table" caption="Resident accounts, contact information, access and verification status, registration dates and details." table-class="resident-account-table">
                 <thead><tr><th scope="col">Resident / Contact</th><th scope="col">Sitio</th><th scope="col">Account status</th><th scope="col">Verification</th><th scope="col">Registered</th><th scope="col">Action</th></tr></thead>
                 <tbody>@foreach($users as $resident)
                     <tr>
-                        <th scope="row"><div class="resident-identity"><x-resident-avatar :user="$resident"/><div class="min-w-0"><span class="resident-account-name">{{ $resident->name }}</span><span class="resident-account-contact">{{ $resident->email }}</span><span class="resident-account-contact">{{ $resident->contact_number ?: 'No contact number provided' }}</span></div></div></th>
+                        <th scope="row"><div class="resident-identity"><x-resident-avatar :user="$resident" :initials="true"/><div class="min-w-0"><span class="resident-account-name">{{ $resident->name }}</span><span class="resident-account-contact">{{ $resident->email }}</span><span class="resident-account-contact">{{ $resident->contact_number ?: 'No contact number provided' }}</span></div></div></th>
                         <td><span class="resident-account-field-label" aria-hidden="true">Sitio</span><span class="requirement-label">{{ $resident->sitio_name ?? 'Not set' }}</span></td>
                         <td><span class="resident-account-field-label" aria-hidden="true">Account status</span><x-account-status :active="$resident->is_active"/></td>
-                        <td><span class="resident-account-field-label" aria-hidden="true">Verification</span><span class="requirement-label">{{ $resident->hasVerifiedEmail() ? 'Email verified' : 'Email unverified' }}</span><span class="resident-account-contact">{{ $resident->residency_status->label() }}</span></td>
+                        <td><span class="resident-account-field-label" aria-hidden="true">Verification</span><span class="requirement-label">{{ $resident->hasVerifiedEmail() ? 'Email verified' : 'Email unverified' }}</span><span class="reservation-status tone-{{ $resident->residency_status->tone() }} resident-residency-badge" data-residency-badge>{{ $resident->residency_status->label() }}</span></td>
                         <td><span class="resident-account-field-label" aria-hidden="true">Registered</span><time datetime="{{ $resident->created_at->toIso8601String() }}">{{ $resident->created_at->timezone('Asia/Manila')->format('M j, Y') }}</time></td>
                         <td><a href="{{ route('admin.users.show', $resident) }}" class="btn btn-sm btn-outline-primary resident-account-details-link" aria-label="View Resident account #{{ $resident->id }}">View account</a></td>
                     </tr>
                 @endforeach</tbody>
-            </table>
-        </div>
+        </x-ui.table>
         <div class="service-pagination"><span class="app-note">Showing {{ $users->firstItem() }}–{{ $users->lastItem() }} of {{ $users->total() }} residents</span>{{ $users->links('pagination.civic') }}</div>
     @endif
 </section>
