@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logo options · SmartBarangay design</title><style>
+:root{--font:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;--bg:#F4F6FA;--ink:#14213D;--text:#344257;--muted:#566479;--border:#E1E7F0;--focus:#1E4E8C}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 var(--font)}
+.wrap{max-width:1360px;margin:0 auto;padding:32px 40px 64px}a{color:#1E4E8C}:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1{color:var(--ink);font-size:32px;margin:6px 0 8px}.lead{max-width:75ch}
+.opt{margin-top:40px;padding:28px;background:#fff;border:1px solid var(--border);border-radius:20px}
+.opt-head h2{margin:0;color:var(--ink);font-size:22px}.opt-head p{margin:6px 0 0;max-width:90ch}
+.pal{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted)}.pal span{display:inline-flex;align-items:center;gap:6px}.pal i{width:14px;height:14px;border-radius:4px;border:1px solid #0002}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:20px}
+.tile{position:relative;display:grid;place-items:center;min-height:150px;padding:36px 16px 20px;border:1px solid var(--border);border-radius:16px}
+.tl{position:absolute;top:10px;left:12px;font-size:12px;font-weight:700;color:#566479;background:#fff;padding:2px 8px;border-radius:99px}
+.sizes{display:grid;grid-template-columns:260px 260px minmax(0,1fr);gap:16px;margin-top:16px}
+.tile.small{place-items:stretch;align-content:center;gap:10px}
+.tab{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:10px 10px 0 0;background:#E8ECF2;font-size:13px;color:#14213D;max-width:300px}
+.tab.dark{background:#1B2436;color:#E8EEF7}.tab span:first-child{display:flex}
+.tiny{display:flex;align-items:center;gap:14px}
+.wm-name span{transition:none}
+@media (max-width:1000px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.sizes{grid-template-columns:minmax(0,1fr)}.wrap{padding:20px 16px}}
+@media (max-width:640px){.tiles{grid-template-columns:minmax(0,1fr)}.opt{padding:18px}.tile svg[width="192"]{width:160px;height:160px}}
+
+.logo-full{display:inline-flex;align-items:center;gap:12px;line-height:1.1}
+.logo-icon{flex:0 0 auto;display:block}
+.wm{display:grid;gap:2px}
+.wm-name{font-family:var(--font, system-ui);font-weight:800;font-size:19px;letter-spacing:-.01em}
+.wm-name span:first-child{font-weight:600}
+.wm-sub{font-size:11.5px;font-weight:600;letter-spacing:.02em}
+</style></head>
+<body><main class="wrap"><p><a href="index.html">← Overview</a></p><h1>SmartBarangay logo options</h1>
+<p class="lead">Three original concepts. None uses or imitates the official Barangay Calayo seal. Each is shown as the full logo, as an icon at app size (192 px) and favicon size (32, 24 and 16 px), on light and dark backgrounds, and in one color. The wordmark is set in the system sans so it stays sharp; a final version would convert it to outlines. The three directions use option 1 as a placeholder.</p>
+<section class="opt" aria-labelledby="l1"><div class="opt-head"><h2 id="l1">Option 1 · Bahay Check</h2><p>A house outline whose doorway is a check mark, resting on a single sea wave for the Nasugbu coast. Home and community, a finished request, and the place, in three strokes.</p><p class="pal"><span><i style="background:#1E4E8C"></i>tile: <code>#1E4E8C</code> / <code>#3A72C4</code></span><span><i style="background:#FFFFFF"></i>line: <code>#FFFFFF</code> / <code>#FFFFFF</code></span><span><i style="background:#E9B949"></i>mark: <code>#E9B949</code> / <code>#F4CD6B</code></span><span><i style="background:#9CC3F0"></i>wave: <code>#9CC3F0</code> / <code>#CFE2FA</code></span></p></div><div class="tiles"><div class="tile" style="background:#FFFFFF"><span class="tl">Full logo · light</span><span class="logo-full" role="img" aria-label="SmartBarangay, Barangay Calayo"><svg class="logo-icon" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="16" fill="#1E4E8C"/>
+<path d="M14 31 32 16l18 15" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M19 30v15h26V30" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m25.5 36.5 5 5 9-10" fill="none" stroke="#E9B949" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 53c5-3.5 9-3.5 13.3 0s8.7 3.5 13.4 0 8.7-3.5 13.3 0" fill="none" stroke="#9CC3F0" stroke-width="3.2" stroke-linecap="round"/></svg><span class="wm"><span class="wm-name"><span style="color:#1E4E8C">Smart</span><span style="color:#14213D">Barangay</span></span><span class="wm-sub" style="color:#4B5A70">Barangay Calayo · Nasugbu</span></span></span></div><div class="tile" style="background:#0E1626"><span class="tl">Full logo · dark</span><span class="logo-full" role="img" aria-label="SmartBarangay, Barangay Calayo"><svg class="logo-icon" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="16" fill="#3A72C4"/>
+<path d="M14 31 32 16l18 15" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M19 30v15h26V30" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m25.5 36.5 5 5 9-10" fill="none" stroke="#F4CD6B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 53c5-3.5 9-3.5 13.3 0s8.7 3.5 13.4 0 8.7-3.5 13.3 0" fill="none" stroke="#CFE2FA" stroke-width="3.2" stroke-linecap="round"/></svg><span class="wm"><span class="wm-name"><span style="color:#8DB8F2">Smart</span><span style="color:#F1F5FB">Barangay</span></span><span class="wm-sub" style="color:#AEBBD0">Barangay Calayo · Nasugbu</span></span></span></div><div class="tile" style="background:#FFFFFF"><span class="tl">One color</span><span class="logo-full" role="img" aria-label="SmartBarangay, Barangay Calayo"><svg class="logo-icon" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="16" fill="#14213D"/>
+<path d="M14 31 32 16l18 15" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M19 30v15h26V30" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m25.5 36.5 5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 53c5-3.5 9-3.5 13.3 0s8.7 3.5 13.4 0 8.7-3.5 13.3 0" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/></svg><span class="wm"><span class="wm-name"><span style="color:#14213D">Smart</span><span style="color:#14213D">Barangay</span></span><span class="wm-sub" style="color:#14213D">Barangay Calayo · Nasugbu</span></span></span></div><div class="tile" style="background:#14213D"><span class="tl">One color · reversed</span><span class="logo-full" role="img" aria-label="SmartBarangay, Barangay Calayo"><svg class="logo-icon" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="16" fill="#FFFFFF"/>
+<path d="M14 31 32 16l18 15" fill="none" stroke="#14213D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M19 30v15h26V30" fill="none" stroke="#14213D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m25.5 36.5 5 5 9-10" fill="none" stroke="#14213D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 53c5-3.5 9-3.5 13.3 0s8.7 3.5 13.4 0 8.7-3.5 13.3 0" fill="none" stroke="#14213D" stroke-width="3.2" stroke-linecap="round"/></svg><span class="wm"><span class="wm-name"><span style="color:#FFFFFF">Smart</span><span style="color:#FFFFFF">Barangay</span></span><span class="wm-sub" style="color:#FFFFFF">Barangay Calayo · Nasugbu</span></span></span></div></div><div class="sizes"><div class="tile" style="background:#FFFFFF"><span class="tl">App icon · 192 px</span><svg class="logo-icon" width="192" height="192" viewBox="0 0 64 64" role="img" aria-label="SmartBarangay app icon"><rect width="64" height="64" rx="16" fill="#1E4E8C"/>
+<path d="M14 31 32 16l18 15" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M19 30v15h26V30" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m25.5 36.5 5 5 9-10" fill="none" stroke="#E9B949" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 53c5-3.5 9-3.5 13.3 0s8.7 3.5 13.4 0 8.7-3.5 13.3 0" fill="none" stroke="#9CC3F0" stroke-width="3.2" stroke-linecap="round"/></svg></div><div class="tile" style="background:#0E1626"><span class="tl">192 px on dark</span><svg class="logo-icon" width="192" height="192" viewBox="0 0 64 64" role="img" aria-label="SmartBarangay app icon, dark"><rect width="64" height="64" rx="16" fill="#3A72C4"/>
+<path d="M14 31 32 16l18 15" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M19 30v15h26V30" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m25.5 36.5 5 5 9-10" fill="none" stroke="#F4CD6B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 53c5-3.5 9-3.5 13.3 0s8.7 3.5 13.4 0 8.7-3.5 13.3 0" fill="none" stroke="#CFE2FA" stroke-width="3.2" stroke-linecap="round"/></svg></div><div class="tile small" style="background:#FFFFFF"><span class="tl">Favicon · 32 px</span><div class="tab"><span><svg class="logo-icon" width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="favicon"><rect width="64" height="64" rx="16" fill="#1E4E8C"/>
+<path d="M14 31 32 16l18 15" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M19 30v15h26V30" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m25.5 36.5 5 5 9-10" fill="none" stroke="#E9B949" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 53c5-3.5 9-3.5 13.3 0s8.7 3.5 13.4 0 8.7-3.5 13.3 0" fill="none" stroke="#9CC3F0" stroke-width="3.2" stroke-linecap="round"/></svg></span><span>Dashboard · SmartBarangay</span></div><div class="tab dark"><span><svg class="logo-icon" width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="favicon, dark"><rect width="64" height="64" rx="16" fill="#3A72C4"/>
+<path d="M14 31 32 16l18 15" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M19 30v15h26V30" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m25.5 36.5 5 5 9-10" fill="none" stroke="#F4CD6B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 53c5-3.5 9-3.5 13.3 0s8.7 3.5 13.4 0 8.7-3.5 13.3 0" fill="none" stroke="#CFE2FA" stroke-width="3.2" stroke-linecap="round"/></svg></span><span>Dashboard · SmartBarangay</span></div><div class="tiny"><svg class="logo-icon" width="16" height="16" viewBox="0 0 64 64" role="img" aria-label="16 px"><rect width="64" height="64" rx="16" fill="#1E4E8C"/>
+<path d="M14 31 32 16l18 15" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M19 30v15h26V30" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m25.5 36.5 5 5 9-10" fill="none" stroke="#E9B949" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 53c5-3.5 9-3.5 13.3 0s8.7 3.5 13.4 0 8.7-3.5 13.3 0" fill="none" stroke="#9CC3F0" stroke-width="3.2" stroke-linecap="round"/></svg><svg class="logo-icon" width="24" height="24" viewBox="0 0 64 64" role="img" aria-label="24 px"><rect width="64" height="64" rx="16" fill="#1E4E8C"/>
+<path d="M14 31 32 16l18 15" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M19 30v15h26V30" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m25.5 36.5 5 5 9-10" fill="none" stroke="#E9B949" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 53c5-3.5 9-3.5 13.3 0s8.7 3.5 13.4 0 8.7-3.5 13.3 0" fill="none" stroke="#9CC3F0" stroke-width="3.2" stroke-linecap="round"/></svg><svg class="logo-icon" width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="32 px"><rect width="64" height="64" rx="16" fill="#1E4E8C"/>
+<path d="M14 31 32 16l18 15" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M19 30v15h26V30" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m25.5 36.5 5 5 9-10" fill="none" stroke="#E9B949" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 53c5-3.5 9-3.5 13.3 0s8.7 3.5 13.4 0 8.7-3.5 13.3 0" fill="none" stroke="#9CC3F0" stroke-width="3.2" stroke-linecap="round"/></svg><svg class="logo-icon" width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="32 px one color"><rect width="64" height="64" rx="16" fill="#14213D"/>
+<path d="M14 31 32 16l18 15" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M19 30v15h26V30" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m25.5 36.5 5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 53c5-3.5 9-3.5 13.3 0s8.7 3.5 13.4 0 8.7-3.5 13.3 0" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/></svg></div></div></div></section><section class="opt" aria-labelledby="l2"><div class="opt-head"><h2 id="l2">Option 2 · Dahon Document</h2><p>A document with a folded corner carrying a leaf whose vein is a check mark. Paperwork made simple and friendly, with the green of Batangas fields.</p><p class="pal"><span><i style="background:#0F766E"></i>tile: <code>#0F766E</code> / <code>#2BA394</code></span><span><i style="background:#CCF0E6"></i>line: <code>#CCF0E6</code> / <code>#E0FAF2</code></span><span><i style="background:#0F766E"></i>mark: <code>#0F766E</code> / <code>#0E5F58</code></span><span><i style="background:#7BD389"></i>wave: <code>#7BD389</code> / <code>#9BE3A6</code></span></p></div><div class="tiles"><div class="tile" style="background:#FFFFFF"><span class="tl">Full logo · light</span><span class="logo-full" role="img" aria-label="SmartBarangay, Barangay Calayo"><svg class="logo-icon" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M17 6h21l13 13v35a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" fill="#0F766E"/>
+<path d="M38 6v10a3 3 0 0 0 3 3h10" fill="#CCF0E6" opacity="0.55"/>
+<path d="M20 48c0-13.5 9.5-22 26-22 0 15-9.5 23.5-24 23.5Z" fill="#7BD389"/>
+<path d="m25 42 5.5 4.5L41 33" fill="none" stroke="#0F766E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="wm"><span class="wm-name"><span style="color:#0F766E">Smart</span><span style="color:#1D2A26">Barangay</span></span><span class="wm-sub" style="color:#55625D">Barangay Calayo · Nasugbu</span></span></span></div><div class="tile" style="background:#0E1626"><span class="tl">Full logo · dark</span><span class="logo-full" role="img" aria-label="SmartBarangay, Barangay Calayo"><svg class="logo-icon" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M17 6h21l13 13v35a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" fill="#2BA394"/>
+<path d="M38 6v10a3 3 0 0 0 3 3h10" fill="#E0FAF2" opacity="0.55"/>
+<path d="M20 48c0-13.5 9.5-22 26-22 0 15-9.5 23.5-24 23.5Z" fill="#9BE3A6"/>
+<path d="m25 42 5.5 4.5L41 33" fill="none" stroke="#0E5F58" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="wm"><span class="wm-name"><span style="color:#6FD8C8">Smart</span><span style="color:#F2F7F4">Barangay</span></span><span class="wm-sub" style="color:#B3C2BC">Barangay Calayo · Nasugbu</span></span></span></div><div class="tile" style="background:#FFFFFF"><span class="tl">One color</span><span class="logo-full" role="img" aria-label="SmartBarangay, Barangay Calayo"><svg class="logo-icon" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M17 6h21l13 13v35a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" fill="#14213D"/>
+<path d="M38 6v10a3 3 0 0 0 3 3h10" fill="#FFFFFF" opacity="1"/>
+<path d="M20 48c0-13.5 9.5-22 26-22 0 15-9.5 23.5-24 23.5Z" fill="#FFFFFF"/>
+<path d="m25 42 5.5 4.5L41 33" fill="none" stroke="#14213D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="wm"><span class="wm-name"><span style="color:#14213D">Smart</span><span style="color:#14213D">Barangay</span></span><span class="wm-sub" style="color:#14213D">Barangay Calayo · Nasugbu</span></span></span></div><div class="tile" style="background:#14213D"><span class="tl">One color · reversed</span><span class="logo-full" role="img" aria-label="SmartBarangay, Barangay Calayo"><svg class="logo-icon" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M17 6h21l13 13v35a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" fill="#FFFFFF"/>
+<path d="M38 6v10a3 3 0 0 0 3 3h10" fill="#14213D" opacity="1"/>
+<path d="M20 48c0-13.5 9.5-22 26-22 0 15-9.5 23.5-24 23.5Z" fill="#14213D"/>
+<path d="m25 42 5.5 4.5L41 33" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="wm"><span class="wm-name"><span style="color:#FFFFFF">Smart</span><span style="color:#FFFFFF">Barangay</span></span><span class="wm-sub" style="color:#FFFFFF">Barangay Calayo · Nasugbu</span></span></span></div></div><div class="sizes"><div class="tile" style="background:#FFFFFF"><span class="tl">App icon · 192 px</span><svg class="logo-icon" width="192" height="192" viewBox="0 0 64 64" role="img" aria-label="SmartBarangay app icon"><path d="M17 6h21l13 13v35a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" fill="#0F766E"/>
+<path d="M38 6v10a3 3 0 0 0 3 3h10" fill="#CCF0E6" opacity="0.55"/>
+<path d="M20 48c0-13.5 9.5-22 26-22 0 15-9.5 23.5-24 23.5Z" fill="#7BD389"/>
+<path d="m25 42 5.5 4.5L41 33" fill="none" stroke="#0F766E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="tile" style="background:#0E1626"><span class="tl">192 px on dark</span><svg class="logo-icon" width="192" height="192" viewBox="0 0 64 64" role="img" aria-label="SmartBarangay app icon, dark"><path d="M17 6h21l13 13v35a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" fill="#2BA394"/>
+<path d="M38 6v10a3 3 0 0 0 3 3h10" fill="#E0FAF2" opacity="0.55"/>
+<path d="M20 48c0-13.5 9.5-22 26-22 0 15-9.5 23.5-24 23.5Z" fill="#9BE3A6"/>
+<path d="m25 42 5.5 4.5L41 33" fill="none" stroke="#0E5F58" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="tile small" style="background:#FFFFFF"><span class="tl">Favicon · 32 px</span><div class="tab"><span><svg class="logo-icon" width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="favicon"><path d="M17 6h21l13 13v35a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" fill="#0F766E"/>
+<path d="M38 6v10a3 3 0 0 0 3 3h10" fill="#CCF0E6" opacity="0.55"/>
+<path d="M20 48c0-13.5 9.5-22 26-22 0 15-9.5 23.5-24 23.5Z" fill="#7BD389"/>
+<path d="m25 42 5.5 4.5L41 33" fill="none" stroke="#0F766E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Dashboard · SmartBarangay</span></div><div class="tab dark"><span><svg class="logo-icon" width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="favicon, dark"><path d="M17 6h21l13 13v35a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" fill="#2BA394"/>
+<path d="M38 6v10a3 3 0 0 0 3 3h10" fill="#E0FAF2" opacity="0.55"/>
+<path d="M20 48c0-13.5 9.5-22 26-22 0 15-9.5 23.5-24 23.5Z" fill="#9BE3A6"/>
+<path d="m25 42 5.5 4.5L41 33" fill="none" stroke="#0E5F58" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Dashboard · SmartBarangay</span></div><div class="tiny"><svg class="logo-icon" width="16" height="16" viewBox="0 0 64 64" role="img" aria-label="16 px"><path d="M17 6h21l13 13v35a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" fill="#0F766E"/>
+<path d="M38 6v10a3 3 0 0 0 3 3h10" fill="#CCF0E6" opacity="0.55"/>
+<path d="M20 48c0-13.5 9.5-22 26-22 0 15-9.5 23.5-24 23.5Z" fill="#7BD389"/>
+<path d="m25 42 5.5 4.5L41 33" fill="none" stroke="#0F766E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="logo-icon" width="24" height="24" viewBox="0 0 64 64" role="img" aria-label="24 px"><path d="M17 6h21l13 13v35a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" fill="#0F766E"/>
+<path d="M38 6v10a3 3 0 0 0 3 3h10" fill="#CCF0E6" opacity="0.55"/>
+<path d="M20 48c0-13.5 9.5-22 26-22 0 15-9.5 23.5-24 23.5Z" fill="#7BD389"/>
+<path d="m25 42 5.5 4.5L41 33" fill="none" stroke="#0F766E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="logo-icon" width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="32 px"><path d="M17 6h21l13 13v35a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" fill="#0F766E"/>
+<path d="M38 6v10a3 3 0 0 0 3 3h10" fill="#CCF0E6" opacity="0.55"/>
+<path d="M20 48c0-13.5 9.5-22 26-22 0 15-9.5 23.5-24 23.5Z" fill="#7BD389"/>
+<path d="m25 42 5.5 4.5L41 33" fill="none" stroke="#0F766E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="logo-icon" width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="32 px one color"><path d="M17 6h21l13 13v35a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" fill="#14213D"/>
+<path d="M38 6v10a3 3 0 0 0 3 3h10" fill="#FFFFFF" opacity="1"/>
+<path d="M20 48c0-13.5 9.5-22 26-22 0 15-9.5 23.5-24 23.5Z" fill="#FFFFFF"/>
+<path d="m25 42 5.5 4.5L41 33" fill="none" stroke="#14213D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div></div></section><section class="opt" aria-labelledby="l3"><div class="opt-head"><h2 id="l3">Option 3 · Calayo Horizon</h2><p>Mountains over the sea at sunrise, with a check mark inside the sun. Inspired by the Nasugbu skyline; the most distinctive of the three and the most "tech" when small.</p><p class="pal"><span><i style="background:#0B1E3F"></i>tile: <code>#0B1E3F</code> / <code>#132C57</code></span><span><i style="background:#2CC6B0"></i>line: <code>#2CC6B0</code> / <code>#3DD9C2</code></span><span><i style="background:#F2B740"></i>mark: <code>#F2B740</code> / <code>#F6C55B</code></span><span><i style="background:#8FB8F0"></i>wave: <code>#8FB8F0</code> / <code>#A9CBF7</code></span></p></div><div class="tiles"><div class="tile" style="background:#FFFFFF"><span class="tl">Full logo · light</span><span class="logo-full" role="img" aria-label="SmartBarangay, Barangay Calayo"><svg class="logo-icon" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="16" fill="#0B1E3F"/>
+<circle cx="42" cy="21" r="9" fill="#F2B740"/>
+<path d="m37.8 21 3 3 5.4-6" fill="none" stroke="#0B1E3F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6 44 20 29l7 7 7-9 15 17Z" fill="#2CC6B0"/>
+<path d="M10 50c4.5-2.6 8.5-2.6 13 0s8.5 2.6 13 0 8.5-2.6 13 0 6 2 7 1" fill="none" stroke="#8FB8F0" stroke-width="3" stroke-linecap="round"/></svg><span class="wm"><span class="wm-name"><span style="color:#13867A">Smart</span><span style="color:#0B1E3F">Barangay</span></span><span class="wm-sub" style="color:#4B5A70">Barangay Calayo · Nasugbu</span></span></span></div><div class="tile" style="background:#0E1626"><span class="tl">Full logo · dark</span><span class="logo-full" role="img" aria-label="SmartBarangay, Barangay Calayo"><svg class="logo-icon" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="16" fill="#132C57"/>
+<circle cx="42" cy="21" r="9" fill="#F6C55B"/>
+<path d="m37.8 21 3 3 5.4-6" fill="none" stroke="#132C57" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6 44 20 29l7 7 7-9 15 17Z" fill="#3DD9C2"/>
+<path d="M10 50c4.5-2.6 8.5-2.6 13 0s8.5 2.6 13 0 8.5-2.6 13 0 6 2 7 1" fill="none" stroke="#A9CBF7" stroke-width="3" stroke-linecap="round"/></svg><span class="wm"><span class="wm-name"><span style="color:#5FE0CC">Smart</span><span style="color:#EEF3FA">Barangay</span></span><span class="wm-sub" style="color:#AEBBD0">Barangay Calayo · Nasugbu</span></span></span></div><div class="tile" style="background:#FFFFFF"><span class="tl">One color</span><span class="logo-full" role="img" aria-label="SmartBarangay, Barangay Calayo"><svg class="logo-icon" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="16" fill="#14213D"/>
+<circle cx="42" cy="21" r="9" fill="#FFFFFF"/>
+<path d="m37.8 21 3 3 5.4-6" fill="none" stroke="#14213D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6 44 20 29l7 7 7-9 15 17Z" fill="#FFFFFF"/>
+<path d="M10 50c4.5-2.6 8.5-2.6 13 0s8.5 2.6 13 0 8.5-2.6 13 0 6 2 7 1" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/></svg><span class="wm"><span class="wm-name"><span style="color:#14213D">Smart</span><span style="color:#14213D">Barangay</span></span><span class="wm-sub" style="color:#14213D">Barangay Calayo · Nasugbu</span></span></span></div><div class="tile" style="background:#14213D"><span class="tl">One color · reversed</span><span class="logo-full" role="img" aria-label="SmartBarangay, Barangay Calayo"><svg class="logo-icon" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="16" fill="#FFFFFF"/>
+<circle cx="42" cy="21" r="9" fill="#14213D"/>
+<path d="m37.8 21 3 3 5.4-6" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6 44 20 29l7 7 7-9 15 17Z" fill="#14213D"/>
+<path d="M10 50c4.5-2.6 8.5-2.6 13 0s8.5 2.6 13 0 8.5-2.6 13 0 6 2 7 1" fill="none" stroke="#14213D" stroke-width="3" stroke-linecap="round"/></svg><span class="wm"><span class="wm-name"><span style="color:#FFFFFF">Smart</span><span style="color:#FFFFFF">Barangay</span></span><span class="wm-sub" style="color:#FFFFFF">Barangay Calayo · Nasugbu</span></span></span></div></div><div class="sizes"><div class="tile" style="background:#FFFFFF"><span class="tl">App icon · 192 px</span><svg class="logo-icon" width="192" height="192" viewBox="0 0 64 64" role="img" aria-label="SmartBarangay app icon"><rect width="64" height="64" rx="16" fill="#0B1E3F"/>
+<circle cx="42" cy="21" r="9" fill="#F2B740"/>
+<path d="m37.8 21 3 3 5.4-6" fill="none" stroke="#0B1E3F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6 44 20 29l7 7 7-9 15 17Z" fill="#2CC6B0"/>
+<path d="M10 50c4.5-2.6 8.5-2.6 13 0s8.5 2.6 13 0 8.5-2.6 13 0 6 2 7 1" fill="none" stroke="#8FB8F0" stroke-width="3" stroke-linecap="round"/></svg></div><div class="tile" style="background:#0E1626"><span class="tl">192 px on dark</span><svg class="logo-icon" width="192" height="192" viewBox="0 0 64 64" role="img" aria-label="SmartBarangay app icon, dark"><rect width="64" height="64" rx="16" fill="#132C57"/>
+<circle cx="42" cy="21" r="9" fill="#F6C55B"/>
+<path d="m37.8 21 3 3 5.4-6" fill="none" stroke="#132C57" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6 44 20 29l7 7 7-9 15 17Z" fill="#3DD9C2"/>
+<path d="M10 50c4.5-2.6 8.5-2.6 13 0s8.5 2.6 13 0 8.5-2.6 13 0 6 2 7 1" fill="none" stroke="#A9CBF7" stroke-width="3" stroke-linecap="round"/></svg></div><div class="tile small" style="background:#FFFFFF"><span class="tl">Favicon · 32 px</span><div class="tab"><span><svg class="logo-icon" width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="favicon"><rect width="64" height="64" rx="16" fill="#0B1E3F"/>
+<circle cx="42" cy="21" r="9" fill="#F2B740"/>
+<path d="m37.8 21 3 3 5.4-6" fill="none" stroke="#0B1E3F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6 44 20 29l7 7 7-9 15 17Z" fill="#2CC6B0"/>
+<path d="M10 50c4.5-2.6 8.5-2.6 13 0s8.5 2.6 13 0 8.5-2.6 13 0 6 2 7 1" fill="none" stroke="#8FB8F0" stroke-width="3" stroke-linecap="round"/></svg></span><span>Dashboard · SmartBarangay</span></div><div class="tab dark"><span><svg class="logo-icon" width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="favicon, dark"><rect width="64" height="64" rx="16" fill="#132C57"/>
+<circle cx="42" cy="21" r="9" fill="#F6C55B"/>
+<path d="m37.8 21 3 3 5.4-6" fill="none" stroke="#132C57" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6 44 20 29l7 7 7-9 15 17Z" fill="#3DD9C2"/>
+<path d="M10 50c4.5-2.6 8.5-2.6 13 0s8.5 2.6 13 0 8.5-2.6 13 0 6 2 7 1" fill="none" stroke="#A9CBF7" stroke-width="3" stroke-linecap="round"/></svg></span><span>Dashboard · SmartBarangay</span></div><div class="tiny"><svg class="logo-icon" width="16" height="16" viewBox="0 0 64 64" role="img" aria-label="16 px"><rect width="64" height="64" rx="16" fill="#0B1E3F"/>
+<circle cx="42" cy="21" r="9" fill="#F2B740"/>
+<path d="m37.8 21 3 3 5.4-6" fill="none" stroke="#0B1E3F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6 44 20 29l7 7 7-9 15 17Z" fill="#2CC6B0"/>
+<path d="M10 50c4.5-2.6 8.5-2.6 13 0s8.5 2.6 13 0 8.5-2.6 13 0 6 2 7 1" fill="none" stroke="#8FB8F0" stroke-width="3" stroke-linecap="round"/></svg><svg class="logo-icon" width="24" height="24" viewBox="0 0 64 64" role="img" aria-label="24 px"><rect width="64" height="64" rx="16" fill="#0B1E3F"/>
+<circle cx="42" cy="21" r="9" fill="#F2B740"/>
+<path d="m37.8 21 3 3 5.4-6" fill="none" stroke="#0B1E3F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6 44 20 29l7 7 7-9 15 17Z" fill="#2CC6B0"/>
+<path d="M10 50c4.5-2.6 8.5-2.6 13 0s8.5 2.6 13 0 8.5-2.6 13 0 6 2 7 1" fill="none" stroke="#8FB8F0" stroke-width="3" stroke-linecap="round"/></svg><svg class="logo-icon" width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="32 px"><rect width="64" height="64" rx="16" fill="#0B1E3F"/>
+<circle cx="42" cy="21" r="9" fill="#F2B740"/>
+<path d="m37.8 21 3 3 5.4-6" fill="none" stroke="#0B1E3F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6 44 20 29l7 7 7-9 15 17Z" fill="#2CC6B0"/>
+<path d="M10 50c4.5-2.6 8.5-2.6 13 0s8.5 2.6 13 0 8.5-2.6 13 0 6 2 7 1" fill="none" stroke="#8FB8F0" stroke-width="3" stroke-linecap="round"/></svg><svg class="logo-icon" width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="32 px one color"><rect width="64" height="64" rx="16" fill="#14213D"/>
+<circle cx="42" cy="21" r="9" fill="#FFFFFF"/>
+<path d="m37.8 21 3 3 5.4-6" fill="none" stroke="#14213D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6 44 20 29l7 7 7-9 15 17Z" fill="#FFFFFF"/>
+<path d="M10 50c4.5-2.6 8.5-2.6 13 0s8.5 2.6 13 0 8.5-2.6 13 0 6 2 7 1" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/></svg></div></div></div></section>
+<p style="margin-top:40px;color:var(--muted);font-size:13px">Concept sketches for the team to choose from. Colors are given as light / dark values.</p></main></body></html>

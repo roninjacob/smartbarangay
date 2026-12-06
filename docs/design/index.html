@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartBarangay redesign · design directions</title><style>
+body{margin:0;background:#F4F6FA;color:#344257;font:15.5px/1.55 "Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:48px 32px}h1{color:#14213D;font-size:34px;margin:0 0 8px}h2{color:#14213D;font-size:20px;margin:36px 0 14px}
+:focus-visible{outline:3px solid #1E4E8C;outline-offset:3px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.dir,.logos{display:grid;gap:10px;padding:22px;background:#fff;border:1px solid #E1E7F0;border-radius:18px;color:#344257;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.dir:hover,.logos:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgb(20 33 61 / 10%)}
+.dir b,.logos b{color:#14213D;font-size:17px}
+.sw{display:grid;grid-template-columns:repeat(8,1fr);height:40px;border-radius:10px;overflow:hidden;border:1px solid #0001}
+.logos{grid-template-columns:auto 1fr;align-items:center}.lgs{display:flex;gap:16px}.lg{display:grid;justify-items:center;gap:4px;font-size:12px;color:#566479}
+ul{padding-left:20px}li{margin:4px 0}
+@media (max-width:860px){.grid{grid-template-columns:1fr}.logos{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body><main class="wrap"><p>SmartBarangay · Barangay Calayo, Nasugbu, Batangas</p><h1>Redesign: design directions</h1>
+<p>Three visual directions for the admin and resident modules, and three logo options. Every direction shows the same four screens with the same synthetic sample data, in light and dark mode, plus components, tokens and live motion samples.</p>
+<h2>Logo options</h2><a class="logos" href="logos.html"><span class="lgs"><span class="lg"><svg class="logo-icon" width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="Bahay Check"><rect width="64" height="64" rx="16" fill="#1E4E8C"/>
+<path d="M14 31 32 16l18 15" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M19 30v15h26V30" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m25.5 36.5 5 5 9-10" fill="none" stroke="#E9B949" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 53c5-3.5 9-3.5 13.3 0s8.7 3.5 13.4 0 8.7-3.5 13.3 0" fill="none" stroke="#9CC3F0" stroke-width="3.2" stroke-linecap="round"/></svg><small>1. Bahay Check</small></span><span class="lg"><svg class="logo-icon" width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="Dahon Document"><path d="M17 6h21l13 13v35a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" fill="#0F766E"/>
+<path d="M38 6v10a3 3 0 0 0 3 3h10" fill="#CCF0E6" opacity="0.55"/>
+<path d="M20 48c0-13.5 9.5-22 26-22 0 15-9.5 23.5-24 23.5Z" fill="#7BD389"/>
+<path d="m25 42 5.5 4.5L41 33" fill="none" stroke="#0F766E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><small>2. Dahon Document</small></span><span class="lg"><svg class="logo-icon" width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="Calayo Horizon"><rect width="64" height="64" rx="16" fill="#0B1E3F"/>
+<circle cx="42" cy="21" r="9" fill="#F2B740"/>
+<path d="m37.8 21 3 3 5.4-6" fill="none" stroke="#0B1E3F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M6 44 20 29l7 7 7-9 15 17Z" fill="#2CC6B0"/>
+<path d="M10 50c4.5-2.6 8.5-2.6 13 0s8.5 2.6 13 0 8.5-2.6 13 0 6 2 7 1" fill="none" stroke="#8FB8F0" stroke-width="3" stroke-linecap="round"/></svg><small>3. Calayo Horizon</small></span></span><span><b>Three logo concepts</b><br>Full logo, 32 px and 192 px icons, light and dark backgrounds, one color.</span></a>
+<h2>Directions</h2><div class="grid"><a class="dir" href="direction-a.html"><span class="sw"><i style="background:#F4F7FB"></i><i style="background:#1E4E8C"></i><i style="background:#E0B14A"></i><i style="background:#FFFFFF"></i><i style="background:#0B1322"></i><i style="background:#3566AD"></i><i style="background:#E8C068"></i><i style="background:#0F182A"></i></span><b>Direction A · Civic Calm</b><span>Light and airy, refined deep blue with gold, soft rounded cards. Formal but warm.</span></a><a class="dir" href="direction-b.html"><span class="sw"><i style="background:#FBF7F0"></i><i style="background:#0E6E66"></i><i style="background:#F0A04B"></i><i style="background:#F4EDE1"></i><i style="background:#15120E"></i><i style="background:#13806F"></i><i style="background:#F3B26A"></i><i style="background:#1A1612"></i></span><b>Direction B · Warm Barangay</b><span>Warm off-white, Batangas green and teal, friendly illustrations. The most human feel.</span></a><a class="dir" href="direction-c.html"><span class="sw"><i style="background:#F3F5F9"></i><i style="background:#1D4ED8"></i><i style="background:#06B6D4"></i><i style="background:#0B1530"></i><i style="background:#070D1C"></i><i style="background:#2B5FE6"></i><i style="background:#22D3EE"></i><i style="background:#050A16"></i></span><b>Direction C · Modern Dashboard</b><span>Dark navy sidebar, crisp cards, bold numbers. The most "tech" feel while staying simple.</span></a></div>
+<h2>How to compare</h2><ul><li>Open each direction and use the <b>Dark mode</b> toggle at the top; it switches the whole page.</li><li><b>Replay motion</b> runs the entrance, number and chart animations again.</li>
+<li>Same screens in each: admin dashboard, request details, reports, resident phone (Home and choose schedule), components, tokens.</li>
+<li>Turn on "reduce motion" in the operating system to see the still version.</li></ul>
+<p style="margin-top:36px;font-size:13px;color:#566479">All names, request numbers, fees and figures on this page are synthetic sample data. No real residents are shown.</p></main></body></html>
