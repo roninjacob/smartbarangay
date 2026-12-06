@@ -133,19 +133,37 @@ entry is needed. Event keys make a repeated run safe.
   statuses (`App\Enums\AvailabilityStatus`) and the "Few left" rule (`isFewLeft()`: at most 2 places or
   20% of capacity). Remaining places use `ReservationStatus::occupyingStatuses()`. Resident-facing output
   holds only statuses, remaining counts and times. A month costs three queries.
-- `App\Services\ScheduleCalendarChanges` saves closures and open days and generates slots (up to 92 days,
-  15/30/60-minute slots, capacity 1–500), skipping closed dates, existing slots and times that already
-  started. Every change is one transaction with ConfigurationAudit.
+- `App\Services\ScheduleCalendarChanges` saves closures and open days and the day panel's capacity and
+  "Open this day" changes. Every change is one transaction with ConfigurationAudit. Since 04b the Schedules
+  page only makes date closures; weekly closures and open days made earlier still apply and stay listed.
 - The booking wizard hides closed and out-of-window slots; `selectSchedule()` and `store()` reject them.
   In `store()` the closure check is a locking read after the slot row lock, and saving a closure first
   locks the bookable slots it covers, so a booking and a closure saved at the same moment are serialized.
-- The admin forms are shared by the Schedules list and the admin calendar
-  (`admin/schedules/partials/calendar-tools`).
+- The forms live on the calendar page (`admin/schedules/partials/office-hours` and `closed-days`).
+
+## Office hours and sessions (04b)
+
+- `office_hours` holds one row per open weekday and session (`morning` | `afternoon`; times, capacity
+  1–500; unique weekday + session). `App\Models\OfficeHour` has the defaults (Mon–Fri, 08:00–12:00 and
+  13:00–17:00, 20 people) shown until the first save. The morning starts before noon and the afternoon at
+  noon or later, so a time range names one session.
+- `App\Services\OfficeHoursSessions` turns office hours into `schedules` rows with `source = office_hours`,
+  from today through the last bookable date. Closed dates, dates that already have a slot with no source
+  (made by hand or with "Open this day") and sessions that already started are skipped. `save()` (admin
+  card, `SaveOfficeHoursRequest`) also reconciles future sessions: without any request they are updated or
+  removed; with requests they keep their times and their capacity never drops below active bookings.
+  `fill()` only adds missing sessions, so per-day capacity edits and turned-off sessions survive it.
+- `smartbarangay:sync-office-hours` runs `fill()` daily at 00:30 Asia/Manila (`routes/console.php`,
+  `withoutOverlapping`); it is idempotent and prints its count. Admin saves write one
+  `synced_office_hours_sessions` audit row; the command writes none (audit rows need an admin).
+- Labels: `Schedule::timeLabel()` gives "Morning, 8:00 AM – 12:00 PM" when the times match a session,
+  otherwise the time range (`OfficeHour::sessionNameFor()`, one query per request). Residents see it in the
+  wizard, confirm step, request pages, QR tickets, reminders and the dashboard (`appointment_time_range`).
 
 ## Admin calendar
 
 - `GET admin/schedules/calendar` (`ScheduleCalendarController@index`) is the default Schedules page; the
-  list (`admin.schedules.index`) is one click away ("Calendar | List"). `ShowScheduleCalendarRequest` reads
+  list (`admin.schedules.index`, "All sessions") is one click away. `ShowScheduleCalendarRequest` reads
   `month=YYYY-MM` (a wrong value or one more than 24 months away falls back to the current month) and
   `date=YYYY-MM-DD` (ignored outside the month; defaults to today in the current month).
 - `App\Services\ScheduleCalendar` holds the admin-only data: `month()` (Monday-first weeks, per day: active
@@ -154,10 +172,12 @@ entry is needed. Event keys make a repeated run safe.
   = occupying and other; 4 queries), and `needsAction()` / `needsActionCount()` (active requests from today
   on whose date is closed or whose slot is inactive; scopes `Reservation::needingScheduleAction`,
   `Schedule::withActiveBookings`, `Schedule::onDates`). Resident names never enter `ScheduleAvailability`.
-- The day panel reuses the existing routes: close the day (`closures.store`, error bag `closeDay`), reopen a
-  single-day closure (`closures.destroy`), open a weekly-closed day (`open-days.store`), add slots for the
-  day (`generate`, error bag `daySlots`), and edit / activate / deactivate a slot (`return_filters[calendar]`
-  brings the admin back). Multi-day ranges are shown, not split. Bookings are never edited or cancelled here.
+- The day panel: close the day (`closures.store`, error bag `closeDay`), reopen a single-day closure
+  (`closures.destroy`), open a weekly-closed day (`open-days.store`), change capacity for the day
+  (`PATCH schedules/days/{date}/capacity`, bag `dayCapacity`, never below active bookings), open a
+  non-office day with Morning and/or Afternoon (`POST schedules/days/{date}/sessions`, bag `openSessions`,
+  source null), and turn a session on or off (`schedules.status`; `return_filters[calendar]` brings the
+  admin back). "All sessions (advanced)" links to the list. Multi-day ranges are shown, not split. Bookings are never edited or cancelled here.
 - `AdminAttention` item `schedule_action` counts the same "needs action" requests and links to the calendar.
 - Below 576px the grid becomes an agenda list (`resources/css/admin-calendar.css`). No JavaScript.
 

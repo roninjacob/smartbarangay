@@ -33,7 +33,8 @@ class ResidentAttention
             new AttentionItem('residency_pending', ResidencyStatus::Pending->label(), (int) ($resident->residency_status === ResidencyStatus::Pending), AttentionItem::INFO,
                 'The barangay office will review your residency. You can update your profile and track your requests.',
                 route('resident.profile.edit'), 'View profile', 'users', showCount: false),
-            new AttentionItem('upcoming', $next ? 'Upcoming appointment: '.$next->appointment_starts_at->format('M j, Y, g:i A') : 'Upcoming appointment', (int) ($next !== null), AttentionItem::INFO,
+            new AttentionItem('upcoming', $next ? 'Upcoming appointment: '.$next->appointment_starts_at->format('M j, Y').', '
+                .($next->appointment_session ? $next->appointment_time_range : $next->appointment_starts_at->format('g:i A')) : 'Upcoming appointment', (int) ($next !== null), AttentionItem::INFO,
                 $next ? $next->service->name.' request #'.$next->id.'. Philippine time.' : '',
                 $next ? route('resident.reservations.show', $next) : route('resident.reservations.index'), 'View request', 'calendar', showCount: false),
         ]);

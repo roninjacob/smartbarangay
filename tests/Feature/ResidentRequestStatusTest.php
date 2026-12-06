@@ -71,7 +71,8 @@ class ResidentRequestStatusTest extends TestCase
             ->assertHeader('Cache-Control', 'no-store, private');
         $selects = array_filter(DB::getQueryLog(), fn ($query) => str_starts_with(strtolower($query['query']), 'select'));
         $this->assertCount(2, array_filter($selects, fn ($query) => str_contains($query['query'], '"notifications"')));
-        $this->assertLessThanOrEqual(4, count($selects) - 2);
+        // Prompt 04b: session labels read the office-hours times once per request (4 -> 5).
+        $this->assertLessThanOrEqual(5, count($selects) - 2);
         DB::disableQueryLog();
         $this->get('/resident/request-status?page=2')->assertSee('My Service 01')->assertDontSee('My Service 11');
         $this->get('/resident/request-status?page=99')->assertSee('No requests on this page');

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\OfficeHour;
 use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\Service;
@@ -30,10 +31,14 @@ class AdminAttention
         $reservations = fn (array $filter) => route('admin.reservations.index', $filter);
         $residents = $this->count('residents_review');
         $changed = $residents > 0 ? $this->count('residents_changed') : 0;
+        $setup = $this->count('setup_schedule');
+        // Only looked up when nothing is open, so a normal page load costs no extra query.
+        $noHours = $setup > 0 && $this->count('office_hours_saved') === 0;
 
         return AttentionItem::visible([
-            new AttentionItem('setup_schedule', 'Setup: no open schedule in the next 7 days', $this->count('setup_schedule'), AttentionItem::URGENT,
-                'Residents cannot book an appointment until you open a schedule with free slots.', route('admin.schedules.calendar'), 'Fix setup', 'calendar', showCount: false),
+            new AttentionItem('setup_schedule', $noHours ? 'Setup: set your office hours so residents can book' : 'Setup: no open schedule in the next 7 days', $setup, AttentionItem::URGENT,
+                $noHours ? 'Choose your open days and session times once; sessions are then added automatically.' : 'Residents cannot book an appointment until you open a schedule with free slots.',
+                route('admin.schedules.calendar').($noHours ? '#office-hours' : ''), 'Fix setup', 'calendar', showCount: false),
             new AttentionItem('setup_fee', 'Setup: active service without a fee', $this->count('setup_fee'), AttentionItem::URGENT,
                 'Residents cannot request a service until its fee is set (use ₱0.00 for a free service).', route('admin.services.index', ['setup' => 'fee_missing']), 'Fix setup', 'services'),
             new AttentionItem('setup_sitio', 'Setup: no active sitio', $this->count('setup_sitio'), AttentionItem::URGENT,
@@ -89,6 +94,7 @@ class AdminAttention
             // Slots on closed dates cannot be booked, so they do not count as open.
             'setup_schedule' => Schedule::openForBooking($now, $now->addDays(7))
                 ->excludingDates(array_keys(app(ScheduleAvailability::class)->closedDates($now, $now->addDays(7))))->exists() ? 0 : 1,
+            'office_hours_saved' => OfficeHour::query()->exists() ? 1 : 0,
             'setup_fee' => Service::active()->missingFee()->count(),
             'setup_sitio' => Sitio::active()->exists() ? 0 : 1,
             'payment_check' => Reservation::paymentNeedsChecking()->count(),

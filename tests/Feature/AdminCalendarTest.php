@@ -136,10 +136,10 @@ class AdminCalendarTest extends TestCase
     public function test_nav_opens_the_calendar_and_the_list_is_one_click_away(): void
     {
         $this->calendar()->assertSee('href="'.route('admin.schedules.calendar').'"', false)
-            ->assertSee('data-schedule-switch', false)->assertSee('href="'.route('admin.schedules.index').'"', false)
-            ->assertSee('id="calendar-tools"', false)->assertSee('data-generate-form', false)->assertSee('data-closure-list', false);
+            ->assertSee('data-all-sessions', false)->assertSee('All sessions (advanced)')->assertSee('href="'.route('admin.schedules.index').'"', false)
+            ->assertSee('data-office-hours', false)->assertSee('data-closed-days', false)->assertSee('data-closure-list', false);
         $this->actingAs($this->admin)->get(route('admin.schedules.index'))->assertOk()
-            ->assertSee('data-schedule-switch', false)->assertSee('Barangay appointment slots');
+            ->assertSee('data-back-to-calendar', false)->assertSee('All sessions');
         $this->assertSame('admin.schedules.calendar', collect(config('navigation.admin'))->flatten(1)->firstWhere('label', 'Schedules')['route']);
     }
 
@@ -190,18 +190,18 @@ class AdminCalendarTest extends TestCase
         $this->assertSame('Few left', $days['2026-12-15']['label']);
         $this->assertSame(['Full', 2], [$days['2026-12-16']['label'], $days['2026-12-16']['booked']]);
         $this->assertSame(['Closed', 'Christmas Eve', 2], [$days['2026-12-24']['label'], $days['2026-12-24']['reason'], $days['2026-12-24']['needsAction']]);
-        $this->assertSame(['No slots', 1], [$days['2026-12-17']['label'], $days['2026-12-17']['needsAction']]);
+        $this->assertSame(['No sessions', 1], [$days['2026-12-17']['label'], $days['2026-12-17']['needsAction']]);
         $this->assertSame('Past', $days['2026-12-09']['label']);
-        $this->assertSame('No slots', $days['2026-12-18']['label']);
+        $this->assertSame('No sessions', $days['2026-12-18']['label']);
         $this->assertSame(0, $days['2026-12-14']['needsAction']);
-        $response->assertSee('7/20 booked')->assertSee('1 slot')->assertSee('Closed · Christmas Eve')->assertSee('2 need action')->assertSee('1 need action')
-            ->assertSee('aria-label="Monday, December 14, 2026: Available, 7 of 20 places booked, 1 slot"', false)
-            ->assertSee('aria-label="Thursday, December 24, 2026: Closed · Christmas Eve, 2 of 10 places booked, 1 slot, 2 need action"', false)
-            ->assertSee('aria-label="Thursday, December 10, 2026: No slots, today"', false);
+        $response->assertSee('7/20 booked')->assertSee('1 session')->assertSee('Closed · Christmas Eve')->assertSee('2 need action')->assertSee('1 need action')
+            ->assertSee('aria-label="Monday, December 14, 2026: Available, 7 of 20 places booked, 1 session"', false)
+            ->assertSee('aria-label="Thursday, December 24, 2026: Closed · Christmas Eve, 2 of 10 places booked, 1 session, 2 need action"', false)
+            ->assertSee('aria-label="Thursday, December 10, 2026: No sessions, today"', false);
 
         $this->slot('2027-02-09', '09:00', 10);
         $this->calendar(['month' => '2027-02'])->assertViewHas('monthDays', fn ($days) => $days['2027-02-09']['label'] === 'Not open yet'
-            && $days['2027-02-08']['label'] === 'No slots');
+            && $days['2027-02-08']['label'] === 'No sessions');
     }
 
     // Day panel
@@ -218,7 +218,7 @@ class AdminCalendarTest extends TestCase
             ->assertSee('Monday, December 14, 2026')->assertSee('Maria Santos')->assertSee('Jose Rizal')
             ->assertSee('Barangay Clearance')->assertSee('Indigency Certificate')->assertSee('#'.$first->id)->assertSee('#'.$second->id)
             ->assertSee('href="'.route('admin.reservations.show', $first).'"', false)
-            ->assertSee('Capacity 10 &middot; 2 booked &middot; 8 remaining', false)
+            ->assertSee('2/10 booked &middot; 8 left', false)
             ->assertSee('Other requests (2)')->assertSee('href="'.route('admin.reservations.show', $done).'"', false)
             ->assertSee('href="'.route('admin.reservations.show', $cancelled).'"', false);
         $this->assertSame([$first->id, $second->id], collect($response->viewData('daySlots')[0]['booked'])->pluck('id')->all());
@@ -231,7 +231,7 @@ class AdminCalendarTest extends TestCase
         $slot = $this->slot('2026-12-09', '09:00', 10);
         $this->booking($slot, ReservationStatus::Completed);
         $this->calendar(['date' => '2026-12-09'])->assertOk()->assertSee('data-day-readonly', false)->assertSee('Past days are view-only')
-            ->assertDontSee('data-day-actions', false)->assertDontSee('data-day-close', false)->assertDontSee('data-day-generate', false)
+            ->assertDontSee('data-day-actions', false)->assertDontSee('data-day-close', false)->assertDontSee('data-day-open-sessions', false)->assertDontSee('data-day-capacity', false)
             ->assertDontSee(route('admin.schedules.status', $slot), false)->assertSee('Other requests (1)');
     }
 
@@ -295,22 +295,7 @@ class AdminCalendarTest extends TestCase
     {
         $this->closure('2026-12-23', '2026-12-27', 'Christmas break');
         $this->calendar(['date' => '2026-12-24'])->assertSee('data-day-range', false)->assertSee('Closed by the range Dec 23, 2026 – Dec 27, 2026')
-            ->assertSee('tools=open', false)->assertDontSee('data-day-reopen', false)->assertDontSee('data-day-open', false)->assertDontSee('data-day-close', false);
-        $this->calendar(['date' => '2026-12-24', 'tools' => 'open'])->assertSee('id="calendar-tools" class="dashboard-panel admin-cal-tools"  open', false);
-    }
-
-    public function test_add_slots_for_this_day_creates_slots_only_on_that_date(): void
-    {
-        $this->calendar(['date' => '2026-12-14'])->assertSee('name="weekdays[]" value="1"', false);
-        $this->actingAs($this->admin)->post(route('admin.schedules.generate'), ['start_date' => '2026-12-14', 'end_date' => '2026-12-14', 'weekdays' => [1],
-            'start_time' => '08:00', 'end_time' => '10:00', 'slot_minutes' => 60, 'capacity' => 8, 'day_panel' => '1', 'calendar_date' => '2026-12-14'])
-            ->assertRedirect(route('admin.schedules.calendar', ['month' => '2026-12', 'date' => '2026-12-14']).'#day-panel');
-        $this->assertSame(['2026-12-14'], Schedule::pluck('date')->map->toDateString()->unique()->values()->all());
-        $this->assertSame(2, Schedule::count());
-
-        $this->actingAs($this->admin)->post(route('admin.schedules.generate'), ['start_date' => '2026-12-14', 'end_date' => '2026-12-14', 'weekdays' => [1],
-            'start_time' => '10:00', 'end_time' => '09:00', 'slot_minutes' => 60, 'capacity' => 8, 'day_panel' => '1', 'calendar_date' => '2026-12-14'])
-            ->assertSessionHasErrors(['end_time'], null, 'daySlots');
+            ->assertSee('href="#closed-days"', false)->assertDontSee('data-day-reopen', false)->assertDontSee('data-day-open', false)->assertDontSee('data-day-close', false);
     }
 
     public function test_slot_actions_return_to_the_calendar_and_capacity_cannot_drop_below_active_bookings(): void
@@ -318,8 +303,8 @@ class AdminCalendarTest extends TestCase
         $slot = $this->slot('2026-12-14', '09:00', 10);
         $this->bookMany($slot, 3);
         $this->booking($slot, ReservationStatus::Cancelled);
-        $this->calendar(['date' => '2026-12-14'])->assertSee(route('admin.schedules.edit', ['schedule' => $slot, 'return_filters' => ['calendar' => '2026-12-14']]), false)
-            ->assertSee('Keep 3 active bookings and deactivate');
+        $this->calendar(['date' => '2026-12-14'])->assertDontSee(route('admin.schedules.edit', $slot), false)
+            ->assertSee('data-day-capacity', false)->assertSee('Keep 3 active bookings and turn off');
         $this->actingAs($this->admin)->get(route('admin.schedules.edit', ['schedule' => $slot, 'return_filters' => ['calendar' => '2026-12-14']]))->assertOk()
             ->assertSee(e(route('admin.schedules.calendar', ['month' => '2026-12', 'date' => '2026-12-14']).'#day-panel'), false);
 

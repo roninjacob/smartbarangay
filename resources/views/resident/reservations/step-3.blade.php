@@ -22,7 +22,7 @@
                             @php($remaining = $option->remainingSlots())
                             <x-option-card name="schedule_id" :value="$option->id" :id="'schedule-'.$option->id" :required="true" :disabled="$remaining === 0"
                                 :checked="$remaining > 0 && (string) old('schedule_id', $draft['schedule_id'] ?? '') === (string) $option->id">
-                                <span class="rv-option-title">{{ \Illuminate\Support\Carbon::parse($option->start_time)->format('g:i A') }} – {{ \Illuminate\Support\Carbon::parse($option->end_time)->format('g:i A') }}</span>
+                                <span class="rv-option-title">{{ $option->timeLabel() }}</span>
                                 <span class="rv-option-meta"><span @class(['rv-badge', 'is-green' => $remaining > 3, 'is-gold' => $remaining > 0 && $remaining <= 3, 'is-muted' => $remaining === 0])>{{ $remaining === 0 ? 'Full' : $remaining.' slots remaining' }}</span></span>
                             </x-option-card>
                         @endforeach

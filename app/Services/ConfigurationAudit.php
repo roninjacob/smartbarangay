@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\DocumentTemplate;
+use App\Models\OfficeHour;
 use App\Models\Schedule;
 use App\Models\ScheduleClosure;
 use App\Models\ScheduleOpenDay;
@@ -49,6 +50,7 @@ class ConfigurationAudit
             Sitio::class => ['name', 'sort_order', 'is_active'],
             ScheduleClosure::class => ['type', 'start_date', 'end_date', 'weekdays', 'reason'],
             ScheduleOpenDay::class => ['date', 'reason'],
+            OfficeHour::class => ['weekday', 'session', 'start_time', 'end_time', 'capacity'],
             default => throw new LogicException('Unsupported audit target.'),
         };
         $values = $target->only($fields);
@@ -85,6 +87,7 @@ class ConfigurationAudit
             User::class => 'resident_account', DocumentTemplate::class => 'document_configuration',
             ServiceDocumentTemplate::class => 'official_template', Sitio::class => 'sitio',
             ScheduleClosure::class => 'schedule_closure', ScheduleOpenDay::class => 'schedule_open_day',
+            OfficeHour::class => 'office_hour',
             default => throw new LogicException('Unsupported audit target.'),
         };
         $admin = User::findOrFail($actor->id);

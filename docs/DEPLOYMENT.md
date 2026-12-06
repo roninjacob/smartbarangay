@@ -147,7 +147,11 @@ cd /home/<account>/domains/smartbarangay.site/smartbarangay/app && php artisan s
 `check` warns when no `schedule:run` cron exists. It drives IoT nonce/scanner
 cleanup, preview cleanup and password-reset cleanup. Since 03g it also runs
 `smartbarangay:admin-daily-summary` (07:00 PHT) and
-`smartbarangay:resident-reminders` (18:00 PHT); no extra cron entry is needed.
+`smartbarangay:resident-reminders` (18:00 PHT). Since 04b it also runs
+`smartbarangay:sync-office-hours` (00:30 PHT), which adds the office-hours
+sessions for the next 60 days; no extra cron entry is needed. After deploying
+04b, run the migration (adds `office_hours` and `schedules.source`), then save
+the office hours once on the Schedules page.
 
 ## Not part of a web deploy
 

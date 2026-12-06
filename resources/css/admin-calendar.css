@@ -1,11 +1,6 @@
 /* Prompt 04: admin schedules calendar. Tokens only (light and dark come from tokens.css); status is always
    written as text, colour only supports it. Below 576px the month grid becomes an agenda list. */
-.admin-cal-switch { display:inline-flex; gap:4px; padding:4px; margin-bottom:16px; border:1px solid var(--ds-border); border-radius:var(--ds-radius); background:var(--ds-surface); }
-.admin-cal-switch-link { display:inline-flex; align-items:center; min-height:38px; padding:6px 16px; border-radius:var(--ds-radius-sm); color:var(--ds-muted); font-weight:650; text-decoration:none; }
-.admin-cal-switch-link:hover { background:var(--ds-hover); color:var(--ds-ink); }
-.admin-cal-switch-link.is-selected { background:var(--ds-solid); color:#fff; }
-
-.admin-cal, .admin-cal-action, .admin-cal-tools { margin-bottom:20px; }
+.admin-cal, .admin-cal-action, .sched-card { margin-bottom:20px; }
 .admin-cal { padding:20px; }
 .admin-cal-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
 .admin-cal-nav { display:flex; flex-wrap:wrap; gap:8px; }
@@ -74,10 +69,56 @@
 .admin-cal-action-list li { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 0; border-top:1px solid var(--ds-border); }
 .admin-cal-action-list li > div { flex:1 1 220px; }
 
-.admin-cal-tools > summary { padding:16px 20px; cursor:pointer; font-weight:700; color:var(--ds-ink); }
-.admin-cal-tools > summary .app-note { font-weight:400; }
-.admin-cal-tools-body { padding:0 20px 20px; }
-.admin-cal-tools-body > section { margin-top:0 !important; }
+.admin-cal-advanced { font-weight:650; white-space:nowrap; }
+.admin-cal-choices { display:flex; flex-wrap:wrap; gap:4px 16px; margin-bottom:8px; }
+.admin-cal-capacity { display:grid; gap:8px; margin-bottom:8px; }
+.admin-cal-capacity > div { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px; }
+.admin-cal-capacity input { width:7rem; }
+
+/* Prompt 04b: the office hours and closed days cards. */
+.sched-card { min-width:0; }
+.sched-card-summary { display:flex; align-items:center; gap:14px; padding:18px 20px; }
+.sched-card-icon { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; width:42px; height:42px; border-radius:12px; background:var(--ds-tint); color:var(--ds-solid); }
+.sched-card-title { flex:1 1 auto; min-width:0; color:var(--ds-ink); }
+.sched-card-line { display:block; margin-top:2px; color:var(--ds-muted); font-size:13px; overflow-wrap:anywhere; }
+.sched-card-details { padding:0 20px 20px; }
+.sched-card-details .sched-card-body { padding:16px 0 0; }
+.sched-card-edit { display:inline-flex; align-items:center; min-height:40px; padding:6px 16px; border:1px solid var(--ds-border-strong); border-radius:999px; color:var(--ds-ink); font-size:14px; font-weight:650; cursor:pointer; list-style:none; }
+.sched-card-edit::-webkit-details-marker { display:none; }
+.sched-card-edit:hover { background:var(--ds-hover); }
+.sched-card-edit:focus-visible { outline:3px solid var(--ds-focus); outline-offset:2px; }
+.sched-card-details[open] > .sched-card-edit { display:none; }
+.sched-card-body { padding:0 20px 20px; }
+
+.sched-days { display:grid; gap:8px; margin:0 0 16px; padding:0; border:0; min-width:0; }
+.sched-day { display:flex; flex-wrap:wrap; align-items:center; gap:6px 18px; padding:10px 12px; border:1px solid var(--ds-border); border-radius:var(--ds-radius-sm); background:var(--ds-surface); }
+.sched-day .form-check { margin:0; min-height:32px; display:flex; align-items:center; gap:8px; }
+.sched-day .form-check-input { margin:0; width:1.25em; height:1.25em; cursor:pointer; }
+.sched-day .form-switch .form-check-input { width:2.4em; }
+.sched-day-open { flex:1 1 140px; padding-left:0; }
+.sched-day-open .form-check-label { font-weight:650; color:var(--ds-ink); }
+.sched-day-session { padding-left:0; }
+.sched-day:has(.sched-day-open input:not(:checked)) .sched-day-session { opacity:.55; }
+
+.sched-times { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px 16px; }
+.sched-time { min-width:0; margin:0; padding:0; border:0; }
+.sched-time-inputs { display:flex; align-items:center; gap:8px; }
+.sched-time-inputs input { min-width:0; flex:1 1 0; }
+.sched-time-inputs span { color:var(--ds-muted); font-size:13px; }
+.sched-per-day { margin-top:16px; }
+.sched-per-day > summary { cursor:pointer; color:var(--ds-solid); font-weight:650; font-size:14px; }
+.sched-per-day-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:8px; margin-top:10px; }
+
+.sched-close-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; align-items:end; }
+.sched-close-form > .alert, .sched-close-reason { grid-column:1 / -1; }
+@media (min-width:992px) {
+    .sched-close-form { grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) minmax(220px,2fr) auto; }
+    .sched-close-reason { grid-column:auto; }
+}
+.sched-closures { margin:16px 0 0; padding:0; list-style:none; }
+.sched-closures li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; padding:10px 0; border-top:1px solid var(--ds-border); }
+.sched-closures li > div { flex:1 1 200px; }
+.sched-closures form { margin:0; }
 
 @media (max-width:575.98px) {
     .admin-cal { padding:14px; }
@@ -85,6 +126,10 @@
     .admin-cal-agenda { display:block; }
     .admin-cal-day { padding:12px; }
     .admin-cal-action-list { padding-inline:14px; }
-    .admin-cal-tools > summary, .admin-cal-tools-body { padding-inline:14px; }
+    .sched-card-summary, .sched-card-body, .sched-card-details { padding-inline:14px; }
+    .sched-card-details .sched-card-body { padding-inline:0; }
+    .sched-card-summary { gap:10px; }
+    .sched-card-icon { width:36px; height:36px; }
+    .sched-close-submit .btn { width:100%; }
 }
-@media (prefers-reduced-motion:reduce) { .admin-cal-link { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .admin-cal-link, .sched-day-session { transition:none; } }

@@ -19,7 +19,7 @@ enum AvailabilityStatus: string
             self::Past => 'Past',
             self::Closed => 'Closed',
             self::NotOpenYet => 'Not open yet',
-            self::NoSlots => 'No slots',
+            self::NoSlots => 'No sessions',
             self::Full => 'Full',
             self::FewLeft => 'Few left',
             self::Available => 'Available',

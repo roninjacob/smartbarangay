@@ -1,9 +1,9 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-@include('admin.schedules.partials.view-switch', ['current' => 'list'])
+<a href="{{ route('admin.schedules.calendar') }}" class="service-back-link" data-back-to-calendar>&larr; Back to the calendar</a>
 <section class="dashboard-panel service-catalog schedule-catalog" aria-labelledby="schedules-heading">
     <div class="dashboard-panel-heading service-panel-heading">
-        <div><h2 id="schedules-heading">Barangay appointment slots</h2><p class="panel-description">Plan upcoming appointments and keep past schedules easy to find.</p></div>
+        <div><h2 id="schedules-heading">All sessions</h2><p class="panel-description">Every session and hand-made slot, upcoming and past.</p></div>
         <a class="btn btn-primary service-create-link" href="{{ route('admin.schedules.create', ['return_filters' => $returnContext]) }}"><x-app-icon name="plus"/>Create Schedule</a>
     </div>
     <nav class="schedule-tabs" aria-label="Schedule views">
@@ -68,7 +68,6 @@
         <div class="service-pagination"><span class="app-note">Showing {{ $schedules->firstItem() }}–{{ $schedules->lastItem() }} of {{ $schedules->total() }} schedules</span>{{ $schedules->links('pagination.civic') }}</div>
     @endif
 </section>
-@include('admin.schedules.partials.calendar-tools')
 <p class="app-note mt-3">Past schedules are kept for reference. Moving a slot to the past does not complete or cancel its reservations. Only unused slots can be deleted.</p>
 @foreach($schedules as $schedule)
     @unless($schedule->reservations_exists)

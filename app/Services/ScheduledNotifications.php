@@ -84,7 +84,8 @@ class ScheduledNotifications
                 $start = $reservation->appointment_starts_at;
                 $created['tomorrow'] += (int) $this->persist($reservation->user, 'reminder:appointment:'.$reservation->id,
                     self::RESIDENT_APPOINTMENT_REMINDER, 'action_required', 'Appointment Tomorrow',
-                    'Reminder: your '.$reservation->service->name.' appointment is tomorrow, '.$start->format('F j, Y').' at '.$start->format('g:i A').'. Bring your QR ticket.',
+                    'Reminder: your '.$reservation->service->name.' appointment is tomorrow, '.$start->format('F j, Y')
+                        .($reservation->appointment_session ? ', '.$reservation->appointment_time_range : ' at '.$start->format('g:i A')).'. Bring your QR ticket.',
                     ['reservation_id' => $reservation->id, 'service_label' => $reservation->service->name]);
             }
         });

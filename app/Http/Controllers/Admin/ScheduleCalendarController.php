@@ -3,26 +3,32 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\GenerateSchedulesRequest;
+use App\Http\Requests\Admin\OpenScheduleDayRequest;
+use App\Http\Requests\Admin\SaveOfficeHoursRequest;
 use App\Http\Requests\Admin\SaveScheduleClosureRequest;
 use App\Http\Requests\Admin\SaveScheduleOpenDayRequest;
 use App\Http\Requests\Admin\ShowScheduleCalendarRequest;
+use App\Http\Requests\Admin\UpdateDayCapacityRequest;
+use App\Models\OfficeHour;
+use App\Models\Schedule;
 use App\Models\ScheduleClosure;
 use App\Models\ScheduleOpenDay;
+use App\Services\OfficeHoursSessions;
 use App\Services\ScheduleAvailability;
 use App\Services\ScheduleCalendar;
 use App\Services\ScheduleCalendarChanges;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * The admin calendar page, plus closures, open days and slot generation. Each change returns to the calendar
- * day (calendar_date) or month (calendar_month) it was sent from, otherwise to the schedules list.
+ * The Schedules page: calendar, office hours and closed days, and the day panel's actions. Each change
+ * returns to the calendar day (calendar_date) or month (calendar_month) it was sent from.
  */
 class ScheduleCalendarController extends Controller
 {
-    public function __construct(private readonly ScheduleCalendarChanges $changes) {}
+    public function __construct(private readonly ScheduleCalendarChanges $changes, private readonly OfficeHoursSessions $sessions) {}
 
     public function index(ShowScheduleCalendarRequest $request, ScheduleCalendar $calendar, ScheduleAvailability $availability): View
     {
@@ -32,36 +38,51 @@ class ScheduleCalendarController extends Controller
         $selected = $request->selectedDate($month, $today);
         $previous = $month->subMonth();
         $next = $month->addMonth();
+        $officeHours = $this->sessions->settings();
 
         return view('admin.schedules.calendar', [
             'roleLabel' => 'Admin', 'navigation' => config('navigation.admin'), 'dashboardDate' => now('Asia/Manila'),
-            'pageTitle' => 'Schedules calendar', 'pageHeading' => 'Schedules & Slots', 'pageSection' => 'Schedules & Slots',
+            'pageTitle' => 'Schedules', 'pageHeading' => 'Schedules', 'pageSection' => 'Schedules & Slots',
             'month' => $month, 'weeks' => $grid['weeks'], 'monthDays' => $grid['days'],
             'previousMonth' => $calendar->withinRange($previous, $today) ? $previous->format('Y-m') : null,
             'nextMonth' => $calendar->withinRange($next, $today) ? $next->format('Y-m') : null,
             'day' => $selected ? $grid['days'][$selected->toDateString()] : null,
             'daySlots' => $selected ? $calendar->daySlots($selected) : [],
+            'officeDay' => $selected !== null && $officeHours['saved'] && $officeHours['days'][$selected->dayOfWeek]['open'],
             'needsAction' => $calendar->needsAction(),
-            'toolsOpen' => $request->query('tools') === 'open',
             'calendarReturn' => ['calendar_month' => $month->format('Y-m'), 'calendar_date' => $selected?->toDateString()],
+            'officeHours' => $officeHours, 'officeSummary' => $officeHours['saved'] ? $this->sessions->summary($officeHours) : null,
+            'openChoices' => collect(OfficeHour::SESSIONS)->map(fn (string $name, string $session) => $name.' · '
+                .Schedule::formatRange($officeHours['times'][$session][0], $officeHours['times'][$session][1]))->all(),
+            'weekdays' => OfficeHour::WEEK, 'sessionNames' => OfficeHour::SESSIONS, 'maxCapacity' => OfficeHour::MAX_CAPACITY,
             'closures' => ScheduleClosure::currentAndUpcoming($today)->get(),
             'openDays' => ScheduleOpenDay::upcoming($today)->get(),
-            'weekdays' => ScheduleClosure::WEEKDAYS, 'slotLengths' => GenerateSchedulesRequest::SLOT_MINUTES,
-            'today' => $today->toDateString(), 'maxGenerateDays' => GenerateSchedulesRequest::MAX_DAYS,
+            'today' => $today->toDateString(), 'windowDays' => (int) config('scheduling.max_days_ahead', 60),
         ]);
     }
 
-    public function generate(GenerateSchedulesRequest $request): RedirectResponse
+    public function saveOfficeHours(SaveOfficeHoursRequest $request): RedirectResponse
     {
-        $counts = $this->changes->generateSlots($request->user(), $request->generationData());
-        $skipped = array_filter([
-            $counts['closed'] ? $counts['closed'].' on closed dates' : null,
-            $counts['existing'] ? $counts['existing'].' already existing' : null,
-            $counts['past'] ? $counts['past'].' already started' : null,
-        ]);
+        $counts = $this->sessions->save($request->user(), $request->officeHoursData());
 
-        return $this->back($request)->with('status', 'Created '.$counts['created'].' '.($counts['created'] === 1 ? 'slot' : 'slots').'.'
-            .($skipped ? ' Skipped: '.implode(', ', $skipped).'.' : ''));
+        return $this->back($request)->with('status', 'Office hours saved. '.$counts['open'].' '.($counts['open'] === 1 ? 'session is' : 'sessions are')
+            .' open for the next '.config('scheduling.max_days_ahead', 60).' days.'
+            .($counts['turned_off'] > 0 ? ' '.$counts['turned_off'].' booked '.($counts['turned_off'] === 1 ? 'session was' : 'sessions were').' turned off and kept; see Needs action.' : '')
+            .($counts['old_times'] > 0 ? ' '.$counts['old_times'].' booked '.($counts['old_times'] === 1 ? 'session keeps its' : 'sessions keep their').' old times.' : ''));
+    }
+
+    public function updateDayCapacity(UpdateDayCapacityRequest $request, string $date): RedirectResponse
+    {
+        $changed = $this->changes->updateDayCapacity($request->user(), $request->day(), $request->capacities());
+
+        return $this->toDay($request->day())->with('status', $changed > 0 ? 'Capacity saved for this day.' : 'No capacity was changed.');
+    }
+
+    public function openDay(OpenScheduleDayRequest $request, string $date): RedirectResponse
+    {
+        $created = $this->changes->openDaySessions($request->user(), $request->day(), $request->sessions());
+
+        return $this->toDay($request->day())->with('status', 'This day is open: '.$created.' '.($created === 1 ? 'session' : 'sessions').' added.');
     }
 
     public function storeClosure(SaveScheduleClosureRequest $request): RedirectResponse
@@ -75,6 +96,7 @@ class ScheduleCalendarController extends Controller
     public function destroyClosure(Request $request, ScheduleClosure $closure): RedirectResponse
     {
         $this->changes->removeClosure($request->user(), $closure);
+        $this->sessions->fill($request->user());
 
         return $this->back($request)->with('status', 'Closure removed. Its dates are open again unless another closure covers them.');
     }
@@ -82,8 +104,10 @@ class ScheduleCalendarController extends Controller
     public function storeOpenDay(SaveScheduleOpenDayRequest $request): RedirectResponse
     {
         $day = $this->changes->addOpenDay($request->user(), $request->openDayData());
+        $created = $this->sessions->fill($request->user())['created'];
 
-        return $this->back($request)->with('status', 'Open day saved: '.$day->date->format('M j, Y').'. It overrides weekly closures, not closed date ranges.');
+        return $this->back($request)->with('status', 'Open day saved: '.$day->date->format('M j, Y').'. '
+            .($created > 0 ? $created.' '.($created === 1 ? 'session was' : 'sessions were').' added from your office hours.' : 'Choose its sessions in the day panel.'));
     }
 
     public function destroyOpenDay(Request $request, ScheduleOpenDay $openDay): RedirectResponse
@@ -93,17 +117,19 @@ class ScheduleCalendarController extends Controller
         return $this->back($request)->with('status', 'Open day removed.');
     }
 
+    private function toDay(CarbonImmutable $date): RedirectResponse
+    {
+        return redirect()->to(route('admin.schedules.calendar', ['month' => $date->format('Y-m'), 'date' => $date->toDateString()]).'#day-panel');
+    }
+
     private function back(Request $request): RedirectResponse
     {
         $date = $request->input('calendar_date');
         if (is_string($date) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts) && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
-            return redirect()->to(route('admin.schedules.calendar', ['month' => substr($date, 0, 7), 'date' => $date]).'#day-panel');
+            return $this->toDay(CarbonImmutable::createFromFormat('!Y-m-d', $date, 'Asia/Manila'));
         }
         $month = $request->input('calendar_month');
-        if (is_string($month) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
-            return to_route('admin.schedules.calendar', ['month' => $month]);
-        }
 
-        return to_route('admin.schedules.index');
+        return to_route('admin.schedules.calendar', is_string($month) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) ? ['month' => $month] : []);
     }
 }

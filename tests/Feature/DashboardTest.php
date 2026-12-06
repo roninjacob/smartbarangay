@@ -166,7 +166,9 @@ class DashboardTest extends TestCase
         // Prompt 03g: "Needs your attention" adds fixed COUNT/EXISTS queries (resident 2, admin 13; nav badges reuse them).
         // Prompt 03: the "no open schedule" item reads closures once (admin 23 -> 24).
         // Prompt 04: the "bookings on closed dates or inactive slots" item adds one query when nothing is booked ahead (24 -> 25).
-        $this->assertLessThanOrEqual($role === UserRole::Resident ? 7 : 25, count($queries) - 2);
+        // Prompt 04b: session labels read the office-hours times once per request (resident 7 -> 8, admin 25 -> 26), and when
+        // nothing is open the setup item checks once whether office hours are saved (admin 26 -> 27).
+        $this->assertLessThanOrEqual($role === UserRole::Resident ? 8 : 27, count($queries) - 2);
     }
 
     #[DataProvider('roles')]

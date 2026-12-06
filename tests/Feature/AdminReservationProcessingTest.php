@@ -95,7 +95,8 @@ class AdminReservationProcessingTest extends TestCase
         $notificationQueries = $selects->filter(fn ($query) => str_contains($query['query'], '"notifications"'));
         $this->assertCount(2, $notificationQueries);
         // Prompt 03g: the admin nav badges add two fixed COUNT queries (requests and residents waiting for review).
-        $this->assertLessThanOrEqual(8, $selects->count() - $notificationQueries->count());
+        // Prompt 04b: session labels read the office-hours times once per request (8 -> 9).
+        $this->assertLessThanOrEqual(9, $selects->count() - $notificationQueries->count());
         DB::disableQueryLog();
         $this->get('/admin/reservations?search=Document&status=pending&page=2')->assertOk()->assertSee('Document 01')->assertDontSee('Document 11');
     }

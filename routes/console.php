@@ -9,6 +9,9 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Schedule::command('smartbarangay:sync-office-hours')
+    ->dailyAt('00:30')->timezone('Asia/Manila')->withoutOverlapping();
+
 Schedule::command('smartbarangay:cleanup-unverified-users --dry-run')
     ->dailyAt('02:00')->timezone('Asia/Manila')->withoutOverlapping();
 

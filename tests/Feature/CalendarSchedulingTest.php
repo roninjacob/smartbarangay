@@ -14,6 +14,7 @@ use App\Models\Service;
 use App\Models\User;
 use App\Services\AdminAttention;
 use App\Services\ScheduleAvailability;
+use App\Services\ScheduleCalendarChanges;
 use App\Support\AttentionItem;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
@@ -92,22 +93,15 @@ class CalendarSchedulingTest extends TestCase
         return $this->actingAs($this->admin)->post(route('admin.schedules.closures.store'), array_filter(['type' => 'dates', 'start_date' => $start, 'end_date' => $end, 'reason' => $reason]));
     }
 
-    private function closeWeekly(array $weekdays, string $start = '2026-12-10', ?string $end = null, string $reason = 'Office closed on weekends')
+    /** Weekly closures can no longer be made on the Schedules page (Prompt 04b); old ones still apply, so they are made directly. */
+    private function closeWeekly(array $weekdays, string $start = '2026-12-10', ?string $end = null, string $reason = 'Office closed on weekends'): array
     {
-        return $this->actingAs($this->admin)->post(route('admin.schedules.closures.store'), array_filter(['type' => 'weekly', 'weekdays' => $weekdays, 'start_date' => $start, 'end_date' => $end, 'reason' => $reason], fn ($value) => $value !== null));
+        return app(ScheduleCalendarChanges::class)->addClosure($this->admin, ['type' => 'weekly', 'weekdays' => $weekdays, 'start_date' => $start, 'end_date' => $end, 'reason' => $reason]);
     }
 
     private function openDay(string $date, ?string $reason = null)
     {
         return $this->actingAs($this->admin)->post(route('admin.schedules.open-days.store'), array_filter(['date' => $date, 'reason' => $reason]));
-    }
-
-    private function generate(array $overrides = [])
-    {
-        return $this->actingAs($this->admin)->post(route('admin.schedules.generate'), [...[
-            'start_date' => '2026-12-10', 'end_date' => '2026-12-16', 'weekdays' => [1, 2, 3, 4, 5],
-            'start_time' => '09:00', 'end_time' => '11:00', 'slot_minutes' => 30, 'capacity' => 5,
-        ], ...$overrides]);
     }
 
     private function startWizard(): void
@@ -121,7 +115,7 @@ class CalendarSchedulingTest extends TestCase
 
     public function test_single_date_and_range_closures_close_exactly_their_dates(): void
     {
-        $this->closeDates('2026-12-25', null, 'Christmas Day')->assertRedirect(route('admin.schedules.index'))->assertSessionHas('status', 'Closure saved: Dec 25, 2026.');
+        $this->closeDates('2026-12-25', null, 'Christmas Day')->assertRedirect(route('admin.schedules.calendar'))->assertSessionHas('status', 'Closure saved: Dec 25, 2026.');
         $this->closeDates('2026-12-30', '2027-01-01', 'Year-end break')->assertSessionHas('status', 'Closure saved: Dec 30, 2026 – Jan 1, 2027.');
 
         $this->assertSame(['2026-12-25' => 'Christmas Day', '2026-12-30' => 'Year-end break', '2026-12-31' => 'Year-end break', '2027-01-01' => 'Year-end break'],
@@ -133,8 +127,8 @@ class CalendarSchedulingTest extends TestCase
 
     public function test_weekly_closures_with_and_without_an_end_date(): void
     {
-        $this->closeWeekly([0], '2026-12-10', null, 'Closed on Sundays')->assertSessionHasNoErrors();
-        $this->closeWeekly([6], '2026-12-10', '2026-12-19', 'Closed on December Saturdays')->assertSessionHasNoErrors();
+        $this->closeWeekly([0], '2026-12-10', null, 'Closed on Sundays');
+        $this->closeWeekly([6], '2026-12-10', '2026-12-19', 'Closed on December Saturdays');
 
         $this->assertSame(['2026-12-12' => 'Closed on December Saturdays', '2026-12-13' => 'Closed on Sundays', '2026-12-19' => 'Closed on December Saturdays',
             '2026-12-20' => 'Closed on Sundays', '2026-12-27' => 'Closed on Sundays'], $this->closed('2026-12-10', '2026-12-31'));
@@ -147,7 +141,7 @@ class CalendarSchedulingTest extends TestCase
     public function test_open_day_overrides_a_weekly_closure_but_not_a_date_closure(): void
     {
         $this->closeWeekly([0]);
-        $this->openDay('2026-12-13', 'Sunday service day')->assertSessionHasNoErrors()->assertSessionHas('status', 'Open day saved: Dec 13, 2026. It overrides weekly closures, not closed date ranges.');
+        $this->openDay('2026-12-13', 'Sunday service day')->assertSessionHasNoErrors()->assertSessionHas('status', 'Open day saved: Dec 13, 2026. Choose its sessions in the day panel.');
         $this->closeDates('2026-12-20', null, 'Fiesta');
         $this->openDay('2026-12-20')->assertSessionHasNoErrors();
 
@@ -186,9 +180,7 @@ class CalendarSchedulingTest extends TestCase
             'end before start' => [['type' => 'dates', 'start_date' => '2026-12-12', 'end_date' => '2026-12-11', 'reason' => 'x'], 'closure', 'end_date'],
             'range over 366 days' => [['type' => 'dates', 'start_date' => '2026-12-10', 'end_date' => '2027-12-11', 'reason' => 'x'], 'closure', 'end_date'],
             'bad type' => [['type' => 'monthly', 'start_date' => '2026-12-11', 'reason' => 'x'], 'closure', 'type'],
-            'weekly without weekdays' => [['type' => 'weekly', 'start_date' => '2026-12-11', 'reason' => 'x'], 'weekly', 'weekdays'],
-            'weekly bad weekday' => [['type' => 'weekly', 'weekdays' => [7], 'start_date' => '2026-12-11', 'reason' => 'x'], 'weekly', 'weekdays.0'],
-            'weekly past start' => [['type' => 'weekly', 'weekdays' => [0], 'start_date' => '2026-12-01', 'reason' => 'x'], 'weekly', 'start_date'],
+            'weekly is no longer offered' => [['type' => 'weekly', 'weekdays' => [0], 'start_date' => '2026-12-11', 'reason' => 'x'], 'closure', 'type'],
         ];
     }
 
@@ -226,7 +218,7 @@ class CalendarSchedulingTest extends TestCase
 
         $listed = $this->availability()->bookingsOn($this->day('2026-12-15'), $this->day('2026-12-15'));
         $this->assertSame([$kept->id], $listed->pluck('id')->all());
-        $this->closeWeekly([0], '2026-12-10', null, 'Sundays')->assertSessionHas('status', fn ($status) => str_contains($status, '1 active request is booked'));
+        $this->assertSame(1, $this->closeWeekly([0], '2026-12-10', null, 'Sundays')['bookings']);
         $this->assertSame([$sunday->id], $this->availability()->bookingsAffectedBy(ScheduleClosure::where('reason', 'Sundays')->first())->pluck('id')->all());
     }
 
@@ -239,7 +231,9 @@ class CalendarSchedulingTest extends TestCase
         $requests = [
             ['post', route('admin.schedules.closures.store'), ['type' => 'dates', 'start_date' => '2026-12-11', 'reason' => 'x']],
             ['post', route('admin.schedules.open-days.store'), ['date' => '2026-12-12']],
-            ['post', route('admin.schedules.generate'), ['start_date' => '2026-12-11', 'end_date' => '2026-12-11', 'weekdays' => [5], 'start_time' => '09:00', 'end_time' => '10:00', 'slot_minutes' => 30, 'capacity' => 5]],
+            ['put', route('admin.schedules.office-hours.update'), ['morning_start' => '08:00', 'morning_end' => '12:00', 'afternoon_start' => '13:00', 'afternoon_end' => '17:00', 'capacity' => 5, 'days' => [5 => ['open' => 1, 'morning' => 1]]]],
+            ['patch', route('admin.schedules.days.capacity', '2026-12-11'), ['capacities' => [1 => 5]]],
+            ['post', route('admin.schedules.days.sessions', '2026-12-12'), ['sessions' => ['morning']]],
             ['delete', route('admin.schedules.closures.destroy', $closure), []],
             ['delete', route('admin.schedules.open-days.destroy', $openDay), []],
         ];
@@ -251,67 +245,6 @@ class CalendarSchedulingTest extends TestCase
             $this->{$method}($url, $data)->assertRedirect(route('login'));
         }
         $this->assertSame([1, 1, 0], [ScheduleClosure::count(), ScheduleOpenDay::count(), Schedule::count()]);
-    }
-
-    // Slot generation
-
-    public function test_generate_creates_slots_and_skips_closed_existing_and_past_slots(): void
-    {
-        $this->closeDates('2026-12-15', null, 'Assembly');
-        $this->slot('2026-12-11', '09:00', 9, '09:30');
-
-        // Thu 10, Fri 11, Mon 14, Tue 15 (closed), Wed 16: 5 days x 4 slots. Today 09:00, 09:30 and 10:00 have started.
-        $this->generate()->assertSessionHasNoErrors()
-            ->assertSessionHas('status', 'Created 12 slots. Skipped: 4 on closed dates, 1 already existing, 3 already started.');
-        $this->assertSame(13, Schedule::count());
-        $this->assertSame(0, Schedule::whereDate('date', '2026-12-15')->count());
-        $this->assertSame(['10:30:00'], Schedule::whereDate('date', '2026-12-10')->pluck('start_time')->all());
-        $this->assertSame(['09:00:00-09:30:00', '09:30:00-10:00:00', '10:00:00-10:30:00', '10:30:00-11:00:00'],
-            Schedule::whereDate('date', '2026-12-14')->orderBy('start_time')->get()->map(fn ($s) => $s->start_time.'-'.$s->end_time)->all());
-        $this->assertSame(9, Schedule::whereDate('date', '2026-12-11')->where('start_time', '09:00:00')->value('capacity'));
-        $this->assertSame(12, Schedule::where('capacity', 5)->where('is_active', true)->count());
-        $this->assertSame(12, AuditLog::where('action', 'created_schedule')->count());
-
-        // Running it again creates nothing new.
-        $this->generate()->assertSessionHas('status', 'Created 0 slots. Skipped: 4 on closed dates, 13 already existing, 3 already started.');
-        $this->assertSame(13, Schedule::count());
-    }
-
-    public function test_generate_respects_slot_length(): void
-    {
-        $this->generate(['start_date' => '2026-12-11', 'end_date' => '2026-12-11', 'weekdays' => [5], 'start_time' => '08:00', 'end_time' => '09:10', 'slot_minutes' => 15])
-            ->assertSessionHas('status', 'Created 4 slots.');
-        $this->generate(['start_date' => '2026-12-14', 'end_date' => '2026-12-14', 'weekdays' => [1], 'start_time' => '08:00', 'end_time' => '10:00', 'slot_minutes' => 60])
-            ->assertSessionHas('status', 'Created 2 slots.');
-        $this->assertSame(['08:45:00', '09:00:00'], [Schedule::whereDate('date', '2026-12-11')->max('start_time'), Schedule::whereDate('date', '2026-12-11')->max('end_time')]);
-    }
-
-    public static function invalidGenerations(): array
-    {
-        return [
-            'slot length' => [['slot_minutes' => 20], 'slot_minutes'],
-            'capacity zero' => [['capacity' => 0], 'capacity'],
-            'capacity over 500' => [['capacity' => 501], 'capacity'],
-            'range over 92 days' => [['start_date' => '2026-12-10', 'end_date' => '2027-03-12'], 'end_date'],
-            'end before start date' => [['start_date' => '2026-12-12', 'end_date' => '2026-12-11'], 'end_date'],
-            'past start date' => [['start_date' => '2026-12-09'], 'start_date'],
-            'no weekdays' => [['weekdays' => []], 'weekdays'],
-            'end time not after start' => [['start_time' => '11:00', 'end_time' => '11:00'], 'end_time'],
-            'range shorter than a slot' => [['start_time' => '09:00', 'end_time' => '09:20', 'slot_minutes' => 30], 'end_time'],
-        ];
-    }
-
-    #[DataProvider('invalidGenerations')]
-    public function test_generate_validation(array $overrides, string $field): void
-    {
-        $this->generate($overrides)->assertSessionHasErrorsIn('generate', [$field]);
-        $this->assertSame(0, Schedule::count());
-    }
-
-    public function test_generate_accepts_exactly_92_days(): void
-    {
-        $this->generate(['start_date' => '2026-12-10', 'end_date' => '2027-03-11', 'weekdays' => [3], 'start_time' => '13:00', 'end_time' => '14:00', 'slot_minutes' => 60])
-            ->assertSessionHasNoErrors()->assertSessionHas('status', 'Created 13 slots.');
     }
 
     // Availability
@@ -521,17 +454,18 @@ class CalendarSchedulingTest extends TestCase
         $this->assertNull($setup());
     }
 
-    public function test_schedules_page_shows_the_forms_and_current_closures(): void
+    public function test_schedules_page_lists_current_closures_and_old_open_days(): void
     {
         $this->slot('2026-12-25');
         $this->closeDates('2026-12-25', null, 'Christmas Day');
         $this->closeWeekly([0], '2026-12-10', null, 'Sundays');
         $this->openDay('2026-12-13', 'Sunday service day');
+        $this->actingAs($this->admin)->get(route('admin.schedules.calendar'))->assertOk()
+            ->assertSee('data-closure-form', false)->assertDontSee('data-weekly-form', false)->assertDontSee('data-open-day-form', false)
+            ->assertSee('Dec 25, 2026')->assertSee('Every Sunday from Dec 10, 2026')->assertSee('Open day: Dec 13, 2026');
         $this->actingAs($this->admin)->get(route('admin.schedules.index'))->assertOk()
-            ->assertSee('data-generate-form', false)->assertSee('data-closure-form', false)
-            ->assertSee('data-weekly-form', false)->assertSee('data-open-day-form', false)
-            ->assertSee('Closed: Dec 25, 2026')->assertSee('Closed: Every Sunday from Dec 10, 2026')
-            ->assertSee('Open day: Dec 13, 2026')->assertSee('Office closed &middot; Christmas Day', false);
+            ->assertDontSee('data-closure-form', false)->assertSee('Office closed &middot; Christmas Day', false);
+        $this->actingAs($this->resident)->get(route('admin.schedules.calendar'))->assertForbidden();
         $this->actingAs($this->resident)->get(route('admin.schedules.index'))->assertForbidden();
     }
 

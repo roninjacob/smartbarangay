@@ -11,6 +11,9 @@ use Illuminate\Support\Carbon;
 
 class Schedule extends Model
 {
+    /** Sessions created from office hours; null means made by hand (including every slot from before 04b). */
+    public const SOURCE_OFFICE_HOURS = 'office_hours';
+
     protected $fillable = [
         'date',
         'start_time',
@@ -51,6 +54,31 @@ class Schedule extends Model
     public function startsAfter(CarbonInterface $moment): bool
     {
         return Carbon::parse($this->date->toDateString().' '.$this->start_time, 'Asia/Manila')->gt($moment);
+    }
+
+    /** "Morning" or "Afternoon" when the times are an office-hours session, otherwise null. */
+    public function sessionName(): ?string
+    {
+        return OfficeHour::sessionNameFor($this->start_time, $this->end_time);
+    }
+
+    /** "9:00 AM – 10:00 AM". */
+    public function timeRange(): string
+    {
+        return self::formatRange($this->start_time, $this->end_time);
+    }
+
+    public static function formatRange(string $startTime, string $endTime): string
+    {
+        return Carbon::parse($startTime)->format('g:i A').' – '.Carbon::parse($endTime)->format('g:i A');
+    }
+
+    /** "Morning, 8:00 AM – 12:00 PM" for a session, otherwise the time range. The one label residents see. */
+    public function timeLabel(): string
+    {
+        $session = $this->sessionName();
+
+        return $session ? $session.', '.$this->timeRange() : $this->timeRange();
     }
 
     public function occupiedReservations(): HasMany

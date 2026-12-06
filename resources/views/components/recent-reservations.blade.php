@@ -31,7 +31,7 @@
                         @default Open the request to see its status and details.
                     @endswitch</p>
                     <div class="resident-recent-foot">
-                        <span class="resident-recent-appointment"><x-app-icon name="calendar"/><time datetime="{{ $reservation->appointment->date->toDateString() }}">{{ $reservation->appointment->date->format('M j, Y') }}</time> · {{ \Illuminate\Support\Carbon::parse($reservation->appointment->start_time)->format('g:i A') }}&ndash;{{ \Illuminate\Support\Carbon::parse($reservation->appointment->end_time)->format('g:i A') }}</span>
+                        <span class="resident-recent-appointment"><x-app-icon name="calendar"/><time datetime="{{ $reservation->appointment->date->toDateString() }}">{{ $reservation->appointment->date->format('M j, Y') }}</time> · {{ $reservation->appointment_time_range }}</span>
                         <a href="{{ route('resident.reservations.show', $reservation) }}" class="panel-link" aria-label="View request #{{ $reservation->id }}">View <x-app-icon name="arrow"/></a>
                     </div>
                 </article>
@@ -47,7 +47,7 @@
                         <tr>
                             <th scope="row"><div class="recent-person"><x-resident-avatar :user="$reservation->user" :initials="true"/><div><span class="recent-resident-name">{{ $reservation->user->name }}</span><span class="reservation-reference">Request #{{ $reservation->id }}</span></div></div></th>
                             <td data-label="Service"><span class="reservation-service">{{ $reservation->service->name }}</span></td>
-                            <td class="recent-appointment" data-label="Appointment"><time datetime="{{ $reservation->appointment->date->toDateString() }}">{{ $reservation->appointment->date->format('M j, Y') }}</time><span class="reservation-reference">{{ \Illuminate\Support\Carbon::parse($reservation->appointment->start_time)->format('g:i A') }} &ndash; {{ \Illuminate\Support\Carbon::parse($reservation->appointment->end_time)->format('g:i A') }}</span></td>
+                            <td class="recent-appointment" data-label="Appointment"><time datetime="{{ $reservation->appointment->date->toDateString() }}">{{ $reservation->appointment->date->format('M j, Y') }}</time><span class="reservation-reference">{{ $reservation->appointment_time_range }}</span></td>
                             <td data-label="Status"><x-reservation-status :status="$reservation->status"/></td>
                             <td class="recent-action"><a class="recent-open" href="{{ route('admin.reservations.show', $reservation) }}" aria-label="View request #{{ $reservation->id }}"><span class="recent-action-label">View</span><x-app-icon name="arrow"/></a></td>
                         </tr>

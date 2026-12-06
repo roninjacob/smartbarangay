@@ -2,15 +2,14 @@
 @section('dashboard')
 @php
     $dayUrl = fn (string $date) => route('admin.schedules.calendar', ['month' => substr($date, 0, 7), 'date' => $date]).'#day-panel';
-    $time = fn (string $value) => \Illuminate\Support\Carbon::createFromFormat('H:i:s', $value)->format('g:i A');
     $statusText = fn (array $info) => $info['label'].($info['reason'] !== null ? ' · '.$info['reason'] : '');
     $places = fn (array $info) => $info['booked'].'/'.$info['places'].' booked';
+    $sessionCount = fn (int $count) => $count.' '.($count === 1 ? 'session' : 'sessions');
     $cellLabel = fn (array $info) => $info['date']->format('l, F j, Y').': '.$statusText($info)
-        .($info['slots'] > 0 ? ', '.$info['booked'].' of '.$info['places'].' places booked, '.$info['slots'].' '.($info['slots'] === 1 ? 'slot' : 'slots') : '')
+        .($info['slots'] > 0 ? ', '.$info['booked'].' of '.$info['places'].' places booked, '.$sessionCount($info['slots']) : '')
         .($info['needsAction'] > 0 ? ', '.$info['needsAction'].' need action' : '').($info['isToday'] ? ', today' : '');
-    $toolErrors = collect(['generate', 'closure', 'weekly', 'openDay'])->contains(fn ($bag) => $errors->getBag($bag)->any());
+    $slotLabel = fn ($slot) => ($slot->sessionName() ? $slot->sessionName().' · ' : '').$slot->timeRange();
 @endphp
-@include('admin.schedules.partials.view-switch', ['current' => 'calendar'])
 @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
 
 @if($needsAction->isNotEmpty())
@@ -20,7 +19,7 @@
         @foreach($needsAction as $row)
             @php($reservation = $row['reservation'])
             <li data-needs-action-item="{{ $reservation->id }}">
-                <div class="min-w-0"><strong class="text-break">{{ $reservation->user->name }}</strong><span class="d-block small text-break">{{ $reservation->service->name }} &middot; Request #{{ $reservation->id }}</span><span class="d-block small text-secondary">{{ $reservation->schedule->date->format('D, M j, Y') }} &middot; {{ $time($reservation->schedule->start_time) }} – {{ $time($reservation->schedule->end_time) }}</span></div>
+                <div class="min-w-0"><strong class="text-break">{{ $reservation->user->name }}</strong><span class="d-block small text-break">{{ $reservation->service->name }} &middot; Request #{{ $reservation->id }}</span><span class="d-block small text-secondary">{{ $reservation->schedule->date->format('D, M j, Y') }} &middot; {{ $slotLabel($reservation->schedule) }}</span></div>
                 <span class="admin-cal-flag">{{ $row['reason'] }}</span>
                 <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.reservations.show', $reservation) }}" aria-label="Open request #{{ $reservation->id }}">Open request</a>
             </li>
@@ -31,7 +30,7 @@
 
 <section class="dashboard-panel admin-cal" aria-labelledby="calendar-heading" data-admin-calendar>
     <div class="admin-cal-header">
-        <div><h2 id="calendar-heading" class="h4 mb-0">{{ $month->format('F Y') }}</h2><p class="app-note mb-0">Philippine dates &middot; choose a day to see its slots and bookings.</p></div>
+        <div><h2 id="calendar-heading" class="h4 mb-0">{{ $month->format('F Y') }}</h2><p class="app-note mb-0">Choose a day to see its sessions and bookings. <a href="{{ route('admin.schedules.index') }}" class="admin-cal-advanced" data-all-sessions>All sessions (advanced)</a></p></div>
         <nav class="admin-cal-nav" aria-label="Change month">
             @if($previousMonth)<a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.schedules.calendar', ['month' => $previousMonth]) }}" aria-label="Previous month">&larr; Prev</a>@endif
             <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.schedules.calendar') }}">Today</a>
@@ -62,7 +61,7 @@
                                     <span class="admin-cal-status">{{ $info['label'] }}</span>
                                     @if($info['reason'] !== null)<span class="admin-cal-meta">{{ $info['reason'] }}</span>@endif
                                     @if($info['slots'] > 0)<span class="admin-cal-meta">{{ $places($info) }}</span>@endif
-                                    @if($info['slots'] > 0 && $info['reason'] === null)<span class="admin-cal-meta">{{ $info['slots'] }} {{ $info['slots'] === 1 ? 'slot' : 'slots' }}</span>@endif
+                                    @if($info['slots'] > 0 && $info['reason'] === null)<span class="admin-cal-meta">{{ $sessionCount($info['slots']) }}</span>@endif
                                 </a>
                             </li>
                         @endif
@@ -70,16 +69,16 @@
                 @endforeach
             </ol>
             @php($agenda = collect($monthDays)->filter(fn ($info) => $info['hasContent'] || $info['bookings'] > 0))
-            <ol class="admin-cal-agenda" aria-label="{{ $month->format('F Y') }} days with slots, closures or bookings" data-calendar-agenda>
+            <ol class="admin-cal-agenda" aria-label="{{ $month->format('F Y') }} days with sessions, closures or bookings" data-calendar-agenda>
                 @forelse($agenda as $info)
                     <li><a href="{{ $dayUrl($info['key']) }}" @class(['admin-cal-agenda-link', 'is-'.$info['status']->value, 'is-today' => $info['isToday'], 'is-selected' => $day && $day['key'] === $info['key']]) aria-label="{{ $cellLabel($info) }}">
                         <span class="admin-cal-agenda-date">{{ $info['date']->format('D, M j') }}</span>
                         <span class="admin-cal-status text-break">{{ $statusText($info) }}</span>
-                        @if($info['slots'] > 0)<span class="admin-cal-meta">{{ $places($info) }} &middot; {{ $info['slots'] }} {{ $info['slots'] === 1 ? 'slot' : 'slots' }}</span>@endif
+                        @if($info['slots'] > 0)<span class="admin-cal-meta">{{ $places($info) }} &middot; {{ $sessionCount($info['slots']) }}</span>@endif
                         @if($info['needsAction'] > 0)<span class="admin-cal-flag">{{ $info['needsAction'] }} need action</span>@endif
                     </a></li>
                 @empty
-                    <li class="admin-cal-agenda-empty">No slots, closures or bookings this month.</li>
+                    <li class="admin-cal-agenda-empty">No sessions, closures or bookings this month.</li>
                 @endforelse
             </ol>
         </div>
@@ -87,14 +86,14 @@
         <section id="day-panel" class="admin-cal-day" aria-labelledby="day-heading" tabindex="-1" data-day-panel>
             @if(! $day)
                 <h3 id="day-heading" class="h5">No day selected</h3>
-                <p class="app-note mb-0">Choose a day in the calendar to see its slots, bookings and actions.</p>
+                <p class="app-note mb-0">Choose a day in the calendar to see its sessions, bookings and actions.</p>
             @else
                 <h3 id="day-heading" class="h5 mb-1">{{ $day['date']->format('l, F j, Y') }}</h3>
                 <p class="mb-2"><span @class(['admin-cal-pill', 'is-'.$day['status']->value])>{{ $day['label'] }}</span>@if($day['isToday']) <span class="admin-cal-pill">Today</span>@endif</p>
                 @if($day['closure'])
                     <p class="mb-2 text-break" data-day-closure><strong>Closed:</strong> {{ $day['closure']->reason }}<span class="d-block small text-secondary">{{ $day['closure']->isWeekly() ? 'Weekly closure' : 'Date closure' }}: {{ $day['closure']->label() }}</span></p>
                 @endif
-                <p class="app-note mb-3">{{ $day['slots'] }} active {{ $day['slots'] === 1 ? 'slot' : 'slots' }}@if($day['inactiveSlots'] > 0), {{ $day['inactiveSlots'] }} inactive @endif &middot; {{ $day['booked'] }} of {{ $day['places'] }} places booked @if($day['needsAction'] > 0)&middot; <span class="admin-cal-flag">{{ $day['needsAction'] }} need action</span>@endif</p>
+                <p class="app-note mb-3">@if($day['slots'] + $day['inactiveSlots'] === 0)No sessions yet.@else{{ $day['slots'] }} {{ $day['slots'] === 1 ? 'session' : 'sessions' }} on @if($day['inactiveSlots'] > 0)({{ $day['inactiveSlots'] }} off) @endif &middot; {{ $day['booked'] }} of {{ $day['places'] }} places booked @if($day['needsAction'] > 0)&middot; <span class="admin-cal-flag">{{ $day['needsAction'] }} need action</span>@endif @endif</p>
 
                 @if($day['isPast'])
                     <p class="admin-cal-note" data-day-readonly>Past days are view-only. Bookings stay in their records.</p>
@@ -106,7 +105,7 @@
                             @elseif($day['closure']->isWeekly())
                                 <form method="POST" action="{{ route('admin.schedules.open-days.store') }}" data-service-submit data-day-open>@csrf<input type="hidden" name="date" value="{{ $day['key'] }}"><input type="hidden" name="calendar_date" value="{{ $day['key'] }}"><button type="submit" class="btn btn-outline-primary" data-saving-label="Opening…">Open this day</button><span class="d-block small text-secondary mt-1">Adds an open day; the weekly closure stays for other dates.</span></form>
                             @else
-                                <p class="admin-cal-note mb-0" data-day-range>Closed by the range {{ $day['closure']->label() }}. Ranges are not split here; change or remove the range in <a href="{{ route('admin.schedules.calendar', ['month' => $month->format('Y-m'), 'date' => $day['key'], 'tools' => 'open']) }}#calendar-tools">Calendar tools</a>.</p>
+                                <p class="admin-cal-note mb-0" data-day-range>Closed by the range {{ $day['closure']->label() }}. Ranges are not split here; remove the range in <a href="#closed-days">Holidays and closed days</a>.</p>
                             @endif
                         @else
                             <form method="POST" action="{{ route('admin.schedules.closures.store') }}" class="admin-cal-form" data-service-submit data-day-close>
@@ -118,37 +117,56 @@
                                 <p class="small mt-2 mb-2" data-day-kept>{{ $day['bookings'] > 0 ? $day['bookings'].' active '.($day['bookings'] === 1 ? 'booking' : 'bookings').' will be kept; contact these residents.' : 'No active bookings on this day.' }}</p>
                                 <button type="submit" class="btn btn-outline-danger" data-saving-label="Closing…">Close this day</button>
                             </form>
-                            <form method="POST" action="{{ route('admin.schedules.generate') }}" class="admin-cal-form" data-service-submit data-day-generate>
-                                @csrf<input type="hidden" name="start_date" value="{{ $day['key'] }}"><input type="hidden" name="end_date" value="{{ $day['key'] }}"><input type="hidden" name="weekdays[]" value="{{ $day['date']->dayOfWeek }}"><input type="hidden" name="day_panel" value="1"><input type="hidden" name="calendar_date" value="{{ $day['key'] }}">
-                                <h4 class="h6 mb-2">Add slots for this day</h4>
-                                @if($errors->daySlots->any())<div class="alert alert-danger py-2" role="alert">{{ $errors->daySlots->first() }}</div>@endif
-                                @php($oldSlot = fn (string $key, $default = '') => $errors->daySlots->any() && is_scalar(old($key)) ? old($key) : $default)
-                                <div class="row g-2">
-                                    <div class="col-6"><label for="day-start-time" class="form-label">First slot starts</label><input id="day-start-time" name="start_time" type="time" step="60" required value="{{ $oldSlot('start_time') }}" @class(['form-control', 'is-invalid' => $errors->daySlots->has('start_time')])></div>
-                                    <div class="col-6"><label for="day-end-time" class="form-label">Last slot ends</label><input id="day-end-time" name="end_time" type="time" step="60" required value="{{ $oldSlot('end_time') }}" @class(['form-control', 'is-invalid' => $errors->daySlots->has('end_time')])></div>
-                                    <div class="col-6"><label for="day-length" class="form-label">Slot length</label><select id="day-length" name="slot_minutes" class="form-select" required>@foreach($slotLengths as $minutes)<option value="{{ $minutes }}" @selected((string) $oldSlot('slot_minutes', '30') === (string) $minutes)>{{ $minutes }} min</option>@endforeach</select></div>
-                                    <div class="col-6"><label for="day-capacity" class="form-label">Capacity</label><input id="day-capacity" name="capacity" type="number" min="1" max="500" step="1" required value="{{ $oldSlot('capacity') }}" @class(['form-control', 'is-invalid' => $errors->daySlots->has('capacity')])></div>
-                                </div>
-                                <button type="submit" class="btn btn-primary mt-2" data-saving-label="Adding…">Add slots</button>
-                            </form>
+                            @if($daySlots === [] && ! $officeDay)
+                                <form method="POST" action="{{ route('admin.schedules.days.sessions', $day['key']) }}" class="admin-cal-form" data-service-submit data-day-open-sessions>
+                                    @csrf
+                                    <h4 class="h6 mb-2">Open this day</h4>
+                                    @if($errors->openSessions->any())<div class="alert alert-danger py-2" role="alert">{{ $errors->openSessions->first() }}</div>@endif
+                                    @if($officeHours['saved'])
+                                        <div class="admin-cal-choices">
+                                            @foreach($openChoices as $session => $choice)
+                                                <div class="form-check"><input class="form-check-input" type="checkbox" name="sessions[]" value="{{ $session }}" id="open-{{ $session }}" @checked(! $errors->openSessions->any() || in_array($session, (array) old('sessions', []), true))><label class="form-check-label" for="open-{{ $session }}">{{ $choice }}</label></div>
+                                            @endforeach
+                                        </div>
+                                        <p class="small text-secondary mt-1 mb-2">{{ $officeHours['capacity'] }} people per session, from your office hours.</p>
+                                        <button type="submit" class="btn btn-primary" data-saving-label="Opening…">Open this day</button>
+                                    @else
+                                        <p class="small mb-0">Save your <a href="#office-hours">office hours</a> first.</p>
+                                    @endif
+                                </form>
+                            @endif
                         @endif
                     </div>
                 @endif
 
-                <h4 class="h6 mt-3 mb-2">Slots</h4>
+                @if($daySlots !== [] && ! $day['isPast'])
+                    <form method="POST" action="{{ route('admin.schedules.days.capacity', $day['key']) }}" class="admin-cal-form mt-3" data-service-submit data-day-capacity>
+                        @csrf @method('PATCH')
+                        <h4 class="h6 mb-2">Change capacity for this day</h4>
+                        @if($errors->dayCapacity->any())<div class="alert alert-danger py-2" role="alert">{{ $errors->dayCapacity->first() }}</div>@endif
+                        <div class="admin-cal-capacity">
+                            @foreach($daySlots as $row)
+                                @php($slot = $row['schedule'])
+                                <div><label for="capacity-{{ $slot->id }}" class="form-label">{{ $slot->sessionName() ?? $slot->timeRange() }}</label><input id="capacity-{{ $slot->id }}" name="capacities[{{ $slot->id }}]" type="number" min="{{ max(1, $row['booked']->count()) }}" max="4294967295" step="1" required value="{{ $errors->dayCapacity->any() && is_scalar(old('capacities.'.$slot->id)) ? old('capacities.'.$slot->id) : $slot->capacity }}" @class(['form-control', 'is-invalid' => $errors->dayCapacity->has('capacities.'.$slot->id)])>@if($row['booked']->isNotEmpty())<span class="form-text">At least {{ $row['booked']->count() }} (booked)</span>@endif</div>
+                            @endforeach
+                        </div>
+                        <button type="submit" class="btn btn-outline-primary mt-2" data-saving-label="Saving…">Save capacity</button>
+                    </form>
+                @endif
+
+                <h4 class="h6 mt-3 mb-2">Sessions</h4>
                 @forelse($daySlots as $row)
                     @php($slot = $row['schedule'])
-                    <article class="admin-cal-slot" aria-label="Slot {{ $time($slot->start_time) }} to {{ $time($slot->end_time) }}" data-day-slot="{{ $slot->id }}">
+                    <article class="admin-cal-slot" aria-label="{{ $slotLabel($slot) }}" data-day-slot="{{ $slot->id }}">
                         <div class="admin-cal-slot-head">
-                            <strong>{{ $time($slot->start_time) }} – {{ $time($slot->end_time) }}</strong>
-                            <span @class(['service-status', 'is-active' => $slot->is_active])>{{ $slot->is_active ? 'Active' : 'Inactive' }}</span>
+                            <strong>{{ $slotLabel($slot) }}</strong>
+                            <span @class(['service-status', 'is-active' => $slot->is_active])>{{ $slot->is_active ? 'On' : 'Off' }}</span>
                         </div>
-                        <p class="small mb-2">Capacity {{ $slot->capacity }} &middot; {{ $row['booked']->count() }} booked &middot; {{ $row['remaining'] }} remaining</p>
+                        <p class="small mb-2">{{ $row['booked']->count() }}/{{ $slot->capacity }} booked &middot; {{ $row['remaining'] }} left</p>
                         @unless($day['isPast'])
                             <div class="admin-cal-slot-actions">
-                                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.schedules.edit', ['schedule' => $slot, 'return_filters' => ['calendar' => $day['key']]]) }}" aria-label="Edit slot {{ $time($slot->start_time) }}">Edit</a>
                                 @if($slot->is_active || ! $row['started'])
-                                    <form method="POST" action="{{ route('admin.schedules.status', $slot) }}" data-service-submit>@csrf @method('PATCH')<input type="hidden" name="return_filters[calendar]" value="{{ $day['key'] }}"><input type="hidden" name="is_active" value="{{ $slot->is_active ? '0' : '1' }}">@if($slot->is_active && $row['booked']->isNotEmpty())<div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="day-confirm-{{ $slot->id }}" name="confirm_deactivate" value="1" required><label class="form-check-label small" for="day-confirm-{{ $slot->id }}">Keep {{ $row['booked']->count() }} active {{ $row['booked']->count() === 1 ? 'booking' : 'bookings' }} and deactivate</label></div>@endif<button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="{{ $slot->is_active ? 'Deactivate' : 'Activate' }} slot {{ $time($slot->start_time) }}">{{ $slot->is_active ? 'Deactivate' : 'Activate' }}</button></form>
+                                    <form method="POST" action="{{ route('admin.schedules.status', $slot) }}" data-service-submit>@csrf @method('PATCH')<input type="hidden" name="return_filters[calendar]" value="{{ $day['key'] }}"><input type="hidden" name="is_active" value="{{ $slot->is_active ? '0' : '1' }}">@if($slot->is_active && $row['booked']->isNotEmpty())<div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="day-confirm-{{ $slot->id }}" name="confirm_deactivate" value="1" required><label class="form-check-label small" for="day-confirm-{{ $slot->id }}">Keep {{ $row['booked']->count() }} active {{ $row['booked']->count() === 1 ? 'booking' : 'bookings' }} and turn off</label></div>@endif<button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Turn {{ $slot->is_active ? 'off' : 'on' }} {{ $slotLabel($slot) }}">{{ $slot->is_active ? 'Turn off' : 'Turn on' }}</button></form>
                                 @endif
                             </div>
                         @endunless
@@ -168,15 +186,13 @@
                         @endif
                     </article>
                 @empty
-                    <p class="app-note mb-0">No slots on this day.</p>
+                    <p class="app-note mb-0">No sessions on this day.</p>
                 @endforelse
             @endif
         </section>
     </div>
 </section>
 
-<details id="calendar-tools" class="dashboard-panel admin-cal-tools" @if($toolErrors || $toolsOpen) open @endif>
-    <summary>Calendar tools <span class="app-note">generate slots, close dates, weekly closures, open days</span></summary>
-    <div class="admin-cal-tools-body">@include('admin.schedules.partials.calendar-tools')</div>
-</details>
+@include('admin.schedules.partials.office-hours')
+@include('admin.schedules.partials.closed-days')
 @endsection

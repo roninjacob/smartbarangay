@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Carbon;
 use LogicException;
 
 class Reservation extends Model
@@ -155,10 +154,19 @@ class Reservation extends Model
             ? CarbonImmutable::parse($this->appointment_date->format('Y-m-d').' '.$this->appointment_end_time, 'Asia/Manila') : null;
     }
 
-    /** "9:00 AM – 10:00 AM" for the appointment (snapshot, or the schedule for legacy requests). */
+    /**
+     * The appointment time residents see (snapshot, or the schedule for legacy requests):
+     * "Morning, 8:00 AM – 12:00 PM" for an office-hours session, otherwise "9:00 AM – 10:00 AM".
+     */
     public function getAppointmentTimeRangeAttribute(): string
     {
-        return Carbon::parse($this->appointment->start_time)->format('g:i A').' – '.Carbon::parse($this->appointment->end_time)->format('g:i A');
+        return $this->appointment->timeLabel();
+    }
+
+    /** "Morning" or "Afternoon" when the appointment is an office-hours session, otherwise null. */
+    public function getAppointmentSessionAttribute(): ?string
+    {
+        return $this->appointment->sessionName();
     }
 
     /** Latest history row that moved the request into the given status. */

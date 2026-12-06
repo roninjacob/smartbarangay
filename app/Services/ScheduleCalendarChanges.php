@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Admin changes to the appointment calendar: closures, open days and slot generation. Each change runs in one
- * transaction with the admin row lock and a ConfigurationAudit entry. Closing never cancels or edits bookings
- * and never deletes slots.
+ * Admin changes to the appointment calendar: closures, open days, a day's capacity and opening a non-office
+ * day. Each change runs in one transaction with the admin row lock and a ConfigurationAudit entry. Closing
+ * never cancels or edits bookings and never deletes slots.
  */
 class ScheduleCalendarChanges
 {
@@ -79,61 +79,79 @@ class ScheduleCalendarChanges
     }
 
     /**
-     * Creates one slot per time step on each chosen weekday in the range, skipping closed dates, slots that already
-     * started and slots that already exist (same date, start and end).
+     * Sets each session's capacity on one date. A capacity can never go below the session's active bookings.
      *
-     * @return array{created: int, closed: int, existing: int, past: int} numbers of slots
+     * @param  array<int, int>  $capacities  schedule id => capacity
      */
-    public function generateSlots(User $admin, array $data, ?CarbonInterface $now = null): array
+    public function updateDayCapacity(User $admin, CarbonImmutable $date, array $capacities): int
     {
-        $now = $this->availability->now($now);
-        $from = CarbonImmutable::parse($data['start_date'], 'Asia/Manila');
-        $to = CarbonImmutable::parse($data['end_date'], 'Asia/Manila');
-        $times = [];
-        [$startHour, $startMinute] = array_map('intval', explode(':', $data['start_time']));
-        [$endHour, $endMinute] = array_map('intval', explode(':', $data['end_time']));
-        for ($minute = $startHour * 60 + $startMinute; $minute + $data['slot_minutes'] <= $endHour * 60 + $endMinute; $minute += $data['slot_minutes']) {
-            $times[] = [sprintf('%02d:%02d:00', intdiv($minute, 60), $minute % 60),
-                sprintf('%02d:%02d:00', intdiv($minute + $data['slot_minutes'], 60), ($minute + $data['slot_minutes']) % 60)];
-        }
+        return DB::transaction(function () use ($admin, $date, $capacities): int {
+            app(AccountEligibility::class)->lock($admin, UserRole::Admin);
+            $changed = 0;
+            $slots = Schedule::onDate($date->toDateString())->whereKey(array_keys($capacities))->lockForUpdate()->get();
+            if ($slots->count() !== count($capacities)) {
+                throw ValidationException::withMessages(['capacities' => 'Some of these sessions are not on this day. Reload the page and try again.'])->errorBag('dayCapacity');
+            }
+            foreach ($slots as $slot) {
+                $capacity = $capacities[$slot->id];
+                if ($capacity < $slot->lockedOccupancy()) {
+                    throw ValidationException::withMessages(['capacities.'.$slot->id => 'Capacity cannot be lower than the number of occupying reservations.'])->errorBag('dayCapacity');
+                }
+                if ($capacity === $slot->capacity) {
+                    continue;
+                }
+                $old = $this->audit->values($slot);
+                $slot->update(['capacity' => $capacity]);
+                $this->audit->record($admin, $slot, 'updated', $old, $this->audit->values($slot));
+                $changed++;
+            }
+
+            return $changed;
+        });
+    }
+
+    /**
+     * Opens a day that is not an office day: creates the chosen sessions (office-hours times and capacity) as
+     * slots made by hand, so the daily office-hours run leaves the date alone.
+     *
+     * @param  list<string>  $sessions  morning and/or afternoon
+     */
+    public function openDaySessions(User $admin, CarbonImmutable $date, array $sessions, ?CarbonInterface $now = null): int
+    {
+        $fail = fn (string $message) => throw ValidationException::withMessages(['sessions' => $message])->errorBag('openSessions');
         try {
-            return DB::transaction(function () use ($admin, $data, $now, $from, $to, $times): array {
+            return DB::transaction(function () use ($admin, $date, $sessions, $now, $fail): int {
                 app(AccountEligibility::class)->lock($admin, UserRole::Admin);
-                $counts = ['created' => 0, 'closed' => 0, 'existing' => 0, 'past' => 0];
-                $closed = $this->availability->closedDates($from, $to, true);
-                $existing = Schedule::betweenDates($from->toDateString(), $to->toDateString())->lockForUpdate()
-                    ->get(['date', 'start_time', 'end_time'])
-                    ->mapWithKeys(fn (Schedule $slot) => [$slot->date->toDateString().' '.$slot->start_time.' '.$slot->end_time => true]);
-                for ($date = $from; $date->lte($to); $date = $date->addDay()) {
-                    if (! in_array($date->dayOfWeek, $data['weekdays'], true)) {
+                if ($this->availability->closedDates($date, $date, true) !== []) {
+                    $fail('This day is closed. Reopen it first.');
+                }
+                if (Schedule::onDate($date->toDateString())->lockForUpdate()->exists()) {
+                    $fail('This day already has sessions.');
+                }
+                $settings = app(OfficeHoursSessions::class)->settings();
+                if (! $settings['saved']) {
+                    $fail('Save your office hours first.');
+                }
+                $created = 0;
+                foreach ($sessions as $session) {
+                    [$start, $end] = $settings['times'][$session];
+                    $slot = new Schedule(['date' => $date->toDateString(), 'start_time' => $start.':00', 'end_time' => $end.':00', 'capacity' => $settings['capacity']]);
+                    if (! $slot->startsAfter($this->availability->now($now))) {
                         continue;
                     }
-                    $day = $date->toDateString();
-                    foreach ($times as [$start, $end]) {
-                        $slot = new Schedule(['date' => $day, 'start_time' => $start, 'end_time' => $end, 'capacity' => $data['capacity']]);
-                        $skip = match (true) {
-                            isset($closed[$day]) => 'closed',
-                            ! $slot->startsAfter($now) => 'past',
-                            $existing->has($day.' '.$start.' '.$end) => 'existing',
-                            default => null,
-                        };
-                        if ($skip !== null) {
-                            $counts[$skip]++;
-
-                            continue;
-                        }
-                        $slot->is_active = true;
-                        $slot->save();
-                        $this->audit->record($admin, $slot, 'created', [], $this->audit->values($slot));
-                        $counts['created']++;
-                    }
+                    $slot->is_active = true;
+                    $slot->save();
+                    $this->audit->record($admin, $slot, 'created', [], $this->audit->values($slot));
+                    $created++;
+                }
+                if ($created === 0) {
+                    $fail('These sessions have already started.');
                 }
 
-                return $counts;
+                return $created;
             });
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['start_date' => 'Some of these slots were created at the same moment by another change. Please try again.'])
-                ->errorBag('generate');
+            $fail('This day already has sessions.');
         }
     }
 

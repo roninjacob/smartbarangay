@@ -205,7 +205,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/reservations/{reservation}', [AdminReservationController::class, 'show'])->whereNumber('reservation')->name('reservations.show');
         Route::patch('/reservations/{reservation}/status', [AdminReservationController::class, 'updateStatus'])->whereNumber('reservation')->name('reservations.status');
         Route::get('/schedules/calendar', [ScheduleCalendarController::class, 'index'])->name('schedules.calendar');
-        Route::post('/schedules/generate', [ScheduleCalendarController::class, 'generate'])->name('schedules.generate');
+        Route::put('/schedules/office-hours', [ScheduleCalendarController::class, 'saveOfficeHours'])->name('schedules.office-hours.update');
+        Route::patch('/schedules/days/{date}/capacity', [ScheduleCalendarController::class, 'updateDayCapacity'])->where('date', '\d{4}-\d{2}-\d{2}')->name('schedules.days.capacity');
+        Route::post('/schedules/days/{date}/sessions', [ScheduleCalendarController::class, 'openDay'])->where('date', '\d{4}-\d{2}-\d{2}')->name('schedules.days.sessions');
         Route::post('/schedules/closures', [ScheduleCalendarController::class, 'storeClosure'])->name('schedules.closures.store');
         Route::delete('/schedules/closures/{closure}', [ScheduleCalendarController::class, 'destroyClosure'])->whereNumber('closure')->name('schedules.closures.destroy');
         Route::post('/schedules/open-days', [ScheduleCalendarController::class, 'storeOpenDay'])->name('schedules.open-days.store');
