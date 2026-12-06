@@ -7,6 +7,7 @@ use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Resident\ReservationWizardRequest;
+use App\Http\Requests\Resident\ShowScheduleStepRequest;
 use App\Models\DocumentTemplate;
 use App\Models\Schedule;
 use App\Models\Service;
@@ -15,6 +16,7 @@ use App\Services\RequirementChecklist;
 use App\Services\ReservationDocumentInformation;
 use App\Services\ReservationFileUploads;
 use App\Services\ReservationNotifications;
+use App\Services\ResidentSchedulePicker;
 use App\Services\ScheduleAvailability;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
@@ -103,21 +105,17 @@ class ReservationController extends Controller
         return to_route('resident.reservations.schedule');
     }
 
-    public function schedule(Request $request): View
+    public function schedule(ShowScheduleStepRequest $request, ResidentSchedulePicker $picker): View
     {
-        $filters = $request->validate(['date' => ['nullable', 'date_format:Y-m-d']]);
         $draft = $this->draft($request, true);
 
         $service = $this->service($request, $draft);
         $this->documentInformation($request, $draft, $service);
-        $availability = app(ScheduleAvailability::class);
+        $chosen = isset($draft['schedule_id']) ? Schedule::find($draft['schedule_id'], ['id', 'date']) : null;
+        // Month: the query, else the chosen slot's month, else the month of a choice that just failed.
+        $month = $picker->month([$request->month(), $chosen?->date->format('Y-m'), $draft['calendar_month'] ?? null]);
 
-        return $this->page(3, [
-            'service' => $service, 'draft' => $draft, 'scheduleFilters' => $filters,
-            'schedules' => Schedule::active()->upcoming()->onDate($filters['date'] ?? null)
-                ->withinBookingWindow($availability->lastBookableDate())->excludingDates($availability->closedDatesInWindow())
-                ->withCount('occupiedReservations')->chronological()->paginate(12, ['*'], 'slots_page')->withQueryString(),
-        ]);
+        return $this->page(3, ['service' => $service, 'draft' => $draft, 'picker' => $picker->build($month, $request->day(), $chosen)]);
     }
 
     public function selectSchedule(ReservationWizardRequest $request): RedirectResponse
@@ -129,7 +127,7 @@ class ReservationController extends Controller
         $this->requireUpcomingSchedule($selected);
         $this->requireBookableDate($selected);
         if ($selected->remainingSlots() === 0) {
-            $this->restartAt('schedule', 'This schedule has just reached full capacity. Please choose another available schedule.');
+            $this->restartAt('schedule', 'This schedule has just reached full capacity. Please choose another available schedule.', $selected);
         }
         $draft['schedule_id'] = (int) $request->validated('schedule_id');
         $draft['confirmation_token'] = (string) Str::uuid();
@@ -175,13 +173,13 @@ class ReservationController extends Controller
                     $this->restartAt('create', 'The selected service is no longer available. Please choose another service.');
                 }
                 if (! $schedule?->is_active) {
-                    $this->restartAt('schedule', 'The selected schedule is no longer available. Please choose another schedule.');
+                    $this->restartAt('schedule', 'The selected schedule is no longer available. Please choose another schedule.', $schedule);
                 }
                 $this->requireUpcomingSchedule($schedule);
                 // Locking read of closures: a closure saved at the same moment is either seen here or waits for this booking.
                 if ($problem = app(ScheduleAvailability::class)->bookingProblem($schedule, lock: true)) {
                     $request->session()->forget([self::SESSION_KEY.'.schedule_id', self::SESSION_KEY.'.confirmation_token']);
-                    $this->restartAt('schedule', $problem);
+                    $this->restartAt('schedule', $problem, $schedule);
                 }
                 $template = $this->documentInformation($request, $draft, $service);
                 // Parent locks serialize separate sessions; a locking read sees the latest committed reservation.
@@ -199,7 +197,7 @@ class ReservationController extends Controller
                 }
                 if ($schedule->lockedOccupancy() >= $schedule->capacity) {
                     $request->session()->forget([self::SESSION_KEY.'.schedule_id', self::SESSION_KEY.'.confirmation_token']);
-                    $this->restartAt('schedule', 'This schedule has just reached full capacity. Please choose another available schedule.');
+                    $this->restartAt('schedule', 'This schedule has just reached full capacity. Please choose another available schedule.', $schedule);
                 }
                 $requirements = $service->serviceRequirements()->lockForUpdate()->get();
                 $service->setRelation('serviceRequirements', $requirements);
@@ -326,7 +324,7 @@ class ReservationController extends Controller
     {
         $schedule = isset($draft['schedule_id']) ? Schedule::find($draft['schedule_id']) : null;
         if (! $schedule?->is_active) {
-            $this->restartAt('schedule', 'Please choose an active schedule.');
+            $this->restartAt('schedule', 'Please choose an active schedule.', $schedule);
         }
         $this->requireUpcomingSchedule($schedule);
         $this->requireBookableDate($schedule);
@@ -353,15 +351,19 @@ class ReservationController extends Controller
         }
     }
 
-    private function restartAt(string $step, string $message): never
+    /** A stale slot choice brings the resident back to the calendar month of that slot. */
+    private function restartAt(string $step, string $message, ?Schedule $schedule = null): never
     {
+        if ($step === 'schedule' && $schedule !== null) {
+            session()->put(self::SESSION_KEY.'.calendar_month', $schedule->date->format('Y-m'));
+        }
         throw new HttpResponseException(to_route('resident.reservations.'.$step)->withErrors(['reservation' => $message]));
     }
 
     private function requireUpcomingSchedule(Schedule $schedule): void
     {
         if (! $schedule->startsInFuture()) {
-            $this->restartAt('schedule', 'This schedule has already started. Please choose a future schedule.');
+            $this->restartAt('schedule', 'This schedule has already started. Please choose a future schedule.', $schedule);
         }
     }
 
@@ -369,7 +371,7 @@ class ReservationController extends Controller
     private function requireBookableDate(Schedule $schedule): void
     {
         if ($problem = app(ScheduleAvailability::class)->bookingProblem($schedule)) {
-            $this->restartAt('schedule', $problem);
+            $this->restartAt('schedule', $problem, $schedule);
         }
     }
 

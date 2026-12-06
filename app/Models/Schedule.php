@@ -76,9 +76,16 @@ class Schedule extends Model
     /** "Morning, 8:00 AM – 12:00 PM" for a session, otherwise the time range. The one label residents see. */
     public function timeLabel(): string
     {
-        $session = $this->sessionName();
+        return self::labelFor($this->start_time, $this->end_time);
+    }
 
-        return $session ? $session.', '.$this->timeRange() : $this->timeRange();
+    /** timeLabel() for plain start and end times ("08:00" or "08:00:00"). */
+    public static function labelFor(string $startTime, string $endTime): string
+    {
+        $session = OfficeHour::sessionNameFor($startTime, $endTime);
+        $range = self::formatRange($startTime, $endTime);
+
+        return $session ? $session.', '.$range : $range;
     }
 
     public function occupiedReservations(): HasMany

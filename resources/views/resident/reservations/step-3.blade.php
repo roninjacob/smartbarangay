@@ -1,36 +1,106 @@
+{{-- Prompt 05: pick a day on the calendar, then a session. Statuses come from ScheduleAvailability via ResidentSchedulePicker. --}}
+@php
+    $month = $picker['month'];
+    $dayUrl = fn (string $key) => route('resident.reservations.schedule', ['month' => $month->format('Y-m'), 'date' => $key]).'#sessions';
+    $selected = $picker['selected'];
+    $bookableSessions = collect($picker['sessions'])->contains('bookable', true);
+    $checkedId = (string) old('schedule_id', collect($picker['sessions'])->firstWhere('chosen', true)['id'] ?? '');
+@endphp
 <h2 id="reservation-step-heading">Choose your schedule</h2>
-<p class="rv-step-lead">Select a date and time for <strong>{{ $service->name }}</strong>.</p>
-<form method="GET" action="{{ route('resident.reservations.schedule') }}" class="request-filters rv-filter mb-4" style="--rv-filter-selects: 0">
-    <div><label for="appointment-filter" class="form-label">Find an appointment date</label><input type="date" id="appointment-filter" name="date" class="form-control" value="{{ $scheduleFilters['date'] ?? '' }}"></div>
-    <div class="rv-filter-actions"><button type="submit" class="btn btn-primary">Find slots</button><a class="btn btn-outline-secondary" href="{{ route('resident.reservations.schedule') }}">All dates</a></div>
-</form>
-@if($schedules->isEmpty())
-    <div class="service-empty"><span class="service-empty-icon"><x-app-icon name="calendar"/></span><h3>{{ $schedules->total() > 0 ? 'No slots on this page' : (empty($scheduleFilters['date']) ? 'No schedules available' : 'No slots for this date') }}</h3><p>Try All dates to see other appointments, or contact the office if no future slots are available.</p></div>
-    <x-action-bar>
-        <a href="{{ route('resident.reservations.requirements') }}" class="btn btn-outline-secondary">Back to information</a>
-        @if($schedules->total() > 0)<a class="btn btn-primary" href="{{ route('resident.reservations.schedule', array_filter(['date' => $scheduleFilters['date'] ?? null])) }}">Back to first page</a>@endif
-    </x-action-bar>
-@else
-    <form method="POST" action="{{ route('resident.reservations.schedule.select') }}" data-service-submit>
-        @csrf
-        <fieldset class="m-0 p-0 border-0"><legend class="visually-hidden">Choose schedule</legend>
-            @foreach($schedules->groupBy(fn ($slot) => $slot->date->toDateString()) as $day => $slots)
-                <div class="rv-slot-group">
-                    <h3><x-app-icon name="calendar"/>{{ $slots->first()->date->format('l, F j, Y') }}</h3>
-                    <div class="rv-options">
-                        @foreach($slots as $option)
-                            @php($remaining = $option->remainingSlots())
-                            <x-option-card name="schedule_id" :value="$option->id" :id="'schedule-'.$option->id" :required="true" :disabled="$remaining === 0"
-                                :checked="$remaining > 0 && (string) old('schedule_id', $draft['schedule_id'] ?? '') === (string) $option->id">
-                                <span class="rv-option-title">{{ $option->timeLabel() }}</span>
-                                <span class="rv-option-meta"><span @class(['rv-badge', 'is-green' => $remaining > 3, 'is-gold' => $remaining > 0 && $remaining <= 3, 'is-muted' => $remaining === 0])>{{ $remaining === 0 ? 'Full' : $remaining.' slots remaining' }}</span></span>
+<p class="rv-step-lead">Pick a day, then a session for <strong>{{ $service->name }}</strong>.</p>
+<p class="rc-info"><x-app-icon name="status"/><span>You can book up to {{ $picker['windowDays'] }} days ahead. Closed days can't be booked.</span></p>
+
+<section class="rc-calendar" aria-labelledby="rc-month-heading" data-resident-calendar>
+    <div class="rc-head">
+        @if($picker['previous'])
+            <a class="rc-nav" href="{{ route('resident.reservations.schedule', ['month' => $picker['previous']]) }}" aria-label="Previous month">&lsaquo;<span class="rc-nav-text">Prev</span></a>
+        @else
+            <span class="rc-nav-spacer" aria-hidden="true"></span>
+        @endif
+        <h3 id="rc-month-heading" class="rc-month">{{ $month->format('F Y') }}</h3>
+        @if($picker['next'])
+            <a class="rc-nav" href="{{ route('resident.reservations.schedule', ['month' => $picker['next']]) }}" aria-label="Next month"><span class="rc-nav-text">Next</span>&rsaquo;</a>
+        @else
+            <span class="rc-nav-spacer" aria-hidden="true"></span>
+        @endif
+    </div>
+    <ul class="rc-legend" aria-label="Legend">
+        <li><span class="rc-dot is-available" aria-hidden="true"></span>Available</li>
+        <li><span class="rc-dot is-few_left" aria-hidden="true"></span>Few left</li>
+        <li><span class="rc-dot is-full" aria-hidden="true"></span>Full</li>
+        <li><span class="rc-dot is-closed" aria-hidden="true"></span>Closed</li>
+        <li><span class="rc-dot is-today" aria-hidden="true"></span>Today</li>
+    </ul>
+
+    <div class="rc-weekdays" aria-hidden="true">@foreach(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $weekday)<span>{{ $weekday }}</span>@endforeach</div>
+    <ol class="rc-grid" aria-label="{{ $month->format('F Y') }}">
+        @foreach($picker['weeks'] as $week)
+            @foreach($week as $cell)
+                @if($cell === null)
+                    <li class="rc-cell is-outside" aria-hidden="true"></li>
+                @else
+                    <li class="rc-cell" data-rc-day="{{ $cell['key'] }}" data-rc-status="{{ $cell['status'] }}">
+                        @if($cell['bookable'])
+                            <a href="{{ $dayUrl($cell['key']) }}" @class(['rc-day', 'is-'.$cell['status'], 'is-today' => $cell['today'], 'is-selected' => $cell['selected']])
+                                aria-label="{{ $cell['aria'] }}" @if($cell['selected']) aria-current="date" @endif>
+                                <span class="rc-num">{{ $cell['number'] }}</span><span class="rc-status">{{ $cell['label'] }}</span>
+                            </a>
+                        @else
+                            <div @class(['rc-day', 'is-'.$cell['status'], 'is-today' => $cell['today'], 'is-selected' => $cell['selected']])>
+                                <span class="rc-num" aria-hidden="true">{{ $cell['number'] }}</span><span class="rc-status" aria-hidden="true">{{ $cell['label'] }}</span>
+                                @if($cell['reason'])<span class="rc-reason" aria-hidden="true">{{ $cell['reason'] }}</span>@endif
+                                <span class="visually-hidden">{{ $cell['aria'] }}</span>
+                            </div>
+                        @endif
+                    </li>
+                @endif
+            @endforeach
+        @endforeach
+    </ol>
+
+    @if($picker['bookableDays'] !== [])
+        <ul class="rc-agenda" aria-label="Open days in {{ $month->format('F Y') }}">
+            @foreach($picker['bookableDays'] as $cell)
+                <li><a href="{{ $dayUrl($cell['key']) }}" @class(['rc-chip', 'is-'.$cell['status'], 'is-selected' => $cell['selected']]) aria-label="{{ $cell['aria'] }}" @if($cell['selected']) aria-current="date" @endif>
+                    <span class="rc-chip-date">{{ $cell['short'] }}</span><span class="rc-chip-status">{{ $cell['label'] }}</span></a></li>
+            @endforeach
+        </ul>
+    @endif
+</section>
+
+<section id="sessions" class="rc-sessions" aria-labelledby="rc-sessions-heading" tabindex="-1" data-resident-sessions>
+    @if($selected === null)
+        <div class="rc-empty">
+            <span class="rc-empty-icon" aria-hidden="true"><x-app-icon name="calendar"/></span>
+            <h3 id="rc-sessions-heading">{{ $picker['emptyNote'] }}</h3>
+            @if($picker['next'] && $picker['emptyNote'] === 'No open dates this month. Try next month.')
+                <a class="btn btn-outline-primary" href="{{ route('resident.reservations.schedule', ['month' => $picker['next']]) }}">See {{ $month->addMonth()->format('F') }}</a>
+            @endif
+        </div>
+        <x-action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-outline-secondary">Back to information</a></x-action-bar>
+    @else
+        <h3 id="rc-sessions-heading" class="rc-sessions-heading">{{ $selected['heading'] }}</h3>
+        @if($picker['sessions'] === [])
+            <p class="rc-note">{{ $selected['note'] }}</p>
+            <x-action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-outline-secondary">Back to information</a></x-action-bar>
+        @else
+            @if(! $bookableSessions && $selected['note'])<p class="rc-note">{{ $selected['note'] }}</p>@endif
+            <form method="POST" action="{{ route('resident.reservations.schedule.select') }}" data-service-submit>
+                @csrf
+                <fieldset class="m-0 p-0 border-0"><legend class="visually-hidden">Choose a session on {{ $selected['heading'] }}</legend>
+                    <div class="rc-cards">
+                        @foreach($picker['sessions'] as $session)
+                            <x-option-card name="schedule_id" :value="$session['id']" :id="'schedule-'.$session['id']" :required="true" :disabled="! $session['bookable']"
+                                :checked="$session['bookable'] && $checkedId === (string) $session['id']" :class="'rc-card is-'.$session['status']" data-rc-session="{{ $session['id'] }}">
+                                <span class="rv-option-title">{{ $session['session'] ?? $session['time'] }}</span>
+                                @if($session['session'])<span class="rc-card-time">{{ $session['time'] }}</span>@endif
+                                <span class="rv-option-meta"><span @class(['rv-badge', 'is-green' => $session['status'] === 'available', 'is-gold' => $session['status'] === 'few_left', 'is-muted' => ! $session['bookable']])>{{ $session['note'] }}</span></span>
                             </x-option-card>
                         @endforeach
                     </div>
-                </div>
-            @endforeach
-        </fieldset>
-        {{ $schedules->links('pagination.civic', ['showSummary' => true]) }}
-        <x-action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-outline-secondary">Back to information</a><button class="btn btn-primary" type="submit">Review reservation <x-app-icon name="arrow"/></button></x-action-bar>
-    </form>
-@endif
+                </fieldset>
+                <x-action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-outline-secondary">Back to information</a>@if($bookableSessions)<button class="btn btn-primary" type="submit">Review reservation <x-app-icon name="arrow"/></button>@endif</x-action-bar>
+            </form>
+        @endif
+    @endif
+</section>

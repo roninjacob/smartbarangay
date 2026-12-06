@@ -19,7 +19,7 @@ prompt explicitly allows more (see `AGENTS.md`).
 | 03 | Calendar scheduling backend | Adds a migration (schedule_closures, schedule_open_days). Date and weekly closures, open days, slot generation, one availability service (booking window 60 days, Few left rule), booking revalidation; minimal forms on the Schedules page | done |
 | 04 | Admin calendar | Admin calendar page (month grid, day panel, agenda below 576px), day actions reusing the 03 routes, "needs action" list and attention item; no migration | done |
 | 04b | Simple scheduling | Adds a migration (office_hours, schedules.source). Office hours set once (open days, Morning/Afternoon sessions, people per session, optional per-day number); sessions created automatically for the booking window and by `smartbarangay:sync-office-hours` (00:30 PHT); "Holidays and closed days" card; day panel: close/reopen, change capacity, open a non-office day, turn a session on/off; the generator, slot length, weekly-closure and open-day forms and the Calendar tools panel removed; residents see "Morning, 8:00 AM – 12:00 PM" | done |
-| 05 | Resident calendar picker | | planned |
+| 05 | Resident calendar picker | Wizard step 3 becomes a Monday-first month calendar (`month` / `date` query, Prev/Next inside the booking window, status text on every day, closed reason, today marked) and big session cards with places left; a list of open days below 576px; a stale choice returns to its month; old date filter and pagination removed; no migration | done |
 | 06A | UI pass: builder and previews | | planned |
 | 06B | UI pass: residents & users, activity logs | | planned |
 | 06C | UI pass: reports, QR verification page chrome, document chrome | Without touching IoT behavior | planned |

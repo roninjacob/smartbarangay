@@ -205,7 +205,7 @@ class ReservationGapClosureTest extends TestCase
         if ($occupies) {
             $response->assertRedirect(route('resident.reservations.schedule'))->assertSessionHasErrors('reservation');
             $this->assertDatabaseCount('reservations', 1);
-            $this->get('/resident/reservations/schedule')->assertSee('Full')->assertSee('disabled', false);
+            $this->get('/resident/reservations/schedule?date=2026-11-01')->assertSee('Full')->assertSee('disabled', false);
             $this->post('/resident/reservations/schedule', ['schedule_id' => $schedule->id])->assertRedirect(route('resident.reservations.schedule'));
         } else {
             $response->assertSessionHas('status');
@@ -235,7 +235,7 @@ class ReservationGapClosureTest extends TestCase
     public function test_empty_below_capacity_and_admin_lowering_capacity_protection(): void
     {
         [$user, $service, $schedule, $token] = $this->draft(2);
-        $this->get('/resident/reservations/schedule')->assertSee('2 slots remaining');
+        $this->get('/resident/reservations/schedule')->assertSee('2 places left');
         $this->post('/resident/reservations', ['confirmation_token' => $token])->assertSessionHas('status');
         $other = $this->user();
         $this->actingAs($other);

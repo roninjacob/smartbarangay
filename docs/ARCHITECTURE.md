@@ -181,6 +181,24 @@ entry is needed. Event keys make a repeated run safe.
 - `AdminAttention` item `schedule_action` counts the same "needs action" requests and links to the calendar.
 - Below 576px the grid becomes an agenda list (`resources/css/admin-calendar.css`). No JavaScript.
 
+## Resident calendar picker
+
+- Wizard step 3 (`GET resident/reservations/schedule`, `ReservationController@schedule`). `ShowScheduleStepRequest`
+  reads `month=YYYY-MM` and `date=YYYY-MM-DD`; wrong values are ignored, never an error page.
+- `App\Services\ResidentSchedulePicker` arranges what `ScheduleAvailability::month()` returns: the month is
+  the first valid candidate (query, the draft slot's month, the month a stale choice was sent back to) inside
+  the current Philippine month through the month of `lastBookableDate()`, else the current month. It builds
+  Monday-first weeks, day cells (status text, closed reason, aria text, today, selected), the open-day list for
+  phones, the session cards of the selected date (`OfficeHour::sessionNameFor()`, `Schedule::formatRange()` /
+  `labelFor()`, places left) and the empty-month note (one extra query, only when the month has no open day).
+  Its output never holds names, request ids or capacities.
+- Selection: the `date` query inside the month, else the draft slot's date, else the first open date.
+  Only Available and Few left days are links (`?month=…&date=…#sessions`); cards submit to the existing
+  `selectSchedule`, and every booking check and message is unchanged. When a choice turns stale, `restartAt()`
+  stores `reservation_wizard.calendar_month`, so the calendar reopens on that month.
+- Styles in `resources/css/resident-calendar.css` (tokens only; the grid becomes a list of open days below
+  576px). No JavaScript. The page uses a fixed number of queries whatever the number of slots or bookings.
+
 ## IoT module (separate and frozen)
 
 The ESP32-CAM scanner API (`/api/iot`), its controllers, services, models,

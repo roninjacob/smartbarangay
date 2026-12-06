@@ -282,7 +282,7 @@ class OfficeHoursTest extends TestCase
 
         // Residents can no longer choose it, and a request already on the confirm step is stopped.
         $this->actingAs($this->resident)->get(route('resident.reservations.schedule', ['date' => '2026-12-18']))->assertOk()
-            ->assertViewHas('schedules', fn ($page) => ! collect($page->items())->contains('id', $friday->id));
+            ->assertViewHas('picker', fn ($picker) => ! collect($picker['sessions'])->contains('id', $friday->id));
         $this->post(route('resident.reservations.store'), ['confirmation_token' => $token])
             ->assertSessionHasErrors(['reservation' => 'The selected schedule is no longer available. Please choose another schedule.']);
         $this->post(route('resident.reservations.schedule.select'), ['schedule_id' => $friday->id])->assertSessionHasErrors('schedule_id');
@@ -462,9 +462,11 @@ class OfficeHoursTest extends TestCase
 
         $this->actingAs($this->resident)->post(route('resident.reservations.service'), ['service_id' => $this->service->id]);
         $this->post(route('resident.reservations.requirements'), ['requirement_signature' => $this->requirementSignature()]);
-        $this->get(route('resident.reservations.schedule'))->assertOk()
-            ->assertSee('Morning, 8:00 AM – 12:00 PM')->assertSee('Afternoon, 1:00 PM – 5:00 PM')->assertSee('9:30 AM – 10:30 AM')
-            ->assertDontSee('Morning, 9:30 AM', false);
+        // Prompt 05: session cards show the session name and its time on separate lines.
+        $this->get(route('resident.reservations.schedule', ['date' => '2026-12-11']))->assertOk()
+            ->assertSeeInOrder(['Morning', '8:00 AM – 12:00 PM', 'Afternoon', '1:00 PM – 5:00 PM']);
+        $this->get(route('resident.reservations.schedule', ['date' => '2026-12-12']))->assertOk()
+            ->assertSee('9:30 AM – 10:30 AM')->assertDontSee('<span class="rv-option-title">Morning', false);
         $this->post(route('resident.reservations.schedule.select'), ['schedule_id' => $morning->id])->assertRedirect(route('resident.reservations.confirm'));
         $this->get(route('resident.reservations.confirm'))->assertOk()->assertSee('Morning, 8:00 AM – 12:00 PM');
         $this->post(route('resident.reservations.store'), ['confirmation_token' => session('reservation_wizard.confirmation_token')])->assertRedirect();

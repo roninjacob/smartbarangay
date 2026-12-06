@@ -383,9 +383,16 @@ class CalendarSchedulingTest extends TestCase
         $this->closeWeekly([0]);
         $this->startWizard();
 
+        // Prompt 05: the step is a calendar; closed and out-of-window days are shown but cannot be chosen.
         $this->get(route('resident.reservations.schedule'))->assertOk()
-            ->assertViewHas('schedules', fn ($page) => collect($page->items())->pluck('id')->all() === [$open->id, $lastDay->id])
-            ->assertDontSee('Sunday, December 13, 2026')->assertDontSee('Tuesday, February 9, 2027');
+            ->assertViewHas('picker', fn ($picker) => $picker['selected']['key'] === '2026-12-11'
+                && array_column($picker['sessions'], 'id') === [$open->id]
+                && array_column($picker['bookableDays'], 'key') === ['2026-12-11']);
+        $this->get(route('resident.reservations.schedule', ['month' => '2027-02']))->assertOk()
+            ->assertViewHas('picker', fn ($picker) => array_column($picker['bookableDays'], 'key') === ['2027-02-08']
+                && $picker['weeks'][1][1]['status'] === 'not_open_yet' && $picker['sessions'][0]['id'] === $lastDay->id);
+        $this->get(route('resident.reservations.schedule', ['date' => '2026-12-13']))->assertOk()
+            ->assertViewHas('picker', fn ($picker) => $picker['selected']['status'] === 'closed' && $picker['sessions'] === []);
     }
 
     public function test_select_and_store_reject_closed_and_out_of_window_dates_and_create_nothing(): void

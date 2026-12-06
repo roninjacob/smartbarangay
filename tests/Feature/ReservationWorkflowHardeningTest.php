@@ -69,7 +69,7 @@ class ReservationWorkflowHardeningTest extends TestCase
         $this->post(route('resident.reservations.service'), ['service_id' => $this->service->id]);
         $this->post(route('resident.reservations.requirements'), ['requirement_signature' => $this->requirementSignature()]);
         $response = $this->get(route('resident.reservations.schedule'))->assertOk();
-        $ids = $response->viewData('schedules')->modelKeys();
+        $ids = collect($response->viewData('picker')['sessions'])->where('bookable', true)->pluck('id')->all();
         $this->assertNotContains($past->id, $ids);
         $this->assertNotContains($exact->id, $ids);
         $this->assertContains($future->id, $ids);

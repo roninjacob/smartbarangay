@@ -79,12 +79,15 @@ class ResidentReservationWizardTest extends TestCase
         $this->get('/resident/reservations/requirements')->assertOk()->assertSee('Valid ID')->assertSee('Required')->assertSee('Optional')
             ->assertDontSee('type="file"', false);
         $this->post('/resident/reservations/requirements', ['requirement_signature' => $this->requirementSignature()])->assertRedirect(route('resident.reservations.schedule'));
-        $this->get('/resident/reservations/schedule')->assertOk()->assertSee('No schedules available');
+        $this->get('/resident/reservations/schedule')->assertOk()->assertSee('No schedules are open yet. Please check again later.');
         $this->schedule();
         $this->schedule(['date' => '2026-12-31', 'is_active' => false]);
         DB::enableQueryLog();
         DB::flushQueryLog();
-        $this->get('/resident/reservations/schedule')->assertOk()->assertSee('November 1, 2026')->assertDontSee('December 31, 2026');
+        // Prompt 05: the calendar opens on the current month (October, nothing open yet), so November is one tap away.
+        $this->get('/resident/reservations/schedule')->assertOk()->assertSee('No open dates this month. Try next month.');
+        DB::flushQueryLog();
+        $this->get('/resident/reservations/schedule?month=2026-11')->assertOk()->assertSee('November 1, 2026')->assertDontSee('December 31, 2026');
         $queries = collect(DB::getQueryLog());
         $this->assertCount(1, $queries->filter(fn ($query) => str_contains($query['query'], 'occupied_reservations_count')));
         $this->assertCount(0, $queries->filter(fn ($query) => preg_match('/^select count\(\*\).*from ["`]?reservations/i', $query['query'])));

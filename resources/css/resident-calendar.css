@@ -1,0 +1,80 @@
+/* Prompt 05: resident calendar picker (wizard step 3). Tokens only, so light and dark come from tokens.css.
+   Status is always written as text; colour only supports it. Below 576px the grid becomes a list of open days. */
+.rc-info { display:flex; align-items:flex-start; gap:8px; margin:0 0 20px; color:var(--ds-muted); font-size:.875rem; line-height:1.5; }
+.rc-info .app-icon { flex:0 0 auto; width:18px; height:18px; margin-top:1px; color:var(--ds-solid); }
+
+.rc-calendar { padding:20px; margin-bottom:24px; border:1px solid var(--ds-border); border-radius:var(--ds-radius-lg); background:var(--ds-surface); box-shadow:var(--ds-shadow); }
+.rc-head { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; }
+.rc-month { margin:0; text-align:center; color:var(--ds-ink); font-size:1.25rem; font-weight:800; }
+.rc-nav, .rc-nav-spacer { min-width:88px; }
+.rc-nav { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:8px 14px; border:1px solid var(--ds-border); border-radius:999px; background:var(--ds-surface); color:var(--ds-ink); font-weight:700; text-decoration:none;
+    transition:background-color var(--ds-dur-fast) var(--ds-ease), border-color var(--ds-dur-fast) var(--ds-ease); }
+.rc-nav:hover { background:var(--ds-hover); border-color:var(--ds-border-strong); color:var(--ds-ink); }
+.rc-legend { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin:14px 0 18px; padding:0; list-style:none; color:var(--ds-muted); font-size:.8125rem; }
+.rc-legend li { display:inline-flex; align-items:center; gap:6px; }
+.rc-dot { width:12px; height:12px; border-radius:4px; border:1px solid var(--ds-border-strong); background:var(--ds-surface); }
+.rc-dot.is-today { border:2px solid var(--ds-solid); }
+
+.rc-weekdays, .rc-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; }
+.rc-weekdays { margin-bottom:8px; color:var(--ds-muted); font-size:.75rem; font-weight:800; text-align:center; text-transform:uppercase; letter-spacing:.04em; }
+.rc-grid { margin:0; padding:0; list-style:none; }
+.rc-cell { min-width:0; }
+.rc-day { display:flex; flex-direction:column; gap:2px; height:100%; min-height:78px; padding:8px; border:1px solid var(--ds-border); border-radius:12px; background:var(--ds-soft); color:var(--ds-muted); font-size:.75rem; line-height:1.3; overflow:hidden; }
+.rc-num { color:var(--ds-ink); font-size:.9375rem; font-weight:800; }
+.rc-status { font-weight:700; }
+.rc-reason, .rc-status { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rc-reason { font-size:.6875rem; }
+a.rc-day { color:var(--ds-text); text-decoration:none; cursor:pointer;
+    transition:transform var(--ds-dur-fast) var(--ds-ease), box-shadow var(--ds-dur-fast) var(--ds-ease), border-color var(--ds-dur-fast) var(--ds-ease); }
+a.rc-day:hover { border-color:var(--ds-border-strong); box-shadow:var(--ds-shadow); transform:translateY(-1px); color:var(--ds-ink); }
+a.rc-day:active { transform:translateY(0); box-shadow:none; }
+:is(.rc-day,.rc-chip,.rc-nav):focus-visible { outline:3px solid var(--ds-focus); outline-offset:2px; }
+
+:is(.rc-day,.rc-dot,.rc-chip).is-available { background:var(--ds-tint-green); }
+:is(.rc-day,.rc-dot,.rc-chip).is-few_left { background:var(--ds-tint-gold); }
+:is(.rc-day,.rc-dot).is-full { background:var(--ds-tint-red); }
+:is(.rc-day,.rc-dot).is-closed { background:var(--ds-tint-gray); }
+.rc-day:is(.is-available,.is-few_left) .rc-status { color:var(--ds-ink); }
+.rc-day.is-past { opacity:.55; }
+.rc-day:is(.is-no_slots,.is-not_open_yet) { background:var(--ds-surface); }
+.rc-day.is-today { border:2px solid var(--ds-solid); }
+.rc-day.is-selected, .rc-chip.is-selected { border-color:var(--ds-solid); box-shadow:0 0 0 3px var(--ds-tint-border); }
+
+.rc-agenda { display:none; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none; }
+.rc-chip { display:flex; flex-direction:column; min-width:0; min-height:48px; padding:8px 12px; border:1px solid var(--ds-border); border-radius:12px; color:var(--ds-ink); text-decoration:none; font-size:.8125rem; line-height:1.3; }
+.rc-chip-date { font-weight:800; }
+.rc-chip-status { color:var(--ds-text); font-size:.75rem; }
+
+/* Clears the sticky top bar and wizard steps; beats the wizard's general `[id]` margin. */
+.civic-ui .reservation-wizard .rc-sessions { scroll-margin-top:calc(var(--ds-topbar-height) + 88px); }
+.rc-sessions:focus { outline:none; }
+.rc-sessions-heading { margin:0 0 14px; color:var(--ds-ink); font-size:1.125rem; font-weight:800; }
+.rc-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; }
+.rc-card { min-height:112px; padding:20px 48px 18px 20px; box-shadow:var(--ds-shadow);
+    transition:transform var(--ds-dur-fast) var(--ds-ease), box-shadow var(--ds-dur-fast) var(--ds-ease), border-color var(--ds-dur-fast) var(--ds-ease); }
+.rc-card:not(.is-disabled):hover { transform:translateY(-1px); box-shadow:var(--ds-shadow-lift); }
+.rc-card:not(.is-disabled):active { transform:translateY(0); }
+.rc-card .rv-option-title { font-size:1.125rem; }
+.rc-card-time { color:var(--ds-text); font-size:.9375rem; font-weight:600; }
+.rc-note { padding:12px 14px; border-radius:12px; background:var(--ds-tint); color:var(--ds-ink); font-size:.9375rem; }
+
+.rc-empty { display:grid; justify-items:center; gap:10px; padding:28px 16px; text-align:center; }
+.rc-empty h3 { margin:0; max-width:32ch; color:var(--ds-ink); font-size:1.0625rem; font-weight:700; }
+.rc-empty-icon { display:inline-flex; align-items:center; justify-content:center; width:56px; height:56px; border-radius:18px; background:var(--ds-tint); color:var(--ds-solid); }
+.rc-empty-icon .app-icon { width:28px; height:28px; }
+
+@media (max-width:575.98px) {
+    .rc-calendar { padding:14px; }
+    .rc-nav, .rc-nav-spacer { min-width:0; }
+    .rc-nav { padding:8px 12px; }
+    .rc-nav-text { display:none; }
+    .rc-month { font-size:1.0625rem; }
+    .rc-legend { justify-content:flex-start; gap:6px 12px; }
+    .rc-weekdays, .rc-grid { display:none; }
+    .rc-agenda { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); }
+    .rc-cards { grid-template-columns:minmax(0,1fr); }
+}
+@media (prefers-reduced-motion:reduce) {
+    .rc-nav, a.rc-day, .rc-card { transition:none; }
+    a.rc-day:hover, .rc-card:not(.is-disabled):hover { transform:none; }
+}
