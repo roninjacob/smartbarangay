@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\SaveDocumentFieldRequest;
 use App\Models\DocumentField;
 use App\Models\Service;
 use App\Services\DocumentTemplateConfiguration;
+use App\Services\ServiceSetupStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -15,6 +16,14 @@ use Illuminate\View\View;
 
 class DocumentFieldController extends Controller
 {
+    /** The field-type chooser: an icon and a plain example for each DocumentFieldType. */
+    private const TYPES = [
+        'text' => ['label' => 'Text', 'icon' => 'text', 'example' => 'Words, like a purpose', 'sample' => 'Employment'],
+        'number' => ['label' => 'Number', 'icon' => 'hash', 'example' => 'A number, like years in the barangay', 'sample' => '5'],
+        'date' => ['label' => 'Date', 'icon' => 'calendar', 'example' => 'A day picked from a calendar', 'sample' => '2026-11-12'],
+        'dropdown' => ['label' => 'Dropdown', 'icon' => 'list', 'example' => 'One choice from a list you write', 'sample' => 'First choice'],
+    ];
+
     public function create(Service $service): View
     {
         return $this->form($service, new DocumentField(['source' => 'custom', 'field_type' => DocumentFieldType::Text, 'sort_order' => 0]));
@@ -29,10 +38,12 @@ class DocumentFieldController extends Controller
 
     private function form(Service $service, DocumentField $field): View
     {
-        return view('admin.document-builder.field', [...DocumentTemplateController::shellData($field->exists ? 'Edit Document Field' : 'Add Document Field'),
+        return view('admin.document-builder.field', [...DocumentTemplateController::shellData($service->name),
+            'setup' => app(ServiceSetupStatus::class)->setup($service, 3),
             'service' => $service, 'template' => $service->dynamicDocumentTemplate()->firstOrFail(),
             'field' => $field, 'position' => $field->exists ? $field->positions->first() : null,
-            'types' => DocumentFieldType::cases()]);
+            'types' => self::TYPES, 'systemFields' => collect(DocumentField::SYSTEM_LABELS)
+                ->map(fn (string $label, string $name) => ['name' => $name, 'label' => $label, 'type' => DocumentField::SYSTEM_FIELDS[$name]])->values()]);
     }
 
     public function store(SaveDocumentFieldRequest $request, Service $service, DocumentTemplateConfiguration $builder): RedirectResponse

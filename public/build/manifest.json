@@ -41,7 +41,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-CfiAaAJQ.css",
+    "file": "assets/app-KCqP2xUZ.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -49,8 +49,16 @@
       "app.css"
     ]
   },
+  "resources/fonts/certificate/DejaVuSansCondensed.ttf": {
+    "file": "assets/DejaVuSansCondensed-PmSUFxgz.ttf",
+    "src": "resources/fonts/certificate/DejaVuSansCondensed.ttf"
+  },
+  "resources/fonts/certificate/DejaVuSerifCondensed.ttf": {
+    "file": "assets/DejaVuSerifCondensed-BsVEgtxs.ttf",
+    "src": "resources/fonts/certificate/DejaVuSerifCondensed.ttf"
+  },
   "resources/js/app.js": {
-    "file": "assets/app-CXMw_LO1.js",
+    "file": "assets/app-WtmEacAV.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -58,6 +66,8 @@
       "node_modules/pdfjs-dist/build/pdf.mjs",
       "node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url",
       "node_modules/@zxing/browser/esm/index.js",
+      "node_modules/pdfjs-dist/build/pdf.mjs",
+      "node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url",
       "node_modules/pdfjs-dist/build/pdf.mjs",
       "node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url"
     ]

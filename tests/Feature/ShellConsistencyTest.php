@@ -46,7 +46,7 @@ class ShellConsistencyTest extends TestCase
         foreach (config('navigation.'.$role) as $items) {
             foreach ($items as $item) {
                 foreach ($item['children'] ?? [$item] as $entry) {
-                    if (isset($entry['route']) && ! isset($entry['fragment'])) {
+                    if (isset($entry['route'])) {
                         $pages[] = [$entry['label'], $entry['route']];
                     }
                 }

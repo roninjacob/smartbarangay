@@ -11,6 +11,8 @@ use App\Services\CertificatePreview;
 use App\Services\DocumentLayout;
 use App\Services\DocumentSystemFields;
 use App\Services\DocumentTemplateConfiguration;
+use App\Services\ServiceSetupStatus;
+use App\View\Presenters\DocumentDesignerPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,35 +23,15 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DocumentLayoutController extends Controller
 {
-    public function edit(Service $service, CertificatePreview $pdf): View
+    public function edit(Service $service, CertificatePreview $pdf, ServiceSetupStatus $setup): View
     {
         $template = $service->dynamicDocumentTemplate()->with('fields.positions')->firstOrFail();
-        $available = $template->matchesCurrentPdf() && $pdf->service($service)['kind'] === 'pdf';
-        $fields = $template->fields->sortBy('sort_order')->map(fn ($field) => [
-            'key' => 'field:'.$field->id, 'field_id' => $field->id, 'system_name' => null,
-            'name' => $field->field_name, 'label' => $field->label, 'source' => $field->source,
-            'type' => $field->field_type->value, 'options' => $field->options,
-        ])->values();
-        foreach (DocumentField::SYSTEM_LABELS as $name => $label) {
-            if (! $template->fields->contains('field_name', $name)) {
-                $fields->push(['key' => 'system:'.$name, 'field_id' => null, 'system_name' => $name,
-                    'name' => $name, 'label' => $label, 'source' => 'system', 'type' => DocumentField::SYSTEM_FIELDS[$name], 'options' => null]);
-            }
-        }
-        $samples = app(DocumentSystemFields::class)->samples();
-        $fields = $fields->map(fn ($field) => [...$field,
-            'sample' => $field['source'] === 'system' ? ($samples[$field['name']] ?? '') : null]);
-        $placements = $template->fields->flatMap(fn ($field) => $field->positions->map(fn ($position) => [
-            'key' => 'field:'.$field->id, ...$position->only(['page_number', 'x_position', 'y_position', 'width', 'height', 'font_size', 'alignment', 'text_behavior']),
-        ]))->values();
+        $designer = new DocumentDesignerPresenter($service, $template, app(DocumentSystemFields::class)->samples());
 
-        return view('admin.document-builder.designer', [...DocumentTemplateController::shellData('Design Document Layout'),
-            'service' => $service, 'template' => $template, 'available' => $available, 'designer' => [
-                'fields' => $fields, 'placements' => $placements, 'version' => $template->version,
-                'pdf_revision' => $template->source_revision,
-                'pdf_url' => route('admin.services.document-layout.pdf', [$service, 'revision' => $template->source_revision]),
-                'save_url' => route('admin.services.document-layout.update', $service),
-            ]]);
+        return view('admin.document-builder.designer', [...DocumentTemplateController::shellData($service->name),
+            'setup' => $setup->setup($service, 3), 'service' => $service, 'template' => $template,
+            'available' => $template->matchesCurrentPdf() && $pdf->service($service)['kind'] === 'pdf',
+            'designer' => $designer->data(), 'designerPanels' => $designer]);
     }
 
     public function pdf(Request $request, Service $service): StreamedResponse

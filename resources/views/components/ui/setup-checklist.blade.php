@@ -1,0 +1,18 @@
+@props(['setup'])
+{{-- Setup checklist beside each step: what is done and what is still needed, with a link to fix it. --}}
+<aside {{ $attributes->class(['ui-card', 'sv-checklist']) }} aria-labelledby="setup-checklist-heading" data-setup-checklist>
+    <h2 class="ui-card-title" id="setup-checklist-heading">Setup checklist</h2>
+    <p class="ui-card-sub">{{ $setup->hint() }}</p>
+    <ul class="sv-checklist-list">
+        @foreach($setup->checklist() as $item)
+            <li @class(['sv-check', 'is-done' => $item['done']])>
+                <span class="sv-check-icon" aria-hidden="true"><x-app-icon :name="$item['done'] ? 'check' : 'minus'"/></span>
+                <span class="min-w-0">
+                    <span class="sv-check-label">{{ $item['label'] }}<span class="visually-hidden">: {{ $item['done'] ? 'done' : 'not yet' }}</span></span>
+                    <span class="sv-check-detail">{{ $item['detail'] }}</span>
+                </span>
+            </li>
+        @endforeach
+    </ul>
+    {{ $slot }}
+</aside>

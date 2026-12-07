@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin;
 use App\Enums\DocumentFieldType;
 use App\Enums\UserRole;
 use App\Models\DocumentField;
+use App\Support\CertificateTypography;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -52,7 +53,7 @@ class SaveDocumentFieldRequest extends FormRequest
         ];
         foreach (['page_number' => ['integer', 'between:1,1000'], 'x_position' => ['numeric', 'between:0,20000'],
             'y_position' => ['numeric', 'between:0,20000'], 'width' => ['numeric', 'between:1,20000'],
-            'height' => ['numeric', 'between:1,20000'], 'font_size' => ['numeric', 'between:4,72'],
+            'height' => ['numeric', 'between:1,20000'], 'font_size' => ['numeric', 'between:'.CertificateTypography::MIN_SIZE.','.CertificateTypography::MAX_SIZE],
             'alignment' => [Rule::in(['left', 'center', 'right'])], 'text_behavior' => [Rule::in(['auto_resize', 'wrap'])]] as $key => $constraints) {
             $rules['position.'.$key] = [Rule::requiredIf($this->boolean('has_position')), ...$constraints];
         }

@@ -1,0 +1,180 @@
+{
+    "measure": "width = characters × size × 0.5",
+    "cases": [
+        {
+            "name": "fits at saved size",
+            "text": "Juan Dela Cruz",
+            "width": 120,
+            "height": 20,
+            "size": 12,
+            "behavior": "auto_resize",
+            "expected": {
+                "size": 12.0,
+                "lines": [
+                    "Juan Dela Cruz"
+                ],
+                "fits": true
+            }
+        },
+        {
+            "name": "shrinks one line",
+            "text": "Maria Clara Santos Peñaflor",
+            "width": 90,
+            "height": 20,
+            "size": 14,
+            "behavior": "auto_resize",
+            "expected": {
+                "size": 6.5,
+                "lines": [
+                    "Maria Clara Santos Peñaflor"
+                ],
+                "fits": true
+            }
+        },
+        {
+            "name": "collapses whitespace",
+            "text": "Sitio   Hulo,\tCalayo",
+            "width": 200,
+            "height": 20,
+            "size": 10,
+            "behavior": "auto_resize",
+            "expected": {
+                "size": 10.0,
+                "lines": [
+                    "Sitio Hulo, Calayo"
+                ],
+                "fits": true
+            }
+        },
+        {
+            "name": "wraps by words",
+            "text": "For employment requirements at the municipal office",
+            "width": 100,
+            "height": 60,
+            "size": 10,
+            "behavior": "wrap",
+            "expected": {
+                "size": 10.0,
+                "lines": [
+                    "For employment",
+                    "requirements at the",
+                    "municipal office"
+                ],
+                "fits": true
+            }
+        },
+        {
+            "name": "breaks a long word",
+            "text": "Pneumonoultramicroscopic",
+            "width": 50,
+            "height": 40,
+            "size": 10,
+            "behavior": "wrap",
+            "expected": {
+                "size": 10.0,
+                "lines": [
+                    "Pneumonoul",
+                    "tramicrosc",
+                    "opic"
+                ],
+                "fits": true
+            }
+        },
+        {
+            "name": "keeps paragraphs",
+            "text": "Line one\nLine two",
+            "width": 100,
+            "height": 40,
+            "size": 10,
+            "behavior": "wrap",
+            "expected": {
+                "size": 10.0,
+                "lines": [
+                    "Line one",
+                    "Line two"
+                ],
+                "fits": true
+            }
+        },
+        {
+            "name": "shrinks wrapped text to fit height",
+            "text": "Ñoño Ibáñez Gómez Rodríguez de la Peña",
+            "width": 80,
+            "height": 24,
+            "size": 12,
+            "behavior": "wrap",
+            "expected": {
+                "size": 8.0,
+                "lines": [
+                    "Ñoño Ibáñez Gómez",
+                    "Rodríguez de la Peña"
+                ],
+                "fits": true
+            }
+        },
+        {
+            "name": "clamps a huge size",
+            "text": "A",
+            "width": 100,
+            "height": 100,
+            "size": 99,
+            "behavior": "auto_resize",
+            "expected": {
+                "size": 72.0,
+                "lines": [
+                    "A"
+                ],
+                "fits": true
+            }
+        },
+        {
+            "name": "does not fit",
+            "text": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "width": 20,
+            "height": 5,
+            "size": 12,
+            "behavior": "auto_resize",
+            "expected": {
+                "size": 3.75,
+                "lines": [
+                    "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+                ],
+                "fits": false
+            }
+        }
+    ],
+    "offsets": [
+        {
+            "line": 40,
+            "box": 100,
+            "alignment": "left",
+            "expected": 0.0
+        },
+        {
+            "line": 40,
+            "box": 100,
+            "alignment": "center",
+            "expected": 30.0
+        },
+        {
+            "line": 40,
+            "box": 100,
+            "alignment": "right",
+            "expected": 60.0
+        }
+    ],
+    "baselines": [
+        {
+            "top": 100,
+            "size": 10,
+            "index": 0,
+            "expected": 110.0
+        },
+        {
+            "top": 100,
+            "size": 10,
+            "index": 2,
+            "expected": 134.0
+        }
+    ]
+}

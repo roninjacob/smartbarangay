@@ -9,6 +9,7 @@ use App\Models\Service;
 use App\Models\ServiceRequirement;
 use App\Services\AccountEligibility;
 use App\Services\ConfigurationAudit;
+use App\Services\ServiceSetupStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,19 +17,19 @@ use Illuminate\View\View;
 
 class ServiceRequirementController extends Controller
 {
-    public function index(Service $service): View
+    public function index(Service $service, ServiceSetupStatus $setup): View
     {
         return view('admin.requirements.index', [
-            ...$this->shellData('Requirements'),
-            'service' => $service,
+            ...$this->shellData($service->name), 'setup' => $setup->setup($service, 2),
+            'service' => $service, 'requirement' => new ServiceRequirement(['is_required' => true]),
             'requirements' => $service->serviceRequirements()->withExists('attachments')->alphabetical()->paginate(15),
         ]);
     }
 
-    public function create(Service $service): View
+    public function create(Service $service, ServiceSetupStatus $setup): View
     {
         return view('admin.requirements.form', [
-            ...$this->shellData('Add Requirement'),
+            ...$this->shellData($service->name), 'setup' => $setup->setup($service, 2),
             'service' => $service,
             'requirement' => new ServiceRequirement(['is_required' => true]),
         ]);
@@ -47,10 +48,10 @@ class ServiceRequirementController extends Controller
         return to_route('admin.services.requirements.index', $service)->with('status', 'Requirement added successfully.');
     }
 
-    public function edit(Service $service, ServiceRequirement $serviceRequirement): View
+    public function edit(Service $service, ServiceRequirement $serviceRequirement, ServiceSetupStatus $setup): View
     {
         return view('admin.requirements.form', [
-            ...$this->shellData('Edit Requirement'), 'service' => $service, 'requirement' => $serviceRequirement,
+            ...$this->shellData($service->name), 'setup' => $setup->setup($service, 2), 'service' => $service, 'requirement' => $serviceRequirement,
         ]);
     }
 

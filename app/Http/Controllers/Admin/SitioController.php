@@ -17,11 +17,14 @@ use Illuminate\View\View;
 /** Settings > Sitios. Every change is admin-only, in one transaction, and written to the configuration audit. */
 class SitioController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $search = $request->validate(['search' => ['nullable', 'string', 'max:80']])['search'] ?? '';
+
         return view('admin.sitios.index', ['roleLabel' => 'Admin', 'navigation' => config('navigation.admin'),
             'dashboardDate' => now('Asia/Manila'), 'pageTitle' => 'Sitios', 'pageHeading' => 'Sitios', 'pageSection' => 'Settings',
-            'sitios' => Sitio::withCount('residentProfiles')->ordered()->get()]);
+            'sitios' => Sitio::withCount('residentProfiles')->search($search)->ordered()->get(), 'search' => $search,
+            'totals' => ['all' => Sitio::count(), 'active' => Sitio::active()->count()]]);
     }
 
     public function store(SaveSitioRequest $request, ConfigurationAudit $audit): RedirectResponse

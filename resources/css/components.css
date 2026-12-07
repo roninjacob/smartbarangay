@@ -262,8 +262,8 @@
 /* Toolbar above a list (filters, actions). */
 .rv-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 /* Back link. */
-:is(.rv-back, .service-back-link, .reservation-details-back) { display: inline-flex; align-items: center; gap: 6px; color: var(--ds-primary); font-size: 14px; font-weight: 700; text-decoration: none; }
-:is(.rv-back, .service-back-link, .reservation-details-back):hover { text-decoration: underline; }
+:is(.rv-back, .reservation-details-back) { display: inline-flex; align-items: center; gap: 6px; color: var(--ds-primary); font-size: 14px; font-weight: 700; text-decoration: none; }
+:is(.rv-back, .reservation-details-back):hover { text-decoration: underline; }
 /* Reference line under a name (request number, email). */
 .reservation-reference { display: block; color: var(--ds-muted); font-size: 13px; }
 /* Person cell: avatar + name. */

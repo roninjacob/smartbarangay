@@ -14,6 +14,6 @@ class UpdateServiceStatusRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['is_active' => ['required', 'boolean']];
+        return ['is_active' => ['required', 'boolean'], 'next' => ['nullable', 'in:review']];
     }
 }

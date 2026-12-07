@@ -1,6 +1,6 @@
 @props(['groups', 'roleLabel'])
-{{-- Sidebar navigation built from config/navigation.php. An item may carry 'fragment' (links into a page
-     section, never marked current), 'active' => false, or 'children' (a disclosure submenu). --}}
+{{-- Sidebar navigation built from config/navigation.php. An item may carry 'active' (route patterns that mark it
+     current) or 'children' (a disclosure submenu). --}}
 <nav class="app-navigation" aria-label="{{ $roleLabel }} navigation">
     @foreach($groups as $heading => $items)
         <div class="app-nav-group">
@@ -23,10 +23,10 @@
                                 </ul>
                             </details>
                         @else
-                            @php($current = ($item['active'] ?? null) !== false && request()->routeIs($item['active'] ?? $item['route']))
-                            <a href="{{ route($item['route']).(isset($item['fragment']) ? '#'.$item['fragment'] : '') }}" @class(['app-nav-link', 'is-current' => $current]) @if($current) aria-current="page" @endif data-app-nav-link>
+                            @php($current = request()->routeIs($item['active'] ?? $item['route']))
+                            <a href="{{ route($item['route']) }}" @class(['app-nav-link', 'is-current' => $current]) @if($current) aria-current="page" @endif data-app-nav-link>
                                 <span class="app-nav-icon" aria-hidden="true"><x-app-icon :name="$item['icon']"/></span><span class="app-nav-label">{{ $item['label'] }}</span>
-                                @if(! isset($item['fragment']) && ($badge = ($navBadges ?? [])[$item['route']] ?? null))<span class="app-nav-badge" data-nav-badge><span aria-hidden="true">{{ $badge['count'] > 99 ? '99+' : $badge['count'] }}</span><span class="visually-hidden">, {{ $badge['label'] }}</span></span>@endif
+                                @if($badge = ($navBadges ?? [])[$item['route']] ?? null)<span class="app-nav-badge" data-nav-badge><span aria-hidden="true">{{ $badge['count'] > 99 ? '99+' : $badge['count'] }}</span><span class="visually-hidden">, {{ $badge['label'] }}</span></span>@endif
                             </a>
                         @endif
                     </li>

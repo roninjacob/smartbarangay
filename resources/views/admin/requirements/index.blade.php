@@ -1,70 +1,53 @@
-@extends('layouts.authenticated')
-@section('breadcrumbs')<li><a href="{{ route('admin.services.index') }}">Services &amp; documents</a></li>@endsection
-@section('dashboard')
-<x-ui.page-header class="admin-catalog-intro" :subtitle="$service->name">
-    <x-slot:actions>
-        <a class="btn btn-outline-secondary" href="{{ route('admin.services.index') }}">Back to services</a>
-        <a class="btn btn-primary" href="{{ route('admin.services.requirements.create', $service) }}"><x-app-icon name="plus"/> Add Requirement</a>
-    </x-slot:actions>
-</x-ui.page-header>
-<section class="dashboard-panel rv-worklist admin-catalog" aria-labelledby="requirements-heading">
-    <div class="dashboard-panel-heading">
-        <h2 id="requirements-heading"><span class="panel-icon is-gold"><x-app-icon name="document"/></span>Submission requirements</h2>
-        <span class="panel-count">{{ number_format($requirements->total()) }} {{ \Illuminate\Support\Str::plural('requirement', $requirements->total()) }}</span>
-    </div>
-    @if($errors->any())<div class="rv-toolbar"><div class="alert alert-danger mb-0" role="alert">{{ $errors->first() }}</div></div>@endif
+@extends('admin.services.setup')
+@section('setup')
+@if($errors->has('requirement'))<div class="alert alert-danger" role="alert">{{ $errors->first('requirement') }}</div>@endif
+<x-ui.card title="Files residents upload" :subtitle="number_format($requirements->total()).' '.\Illuminate\Support\Str::plural('requirement', $requirements->total()).' · listed A to Z'" heading-id="requirements-heading" :padded="false" class="sv-list-card">
     @if($requirements->isEmpty())
         <x-ui.empty-state icon="document"><x-slot:title>{{ $requirements->total() ? 'No requirements on this page' : 'No requirements yet' }}</x-slot:title>
-            @if($requirements->total())<a href="{{ route('admin.services.requirements.index', $service) }}">Back to the first page</a>@endif
+            @if($requirements->total())<a href="{{ route('admin.services.requirements.index', $service) }}">Back to the first page</a>@else<p>Add the files residents upload with their request, such as a valid ID. A service can also have none.</p>@endif
         </x-ui.empty-state>
     @else
-        <div class="table-responsive admin-requirements-table" tabindex="0" role="region" aria-label="Service requirements table">
-            <table class="table dashboard-table rv-worklist-table align-middle mb-0">
-                <caption class="visually-hidden">Submission requirements for {{ $service->name }}</caption>
-                <thead><tr><th scope="col">Requirement</th><th scope="col">Type</th><th scope="col">Submission</th><th scope="col">Actions</th></tr></thead>
-                <tbody>
-                @foreach($requirements as $requirement)
-                    <tr>
-                        <th scope="row"><strong>{{ $requirement->name }}</strong>
-                            @if($requirement->description)<span class="reservation-reference">{{ \Illuminate\Support\Str::limit($requirement->description, 140) }}</span>@endif
-                        </th>
-                        <td class="catalog-file-type"><span class="rv-badge is-muted"><x-app-icon name="document"/> File upload</span></td>
-                        <td class="catalog-submission"><span @class(['rv-badge', 'is-gold' => $requirement->is_required, 'is-muted' => ! $requirement->is_required])>{{ $requirement->is_required ? 'Required' : 'Optional' }}</span></td>
-                        <td class="rv-row-action"><div class="admin-row-actions">
-                            <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.services.requirements.edit', [$service, $requirement]) }}" aria-label="Edit {{ $requirement->name }}">Edit</a>
-                            @if($requirement->attachments_exists)
-                                <span class="app-note">In use · deletion unavailable</span>
-                            @else
-                                <div class="dropdown">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" id="requirement-actions-{{ $requirement->id }}" aria-expanded="false" aria-label="More actions for {{ $requirement->name }}">More</button>
-                                    <ul class="dropdown-menu dropdown-menu-end"><li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#delete-requirement-{{ $requirement->id }}" aria-label="Delete {{ $requirement->name }}">Delete</button></li></ul>
-                                </div>
-                            @endif
-                        </div></td>
-                    </tr>
-                @endforeach
-                </tbody>
-            </table>
-        </div>
-        <div class="rv-pagination"><span class="app-note">Showing {{ $requirements->firstItem() }}–{{ $requirements->lastItem() }} of {{ $requirements->total() }} requirements</span>{{ $requirements->links('pagination.civic') }}</div>
+        <ul class="sv-rows list-unstyled" aria-labelledby="requirements-heading">
+            @foreach($requirements as $requirement)
+                <li class="sv-row">
+                    <span class="sv-row-icon" aria-hidden="true"><x-app-icon name="document"/></span>
+                    <div class="sv-row-main">
+                        <p class="sv-row-title">{{ $requirement->name }}</p>
+                        @if($requirement->description)<p class="sv-row-text">{{ \Illuminate\Support\Str::limit($requirement->description, 140) }}</p>@endif
+                        <p class="sv-row-badges">
+                            <x-ui.badge :tone="$requirement->is_required ? 'warn' : 'neutral'">{{ $requirement->is_required ? 'Required' : 'Optional' }}</x-ui.badge>
+                            @if($requirement->attachments_exists)<x-ui.badge tone="info" icon="lock">In use</x-ui.badge>@endif
+                        </p>
+                    </div>
+                    <div class="sv-row-actions">
+                        <a class="btn btn-sm btn-secondary" href="{{ route('admin.services.requirements.edit', [$service, $requirement]) }}" aria-label="Edit {{ $requirement->name }}"><x-app-icon name="edit"/>Edit</a>
+                        @if($requirement->attachments_exists)
+                            <span class="sv-row-note">Residents uploaded this file, so it stays.</span>
+                        @else
+                            <form method="POST" action="{{ route('admin.services.requirements.destroy', [$service, $requirement]) }}" data-service-submit
+                                data-confirm="Delete requirement?" data-confirm-detail="Delete {{ $requirement->name }} from this service? This permanently removes the requirement. The service and other requirements stay the same." data-confirm-action="Delete Requirement">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="btn btn-sm btn-ghost sv-danger-link" data-saving-label="Deleting…" aria-label="Delete {{ $requirement->name }}"><x-app-icon name="trash"/>Delete</button>
+                            </form>
+                        @endif
+                    </div>
+                </li>
+            @endforeach
+        </ul>
+        <div class="rv-pagination sv-list-foot"><span class="app-note">Showing {{ $requirements->firstItem() }}–{{ $requirements->lastItem() }} of {{ $requirements->total() }} requirements</span>{{ $requirements->links('pagination.civic') }}</div>
     @endif
-</section>
-@foreach($requirements as $requirement)
-    @unless($requirement->attachments_exists)
-        <div class="modal fade requirement-delete-modal" id="delete-requirement-{{ $requirement->id }}" data-return-focus="requirement-actions-{{ $requirement->id }}" tabindex="-1" aria-labelledby="delete-heading-{{ $requirement->id }}" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-                <div class="modal-header"><h2 class="modal-title fs-5" id="delete-heading-{{ $requirement->id }}">Delete requirement?</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close deletion confirmation"></button></div>
-                <div class="modal-body"><p>Delete <strong class="requirement-service-name">{{ $requirement->name }}</strong> from this service?</p><p class="app-note mb-0">This permanently removes the requirement.</p></div>
-                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><form method="POST" action="{{ route('admin.services.requirements.destroy', [$service, $requirement]) }}" data-service-submit>@csrf @method('DELETE')<button type="submit" class="btn btn-danger" data-saving-label="Deleting…">Delete Requirement</button></form></div>
-            </div></div>
-        </div>
-    @endunless
-@endforeach
-<script>
-    document.addEventListener('hidden.bs.modal', (event) => {
-        if (event.target.matches('.requirement-delete-modal[data-return-focus]')) {
-            document.getElementById(event.target.dataset.returnFocus)?.focus();
-        }
-    });
-</script>
+</x-ui.card>
+
+<x-ui.card title="Add a requirement" subtitle="It appears for new requests right away." heading-id="add-requirement-heading">
+    <form method="POST" action="{{ route('admin.services.requirements.store', $service) }}" data-service-submit>
+        @csrf
+        @include('admin.requirements.fields', ['prefix' => 'requirement'])
+        <div class="sv-form-foot"><button class="btn btn-primary" type="submit" data-saving-label="Adding…"><x-app-icon name="plus"/>Add Requirement</button></div>
+    </form>
+</x-ui.card>
+
+<x-ui.action-bar class="sv-actions">
+    <a class="btn btn-secondary" href="{{ $setup->previousUrl() }}"><x-app-icon name="chevron-left"/>Back</a>
+    <a class="btn btn-primary" href="{{ $setup->nextUrl() }}">{{ $setup->nextLabel() }}<x-app-icon name="arrow"/></a>
+</x-ui.action-bar>
 @endsection

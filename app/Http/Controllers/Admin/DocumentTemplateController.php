@@ -6,15 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveDocumentTemplateRequest;
 use App\Models\Service;
 use App\Services\CertificatePreview;
+use App\Services\ConfigurationAudit;
 use App\Services\DocumentTemplateConfiguration;
 use App\Services\ReservationDocumentInformation;
+use App\Services\ServiceSetupStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class DocumentTemplateController extends Controller
 {
-    public function index(Service $service, CertificatePreview $pdf): View
+    public function index(Service $service, CertificatePreview $pdf, ServiceSetupStatus $setup): View
     {
         $template = $service->dynamicDocumentTemplate()->with(['creator', 'fields.positions'])->first();
 
@@ -28,8 +30,10 @@ class DocumentTemplateController extends Controller
             }
         }
 
-        return view('admin.document-builder.index', [...self::shellData('Document Template Configuration'),
-            'service' => $service, 'template' => $template, 'readiness' => $readiness, 'pdfAvailable' => $pdf->service($service)['kind'] === 'pdf']);
+        return view('admin.document-builder.index', [...self::shellData($service->name),
+            'setup' => $setup->setup($service, 3), 'service' => $service, 'template' => $template, 'readiness' => $readiness,
+            'fields' => $template?->fields->sortBy([['sort_order', 'asc'], ['id', 'asc']])->values() ?? collect(),
+            'pdfAvailable' => $pdf->service($service)['kind'] === 'pdf', 'editRevision' => app(ConfigurationAudit::class)->revision($service)]);
     }
 
     public function store(SaveDocumentTemplateRequest $request, Service $service, DocumentTemplateConfiguration $builder): RedirectResponse

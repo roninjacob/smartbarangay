@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use App\Enums\UserRole;
 use App\Models\DocumentField;
+use App\Support\CertificateTypography;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,7 +29,7 @@ class SaveDocumentLayoutRequest extends FormRequest
             'placements.*.y_position' => ['required', 'numeric', 'between:0,20000'],
             'placements.*.width' => ['required', 'numeric', 'between:1,20000'],
             'placements.*.height' => ['required', 'numeric', 'between:1,20000'],
-            'placements.*.font_size' => ['required', 'numeric', 'between:4,72'],
+            'placements.*.font_size' => ['required', 'numeric', 'between:'.CertificateTypography::MIN_SIZE.','.CertificateTypography::MAX_SIZE],
             'placements.*.alignment' => ['required', Rule::in(['left', 'center', 'right'])],
             'placements.*.text_behavior' => ['required', Rule::in(['auto_resize', 'wrap'])],
         ];

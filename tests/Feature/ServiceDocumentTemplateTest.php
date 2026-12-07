@@ -63,7 +63,8 @@ class ServiceDocumentTemplateTest extends TestCase
         Storage::disk('local')->assertExists($template->stored_path);
         $this->assertSame([], Storage::disk('public')->allFiles());
         $this->get('/admin/services')->assertSee('Official File')->assertSee(strtoupper($format))->assertDontSee($template->stored_path, false);
-        $this->get(route('admin.services.edit', $service))->assertSee($template->original_filename)
+        // 06C: the certificate PDF is managed on step 3 (Document) of the guided setup.
+        $this->get(route('admin.services.document-configuration.index', $service))->assertSee($template->original_filename)
             ->assertSee('Download Blank PDF')->assertSee('Replace Template')->assertSee('Remove Template')
             ->assertDontSee($template->stored_path, false);
         $response = $this->get(route('admin.services.template.download', $service))->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
@@ -78,7 +79,7 @@ class ServiceDocumentTemplateTest extends TestCase
         $this->actingAs($this->admin())->post('/admin/services', ['fee_amount' => '0.00', 'name' => 'No template'])->assertSessionHas('status');
         $service = Service::sole();
         $this->assertDatabaseCount('service_document_templates', 0);
-        $this->get(route('admin.services.edit', $service))->assertSee('No template uploaded')->assertSee('resident submits');
+        $this->get(route('admin.services.document-configuration.index', $service))->assertSee('No template uploaded')->assertSee('resident submits');
         $this->put(route('admin.services.update', $service), ['edit_revision' => app(ConfigurationAudit::class)->revision($service->fresh()), 'fee_amount' => '0.00', 'name' => 'Still valid'])->assertSessionHas('status');
         $this->get(route('admin.services.template.download', $service))->assertNotFound();
         $this->get('/admin/services/999/template')->assertNotFound();

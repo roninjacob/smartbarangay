@@ -29,8 +29,6 @@ return [
             // The document builder is opened per service, so Services is its entry point.
             ['label' => 'Services & documents', 'icon' => 'services', 'route' => 'admin.services.index', 'active' => 'admin.services.*'],
             ['label' => 'Sitios', 'icon' => 'pin', 'route' => 'admin.sitios.index', 'active' => 'admin.sitios.*'],
-            // A section of the Schedules page; Schedules itself carries the current-page state.
-            ['label' => 'Office hours', 'icon' => 'clock', 'route' => 'admin.schedules.calendar', 'fragment' => 'office-hours', 'active' => false],
         ],
         'Insights' => [
             ['label' => 'Reports', 'icon' => 'chart', 'active' => 'admin.reports.*', 'children' => [

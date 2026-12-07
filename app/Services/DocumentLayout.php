@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\CertificateTypography;
 use Illuminate\Validation\ValidationException;
 use setasign\Fpdi\Tfpdf\Fpdi;
 use Throwable;
@@ -32,7 +33,8 @@ class DocumentLayout
                     $values[$name] = (int) round((float) $position[$name] * 1000);
                 }
                 ['x_position' => $x, 'y_position' => $y, 'width' => $w, 'height' => $h, 'font_size' => $font] = $values;
-                if ($x < 0 || $y < 0 || $w <= 0 || $h <= 0 || $font < 4000 || $font > 72000
+                if ($x < 0 || $y < 0 || $w <= 0 || $h <= 0
+                    || $font < CertificateTypography::MIN_SIZE * 1000 || $font > CertificateTypography::MAX_SIZE * 1000
                     || $x + $w > (int) round($pages[$page]['width'] * 1000)
                     || $y + $h > (int) round($pages[$page]['height'] * 1000)
                     || ! in_array($position['alignment'] ?? null, ['left', 'center', 'right'], true)

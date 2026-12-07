@@ -1,42 +1,94 @@
-@extends('layouts.authenticated')
-@section('breadcrumbs')<li><a href="{{ route('admin.services.index') }}">Services &amp; documents</a></li>@endsection
-@section('dashboard')
-<a class="rv-back mb-3" href="{{ route('admin.services.index') }}"><x-app-icon name="chevron-left"/>Back to services</a>
-<section class="dashboard-panel service-form-panel p-3 p-md-4" aria-labelledby="certificates-heading">
-    <h2 id="certificates-heading" class="text-break">{{ $service->name }}</h2>
-    <p class="text-break">{{ $service->description ?: 'Official certificate for Barangay Calayo.' }}</p>
-    <p class="app-note">Print blank copies here, even without approved requests. Printing does not change request statuses.</p>
-    @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
-    @if($service->documentTemplate)<p class="text-break"><strong>Official Certificate PDF:</strong> {{ $service->documentTemplate->original_filename }}</p>@endif
-    @include('admin.services.document-preview', ['previewHeading' => 'Preview Blank Template'])
-    <div class="d-flex flex-wrap gap-2 mb-4">
-        @if($preview['kind'] === 'pdf')
-            <a class="btn btn-outline-primary" href="{{ route('admin.services.template.preview', $service) }}" target="_blank" rel="noopener">Preview Blank Template</a>
-            <a class="btn btn-primary" href="{{ route('admin.services.template.print', $service) }}">Print Blank Template</a>
-            <a class="btn btn-outline-secondary" href="{{ route('admin.services.template.download', $service) }}">Download Blank PDF</a>
-        @endif
-        <a class="btn btn-outline-secondary" href="{{ route('admin.services.edit', $service) }}">Edit Service</a>
-    </div>
-    <h3 class="h5">Approved Requests</h3>
-    @forelse($reservations as $reservation)
-        <div class="border rounded p-3 mb-3 text-break">
-            <strong>{{ $reservation->user->name }}</strong>
-            <p class="app-note">Request #{{ $reservation->id }} &middot; {{ $reservation->appointment->date->format('M j, Y') }}</p>
-            @if($certificateStates[$reservation->id]['available'])
-                <div class="d-flex flex-wrap gap-2 mb-2">
-                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.reservations.generated.show', $reservation) }}">Preview Generated Document<span class="visually-hidden"> for Request #{{ $reservation->id }}</span></a>
-                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.reservations.generated.download', $reservation) }}">Download<span class="visually-hidden"> for Request #{{ $reservation->id }}</span></a>
-                    @if($certificateStates[$reservation->id]['can_print'])<a class="btn btn-sm btn-primary" href="{{ route('admin.reservations.document.print', $reservation) }}">Print Certificate<span class="visually-hidden"> for Request #{{ $reservation->id }}</span></a>@endif
-                </div>
-                @if($certificateStates[$reservation->id]['print_block'] ?? null)<p class="app-note">Print: {{ $certificateStates[$reservation->id]['print_block'] }}</p>@endif
-            @else
-                <p class="app-note">{{ $certificateStates[$reservation->id]['message'] }}</p>
-            @endif
-            <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.reservations.show', $reservation) }}">View Request</a>
+@extends('admin.services.setup')
+@section('setup')
+@if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
+
+<x-ui.card title="Review" :subtitle="$setup->ready() ? 'Everything residents need is set up.' : 'Some parts are still missing. You can publish anyway.'" heading-id="review-heading">
+    <x-slot:actions><x-ui.badge :tone="$setup->ready() ? 'ok' : 'warn'" :icon="$setup->ready() ? 'check' : 'alert'">{{ $setup->readinessLabel() }}</x-ui.badge></x-slot:actions>
+    <dl class="sv-summary" data-setup-summary>
+        <div><dt>Service</dt><dd><strong>{{ $service->name }}</strong>@if($service->description)<span class="sv-summary-sub">{{ $service->description }}</span>@endif</dd><a class="btn btn-ghost btn-sm" href="{{ $setup->url(1) }}">Change<span class="visually-hidden"> details</span></a></div>
+        <div><dt>Fee</dt><dd>{{ \App\Support\ServiceFee::format($service->fee_amount, 'Fee setup required') }}</dd><a class="btn btn-ghost btn-sm" href="{{ $setup->url(1) }}">Change<span class="visually-hidden"> fee</span></a></div>
+        <div><dt>Requirements</dt><dd>@forelse($requirements as $requirement)<span class="sv-summary-item">{{ $requirement->name }} <small>{{ $requirement->is_required ? 'Required' : 'Optional' }}</small></span>@empty None @endforelse</dd><a class="btn btn-ghost btn-sm" href="{{ $setup->url(2) }}">Change<span class="visually-hidden"> requirements</span></a></div>
+        <div><dt>Certificate</dt><dd>{{ $setup->workflow() }}<span class="sv-summary-sub">{{ $setup->documentDetail() }}</span></dd><a class="btn btn-ghost btn-sm" href="{{ $setup->url(3) }}">Change<span class="visually-hidden"> certificate</span></a></div>
+    </dl>
+</x-ui.card>
+
+<x-ui.card title="Publish" heading-id="publish-heading" class="sv-publish">
+    <div class="sv-publish-row">
+        <span @class(['sv-publish-state', 'is-on' => $service->is_active]) aria-hidden="true"><x-app-icon :name="$service->is_active ? 'check' : 'minus'"/></span>
+        <div class="min-w-0">
+            <p class="sv-publish-title">{{ $service->is_active ? 'Active: residents can request it' : 'Inactive: hidden from residents' }}</p>
+            <p class="sv-publish-text">{{ $service->is_active ? 'Deactivating keeps every past request and record.' : ($setup->activationWarning() ?? 'Everything is ready. Activate it so residents can request it.') }}</p>
         </div>
-    @empty
-        <p class="app-note">No approved requests for this service.</p>
-    @endforelse
-    {{ $reservations->links('pagination.civic', ['showSummary' => true]) }}
-</section>
+        <form method="POST" action="{{ route('admin.services.status', $service) }}" data-service-submit
+            @if($service->is_active) data-confirm="Deactivate {{ $service->name }}?" data-confirm-detail="Residents can no longer request it. Existing requests and records are kept." data-confirm-action="Deactivate"
+            @elseif($setup->activationWarning()) data-confirm="Activate {{ $service->name }}?" data-confirm-detail="{{ $setup->activationWarning() }}" data-confirm-action="Activate anyway" data-confirm-tone="primary" @endif>
+            @csrf @method('PATCH')
+            <input type="hidden" name="is_active" value="{{ $service->is_active ? '0' : '1' }}">
+            <input type="hidden" name="next" value="review">
+            <button type="submit" class="btn {{ $service->is_active ? 'btn-secondary' : 'btn-primary' }}" data-saving-label="Saving…">{{ $service->is_active ? 'Deactivate' : 'Activate service' }}</button>
+        </form>
+    </div>
+</x-ui.card>
+
+<x-ui.card title="Official Certificate PDF" :subtitle="$service->documentTemplate ? $service->documentTemplate->original_filename : 'No certificate PDF yet'" heading-id="certificate-preview-heading" class="sv-preview-card">
+    @if($sampleData)
+        <section class="sv-sample" data-certificate-sample aria-labelledby="sample-preview-heading">
+            <script type="application/json" data-sample-data>{!! json_encode($sampleData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+            <header class="sv-sample-head">
+                <h3 class="sv-sample-title" id="sample-preview-heading"><x-app-icon name="eye"/>Certificate with sample data</h3>
+                <div class="dz-bar-group" role="group" aria-label="Preview pages" data-sample-controls hidden>
+                    <button type="button" class="btn btn-secondary btn-sm" data-sample-previous aria-label="Previous page"><x-app-icon name="chevron-left"/></button>
+                    <span class="dz-page" data-sample-page></span>
+                    <button type="button" class="btn btn-secondary btn-sm" data-sample-next aria-label="Next page"><x-app-icon name="chevron"/></button>
+                </div>
+            </header>
+            <p class="sv-sample-status" role="status" data-sample-status>Loading the preview…</p>
+            <div class="sv-sample-stage"><div class="dz-sheet" data-sample-sheet hidden><canvas data-sample-canvas role="img" aria-label="Certificate preview with sample data"></canvas><canvas class="dz-text" data-sample-text aria-hidden="true"></canvas></div></div>
+            <p class="sv-sample-note">Made-up sample details in the same font and places as the printed PDF. No resident record is used.</p>
+        </section>
+    @endif
+    @include('admin.services.document-preview', ['previewHeading' => 'Preview Blank Template'])
+    <div class="sv-file-actions">
+        @if($preview['kind'] === 'pdf')
+            <a class="btn btn-secondary btn-sm" href="{{ route('admin.services.template.preview', $service) }}" target="_blank" rel="noopener"><x-app-icon name="eye"/>Preview Blank Template</a>
+            <a class="btn btn-secondary btn-sm" href="{{ route('admin.services.template.print', $service) }}"><x-app-icon name="print"/>Print Blank Template</a>
+            <a class="btn btn-secondary btn-sm" href="{{ route('admin.services.template.download', $service) }}"><x-app-icon name="download"/>Download Blank PDF</a>
+        @endif
+    </div>
+    <p class="sv-sample-note">Printing a blank copy does not change any request.</p>
+</x-ui.card>
+
+<x-ui.card title="Approved requests" subtitle="Certificates waiting to be prepared for this service." heading-id="approved-heading" :padded="false" class="sv-list-card">
+    @if($reservations->isEmpty())
+        <x-ui.empty-state icon="inbox" title="No approved requests"><p>Approved requests for this service appear here.</p></x-ui.empty-state>
+    @else
+        <ul class="sv-rows list-unstyled" aria-labelledby="approved-heading">
+            @foreach($reservations as $reservation)
+                <li class="sv-row">
+                    <span class="sv-row-icon" aria-hidden="true"><x-app-icon name="document"/></span>
+                    <div class="sv-row-main">
+                        <p class="sv-row-title">{{ $reservation->user->name }}</p>
+                        <p class="sv-row-text">Request #{{ $reservation->id }} · {{ $reservation->appointment->date->format('M j, Y') }}</p>
+                        @if(! $certificateStates[$reservation->id]['available'])<p class="sv-row-text">{{ $certificateStates[$reservation->id]['message'] }}</p>@endif
+                        @if($certificateStates[$reservation->id]['print_block'] ?? null)<p class="sv-row-text">Print: {{ $certificateStates[$reservation->id]['print_block'] }}</p>@endif
+                    </div>
+                    <div class="sv-row-actions">
+                        @if($certificateStates[$reservation->id]['available'])
+                            <a class="btn btn-sm btn-secondary" href="{{ route('admin.reservations.generated.show', $reservation) }}">Preview Generated Document<span class="visually-hidden"> for Request #{{ $reservation->id }}</span></a>
+                            <a class="btn btn-sm btn-secondary" href="{{ route('admin.reservations.generated.download', $reservation) }}">Download<span class="visually-hidden"> for Request #{{ $reservation->id }}</span></a>
+                            @if($certificateStates[$reservation->id]['can_print'])<a class="btn btn-sm btn-primary" href="{{ route('admin.reservations.document.print', $reservation) }}">Print Certificate<span class="visually-hidden"> for Request #{{ $reservation->id }}</span></a>@endif
+                        @endif
+                        <a class="btn btn-sm btn-ghost" href="{{ route('admin.reservations.show', $reservation) }}">View Request</a>
+                    </div>
+                </li>
+            @endforeach
+        </ul>
+        <div class="sv-list-foot">{{ $reservations->links('pagination.civic', ['showSummary' => true]) }}</div>
+    @endif
+</x-ui.card>
+
+<x-ui.action-bar class="sv-actions">
+    <a class="btn btn-secondary" href="{{ $setup->previousUrl() }}"><x-app-icon name="chevron-left"/>Back</a>
+    <a class="btn btn-primary" href="{{ route('admin.services.index') }}">{{ $setup->nextLabel() }}<x-app-icon name="arrow"/></a>
+</x-ui.action-bar>
 @endsection

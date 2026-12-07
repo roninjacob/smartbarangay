@@ -70,6 +70,10 @@ queries.
   and `AccountNotifications` follow the same pattern.
 - The reporting services (`ReportQueries`, `ReservationReports`, …) are query
   objects for the report pages and CSV exports.
+- `ServiceSetupStatus` (06C) reads, without changing anything, how far a service is
+  set up: fee, requirements, official PDF and document configuration (ready,
+  inactive, missing or needs attention). `setup($service, $step)` loads the
+  relations once and returns the `ServiceSetupPresenter` for the setup pages.
 
 ## Views and components — UI only (`resources/views`)
 
@@ -104,9 +108,42 @@ and change nothing; the controller builds them and passes them to the view.
 | `ResidentDetailPresenter` | `admin/users/show` | sitio and contact lines with their fallbacks |
 | `ResidentHomePresenter` | `dashboards/resident` | Filipino greeting, newest request progress, next appointment, whether a new request is allowed |
 | `ReportChartPresenter` | `admin/reports/*` | chart geometry and a takeaway title from the report services' data (columns, service bars, status donut, collections line) |
+| `ServiceSetupPresenter` | `admin/services/setup` and its four steps | step list with done/current/todo states and links, Back/Continue links, readiness label, the activation warning text, the review checklist |
+| `DocumentDesignerPresenter` | `admin/document-builder/designer` | the designer's JSON (fields with sample values, placements, version, PDF URL, typography) and the field groups for the side panel |
 
 The queries these pages need are model scopes: `Reservation::adminFilters()`, `dayAgenda()`,
 `submittedBetween()`, `Schedule::daySessions()` and `User::residentChangeNotices()`.
+
+## Service setup (06C)
+
+Services & documents is one guided flow per service, drawn by `admin/services/setup.blade.php` with
+`x-ui.setup-steps` and `x-ui.setup-checklist`:
+
+1. Details & fee — `services.create` / `services.edit`
+2. Requirements — `services.requirements.*`
+3. Document — `services.document-configuration.*`, the field form and the layout designer
+4. Review & publish — `services.certificates.index` (summary, publish, sample preview)
+
+No route was added. "Save and continue" buttons send an optional `next` value (validated with an `in:` list in
+`SaveServiceRequest`, `UpdateServiceStatusRequest`, `RemoveServiceTemplateRequest`); without it every redirect
+is the same as before. Activating an unfinished service only shows a warning in the confirm dialog; the
+existing rules are unchanged.
+
+### Certificate typography and text layout (one source)
+
+- `config/certificate.php` + `App\Support\CertificateTypography`: the typeface (serif by default), line height
+  1.2, sizes 4–72 pt, shrink step 0.25 pt, and the bundled font files in `resources/fonts/certificate/`
+  (DejaVu Serif/Sans Condensed, Bitstream Vera/DejaVu licence in `LICENSE.txt`).
+- `App\Support\CertificateTextLayout` (PHP, used by `FinalCertificatePdf` through tFPDF) and
+  `resources/js/certificate-text-layout.js` (designer canvas and the step 4 sample preview) break lines and
+  shrink text the same way; both are checked against `tests/Fixtures/certificate-text-layout.json`.
+- `resources/js/certificate-canvas.js` draws the text with the same TTF loaded by `@font-face`, kerning off and
+  the PDF baseline (`top + size + line × size × 1.2`), so the preview matches the PDF.
+
+### Navigation
+
+The Office hours sidebar entry was removed; office hours stay on the schedules page (`#office-hours`), and the
+dashboard and schedules links still land there. The certificate print page renders inside the shell.
 
 ## Middleware — access (`app/Http/Middleware`)
 
@@ -257,9 +294,10 @@ stylesheets (`landing.css`, `auth.css`, `qr-verification.css`) still read; the a
 | `requests.css` | request lists, request details (screen 2), the new-request wizard, QR tickets, resident request pages |
 | `calendar.css` | Admin schedules calendar and the resident schedule step (screen 4) |
 | `reports.css` | report filters, chart cards and tables (screen 3) |
-| `admin.css` | services, requirements, certificates, residents, sitios, activity log |
+| `admin.css` | residents, activity log and the admin rules still shared by other pages (services and sitios moved to `setup.css` in 06C) |
 | `account.css` | profile, settings, notifications, residency banner, account overview |
-| `document-builder.css` | document builder pages |
+| `document-builder.css` | document builder body and panels (no `!important`) |
+| `setup.css` | Service setup (`sv-*`: list, steps, checklist, rows, field form, preview, review), sitios (`st-*`) and the certificate print page |
 
 Public pages (landing, sign-in, register, password) keep their earlier sizes through `:where(body:not(.sb-app))`
 rules in `base.css`; the app body has the `sb-app` class. No `!important` is used, except in the mockup's own
@@ -293,6 +331,7 @@ theme cross-fade and reduced-motion rules (`motion.css`), which must win over ev
 | `x-ui.chart-card`, `x-ui.chart-columns`, `x-ui.chart-bars`, `x-ui.chart-donut`, `x-ui.chart-line` | `title`, `subtitle` / `chart`, `label` | inline SVG charts from `ReportChartPresenter`; `role="img"` with every value in the label |
 | `x-ui.empty-state`, `x-ui.illustration` | `title`, `icon`, `illustration` | mockup drawings, from tokens |
 | `x-ui.table`, `x-ui.field`, `x-ui.option-card`, `x-ui.action-bar`, `x-ui.page-header`, `x-ui.section` | as before | |
+| `x-ui.setup-steps`, `x-ui.setup-checklist` | `setup` (a `ServiceSetupPresenter`) | the four-step Service setup header and the side checklist (06C) |
 
 Shared non-`ui` components follow the same look: `x-status-stepper` (the mockup status timeline, or a
 five-segment bar with `compact`), `x-file-chip` (a file row), `x-attention-panel`, `x-app-icon` (the

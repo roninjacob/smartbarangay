@@ -61,6 +61,15 @@ class Service extends Model
         return $query->when($filter === 'fee_missing', fn (Builder $query) => $query->active()->missingFee());
     }
 
+    /** Services list search: the name or description contains the text typed. */
+    public function scopeSearch(Builder $query, ?string $search): Builder
+    {
+        $search = trim((string) $search);
+
+        return $query->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
+            ->where('name', 'like', '%'.$search.'%')->orWhere('description', 'like', '%'.$search.'%')));
+    }
+
     public function scopeAlphabetical(Builder $query): Builder
     {
         return $query->orderBy('name')->orderBy('id');

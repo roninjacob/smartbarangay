@@ -28,6 +28,14 @@ class Sitio extends Model
         return $query->orderByRaw('LOWER(name)')->orderBy('id');
     }
 
+    /** Sitios list search: the name contains the text typed. */
+    public function scopeSearch(Builder $query, ?string $search): Builder
+    {
+        $search = trim((string) $search);
+
+        return $query->when($search !== '', fn (Builder $query) => $query->where('name', 'like', '%'.$search.'%'));
+    }
+
     /** Active sitios, plus the given current one even when inactive (a resident keeps their sitio). */
     public function scopeSelectableFor(Builder $query, ?int $currentId): Builder
     {

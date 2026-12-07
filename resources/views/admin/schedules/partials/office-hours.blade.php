@@ -1,7 +1,7 @@
 {{-- Prompt 04b: office hours, set once. Collapsed with a one-line summary once saved. --}}
 <section id="office-hours" class="dashboard-panel sched-card" aria-labelledby="office-hours-heading" data-office-hours>
     <div class="sched-card-summary">
-        <span class="sched-card-icon" aria-hidden="true"><x-app-icon name="history"/></span>
+        <span class="sched-card-icon" aria-hidden="true"><x-app-icon name="clock"/></span>
         <span class="sched-card-title"><h2 id="office-hours-heading" class="h5 mb-0">Office hours</h2>
             <span class="sched-card-line" data-office-summary>{{ $officeSummary ?? 'Not set yet. Residents can book once you save them.' }}</span></span>
     </div>

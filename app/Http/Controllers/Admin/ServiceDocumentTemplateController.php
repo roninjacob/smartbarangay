@@ -76,6 +76,7 @@ class ServiceDocumentTemplateController extends Controller
         });
         $templates->cleanup([$path]);
 
-        return to_route('admin.services.edit', $service)->with('status', 'Official template removed. The service and existing reservation records are preserved.');
+        return to_route($request->input('next') === 'document' ? 'admin.services.document-configuration.index' : 'admin.services.edit', $service)
+            ->with('status', 'Official template removed. The service and existing reservation records are preserved.');
     }
 }

@@ -1,57 +1,120 @@
-@extends('layouts.authenticated')
-@section('dashboard')
-<a href="{{ route('admin.services.document-configuration.index', $service) }}" class="rv-back"><x-app-icon name="chevron-left"/>Back to document configuration</a>
+@extends('admin.services.setup')
+@section('setup-wide')
 @if(!$available)
-    <div class="alert alert-warning" role="alert">The official PDF has changed or is unavailable. This configuration keeps its original reference. Review the document configuration before designing its layout.</div>
+    <x-ui.card title="Design Document Layout">
+        <div class="alert alert-warning mb-3" role="alert">The official PDF has changed or is unavailable. This configuration keeps its original reference. Review the document configuration before designing its layout.</div>
+        <a class="btn btn-secondary" href="{{ route('admin.services.document-configuration.index', $service) }}"><x-app-icon name="chevron-left"/>Back to the document</a>
+    </x-ui.card>
 @else
-<section class="dashboard-panel builder-panel" aria-labelledby="designer-heading" data-document-designer>
-    <div class="dashboard-panel-heading"><div class="min-w-0"><h2 id="designer-heading">{{ $service->name }}</h2><p class="panel-description">Place fields directly on the document. The original PDF stays unchanged.</p></div></div>
-    <div class="builder-body">
-        <script type="application/json" data-designer-data>{!! json_encode($designer, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
-        <div class="designer-toolbar">
-            <div class="designer-pagination" aria-label="Document pages"><button type="button" class="btn btn-outline-secondary" data-designer-previous disabled>Previous Page</button><span data-designer-page>Loading document…</span><button type="button" class="btn btn-outline-secondary" data-designer-next disabled>Next Page</button></div>
-            <button type="button" class="btn btn-primary" data-designer-save disabled>Save Layout</button>
+<section class="dz" aria-labelledby="designer-heading" data-document-designer>
+    <script type="application/json" data-designer-data>{!! json_encode($designer, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+    <header class="dz-bar">
+        <div class="dz-bar-title min-w-0">
+            <a class="btn btn-ghost btn-sm" href="{{ route('admin.services.document-configuration.index', $service) }}"><x-app-icon name="chevron-left"/>Document</a>
+            <h2 id="designer-heading">Design Document Layout</h2>
         </div>
-        <details class="designer-help"><summary>How to place and adjust fields</summary><p class="app-note">Select a field, then tap the document to place it. Drag a placed field to move it; drag its corner to resize. You can also use the move and size buttons below.</p></details>
-        <div class="designer-status" role="status" aria-live="polite" data-designer-status>Loading official PDF…</div>
-        <div class="designer-grid">
-            <div class="designer-paper-area">
-                <div class="designer-sheet" data-designer-sheet hidden>
-                    <canvas data-designer-canvas role="img" aria-label="Official document page"></canvas>
-                    <div class="designer-overlay" data-designer-overlay role="group" aria-label="Document field placements" tabindex="0"></div>
-                </div>
+        <div class="dz-bar-group" role="group" aria-label="Document pages">
+            <button type="button" class="btn btn-secondary btn-sm" data-designer-previous disabled aria-label="Previous Page"><x-app-icon name="chevron-left"/></button>
+            <span class="dz-page" data-designer-page>Loading…</span>
+            <button type="button" class="btn btn-secondary btn-sm" data-designer-next disabled aria-label="Next Page"><x-app-icon name="chevron"/></button>
+        </div>
+        <div class="dz-bar-group" role="group" aria-label="Zoom">
+            <button type="button" class="btn btn-secondary btn-sm" data-designer-zoom="out" aria-label="Zoom out"><x-app-icon name="minus"/></button>
+            <button type="button" class="btn btn-secondary btn-sm" data-designer-zoom="fit" aria-pressed="true">Fit</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-designer-zoom="actual" aria-pressed="false">100%</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-designer-zoom="in" aria-label="Zoom in"><x-app-icon name="plus"/></button>
+            <span class="dz-zoom" data-designer-zoom-label aria-live="polite">Fit</span>
+        </div>
+        <div class="dz-bar-group dz-bar-end">
+            <div class="form-check form-switch dz-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="designer-sample" data-designer-sample checked>
+                <label class="form-check-label" for="designer-sample">Preview with Sample Data</label>
             </div>
-            <aside class="designer-toolbox" aria-label="Field toolbox">
-                <h3>Fields</h3><p class="app-note">Choose a field to place on the current page.</p>
-                @foreach(['system' => 'System Fields', 'custom' => 'Custom Fields'] as $source => $heading)
-                    <h4>{{ $heading }}</h4>
-                    <div class="designer-field-list">
-                        @foreach($designer['fields']->where('source', $source) as $field)
-                            <button type="button" class="btn btn-outline-primary designer-tool" data-designer-field="{{ $field['key'] }}" draggable="true">{{ $field['label'] }}</button>
+            <button type="button" class="btn btn-primary" data-designer-save disabled><x-app-icon name="check"/>Save Layout</button>
+        </div>
+    </header>
+    <p class="dz-status" role="status" aria-live="polite" data-designer-status>Loading the official PDF…</p>
+
+    <div class="dz-grid">
+        <div class="dz-stage" data-designer-stage>
+            <div class="dz-sheet" data-designer-sheet hidden>
+                <canvas data-designer-canvas role="img" aria-label="Official document page"></canvas>
+                <canvas class="dz-text" data-designer-text aria-hidden="true"></canvas>
+                <div class="dz-guides" data-designer-guides aria-hidden="true">
+                    <span class="dz-guide is-margin" data-guide="margin"></span>
+                    <span class="dz-guide is-v" data-guide="center-x"></span>
+                    <span class="dz-guide is-h" data-guide="center-y"></span>
+                </div>
+                <div class="dz-overlay" data-designer-overlay role="group" aria-label="Document field placements" tabindex="0"></div>
+            </div>
+        </div>
+
+        <aside class="dz-tools" aria-label="Designer tools">
+            <fieldset class="dz-panel" data-designer-settings disabled>
+                <legend class="dz-panel-title" data-designer-selected>Select a placed field</legend>
+                <p class="dz-panel-note" data-designer-hint>Click a box on the page to change it.</p>
+                <div class="dz-pair">
+                    <label class="dz-num"><span>From left</span><span class="dz-num-box"><input type="number" class="form-control" step="0.5" min="0" data-designer-input="x_position"><small>mm</small></span></label>
+                    <label class="dz-num"><span>From top</span><span class="dz-num-box"><input type="number" class="form-control" step="0.5" min="0" data-designer-input="y_position"><small>mm</small></span></label>
+                    <label class="dz-num"><span>Width</span><span class="dz-num-box"><input type="number" class="form-control" step="0.5" min="1" data-designer-input="width"><small>mm</small></span></label>
+                    <label class="dz-num"><span>Height</span><span class="dz-num-box"><input type="number" class="form-control" step="0.5" min="1" data-designer-input="height"><small>mm</small></span></label>
+                </div>
+                <div class="dz-row">
+                    <label class="dz-label" for="designer-font">Text size</label>
+                    <div class="ui-stepper">
+                        <button type="button" class="ui-stepper-btn" data-designer-font-step="-0.5" aria-label="Smaller text"><x-app-icon name="minus"/></button>
+                        <input id="designer-font" type="number" class="form-control ui-stepper-input" min="{{ $designer['typography']['min_size'] }}" max="{{ $designer['typography']['max_size'] }}" step="0.5" value="12" data-designer-font>
+                        <button type="button" class="ui-stepper-btn" data-designer-font-step="0.5" aria-label="Larger text"><x-app-icon name="plus"/></button>
+                    </div>
+                    <small class="dz-unit">pt</small>
+                </div>
+                <div class="dz-row" role="radiogroup" aria-label="Alignment">
+                    <span class="dz-label">Alignment</span>
+                    <div class="dz-seg">
+                        @foreach(['left' => 'Left', 'center' => 'Centre', 'right' => 'Right'] as $value => $label)
+                            <button type="button" class="dz-seg-btn" role="radio" aria-checked="false" data-designer-align="{{ $value }}" title="{{ $label }}"><x-app-icon :name="'align-'.$value"/><span class="visually-hidden">{{ $label }}</span></button>
                         @endforeach
                     </div>
+                </div>
+                <div class="dz-row dz-row-block" role="radiogroup" aria-label="Long text">
+                    <span class="dz-label">Long text</span>
+                    <div class="dz-seg is-wide">
+                        <button type="button" class="dz-seg-btn" role="radio" aria-checked="false" data-designer-behavior="auto_resize">Shrink to fit</button>
+                        <button type="button" class="dz-seg-btn" role="radio" aria-checked="false" data-designer-behavior="wrap">Wrap lines</button>
+                    </div>
+                </div>
+                <p class="dz-panel-note">Line spacing {{ $designer['typography']['line_height'] }} · {{ $designer['typography']['label'] }}, the same font file as the PDF.</p>
+                <button type="button" class="btn btn-ghost sv-danger-link w-100" data-designer-remove><x-app-icon name="trash"/>Remove from Layout</button>
+            </fieldset>
+
+            <section class="dz-panel" aria-labelledby="designer-add-heading">
+                <h3 class="dz-panel-title" id="designer-add-heading">Add to the page</h3>
+                <p class="dz-panel-note">Choose a detail, then click where it goes. You can also drag it onto the page.</p>
+                @foreach($designerPanels->groups() as $group)
+                    <h4 class="dz-group-title">{{ $group['title'] }} <small>{{ $group['note'] }}</small></h4>
+                    <div class="dz-tool-list">
+                        @forelse($group['fields'] as $field)
+                            <button type="button" class="dz-tool" data-designer-field="{{ $field['key'] }}" draggable="true"><x-app-icon name="plus"/>{{ $field['label'] }}</button>
+                        @empty
+                            <p class="dz-panel-note">None yet.</p>
+                        @endforelse
+                    </div>
                 @endforeach
-                <a class="btn btn-link px-0" href="{{ route('admin.services.document-fields.create', $service) }}">Add Custom Field</a>
-                <label class="designer-sample"><input type="checkbox" class="form-check-input" data-designer-sample> Preview with Sample Data</label>
-                <p class="app-note">Illustrative examples only. This does not create a certificate or use Resident records.</p>
-                <fieldset class="designer-settings" data-designer-settings disabled>
-                    <legend class="h6" data-designer-selected>Select a placed field</legend>
-                    <label for="designer-font" class="form-label">Font Size</label><input id="designer-font" type="number" class="form-control mb-3" min="4" max="72" step="0.5" value="12" data-designer-font>
-                    <label for="designer-align" class="form-label">Alignment</label><select id="designer-align" class="form-select mb-3" data-designer-align><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select>
-                    <label for="designer-behavior" class="form-label">Text Behavior</label><select id="designer-behavior" class="form-select mb-3" data-designer-behavior><option value="auto_resize">Auto Resize</option><option value="wrap">Wrap</option></select>
-                    <p class="form-label mb-2">Move Field</p><div class="designer-adjust" aria-label="Move selected field">
-                        @foreach(['left' => '← Left', 'up' => '↑ Up', 'down' => '↓ Down', 'right' => '→ Right'] as $direction => $label)<button type="button" class="btn btn-outline-secondary" data-designer-move="{{ $direction }}">{{ $label }}</button>@endforeach
-                    </div>
-                    <p class="form-label mt-3 mb-2">Field Size</p><div class="designer-adjust" aria-label="Resize selected field">
-                        @foreach(['narrower' => 'Narrower', 'wider' => 'Wider', 'shorter' => 'Shorter', 'taller' => 'Taller'] as $direction => $label)<button type="button" class="btn btn-outline-secondary" data-designer-size="{{ $direction }}">{{ $label }}</button>@endforeach
-                    </div>
-                    <button type="button" class="btn btn-outline-danger w-100 mt-3" data-designer-remove>Remove from Layout</button>
-                </fieldset>
-                <h4 class="mt-4">Placed on this page</h4><div data-designer-placed class="designer-field-list"></div>
-            </aside>
-        </div>
-        <noscript><p class="alert alert-warning">Enable JavaScript to use the visual document designer.</p></noscript>
+                <a class="btn btn-ghost btn-sm" href="{{ route('admin.services.document-fields.create', $service) }}"><x-app-icon name="plus"/>Add Custom Field</a>
+            </section>
+
+            <section class="dz-panel" aria-labelledby="designer-placed-heading">
+                <h3 class="dz-panel-title" id="designer-placed-heading">On this page</h3>
+                <div class="dz-tool-list" data-designer-placed></div>
+                <div class="form-check form-switch dz-switch mt-2">
+                    <input class="form-check-input" type="checkbox" role="switch" id="designer-snap" data-designer-snap checked>
+                    <label class="form-check-label" for="designer-snap">Snap to the centre and margins</label>
+                </div>
+                <p class="dz-panel-note">Sample data is made up for the preview. It never uses resident records.</p>
+            </section>
+        </aside>
     </div>
+    <noscript><p class="alert alert-warning">Enable JavaScript to use the visual document designer.</p></noscript>
 </section>
 @endif
 @endsection

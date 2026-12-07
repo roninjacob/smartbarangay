@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Support\CertificateTextLayout;
+use App\Support\CertificateTypography;
 use Illuminate\Validation\ValidationException;
 use setasign\Fpdi\Tfpdf\Fpdi;
 
@@ -22,7 +24,14 @@ class FinalCertificatePdf
     {
         $pdf->SetAutoPageBreak(false);
         $pdf->SetMargins(0, 0, 0);
-        $pdf->AddFont('DejaVu', '', 'DejaVuSansCondensed.ttf', true);
+        // Typeface, line height and the shrink rule come from CertificateTypography, like the designer's.
+        $typeface = CertificateTypography::typeface();
+        $pdf->AddFont($typeface['pdf_family'], '', $typeface['file'], true);
+        $measure = function (string $text, float $size) use ($pdf, $typeface): float {
+            $pdf->SetFont($typeface['pdf_family'], '', $size);
+
+            return $pdf->GetStringWidth($text);
+        };
         $count = $pdf->setSourceFile($path);
         foreach ($placements as $position) {
             if (($position['page_number'] ?? 0) < 1 || $position['page_number'] > $count) {
@@ -41,65 +50,21 @@ class FinalCertificatePdf
                 $x = (float) $position['x_position'];
                 $y = (float) $position['y_position'];
                 $width = (float) $position['width'];
-                $height = (float) $position['height'];
-                $text = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $position['text']);
-                $font = min(72, max(4, (float) $position['font_size']));
-                $wrap = $position['text_behavior'] === 'wrap';
-                do {
-                    $pdf->SetFont('DejaVu', '', $font);
-                    $lines = $wrap ? $this->lines($pdf, $text, $width) : [preg_replace('/\s+/u', ' ', $text)];
-                    $fits = count($lines) * $font * 1.2 <= $height && max(array_map(fn ($line) => $pdf->GetStringWidth($line), $lines)) <= $width;
-                    if ($fits) {
-                        break;
-                    }
-                    $font -= .25;
-                } while ($font >= 4);
-                if (! $fits) {
+                $fit = CertificateTextLayout::fit(CertificateTextLayout::clean($position['text']), $width,
+                    (float) $position['height'], (float) $position['font_size'], $position['text_behavior'], $measure);
+                if (! $fit['fits']) {
                     throw ValidationException::withMessages(['document' => 'Saved document text does not fit its field box. Review the document layout before generating a certificate.']);
                 }
-                foreach ($lines as $index => $line) {
-                    $offset = match ($position['alignment']) {
-                        'center' => ($width - $pdf->GetStringWidth($line)) / 2,
-                        'right' => $width - $pdf->GetStringWidth($line),
-                        default => 0,
-                    };
+                $pdf->SetFont($typeface['pdf_family'], '', $fit['size']);
+                foreach ($fit['lines'] as $index => $line) {
+                    $offset = CertificateTextLayout::offset($pdf->GetStringWidth($line), $width, $position['alignment']);
                     // Text() uses a baseline. The full line height stays within the saved top-left box.
-                    $pdf->Text($x + $offset, $y + $font + $index * $font * 1.2, $line);
+                    $pdf->Text($x + $offset, CertificateTextLayout::baseline($y, $fit['size'], $index), $line);
                 }
             }
         }
 
         return $pdf->Output('S');
-    }
-
-    private function lines(Fpdi $pdf, string $text, float $width): array
-    {
-        $lines = [];
-        foreach (explode("\n", str_replace(["\r\n", "\r"], "\n", $text)) as $paragraph) {
-            $line = '';
-            foreach (preg_split('/\s+/u', trim($paragraph)) as $word) {
-                $candidate = $line === '' ? $word : $line.' '.$word;
-                if ($pdf->GetStringWidth($candidate) <= $width) {
-                    $line = $candidate;
-
-                    continue;
-                }
-                if ($line !== '') {
-                    $lines[] = $line;
-                    $line = '';
-                }
-                foreach (mb_str_split($word) as $letter) {
-                    if ($line !== '' && $pdf->GetStringWidth($line.$letter) > $width) {
-                        $lines[] = $line;
-                        $line = '';
-                    }
-                    $line .= $letter;
-                }
-            }
-            $lines[] = $line;
-        }
-
-        return $lines;
     }
 
     private function fail(): never

@@ -63,7 +63,8 @@ class UiFoundationTest extends TestCase
         ] as $routeName) {
             $this->assertStringContainsString('href="'.route($routeName).'"', $nav, $routeName);
         }
-        $this->assertStringContainsString('href="'.route('admin.schedules.calendar').'#office-hours"', $nav);
+        // Prompt 06C removed the Office hours entry; office hours stay reachable on the schedules page.
+        $this->assertStringNotContainsString('#office-hours', $nav);
         $this->assertStringNotContainsString('/resident', $nav);
     }
 

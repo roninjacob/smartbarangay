@@ -645,13 +645,6 @@
 .ac-notif-toolbar .rv-chips {
     margin: 0;
 }
-.admin-catalog .rv-badge svg {
-    width: 1rem;
-    height: 1rem;
-}
-.admin-catalog .rv-worklist-table th {
-    overflow-wrap: anywhere;
-}
 .notification-item.is-unread {
     border-color: color-mix(in srgb, var(--ds-primary) 35%, transparent);
     background: linear-gradient(90deg, var(--ds-tint), var(--ds-surface) 60%);
@@ -893,15 +886,6 @@ tbody) > tr > :where(:last-child) {
         height: auto;
         overflow: visible;
         clip: auto;
-    }
-    .admin-catalog .rv-worklist-table tbody tr {
-        grid-template-columns: minmax(0, 1fr) auto;
-        background: linear-gradient(130deg, var(--ds-tint), var(--ds-surface) 50%);
-    }
-    .admin-requirements-table .rv-worklist-table tbody th {
-        grid-column: 1;
-        grid-row: 1;
-        align-self: center;
     }
     .reservation-list-heading .btn {
         width: 100%;

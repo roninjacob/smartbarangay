@@ -18,7 +18,11 @@ class CertificatePrintController extends Controller
             return $this->unavailable($exception);
         }
 
-        return response()->view('admin.certificates.print', ['artifact' => $artifact, 'token' => $token, 'preview' => ['kind' => 'pdf', 'url' => route('admin.certificates.print.pdf', $token), 'prepared' => true], 'printDocument' => true])
+        $title = $artifact['reservation_id'] ? 'Print Certificate' : 'Print Blank Template';
+
+        return response()->view('admin.certificates.print', [...$this->shell($title, $artifact['reservation_id'] ? 'Requests' : 'Services & documents'),
+            'artifact' => $artifact, 'token' => $token,
+            'preview' => ['kind' => 'pdf', 'url' => route('admin.certificates.print.pdf', $token), 'prepared' => true], 'printDocument' => true])
             ->header('Cache-Control', 'private, no-store')->header('X-Content-Type-Options', 'nosniff');
     }
 
@@ -40,7 +44,14 @@ class CertificatePrintController extends Controller
             throw $exception;
         }
 
-        return response()->view('admin.certificates.unavailable', ['message' => CertificatePrintRenderer::OBSOLETE], 410)
+        return response()->view('admin.certificates.unavailable', [...$this->shell('Print link unavailable', 'Requests'), 'message' => CertificatePrintRenderer::OBSOLETE], 410)
             ->header('Cache-Control', 'private, no-store')->header('X-Content-Type-Options', 'nosniff');
+    }
+
+    /** The admin shell around the print page; print CSS hides it so only the certificate pages print. */
+    private function shell(string $heading, string $section): array
+    {
+        return ['roleLabel' => 'Admin', 'navigation' => config('navigation.admin'), 'dashboardDate' => now('Asia/Manila'),
+            'pageTitle' => $heading, 'pageHeading' => $heading, 'pageSection' => $section];
     }
 }

@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Models\Reservation;
 use App\Models\Service;
 use App\Models\User;
+use App\Support\CertificateTypography;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -20,8 +21,6 @@ class CanonicalDocumentPreview
 {
     public const STALE = 'This preview has expired or changed. Open Preview Document again and review it before finalizing.';
 
-    public const RENDERER = 'canonical-dejavu-4pt-v1';
-
     public const PAGE_LIMIT = 30;
 
     public const GENERATION_MINUTE_LIMIT = 6;
@@ -30,7 +29,7 @@ class CanonicalDocumentPreview
 
     public function fingerprint(Reservation $reservation, array $data): string
     {
-        $values = [self::RENDERER, $reservation->id, $reservation->service_id,
+        $values = [CertificateTypography::renderer(), $reservation->id, $reservation->service_id,
             $reservation->resident_snapshot, $reservation->document_template_snapshot,
             $data['source'], $data['placements']];
         if (isset($data['issue_date'])) {

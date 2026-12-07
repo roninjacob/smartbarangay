@@ -14,6 +14,8 @@ class RemoveServiceTemplateRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['confirm_removal' => ['required', 'accepted'], 'template_id' => ['required', 'integer'], 'template_revision' => ['required', 'string', 'size:64']];
+        return ['confirm_removal' => ['required', 'accepted'], 'template_id' => ['required', 'integer'], 'template_revision' => ['required', 'string', 'size:64'],
+            // The guided setup returns to its document step; without it the edit page opens, as before.
+            'next' => ['nullable', 'in:document']];
     }
 }

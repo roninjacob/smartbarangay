@@ -33,6 +33,8 @@ class SaveServiceRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:5000'],
             'fee_amount' => ['bail', 'required', 'regex:'.ServiceFee::PATTERN],
             'official_template' => ['bail', 'nullable', 'file', 'extensions:pdf', 'max:10240', new OfficialDocumentTemplate],
+            // Which guided-setup step to open after saving; without it the list opens, as before.
+            'next' => ['nullable', 'in:requirements,document'],
         ];
     }
 

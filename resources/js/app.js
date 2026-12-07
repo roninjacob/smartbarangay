@@ -17,6 +17,7 @@ import './iot-dashboard';
 import './document-builder';
 
 import './document-designer';
+import './certificate-sample-preview';
 import './civic-interface';
 
 import './civic-interactions';

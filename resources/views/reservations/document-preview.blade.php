@@ -1,8 +1,7 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-<a class="service-back-link" href="{{ $backUrl }}">&larr; Back to reservation details</a>
-<section class="dashboard-panel builder-panel">
-    <div class="dashboard-panel-heading"><div><h2>{{ $reservation->service->name }}</h2><p class="panel-description">Review the personalized certificate. Finalizing saves this exact PDF without changing request status.</p></div></div>
+<a class="rv-back" href="{{ $backUrl }}"><x-app-icon name="chevron-left"/>Back to reservation details</a>
+<x-ui.card class="builder-panel" :title="$reservation->service->name" subtitle="Review the personalized certificate. Finalizing saves this exact PDF without changing request status.">
     <div class="builder-body">
         @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
         @if($previewNotice ?? null)
@@ -25,5 +24,5 @@
             <details class="mt-3"><summary>Recorded document information</summary><dl class="reservation-summary document-information-summary">@foreach($reservation->documentAnswers as $answer)<div><dt>{{ $answer->field_snapshot['label'] }}</dt><dd>{{ ($answer->field_snapshot['source'] === 'system' ? ($artifact['date_values'][$answer->field_snapshot['name']] ?? $answer->answer) : $answer->answer) ?? 'Not provided' }}</dd></div>@endforeach</dl></details>
         @endif
     </div>
-</section>
+</x-ui.card>
 @endsection

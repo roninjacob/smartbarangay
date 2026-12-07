@@ -9,52 +9,47 @@ use App\Http\Requests\Admin\UpdateServiceStatusRequest;
 use App\Models\Service;
 use App\Services\AccountEligibility;
 use App\Services\ConfigurationAudit;
-use App\Services\ReservationDocumentInformation;
 use App\Services\ServiceDocumentTemplates;
+use App\Services\ServiceSetupStatus;
+use App\View\Presenters\ServiceSetupPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
 
 class ServiceController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, ServiceSetupStatus $setup): View
     {
-        $setup = $request->validate(['setup' => ['nullable', 'in:fee_missing']])['setup'] ?? null;
-        $services = Service::with('documentTemplate')->withCount('serviceRequirements')->setupFilter($setup)
+        $filters = $request->validate(['setup' => ['nullable', 'in:fee_missing'], 'search' => ['nullable', 'string', 'max:255']]);
+        $services = Service::with(['documentTemplate', 'dynamicDocumentTemplate'])->withCount(['serviceRequirements', 'reservations'])
+            ->setupFilter($filters['setup'] ?? null)->search($filters['search'] ?? null)
             ->alphabetical()->paginate(15)->withQueryString();
-        $readiness = [];
-        foreach ($services as $service) {
-            try {
-                $template = app(ReservationDocumentInformation::class)->configuration($service);
-                $readiness[$service->id] = $service->fee_amount === null ? 'Fee setup required'
-                    : ($template ? 'Dynamic printing ready' : 'Manual processing');
-            } catch (ValidationException) {
-                $readiness[$service->id] = 'Setup needs attention';
-            }
-        }
+        $cards = $services->getCollection()->map(fn (Service $service) => [
+            'service' => $service, 'setup' => new ServiceSetupPresenter($service, $setup->for($service), 1),
+        ]);
 
         return view('admin.services.index', [
             ...$this->shellData('Services & documents'),
-            'services' => $services, 'readiness' => $readiness, 'setupFilter' => $setup,
+            'services' => $services, 'cards' => $cards, 'setupFilter' => $filters['setup'] ?? null, 'search' => $filters['search'] ?? '',
             'pageCounts' => ['active' => $services->getCollection()->where('is_active', true)->count(),
                 'inactive' => $services->getCollection()->where('is_active', false)->count(),
-                'feeMissing' => $services->getCollection()->whereNull('fee_amount')->count()],
+                'ready' => $cards->filter(fn (array $card) => $card['setup']->ready())->count()],
         ]);
     }
 
     public function create(): View
     {
-        return view('admin.services.form', [...$this->shellData('Create Service'), 'service' => new Service]);
+        return view('admin.services.form', [...$this->shellData('New service'), 'service' => new Service, 'setup' => ServiceSetupPresenter::forNew()]);
     }
 
     public function store(SaveServiceRequest $request, ServiceDocumentTemplates $templates): RedirectResponse
     {
         $newPaths = [];
+        $service = null;
         try {
-            DB::transaction(function () use ($request, $templates, &$newPaths) {
+            DB::transaction(function () use ($request, $templates, &$newPaths, &$service) {
                 app(AccountEligibility::class)->lock($request->user(), UserRole::Admin);
                 $service = Service::create([...$request->safe()->only(['name', 'description', 'fee_amount']), 'is_active' => true]);
                 if ($request->hasFile('official_template')) {
@@ -68,15 +63,13 @@ class ServiceController extends Controller
             throw $exception;
         }
 
-        return to_route('admin.services.index')->with('status', 'Service created successfully.');
+        return $this->next($request, $service, 'Service created successfully.');
     }
 
-    public function edit(Service $service): View
+    public function edit(Service $service, ServiceSetupStatus $setup): View
     {
-        $service->load('documentTemplate');
-
-        return view('admin.services.form', [...$this->shellData('Edit Service'), 'service' => $service,
-            'editRevision' => app(ConfigurationAudit::class)->revision($service)]);
+        return view('admin.services.form', [...$this->shellData($service->name), 'service' => $service,
+            'setup' => $setup->setup($service, 1), 'editRevision' => app(ConfigurationAudit::class)->revision($service)]);
     }
 
     public function update(SaveServiceRequest $request, Service $service, ServiceDocumentTemplates $templates): RedirectResponse
@@ -104,7 +97,7 @@ class ServiceController extends Controller
             $templates->cleanup([$previous]);
         }
 
-        return to_route('admin.services.index')->with('status', 'Service updated successfully.');
+        return $this->next($request, $service, 'Service updated successfully.');
     }
 
     public function updateStatus(UpdateServiceStatusRequest $request, Service $service): RedirectResponse
@@ -118,7 +111,23 @@ class ServiceController extends Controller
             $audit->record($request->user(), $locked, 'updated', $old, $audit->values($locked));
         });
 
-        return to_route('admin.services.index')->with('status', $request->boolean('is_active') ? 'Service activated.' : 'Service deactivated. Existing records are preserved.');
+        $message = $request->boolean('is_active') ? 'Service activated.' : 'Service deactivated. Existing records are preserved.';
+
+        return $request->input('next') === 'review'
+            ? to_route('admin.services.certificates.index', $service)->with('status', $message)
+            : to_route('admin.services.index')->with('status', $message);
+    }
+
+    /** Without "next" the form returns to the list as before; the guided setup sends the next step's name. */
+    private function next(SaveServiceRequest $request, Service $service, string $message): RedirectResponse
+    {
+        $redirect = match ($request->input('next')) {
+            'requirements' => to_route('admin.services.requirements.index', $service),
+            'document' => to_route('admin.services.document-configuration.index', $service),
+            default => to_route('admin.services.index'),
+        };
+
+        return $redirect->with('status', $message);
     }
 
     private function shellData(string $heading): array

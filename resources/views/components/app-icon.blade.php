@@ -46,6 +46,16 @@
     'sidebar' => 'M3 4h18v16H3z M9 4v16',
     'print' => 'M7 9V3h10v6 M7 18H4v-8h16v8h-3 M7 14h10v7H7z',
     'trash' => 'M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14',
+    'edit' => 'M4 20h4L19 9l-4-4L4 16z M13 7l4 4',
+    'eye' => 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+    'text' => 'M5 6V4h14v2 M12 4v16 M9 20h6',
+    'hash' => 'M5 9h15 M4 15h15 M10 3 8 21 M16 3l-2 18',
+    'upload' => 'M12 16V4 M7 9l5-5 5 5 M4 15v5h16v-5',
+    'zoom' => 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M21 21l-5-5 M11 8v6 M8 11h6',
+    'move' => 'M12 3v18 M3 12h18 M9 6l3-3 3 3 M9 18l3 3 3-3 M6 9l-3 3 3 3 M18 9l3 3-3 3',
+    'align-left' => 'M4 6h16 M4 10h10 M4 14h16 M4 18h10',
+    'align-center' => 'M4 6h16 M7 10h10 M4 14h16 M7 18h10',
+    'align-right' => 'M4 6h16 M10 10h10 M4 14h16 M10 18h10',
     ];
 @endphp
 <svg {{ $attributes->class(['app-icon']) }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="{{ $iconPaths[$name] ?? $iconPaths['document'] }}"/></svg>
