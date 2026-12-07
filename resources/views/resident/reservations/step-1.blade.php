@@ -1,31 +1,41 @@
-<h2 id="reservation-step-heading">Which service do you need?</h2>
-<p class="rv-step-lead">Select one of the services offered by Barangay Calayo.</p>
+<h2 id="reservation-step-heading">Which document do you need?</h2>
+<p class="rv-step-lead">Choose one service of Barangay Calayo. You can see the fee and what to bring before you continue.</p>
 @if($services->isEmpty())
     <x-ui.empty-state title="No services available" icon="services"><p>There are no active services at the moment. Please contact the barangay office for assistance.</p></x-ui.empty-state>
-    <x-ui.action-bar><a class="btn btn-outline-secondary" href="{{ route('resident.home') }}">Back to dashboard</a></x-ui.action-bar>
+    <x-ui.action-bar><a class="btn btn-secondary" href="{{ route('resident.home') }}">Back to Home</a></x-ui.action-bar>
 @else
     <form method="POST" action="{{ route('resident.reservations.service') }}" data-service-submit>
         @csrf
-        <fieldset class="rv-options"><legend class="visually-hidden">Choose service</legend>
+        @if($services->count() >= \App\View\Presenters\ReservationWizardPresenter::SEARCH_FROM)
+            <div class="rr-service-search" role="search">
+                <label for="service-filter" class="visually-hidden">Search services</label>
+                <x-app-icon name="search"/>
+                <input id="service-filter" type="search" class="form-control" placeholder="Search services" autocomplete="off" data-service-filter="services-list" aria-describedby="service-filter-status">
+                <p id="service-filter-status" class="visually-hidden" aria-live="polite" data-service-filter-status></p>
+            </div>
+        @endif
+        <fieldset class="rr-services" id="services-list"><legend class="visually-hidden">Choose service</legend>
             @foreach($services as $option)
-                @php
-                    $fee = $option->fee_amount;
-                    $feeLabel = \App\Support\ServiceFee::format($fee, 'Not yet configured — contact the barangay office');
-                    $activeRequest = ($activeRequests ?? [])[$option->id] ?? null;
-                @endphp
-                <x-ui.option-card name="service_id" :value="$option->id" :id="'service-'.$option->id" :required="true" :disabled="$fee === null || $activeRequest"
-                    :checked="$fee !== null && ! $activeRequest && (string) old('service_id', $draft['service_id'] ?? '') === (string) $option->id">
-                    <span class="rv-option-title">{{ $option->name }}</span>
-                    @if($option->description)<span class="rv-option-text">{{ $option->description }}</span>@endif
-                    <span class="rv-option-meta">
-                        <span @class(['rv-badge', 'is-green' => $fee !== null && (float) $fee === 0.0, 'is-muted' => $fee === null])>Service Fee: {{ $feeLabel }}</span>
-                        @if($option->service_requirements_count > 0)<span class="rv-badge is-gold">{{ $option->service_requirements_count }} {{ \Illuminate\Support\Str::plural('requirement', $option->service_requirements_count) }}</span>@endif
-                        @if($activeRequest)<span class="rv-badge is-muted">Active request</span>@endif
+                @php($card = $wizard->service($option, ($activeRequests ?? [])[$option->id] ?? null))
+                <x-ui.option-card name="service_id" :value="$option->id" :id="'service-'.$option->id" :required="true" :disabled="$card['blocked'] || $card['activeRequest']"
+                    :checked="! $card['blocked'] && ! $card['activeRequest'] && (string) old('service_id', $draft['service_id'] ?? '') === (string) $option->id"
+                    class="rr-service" data-service-card="{{ $card['search'] }}">
+                    <span class="rr-service-icon" aria-hidden="true"><x-app-icon name="document"/></span>
+                    <span class="rr-service-text">
+                        <span class="rv-option-title">{{ $option->name }}</span>
+                        @if($option->description)<span class="rv-option-text">{{ $option->description }}</span>@endif
+                        <span class="rv-option-meta">
+                            <span @class(['rr-fee', 'is-free' => $card['free'], 'is-muted' => $card['blocked']])>{{ $card['fee'] }}</span>
+                            @if($card['activeRequest'])<span class="rv-badge is-muted">Active request</span>@endif
+                        </span>
+                        <span class="rr-needs"><x-app-icon name="document"/><span><b>What you need:</b> {{ $card['needs'] }}</span></span>
+                        @if($card['activeRequest'])<span class="rr-service-why">You already have <a href="{{ route('resident.reservations.show', $card['activeRequest']) }}">request #{{ $card['activeRequest'] }}</a> for this service.</span>@endif
+                        @if($card['blocked'])<span class="rr-service-why">{{ $card['blocked'] }}</span>@endif
                     </span>
-                    @if($activeRequest)<span class="rv-option-text">You already have <a href="{{ route('resident.reservations.show', $activeRequest) }}">request #{{ $activeRequest }}</a> for this service.</span>@endif
                 </x-ui.option-card>
             @endforeach
         </fieldset>
-        <x-ui.action-bar><a href="{{ route('resident.home') }}" class="btn btn-outline-secondary">Back to dashboard</a><button class="btn btn-primary" type="submit">Continue to information <x-app-icon name="arrow"/></button></x-ui.action-bar>
+        <p class="rr-no-match" data-service-no-match hidden>No service matches your search.</p>
+        <x-ui.action-bar><a href="{{ route('resident.home') }}" class="btn btn-secondary">Back to Home</a><button class="btn btn-primary btn-lg" type="submit">Continue <x-app-icon name="arrow"/></button></x-ui.action-bar>
     </form>
 @endif

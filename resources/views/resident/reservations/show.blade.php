@@ -1,80 +1,122 @@
 @extends('layouts.authenticated')
-@section('breadcrumbs')<li><a href="{{ route('resident.reservations.index') }}">My Reservations</a></li>@endsection
+@section('breadcrumbs')<li><a href="{{ route('resident.reservations.index') }}">My Requests</a></li>@endsection
 @section('dashboard')
+{{-- Request details (06D): one page for the former reservation details and request status pages. Header with
+     the one next action, the status timeline, then appointment, files, answers, fee and payment.
+     Data: ResidentRequestPresenter; shared partials keep the same wording as the Admin page. --}}
 @php
-    $status = $reservation->status;
+    $status = $details->status();
     $date = $reservation->appointment->date;
-    $timeRange = $reservation->appointment_time_range;
+    $action = $details->nextAction();
 @endphp
-<a href="{{ route('resident.reservations.index') }}" class="rv-back reservation-details-back"><x-app-icon name="arrow"/>Back to My Reservations</a>
-<div class="rv-detail-grid">
-    <section class="rv-summary tone-{{ $status->value }}" aria-labelledby="reservation-detail-heading">
-        <div class="rv-summary-top">
-            <div>
-                <span class="rv-summary-ref">Request #{{ $reservation->id }}</span>
-                <h2 id="reservation-detail-heading">{{ $reservation->service->name }}</h2>
-                @if($reservation->service->description)<p class="rv-summary-desc">{{ $reservation->service->description }}</p>@endif
-            </div>
-            <x-ui.status-badge :status="$status"/>
-        </div>
-        <div class="rv-summary-row">
-            <div class="rv-date">
-                <span class="rv-date-block" aria-hidden="true"><span class="rv-date-month">{{ $date->format('M') }}</span><span class="rv-date-day">{{ $date->format('j') }}</span></span>
-                <span class="rv-date-text"><strong><time datetime="{{ $date->toDateString() }}">{{ $date->format('l, F j, Y') }}</time></strong><span>{{ $timeRange }}</span></span>
-            </div>
-        </div>
-        <x-status-stepper :status="$status"/>
-    </section>
+<a href="{{ route('resident.reservations.index') }}" class="rv-back" aria-label="Back to My Requests"><x-app-icon name="chevron-left"/>My Requests</a>
 
-    <aside class="rv-detail-aside" aria-label="Request status and actions">
-        <section class="card dashboard-panel rv-section" aria-labelledby="next-step-heading">
-            <div class="rv-side-block">
-                <div class="rv-callout tone-{{ $status->value }}">
-                    <span class="rv-callout-icon" aria-hidden="true"><x-app-icon name="bell"/></span>
-                    <div>
-                        <strong id="next-step-heading">Your next step</strong>
-                        <p>{{ $status->residentMessage() }}</p>
-                        @if($residentMessage)<p><strong>Message from the office:</strong> {{ $residentMessage }}</p>@endif
-                        @if($reservation->qrTicket && $status->canDisplayQrTicket())
-                            <a class="btn btn-primary btn-sm" href="{{ route('resident.qr-tickets.show', $reservation->qrTicket) }}"><x-app-icon name="qr"/> {{ $status === \App\Enums\ReservationStatus::Completed ? 'View historical QR ticket' : 'Show QR Ticket' }}</a>
-                        @endif
-                        @if($status === \App\Enums\ReservationStatus::ReadyForPickup)
-                            <p class="mt-2">Review the payment details below before visiting. Follow the office collection instructions.</p>
-                        @endif
-                    </div>
-                </div>
+<section class="rr-hero tone-{{ $status->value }}" aria-labelledby="request-heading" data-reveal>
+    <div class="rr-hero-top">
+        <div class="min-w-0">
+            <p class="rr-card-ref">Request #{{ $reservation->id }}</p>
+            <h2 id="request-heading" class="rr-hero-title">{{ $reservation->service->name }}</h2>
+            @if($reservation->service->description)<p class="rr-hero-desc">{{ $reservation->service->description }}</p>@endif
+        </div>
+        <x-ui.status-badge :status="$status"/>
+    </div>
+    @if($steps = $details->progress())
+        <div class="rr-hero-progress" role="img" aria-label="Step {{ $steps }} of {{ $details->flowLength() }}">
+            <span class="rr-bar is-lg">@for($i = 1; $i <= $details->flowLength(); $i++)<i @class(['is-on' => $i <= $steps])></i>@endfor</span>
+            <span class="rr-bar-labels" aria-hidden="true"><span>Submitted</span><span>Approved</span><span>Completed</span></span>
+        </div>
+    @endif
+    <div class="rr-hero-message">
+        <span class="rr-hero-icon" aria-hidden="true"><x-app-icon name="bell"/></span>
+        <div class="min-w-0">
+            <strong>What this means</strong>
+            <p>{{ $status->residentMessage() }}</p>
+            @if($residentMessage)<p class="rr-office-message"><strong>Message from the office:</strong> {{ $residentMessage }}</p>@endif
+            @if($status === \App\Enums\ReservationStatus::ReadyForPickup)<p>Review the payment details below before visiting. Follow the office collection instructions.</p>@endif
+        </div>
+    </div>
+    @if($action)
+        <div class="rr-hero-actions" role="group" aria-labelledby="next-step-heading">
+            <h2 id="next-step-heading" class="visually-hidden">Your next step</h2>
+            <a href="{{ $action['href'] }}" @class(['btn btn-lg', 'btn-primary' => $action['tone'] === 'primary', 'btn-secondary' => $action['tone'] === 'secondary', 'btn-outline-danger' => $action['tone'] === 'danger']) data-next-action><x-app-icon :name="$action['icon']"/>{{ $action['label'] }}</a>
+        </div>
+    @endif
+</section>
+
+<div class="rr-detail-grid">
+    <div class="rr-detail-main">
+        <x-ui.card title="Status timeline" heading-id="timeline-heading" subtitle="Oldest first, in Philippine time." data-reveal>
+            <ol class="sb-tl">
+                @foreach($details->timeline() as $row)
+                    <li class="is-{{ $row['state'] }}" @if($row['step'] ?? false) aria-current="step" @endif>
+                        <span class="sb-tl-dot" aria-hidden="true">@if($row['state'] !== 'todo')<x-app-icon :name="$row['state'] === 'current' ? 'status' : 'check'"/>@endif</span>
+                        <div class="min-w-0">
+                            <div class="rr-tl-head">
+                                <b>{{ $row['title'] }}</b>
+                                <span class="visually-hidden">({{ ['done' => 'done', 'current' => 'Current status', 'todo' => 'not yet'][$row['state']] }})</span>
+                                @if($row['from'])<span class="visually-hidden">{{ $row['from']->label() }} changed to {{ $row['status']->label() }}</span>@endif
+                            </div>
+                            @if($row['time'])<small><time datetime="{{ $row['time']->toIso8601String() }}">{{ $row['time']->timezone('Asia/Manila')->format('M j, Y, g:i A') }}</time></small>@endif
+                            @if($row['hint'])<small>{{ $row['hint'] }}</small>@endif
+                            @foreach($row['messages'] as $message)<p class="rr-tl-note">{{ $message }}</p>@endforeach
+                        </div>
+                    </li>
+                @endforeach
+            </ol>
+            @if(! $details->hasRecordedChanges())
+                <p class="app-note mb-0">No status changes recorded yet. Your current status is {{ $status->label() }}.</p>
+            @elseif($details->pageIsEmpty())
+                <p>No timeline entries on this page.</p><a href="{{ route('resident.reservations.show', $reservation) }}">Back to first page</a>
+            @endif
+            {{ $histories->links('pagination.civic', ['showSummary' => true]) }}
+        </x-ui.card>
+
+        <x-ui.card title="Files and requirements" heading-id="requirements-heading" class="rr-files-card" data-reveal>
+            @include('resident.reservations.historical-requirements')
+            @include('resident.reservations.attachments', ['attachmentRoute' => 'resident.reservations.attachments.download'])
+            @if($reservation->document_template_snapshot)<a class="btn btn-secondary mt-3" href="{{ route('resident.reservations.document-preview.show', $reservation) }}"><x-app-icon name="eye"/>Preview Document</a>@endif
+        </x-ui.card>
+
+        @if($reservation->resident_snapshot || $reservation->documentAnswers->isNotEmpty())
+            <x-ui.card title="Your answers" heading-id="answers-heading" class="rr-answers-card" data-reveal>
+                @include('resident.reservations.document-information')
+            </x-ui.card>
+        @endif
+    </div>
+
+    <aside class="rr-detail-aside" aria-label="Appointment, payment and actions">
+        <x-ui.card title="Appointment" heading-id="appointment-heading" data-reveal>
+            <div class="rr-appt">
+                <span class="rr-date-chip is-lg" aria-hidden="true"><small>{{ $date->format('M') }}</small>{{ $date->format('j') }}</span>
+                <div class="min-w-0"><b><time datetime="{{ $date->toDateString() }}">{{ $date->format('l, F j, Y') }}</time></b><span>{{ $details->session() }}</span></div>
             </div>
-            <div class="rv-side-block">@include('reservations.payment-status', ['admin' => false])</div>
-            <div class="rv-side-block"><a href="{{ route('resident.request-status.show', $reservation) }}" class="btn btn-outline-primary w-100">Track request status</a></div>
-        </section>
+            @include('reservations.appointment-note')
+            <dl class="rr-kv">
+                <dt>Submitted</dt><dd><time datetime="{{ $reservation->created_at->toIso8601String() }}">{{ $reservation->created_at->timezone('Asia/Manila')->format('M j, Y, g:i A') }}</time></dd>
+                <dt>Last updated</dt><dd><time datetime="{{ $reservation->updated_at->toIso8601String() }}">{{ $reservation->updated_at->timezone('Asia/Manila')->format('M j, Y, g:i A') }}</time></dd>
+            </dl>
+            <p class="app-note mt-2 mb-0">Times are shown in Philippine time.</p>
+        </x-ui.card>
+
+        <x-ui.card title="Fee and payment" heading-id="fee-heading" class="rr-fee-card" data-reveal>
+            <x-slot:actions><span class="rr-pay-badge {{ $details->paymentTone() }}">{{ $paymentStatus->label() }}</span></x-slot:actions>
+            <dl class="rr-kv">
+                <dt>Service Fee</dt><dd>{{ \App\Support\ServiceFee::format($reservation->fee_snapshot) }}</dd>
+                <dt>How to pay</dt><dd>On-site, at the barangay hall</dd>
+            </dl>
+            @include('reservations.payment-status', ['admin' => false])
+        </x-ui.card>
+
+        @if($reservation->qrTicket && $status->canDisplayQrTicket())
+            <a class="rr-ticket-shortcut" href="{{ route('resident.qr-tickets.show', $reservation->qrTicket) }}" data-reveal>
+                <span class="rr-ticket-shortcut-icon" aria-hidden="true"><x-app-icon name="qr"/></span>
+                <span class="min-w-0"><b>{{ $status === \App\Enums\ReservationStatus::Completed ? 'Historical QR ticket' : 'Your QR ticket' }}</b><small>{{ $status === \App\Enums\ReservationStatus::Completed ? 'Kept for your records.' : 'Show it at the barangay hall.' }}</small></span>
+                <x-app-icon name="arrow"/>
+            </a>
+        @endif
+
         @include('resident.reservations.cancellation-form')
         @include('reservations.followups')
     </aside>
-
-    <div class="rv-detail-main">
-        <section class="card dashboard-panel rv-section" aria-labelledby="reservation-info-heading">
-            <div class="dashboard-panel-heading"><h2 id="reservation-info-heading"><span class="panel-icon is-green" aria-hidden="true"><x-app-icon name="calendar"/></span>Reservation information</h2></div>
-            <div class="rv-section-body">
-                <dl class="rv-facts">
-                    <div><dt>Service Fee</dt><dd>{{ \App\Support\ServiceFee::format($reservation->fee_snapshot) }}</dd></div>
-                    <div><dt>Schedule date</dt><dd><time datetime="{{ $date->toDateString() }}">{{ $date->format('M j, Y') }}</time></dd></div>
-                    <div><dt>Time</dt><dd>{{ $timeRange }}</dd></div>
-                    <div><dt>Submitted</dt><dd><time datetime="{{ $reservation->created_at->toIso8601String() }}">{{ $reservation->created_at->timezone('Asia/Manila')->format('M j, Y, g:i A') }}</time></dd></div>
-                    <div><dt>Last updated</dt><dd><time datetime="{{ $reservation->updated_at->toIso8601String() }}">{{ $reservation->updated_at->timezone('Asia/Manila')->format('M j, Y, g:i A') }}</time></dd></div>
-                </dl>
-                @include('reservations.appointment-note')
-                <p class="app-note mt-2 mb-0">Times are shown in Philippine time.</p>
-                @include('resident.reservations.document-information')
-            </div>
-        </section>
-        <section class="card dashboard-panel rv-section" aria-labelledby="requirements-heading">
-            <div class="dashboard-panel-heading"><h2 id="requirements-heading"><span class="panel-icon is-gold" aria-hidden="true"><x-app-icon name="document"/></span>Requirements and documents</h2></div>
-            <div class="rv-section-body">
-                @include('resident.reservations.historical-requirements')
-                @include('resident.reservations.attachments', ['attachmentRoute' => 'resident.reservations.attachments.download'])
-                @if($reservation->document_template_snapshot)<a class="btn btn-outline-primary mt-3" href="{{ route('resident.reservations.document-preview.show', $reservation) }}">Preview Document</a>@endif
-            </div>
-        </section>
-    </div>
 </div>
 @endsection

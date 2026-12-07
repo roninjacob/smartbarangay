@@ -63,11 +63,13 @@ class DashboardController extends Controller
     private function shellData(Request $request): array
     {
         $role = $request->user()->role;
+        // Page titles match the navigation labels: "Dashboard" for the Admin, "Home" for the Resident.
+        $title = $role === UserRole::Admin ? 'Dashboard' : 'Home';
 
         return [
             'roleLabel' => $role === UserRole::Admin ? 'Admin' : 'Resident',
             'navigation' => config('navigation.'.$role->value),
-            'dashboardDate' => now('Asia/Manila'), 'pageTitle' => 'Dashboard', 'pageHeading' => 'Dashboard',
+            'dashboardDate' => now('Asia/Manila'), 'pageTitle' => $title, 'pageHeading' => $title,
         ];
     }
 }

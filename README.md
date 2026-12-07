@@ -25,7 +25,7 @@ Resident
 - Registration, login, email verification, password reset, pre-verification email change
 - Dashboard, profile (with profile picture and demographic details), personal settings
 - Reservation wizard: service, requirements and uploads, document information, schedule, confirmation
-- My Reservations, request status tracking, cancellation and cancellation requests
+- My Requests (request list and status tracking in one place), cancellation and cancellation requests
 - QR tickets for approved requests
 - Personalized document preview and generated certificate download
 - In-app notifications

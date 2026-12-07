@@ -1,13 +1,20 @@
 @props(['user', 'roleLabel', 'picture' => null, 'placement' => 'topbar'])
-{{-- The account menu, opened by the topbar avatar and by the sidebar user card (the same links in both):
-     who is signed in, Profile / Account Settings, Settings, the public website and Logout. --}}
+{{-- The account menu, opened by the topbar avatar, the sidebar user card and the Resident bottom bar "Account"
+     item (the same links in all three): who is signed in, Profile / Account Settings, Settings, the public
+     website and Logout. --}}
 @php
     $prefix = $user->role->value;
     $inSidebar = $placement === 'sidebar';
+    $inTabbar = $placement === 'tabbar';
+    $accountCurrent = request()->routeIs($prefix.'.profile.*', $prefix.'.settings.*');
     $avatar = $picture ? '<img src="'.e($picture).'" alt="">' : e($user->initials());
 @endphp
-<div @class(['dropdown app-account-menu', 'dropup' => $inSidebar, 'is-sidebar' => $inSidebar])>
-    @if($inSidebar)
+<div @class(['dropdown app-account-menu', 'dropup' => $inSidebar || $inTabbar, 'is-sidebar' => $inSidebar, 'is-tabbar' => $inTabbar])>
+    @if($inTabbar)
+        <button type="button" @class(['resident-mobile-link', 'is-current' => $accountCurrent]) data-bs-toggle="dropdown" aria-expanded="false" data-account-menu-button>
+            <x-app-icon name="account"/><span>Account</span>
+        </button>
+    @elseif($inSidebar)
         <button type="button" class="app-sidebar-user" data-bs-toggle="dropdown" aria-expanded="false" data-account-menu-button>
             <span class="app-avatar" aria-hidden="true">{!! $avatar !!}</span>
             <span class="app-sidebar-user-text"><strong>{{ $user->name }}</strong><small>{{ $roleLabel }}</small></span>

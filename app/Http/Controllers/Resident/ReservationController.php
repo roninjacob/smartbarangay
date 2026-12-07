@@ -18,6 +18,7 @@ use App\Services\ReservationFileUploads;
 use App\Services\ReservationNotifications;
 use App\Services\ResidentSchedulePicker;
 use App\Services\ScheduleAvailability;
+use App\View\Presenters\ReservationWizardPresenter;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,7 +40,7 @@ class ReservationController extends Controller
             $draft = [];
         }
 
-        return $this->page(1, ['services' => Service::active()->withCount('serviceRequirements')->byName()->get(), 'draft' => $draft,
+        return $this->page(1, ['services' => Service::active()->withCount('serviceRequirements')->with('serviceRequirements')->byName()->get(), 'draft' => $draft,
             // One occupying request per service: service id => that request's id.
             'activeRequests' => $request->user()->reservations()->occupyingSlot()->inSubmissionOrder()->get(['id', 'service_id'])
                 ->unique('service_id')->pluck('id', 'service_id')->all()]);
@@ -379,8 +380,9 @@ class ReservationController extends Controller
     {
         return view('resident.reservations.wizard', [
             'roleLabel' => 'Resident', 'navigation' => config('navigation.resident'),
-            'dashboardDate' => now('Asia/Manila'), 'pageTitle' => 'New Reservation',
-            'pageHeading' => 'New Reservation', 'pageSection' => 'My services', 'step' => $step,
+            'dashboardDate' => now('Asia/Manila'), 'pageTitle' => 'New request',
+            'pageHeading' => 'New request', 'pageSection' => 'My services', 'step' => $step,
+            'wizard' => new ReservationWizardPresenter($step),
             ...$data,
         ]);
     }

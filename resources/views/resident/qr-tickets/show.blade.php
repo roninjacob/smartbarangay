@@ -1,52 +1,58 @@
 @extends('layouts.authenticated')
-@section('breadcrumbs')<li><a href="{{ route('resident.qr-tickets.index') }}">QR Tickets</a></li>@endsection
+@section('breadcrumbs')<li><a href="{{ route('resident.qr-tickets.index') }}">QR tickets</a></li>@endsection
 @section('dashboard')
-@php
-    $status = $reservation->status;
-    $completed = $status === \App\Enums\ReservationStatus::Completed;
-@endphp
-<div class="rv-ticket-page">
-    <a href="{{ route('resident.qr-tickets.index') }}" class="rv-back reservation-details-back"><x-app-icon name="arrow"/>Back to My QR Tickets</a>
-    <div class="rv-callout tone-{{ $status->value }} mb-4">
-        <span class="rv-callout-icon" aria-hidden="true"><x-app-icon name="{{ $completed ? 'status' : 'qr' }}"/></span>
-        <div>
-            @if($completed)
-                <strong>Historical ticket — request completed</strong><p>This ticket is retained for your records. It is not an active pickup ticket.</p>
-            @elseif($status->canReceiveQrTicket())
-                <strong>{{ $status === \App\Enums\ReservationStatus::ReadyForPickup ? 'Your document is ready for pickup' : 'Your QR ticket is available' }}</strong>
-                <p>{{ $status->residentMessage() }}</p>
-            @else
-                <strong>QR ticket unavailable</strong><p>{{ $status->residentMessage() }} This ticket cannot be presented for pickup.</p>
-            @endif
-        </div>
+{{-- One QR ticket (06D), made for a phone held up to the scanner: a large code on white with its quiet zone,
+     the request, the appointment and what to bring. Data: ResidentTicketPresenter::state(). --}}
+@php($state = $presenter->state($ticket))
+@php($date = $reservation->appointment->date)
+<div class="rr-ticket-page">
+    <a href="{{ route('resident.qr-tickets.index') }}" class="rv-back"><x-app-icon name="chevron-left"/>QR tickets</a>
+
+    <div class="rr-ticket-state {{ $state['tone'] }}" role="status">
+        <span class="rr-ticket-state-icon" aria-hidden="true"><x-app-icon :name="$state['icon']"/></span>
+        <div class="min-w-0"><strong>{{ $state['title'] }}</strong><p>{{ $state['text'] }}</p></div>
     </div>
 
-    <article @class(['rv-ticket', 'is-historical' => $completed]) aria-labelledby="qr-ticket-heading">
-        <header class="rv-ticket-head">
+    <article @class(['rr-ticket', 'is-historical' => ! $state['active']]) aria-labelledby="qr-ticket-heading">
+        <header class="rr-ticket-head">
             <x-brand-mark/>
             <div><strong>SmartBarangay</strong><small>Barangay Calayo · Nasugbu, Batangas</small></div>
         </header>
-        @if($status->canDisplayQrTicket())
-            <figure class="rv-ticket-qr m-0">
-                <div class="rv-ticket-qr-frame"><img src="{{ route('resident.qr-tickets.image', $ticket) }}" width="320" height="320" alt="{{ $completed ? 'Historical QR ticket' : 'QR ticket' }} for request #{{ $reservation->id }}"></div>
-                <figcaption><p>{{ $completed ? 'Historical record' : 'Hold your screen steady with the whole code visible. Increase brightness if needed.' }}</p></figcaption>
+        @if($state['showCode'])
+            <figure class="rr-ticket-qr">
+                <div class="rr-ticket-qr-frame"><img src="{{ route('resident.qr-tickets.image', $ticket) }}" width="320" height="320" alt="{{ $state['active'] ? 'QR ticket' : 'Historical QR ticket' }} for request #{{ $reservation->id }}"></div>
+                <figcaption>
+                    @if($state['active'])
+                        <x-app-icon name="info"/><span>Turn your screen brightness up and hold the phone steady with the whole code visible.</span>
+                    @else
+                        <span>Historical record</span>
+                    @endif
+                </figcaption>
             </figure>
         @endif
-        <div class="rv-ticket-cut" aria-hidden="true"></div>
-        <div class="rv-ticket-body">
-            <div class="rv-card-top"><span class="rv-card-ref">Request #{{ $reservation->id }}</span><x-ui.status-badge :status="$status"/></div>
-            <h2 id="qr-ticket-heading">{{ $reservation->service->name }}</h2>
-            <dl class="rv-ticket-grid">
-                <div><dt>Date</dt><dd>{{ $reservation->appointment->date->format('l, F j, Y') }}</dd></div>
-                <div><dt>Time</dt><dd>{{ $reservation->appointment_time_range }}</dd></div>
-                <div><dt>Request</dt><dd>#{{ $reservation->id }}</dd></div>
-                <div><dt>Issued</dt><dd>{{ $ticket->generated_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }}</dd></div>
+        <div class="rr-ticket-cut" aria-hidden="true"></div>
+        <div class="rr-ticket-body">
+            <div class="rr-card-top"><span class="rr-card-ref">Request #{{ $reservation->id }}</span><x-ui.status-badge :status="$reservation->status"/></div>
+            <h2 id="qr-ticket-heading" class="rr-ticket-title">{{ $reservation->service->name }}</h2>
+            <div class="rr-appt">
+                <span class="rr-date-chip is-lg" aria-hidden="true"><small>{{ $date->format('M') }}</small>{{ $date->format('j') }}</span>
+                <div class="min-w-0"><b><time datetime="{{ $date->toDateString() }}">{{ $date->format('l, F j, Y') }}</time></b><span>{{ $presenter->session($ticket) }}</span></div>
+            </div>
+            <dl class="rr-kv">
+                <dt>Request</dt><dd>#{{ $reservation->id }}</dd>
+                <dt>Issued</dt><dd>{{ $ticket->generated_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }}</dd>
             </dl>
+            @if($state['active'])
+                <ul class="rr-bring" aria-label="What to bring">
+                    <li><x-app-icon name="account"/>Bring a valid ID.</li>
+                    <li><x-app-icon name="cash"/>Pay any fee and pick up at the barangay hall.</li>
+                </ul>
+            @endif
             <p class="app-note mb-0">Show this QR at the barangay hall. Keep it private; it is linked to your request.</p>
         </div>
     </article>
-    <div class="rv-ticket-actions">
-        <a href="{{ route('resident.reservations.show', $reservation) }}" class="btn btn-outline-primary reservation-details-link">View Reservation</a>
+    <div class="rr-ticket-actions">
+        <a href="{{ route('resident.reservations.show', $reservation) }}" class="btn btn-secondary">View request details</a>
     </div>
 </div>
 @endsection

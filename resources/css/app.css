@@ -23,6 +23,7 @@
 
 @import './dashboard.css';
 @import './requests.css';
+@import './resident.css';
 @import './calendar.css';
 @import './reports.css';
 @import './admin.css';

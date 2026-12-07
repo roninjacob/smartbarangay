@@ -77,12 +77,14 @@ class UiFoundationTest extends TestCase
         foreach (['Daily work', 'Insights', 'System'] as $adminGroup) {
             $this->assertStringNotContainsString($adminGroup, $nav);
         }
-        foreach (['resident.home', 'resident.reservations.create', 'resident.reservations.index', 'resident.qr-tickets.index', 'resident.request-status.index'] as $routeName) {
+        foreach (['resident.home', 'resident.reservations.create', 'resident.reservations.index', 'resident.qr-tickets.index'] as $routeName) {
             $this->assertStringContainsString('href="'.route($routeName).'"', $nav, $routeName);
         }
+        // Prompt 06D: Request Status merged into My Requests; its old URL only redirects.
+        $this->assertStringNotContainsString('href="'.route('resident.request-status.index').'"', $nav);
         $this->assertSame(1, preg_match('#<nav class="resident-mobile-nav".*?</nav>#s', $html, $bottom));
         $this->assertStringNotContainsString('/admin', $bottom[0]);
-        foreach (['Home', 'Requests', 'QR tickets', 'Account'] as $label) {
+        foreach (['Home', 'My Requests', 'QR tickets', 'Account'] as $label) {
             $this->assertStringContainsString('<span>'.$label.'</span>', $bottom[0]);
         }
     }

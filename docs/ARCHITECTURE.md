@@ -110,6 +110,11 @@ and change nothing; the controller builds them and passes them to the view.
 | `ReportChartPresenter` | `admin/reports/*` | chart geometry and a takeaway title from the report services' data (columns, service bars, status donut, collections line) |
 | `ServiceSetupPresenter` | `admin/services/setup` and its four steps | step list with done/current/todo states and links, Back/Continue links, readiness label, the activation warning text, the review checklist |
 | `DocumentDesignerPresenter` | `admin/document-builder/designer` | the designer's JSON (fields with sample values, placements, version, PDF URL, typography) and the field groups for the side panel |
+| `ReservationWizardPresenter` | `resident/reservations/wizard` and steps 1–4 | the four steps with done/current/todo states and back links, step label, whether step 1 shows the search, one service card (fee in words, what to bring, why it cannot be chosen), the reviewed fee |
+| `ResidentRequestListPresenter` | `resident/reservations/index` (My Requests) | filter chips with counts, the Active and Past sections, one card per request (date, session, progress, next step, submitted date) |
+| `ResidentRequestPresenter` | `resident/reservations/show` | the one next action per status, the status timeline rows and their resident messages, progress, payment badge tone, session text |
+| `ResidentTicketPresenter` | `resident/qr-tickets/*` | ticket card lines and the ticket state (ready, historical, unavailable) with its wording |
+| `ResidentRequestCopy` | shared by the four above | plain resident wording: next step per status, session line ("Morning · 8:00 AM – 12:00 PM"), "Free" for a zero fee, flow progress |
 
 The queries these pages need are model scopes: `Reservation::adminFilters()`, `dayAgenda()`,
 `submittedBetween()`, `Schedule::daySessions()` and `User::residentChangeNotices()`.
@@ -160,6 +165,31 @@ existing rules are unchanged.
 The bundled set stays DejaVu Serif Condensed (default) and DejaVu Sans Condensed. Liberation Serif was not
 added: no official copy was available offline (only Liberation Sans ships inside `pdfjs-dist`), and the task
 forbids unofficial downloads.
+
+## Resident pages (06D)
+
+| Page | Route | View | Data |
+| --- | --- | --- | --- |
+| Home | `resident.home` | `dashboards/resident` | `ResidentHomePresenter` |
+| New request (4 steps) | `resident.reservations.create`, `.requirements`, `.schedule`, `.confirm` (+ their POSTs, `.store`) | `resident/reservations/wizard` + `step-1`…`step-4` | `ReservationWizardPresenter`; draft and tokens in the `reservation_wizard` session as before |
+| My Requests | `resident.reservations.index` (`?view=all,active,completed,closed,history`, `?search=`) | `resident/reservations/index` | `Reservation::inResidentView()`, `activeFirst()`, `newestFirst()`, `countsByStatus()`; `ResidentRequestListPresenter` |
+| Request details | `resident.reservations.show` (`?page=` pages the timeline) | `resident/reservations/show` | `residentVisibleHistories()`; `ResidentRequestPresenter` |
+| QR tickets | `resident.qr-tickets.index`, `.show` | `resident/qr-tickets/index`, `show` | `QrTicket::ownedBy()`; `ResidentTicketPresenter` |
+
+- The bottom bar (phones and tablets) has Home, My Requests, QR tickets and Account; the sidebar shows the same
+  pages plus New request and Notifications. Page titles are the navigation labels.
+- My Requests replaces the separate My Reservations and Request Status pages. The old URLs stay as redirects:
+  `GET resident/request-status` → My Requests, `GET resident/request-status/{reservation}` → the request details
+  (the `page` query is kept). The details redirect loads the reservation through the resident's own
+  `reservations()` first, so a foreign or missing id is still a 404 and no history is read.
+- The details page merges the old details (appointment, requirements, files, answers, payment, follow-ups) with
+  the old status timeline. Timeline messages keep the resident wording: "Message from the office:" for a
+  rejection or an office cancellation, "Note from the office:" for the other office notes (missed appointment,
+  a decided cancellation request), and "Your cancellation reason:". `residentVisibleHistories()` exposes only an
+  `office_cancelled` flag, never the notes.
+- Cancelling a Pending request is the same POST (`resident.reservations.cancel`, `reason` required, max 2000)
+  through the shared confirm dialog (`data-confirm`), not a modal; it returns to the request details.
+- Uploads stay on the review step, where they are submitted with the request; step 2 lists what to prepare.
 
 ### Navigation
 
@@ -312,7 +342,8 @@ stylesheets (`landing.css`, `auth.css`, `qr-verification.css`) still read; the a
 | `motion.css` | reveal and stagger, lift, press, chart draw-in, toast slide, theme cross-fade, reduced motion |
 | `utilities.css` | small layout helpers (`u-grid-2`, `u-stack`, `u-row`, `u-num`, `min-w-0`) |
 | `dashboard.css` | Admin dashboard (screen 1) and Resident Home (screen 4) |
-| `requests.css` | request lists, request details (screen 2), the new-request wizard, QR tickets, resident request pages |
+| `requests.css` | Admin request list and details (screen 2) and the shared `rv-*` pieces (chips, option cards, action bar, back link, files, wizard card) |
+| `resident.css` | resident pages from 06D (`rr-*`): wizard header and steps, My Requests cards, request details, QR ticket list and page, the bottom-bar Account tab |
 | `calendar.css` | Admin schedules calendar and the resident schedule step (screen 4) |
 | `reports.css` | report filters, chart cards and tables (screen 3) |
 | `admin.css` | residents, activity log and the admin rules still shared by other pages (services and sitios moved to `setup.css` in 06C) |
@@ -331,7 +362,8 @@ theme cross-fade and reduced-motion rules (`motion.css`), which must win over ev
 - Topbar: page title, the Admin request search (a GET form to the request list, `search` field), theme switch,
   bell and the avatar. Residents also get the bottom bar on phones and tablets.
 - Account menu (`x-account-menu`, 06B-3): the topbar avatar and the sidebar user card open the same dropdown
-  with Profile / Account Settings, Settings, Public website and Logout. The sidebar keeps only page links and
+  with Profile / Account Settings, Settings, Public website and Logout. On phones the resident bottom bar's
+  Account tab opens it too (06D). The sidebar keeps only page links and
   scrolls on its own, so the user card never covers an item.
 - Page titles and headings use the sidebar label of the page (Requests, Schedules, Residents, …); details pages
   use the record (Request #id, the resident's name) with the list as breadcrumb.

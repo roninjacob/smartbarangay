@@ -77,12 +77,12 @@
                 <a class="btn btn-secondary" href="{{ route('resident.reservations.schedule', ['month' => $picker['next']]) }}">See {{ $month->addMonth()->format('F') }}</a>
             @endif
         </div>
-        <x-ui.action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-secondary">Back to information</a></x-ui.action-bar>
+        <x-ui.action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-secondary"><x-app-icon name="chevron-left"/>Back</a></x-ui.action-bar>
     @else
         <h3 id="rc-sessions-heading" class="rc-sessions-heading">{{ $selected['heading'] }}</h3>
         @if($picker['sessions'] === [])
             <p class="rc-note">{{ $selected['note'] }}</p>
-            <x-ui.action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-secondary">Back to information</a></x-ui.action-bar>
+            <x-ui.action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-secondary"><x-app-icon name="chevron-left"/>Back</a></x-ui.action-bar>
         @else
             @if(! $bookableSessions && $selected['note'])<p class="rc-note">{{ $selected['note'] }}</p>@endif
             <form method="POST" action="{{ route('resident.reservations.schedule.select') }}" data-service-submit>
@@ -99,7 +99,7 @@
                         @endforeach
                     </div>
                 </fieldset>
-                <x-ui.action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-secondary">Back to information</a>@if($bookableSessions)<button class="btn btn-primary" type="submit">Review reservation <x-app-icon name="arrow"/></button>@endif</x-ui.action-bar>
+                <x-ui.action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-secondary"><x-app-icon name="chevron-left"/>Back</a>@if($bookableSessions)<button class="btn btn-primary btn-lg" type="submit">Continue <x-app-icon name="arrow"/></button>@endif</x-ui.action-bar>
             </form>
         @endif
     @endif

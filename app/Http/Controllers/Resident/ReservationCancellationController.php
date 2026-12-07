@@ -30,6 +30,6 @@ class ReservationCancellationController extends Controller
             app(ReservationNotifications::class)->record('cancelled', $owned, $history);
         });
 
-        return to_route('resident.request-status.show', $reservation)->with('status', 'Reservation cancelled. Your request and cancellation history have been preserved.');
+        return to_route('resident.reservations.show', $reservation)->with('status', 'Reservation cancelled. Your request and cancellation history have been preserved.');
     }
 }

@@ -383,8 +383,7 @@ class BookingSafetyTest extends TestCase
         $this->officeCancel($r)->assertSessionHasNoErrors();
         $this->actingAs($this->resident)->get(route('resident.reservations.show', $r))->assertOk()
             ->assertSee('Message from the office:')->assertSee('A submitted requirement could not be verified.');
-        $this->get(route('resident.request-status.show', $r))->assertOk()
-            ->assertSee('Message from the office:')->assertSee('A submitted requirement could not be verified.');
+        $this->get(route('resident.request-status.show', $r))->assertRedirect(route('resident.reservations.show', $r));
         $other = User::factory()->residencyApproved()->create(['role' => UserRole::Resident, 'is_active' => true]);
         $this->actingAs($other)->get(route('resident.reservations.show', $r))->assertNotFound();
         $this->get(route('resident.request-status.show', $r))->assertNotFound();

@@ -207,7 +207,7 @@ class ResidentCalendarPickerTest extends TestCase
             ->assertSee('action="'.route('resident.reservations.schedule.select').'"', false)
             ->assertSeeInOrder(['Morning', '8:00 AM – 12:00 PM', '20 places left', '9:30 AM – 10:30 AM', 'Full', 'Afternoon', '1:00 PM – 5:00 PM', 'Few left · 1 place left'])
             ->assertSee('id="schedule-'.$odd->id.'" type="radio" name="schedule_id" value="'.$odd->id.'" class="rv-option-input"  disabled', false)
-            ->assertSee('Review reservation');
+            ->assertSee('type="submit">Continue', false);
         $cards = collect($this->picker(['date' => '2026-12-14'])['sessions'])->keyBy('id');
         $this->assertSame(['Morning, 8:00 AM – 12:00 PM', '9:30 AM – 10:30 AM'], [$cards[$morning->id]['label'], $cards[$odd->id]['label']]);
         $this->assertNull($cards[$odd->id]['session']);
@@ -224,7 +224,7 @@ class ResidentCalendarPickerTest extends TestCase
         $this->book($this->slot('2026-12-16', capacity: 1));
         $this->startWizard();
         $this->step(['date' => '2026-12-17'])->assertSee('The office is closed on this day: Barangay Day.')->assertDontSee('data-rc-session', false);
-        $this->step(['date' => '2026-12-16'])->assertSee('This day is full. Please choose another day.')->assertDontSee('Review reservation');
+        $this->step(['date' => '2026-12-16'])->assertSee('This day is full. Please choose another day.')->assertDontSee('type="submit">Continue', false);
         $this->step(['date' => '2026-12-18'])->assertSee('There are no sessions on this day.');
     }
 
@@ -288,7 +288,7 @@ class ResidentCalendarPickerTest extends TestCase
         $this->startWizard();
         $this->step(['month' => '2026-12', 'date' => '2026-12-14'])->assertSee('Afternoon');
         $this->post(route('resident.reservations.schedule.select'), ['schedule_id' => $afternoon->id])->assertRedirect(route('resident.reservations.confirm'));
-        $this->get(route('resident.reservations.confirm'))->assertOk()->assertSee('Afternoon, 1:00 PM – 5:00 PM');
+        $this->get(route('resident.reservations.confirm'))->assertOk()->assertSee('Afternoon · 1:00 PM – 5:00 PM');
         $this->post(route('resident.reservations.store'), ['confirmation_token' => session('reservation_wizard.confirmation_token')])
             ->assertRedirect(route('resident.home'))->assertSessionHas('status', 'Reservation submitted successfully. Your request is Pending.');
 

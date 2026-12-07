@@ -64,7 +64,7 @@
     @if($errors->any())<x-ui.toast tone="error" title="Not saved" :message="$errors->first()"/>@endif
 </div>
 @if($shellUser->role === \App\Enums\UserRole::Resident)
-    <x-resident-mobile-navigation/>
+    <x-resident-mobile-navigation :user="$shellUser" :picture="$shellPicture"/>
 @endif
 <x-ui.confirm-dialog/>
 @if($shellIsAdmin)

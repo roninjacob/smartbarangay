@@ -226,8 +226,8 @@
 }
 
 /* Residency status banner (mockup .notice): an icon tile, the status in words, the office message. */
-.residency-banner { display: flex; align-items: flex-start; gap: 14px; padding: 18px 20px; border: 1px solid var(--ds-border); border-left: 4px solid var(--ds-st-completed-fg); border-radius: var(--ds-radius); background: var(--ds-surface); box-shadow: var(--ds-shadow); }
-.residency-banner.is-pending { border-left-color: var(--ds-accent); background: linear-gradient(120deg, var(--ds-accent-tint), var(--ds-surface) 70%); }
+.residency-banner { display: flex; align-items: flex-start; gap: 14px; padding: 18px 20px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius); background: linear-gradient(120deg, var(--ds-st-completed-bg), var(--ds-surface) 70%); box-shadow: var(--ds-shadow); }
+.residency-banner.is-pending { background: linear-gradient(120deg, var(--ds-accent-tint), var(--ds-surface) 70%); }
 .residency-banner-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 12px; background: var(--ds-st-completed-bg); color: var(--ds-st-completed-fg); }
 .residency-banner-icon .app-icon { width: 20px; height: 20px; flex-basis: 20px; }
 .residency-banner.is-pending .residency-banner-icon { background: var(--ds-accent-tint); color: var(--ds-accent-text); }

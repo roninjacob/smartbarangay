@@ -76,8 +76,9 @@ class ResidentReservationViewingTest extends TestCase
 
     public function test_empty_state_links_to_creation_and_dashboard_links_to_list(): void
     {
-        $this->actingAs($this->user())->get('/resident/reservations')->assertOk()->assertSee('No reservations yet')
-            ->assertSee('Create your first reservation')->assertSee(route('resident.reservations.create'), false);
+        // Prompt 06D: My Requests empty state.
+        $this->actingAs($this->user())->get('/resident/reservations')->assertOk()->assertSee('No requests yet')
+            ->assertSee('New request')->assertSee(route('resident.reservations.create'), false);
         $this->get('/resident/home')->assertOk()->assertSee(route('resident.reservations.index'), false);
         $response = $this->get('/resident/reservations/create')->assertOk();
         // One active destination in each of the sidebar and Resident quick navigation.
@@ -95,18 +96,19 @@ class ResidentReservationViewingTest extends TestCase
         Model::preventLazyLoading();
         DB::enableQueryLog();
         DB::flushQueryLog();
-        $this->actingAs($resident)->get('/resident/reservations')->assertOk()->assertSee('Showing 1–10 of 11 reservations')
+        $this->actingAs($resident)->get('/resident/reservations')->assertOk()->assertSee('Showing 1–10 of 11 requests')
             ->assertSeeInOrder(['Own document 11', 'Own document 10', 'Own document 02'])->assertDontSee('Own document 01')
             ->assertDontSee('Foreign newest record');
         $queries = array_filter(DB::getQueryLog(), fn ($query) => str_starts_with(strtolower($query['query']), 'select'));
         $this->assertCount(2, array_filter($queries, fn ($query) => str_contains($query['query'], '"notifications"')));
         // Prompt 04b: session labels read the office-hours times once per request (4 -> 5).
-        $this->assertLessThanOrEqual(5, count($queries) - 2);
+        // Prompt 06D: one grouped count per status feeds the My Requests filter chips (5 -> 6).
+        $this->assertLessThanOrEqual(6, count($queries) - 2);
         DB::disableQueryLog();
-        $this->get('/resident/reservations?page=2')->assertOk()->assertSee('Showing 11–11 of 11 reservations')
+        $this->get('/resident/reservations?page=2')->assertOk()->assertSee('Showing 11–11 of 11 requests')
             ->assertSee('Own document 01')->assertDontSee('Own document 11')->assertDontSee('Foreign newest record');
-        $this->get('/resident/reservations?page=99')->assertOk()->assertSee('No reservations on this page')
-            ->assertSee('Back to first page')->assertDontSee('No reservations yet');
+        $this->get('/resident/reservations?page=99')->assertOk()->assertSee('No requests on this page')
+            ->assertSee('Back to first page')->assertDontSee('No requests yet');
     }
 
     public function test_details_show_service_schedule_status_and_readonly_current_requirements(): void
@@ -123,7 +125,7 @@ class ResidentReservationViewingTest extends TestCase
             ->assertViewIs('resident.reservations.show')->assertSee('Barangay Clearance')->assertSee('For employment and official transactions.')
             ->assertSee('Sunday, November 1, 2026')->assertSee('9:00 AM')->assertSee('10:00 AM')->assertSee('Pending')
             ->assertSee('Submitted')->assertSee('Last updated')->assertSee('Valid ID')->assertSee('Bring an original copy.')
-            ->assertSee('Required')->assertSee('Optional')->assertSee('Back to My Reservations')
+            ->assertSee('Required')->assertSee('Optional')->assertSee('Back to My Requests')
             ->assertDontSee('Private admin note')->assertDontSee('type="file"', false)->assertDontSee('Approve Reservation')
             ->assertHeader('Cache-Control', 'no-store, private');
         // One active destination in each of the sidebar and Resident quick navigation.

@@ -2,20 +2,21 @@
 
 return [
     'resident' => [
+        // The same destinations as the phone bottom bar (Home, My Requests, QR tickets, Account menu).
         'Overview' => [
-            ['label' => 'Dashboard', 'icon' => 'dashboard', 'route' => 'resident.home'],
+            ['label' => 'Home', 'icon' => 'dashboard', 'route' => 'resident.home'],
             ['label' => 'Notifications', 'icon' => 'bell', 'route' => 'resident.notifications.index', 'active' => 'resident.notifications.*'],
         ],
         'My services' => [
-            ['label' => 'New Reservation', 'icon' => 'plus', 'route' => 'resident.reservations.create', 'active' => [
+            ['label' => 'New request', 'icon' => 'plus', 'route' => 'resident.reservations.create', 'active' => [
                 'resident.reservations.create', 'resident.reservations.service', 'resident.reservations.requirements*',
                 'resident.reservations.schedule*', 'resident.reservations.confirm', 'resident.reservations.store',
             ]],
-            ['label' => 'My Reservations', 'icon' => 'document', 'route' => 'resident.reservations.index', 'active' => [
-                'resident.reservations.index', 'resident.reservations.show',
+            ['label' => 'My Requests', 'icon' => 'document', 'route' => 'resident.reservations.index', 'active' => [
+                'resident.reservations.index', 'resident.reservations.show', 'resident.reservations.document-preview.*',
+                'resident.reservations.generated.*',
             ]],
-            ['label' => 'My QR Tickets', 'icon' => 'qr', 'route' => 'resident.qr-tickets.index', 'active' => 'resident.qr-tickets.*'],
-            ['label' => 'Request Status', 'icon' => 'status', 'route' => 'resident.request-status.index', 'active' => 'resident.request-status.*'],
+            ['label' => 'QR tickets', 'icon' => 'qr', 'route' => 'resident.qr-tickets.index', 'active' => 'resident.qr-tickets.*'],
         ],
     ],
     'admin' => [

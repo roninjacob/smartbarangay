@@ -9,6 +9,7 @@ import './services';
 import './sitios';
 import './document-preview';
 import './reservations';
+import './resident-requests';
 import './profile';
 import './user-preferences';
 import './qr-verification';

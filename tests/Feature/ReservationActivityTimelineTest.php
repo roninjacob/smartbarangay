@@ -190,7 +190,7 @@ class ReservationActivityTimelineTest extends TestCase
                 ->assertDontSee($r->document->stored_path, false)->assertDontSee('PRIVATE SCANNED CREDENTIAL')->assertDontSee('Edit log')->assertDontSee('Delete log');
         }
         $this->assertSame($before, $this->fingerprint());
-        $this->actingAs($r->user)->get(route('resident.request-status.show', $r))->assertOk()->assertDontSee('Authoritative Admin')->assertDontSee('Internal note')->assertDontSee('QR usage does not match');
+        $this->actingAs($r->user)->get(route('resident.reservations.show', $r))->assertOk()->assertDontSee('Authoritative Admin')->assertDontSee('Internal note')->assertDontSee('QR usage does not match');
         $this->post(route('admin.reservation-logs.index'))->assertStatus(405);
     }
 

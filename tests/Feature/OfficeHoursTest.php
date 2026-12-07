@@ -468,10 +468,11 @@ class OfficeHoursTest extends TestCase
         $this->get(route('resident.reservations.schedule', ['date' => '2026-12-12']))->assertOk()
             ->assertSee('9:30 AM – 10:30 AM')->assertDontSee('<span class="rv-option-title">Morning', false);
         $this->post(route('resident.reservations.schedule.select'), ['schedule_id' => $morning->id])->assertRedirect(route('resident.reservations.confirm'));
-        $this->get(route('resident.reservations.confirm'))->assertOk()->assertSee('Morning, 8:00 AM – 12:00 PM');
+        // Prompt 06D: resident pages show the session as "Morning · 8:00 AM – 12:00 PM".
+        $this->get(route('resident.reservations.confirm'))->assertOk()->assertSee('Morning · 8:00 AM – 12:00 PM');
         $this->post(route('resident.reservations.store'), ['confirmation_token' => session('reservation_wizard.confirmation_token')])->assertRedirect();
         $reservation = Reservation::sole();
-        $this->get(route('resident.reservations.show', $reservation))->assertOk()->assertSee('Morning, 8:00 AM – 12:00 PM');
+        $this->get(route('resident.reservations.show', $reservation))->assertOk()->assertSee('Morning · 8:00 AM – 12:00 PM');
         $this->assertSame('Morning', $reservation->appointment_session);
         $this->assertSame('9:30 AM – 10:30 AM', $odd->timeLabel());
 

@@ -8,23 +8,28 @@ use App\Http\Requests\Resident\FilterReservationsRequest;
 use App\Models\Reservation;
 use App\Services\ReservationFollowups;
 use App\Services\ReservationPayments;
+use App\View\Presenters\ResidentRequestListPresenter;
+use App\View\Presenters\ResidentRequestPresenter;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/** My Requests (06D): one list and one details page for every request of the signed-in Resident. */
 class ReservationViewController extends Controller
 {
     public function index(FilterReservationsRequest $request): View
     {
         $filters = $request->validated();
+        $view = $filters['view'] ?? '';
+        $search = trim($filters['search'] ?? '');
         $reservations = $request->user()->reservations()->with(['service', 'schedule'])
-            ->inResidentView($filters['view'] ?? 'all')
+            ->inResidentView($view)
             ->withStatus($filters['status'] ?? null)
-            ->searchServiceOrNumber(trim($filters['search'] ?? ''))
-            ->newestFirst()->paginate(10)->withQueryString();
+            ->searchServiceOrNumber($search)
+            ->activeFirst()->newestFirst()->paginate(10)->withQueryString();
 
         return view('resident.reservations.index', [
-            ...$this->shellData('My Reservations'), 'filters' => $filters, 'statuses' => ReservationStatus::cases(),
-            'reservations' => $reservations,
+            ...$this->shellData('My Requests'), 'reservations' => $reservations,
+            'list' => new ResidentRequestListPresenter($reservations, Reservation::countsByStatus($request->user()->reservations()->getQuery()), $view, $search),
         ]);
     }
 
@@ -33,11 +38,14 @@ class ReservationViewController extends Controller
         // Scope the lookup before loading related information. Foreign and missing IDs both return 404.
         $ownedReservation = $request->user()->reservations()->whereKey($reservation)->firstOrFail();
         $ownedReservation->load(['service.serviceRequirements', 'schedule', 'attachments.requirementSnapshot', 'requirementSnapshots', 'documentAnswers', 'document.generator', 'payment', 'qrTicket']);
+        $histories = $ownedReservation->residentVisibleHistories($request->user())->paginate(10);
+        $paymentStatus = app(ReservationPayments::class)->status($ownedReservation);
 
         return view('resident.reservations.show', [
             ...$this->shellData('Request #'.$ownedReservation->id), 'reservation' => $ownedReservation,
             'residentMessage' => $this->officeMessage($ownedReservation),
-            'paymentStatus' => app(ReservationPayments::class)->status($ownedReservation),
+            'paymentStatus' => $paymentStatus, 'histories' => $histories,
+            'details' => new ResidentRequestPresenter($ownedReservation, $histories, $paymentStatus),
         ]);
     }
 
@@ -60,7 +68,7 @@ class ReservationViewController extends Controller
         return [
             'roleLabel' => 'Resident', 'navigation' => config('navigation.resident'),
             'dashboardDate' => now('Asia/Manila'), 'pageTitle' => $heading,
-            'pageHeading' => $heading, 'pageSection' => 'My Reservations',
+            'pageHeading' => $heading, 'pageSection' => 'My Requests',
         ];
     }
 }

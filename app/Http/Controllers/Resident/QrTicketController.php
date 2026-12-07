@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Resident;
 use App\Http\Controllers\Controller;
 use App\Models\QrTicket;
 use App\Services\QrTicketRenderer;
+use App\View\Presenters\ResidentTicketPresenter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -16,7 +17,7 @@ class QrTicketController extends Controller
             ->newestFirst()->paginate(10);
 
         return response()->view('resident.qr-tickets.index', [
-            ...$this->shellData('My QR Tickets'), 'tickets' => $tickets,
+            ...$this->shellData('QR tickets'), 'tickets' => $tickets, 'presenter' => new ResidentTicketPresenter,
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -26,7 +27,8 @@ class QrTicketController extends Controller
             ->with(['reservation.service', 'reservation.schedule'])->firstOrFail();
 
         return response()->view('resident.qr-tickets.show', [
-            ...$this->shellData('QR Ticket'), 'ticket' => $ticket, 'reservation' => $ticket->reservation,
+            ...$this->shellData('QR ticket'), 'ticket' => $ticket, 'reservation' => $ticket->reservation,
+            'presenter' => new ResidentTicketPresenter,
         ])->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
     }
 
@@ -46,6 +48,6 @@ class QrTicketController extends Controller
     private function shellData(string $heading): array
     {
         return ['roleLabel' => 'Resident', 'navigation' => config('navigation.resident'), 'dashboardDate' => now('Asia/Manila'),
-            'pageTitle' => $heading, 'pageHeading' => $heading, 'pageSection' => 'My QR Tickets'];
+            'pageTitle' => $heading, 'pageHeading' => $heading, 'pageSection' => 'QR tickets'];
     }
 }

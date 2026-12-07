@@ -1,42 +1,41 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-<x-ui.page-header subtitle="Tickets are issued after approval. Keep them private.">
-    <x-slot:actions><a href="{{ route('resident.reservations.index') }}" class="btn btn-outline-primary">My Reservations</a></x-slot:actions>
-</x-ui.page-header>
-<section class="dashboard-panel resident-reservation-list" aria-labelledby="ticket-list-heading">
-    <div class="dashboard-panel-heading">
-        <h2 id="ticket-list-heading"><span class="panel-icon is-gold" aria-hidden="true"><x-app-icon name="qr"/></span>Your tickets</h2>
-        @if($tickets->total() > 0)<span class="panel-count">{{ number_format($tickets->total()) }} {{ \Illuminate\Support\Str::plural('ticket', $tickets->total()) }}</span>@endif
-    </div>
-    @if($tickets->total() === 0)
-        <x-ui.empty-state title="No QR tickets yet" icon="qr"><p>QR tickets are issued after an eligible reservation is approved.</p>
-            <a href="{{ route('resident.reservations.index') }}" class="btn btn-outline-primary">View your reservations</a>
+{{-- QR tickets (06D): one card per ticket with the request, appointment and status. Data: ResidentTicketPresenter. --}}
+<x-ui.page-header subtitle="Tickets are issued after approval. Keep them private."/>
+
+@if($tickets->total() === 0)
+    <x-ui.card class="rr-empty-card">
+        <x-ui.empty-state title="No QR tickets yet" icon="qr">
+            <p>QR tickets are issued after an eligible reservation is approved.</p>
+            <a href="{{ route('resident.reservations.index') }}" class="btn btn-secondary">Go to My Requests</a>
         </x-ui.empty-state>
-    @elseif($tickets->isEmpty())
-        <x-ui.empty-state title="No tickets on this page"><p>Return to the first page to see your tickets.</p><a href="{{ route('resident.qr-tickets.index') }}" class="btn btn-outline-primary">Back to first page</a></x-ui.empty-state>
-    @else
-        <div class="rv-list is-grid">
-            @foreach($tickets as $ticket)
-                @php($ticketStatus = $ticket->reservation->status)
-                <article @class(['rv-card', 'rv-ticket-card', 'tone-'.$ticketStatus->value, 'is-historical' => $ticketStatus === \App\Enums\ReservationStatus::Completed]) aria-labelledby="ticket-{{ $ticket->id }}">
-                    <div class="rv-ticket-row">
-                        <span class="rv-ticket-mini" aria-hidden="true"><x-app-icon name="qr"/></span>
-                        <div>
-                            <span class="rv-card-ref">Request #{{ $ticket->reservation->id }}</span>
-                            <h3 id="ticket-{{ $ticket->id }}">{{ $ticket->reservation->service->name }}</h3>
+    </x-ui.card>
+@elseif($tickets->isEmpty())
+    <x-ui.card class="rr-empty-card">
+        <x-ui.empty-state title="No tickets on this page"><p>Return to the first page to see your tickets.</p><a href="{{ route('resident.qr-tickets.index') }}" class="btn btn-secondary">Back to first page</a></x-ui.empty-state>
+    </x-ui.card>
+@else
+    <ul class="rr-ticket-list">
+        @foreach($tickets as $ticket)
+            @php($card = $presenter->card($ticket))
+            <li>
+                <article @class(['rr-ticket-card', 'is-historical' => $card['historical']]) aria-labelledby="ticket-{{ $card['id'] }}" data-reveal>
+                    <span class="rr-ticket-card-qr" aria-hidden="true"><x-app-icon name="qr"/></span>
+                    <div class="rr-ticket-card-body">
+                        <div class="rr-card-top">
+                            <span class="min-w-0"><span class="rr-card-ref">Request #{{ $card['request'] }}</span><strong class="rr-card-title" id="ticket-{{ $card['id'] }}">{{ $card['service'] }}</strong></span>
+                            <x-ui.status-badge :status="$card['status']"/>
+                        </div>
+                        <p class="rr-ticket-when"><x-app-icon name="calendar"/><span><time datetime="{{ $card['date']->toDateString() }}">{{ $card['date']->format('D, M j, Y') }}</time> · {{ $card['session'] }}</span></p>
+                        <div class="rr-ticket-card-foot">
+                            <small>@if($card['historical'])Historical ticket · Request completed @else Issued {{ $card['issued']->timezone('Asia/Manila')->format('M j, Y') }}@endif</small>
+                            <a href="{{ $card['url'] }}" @class(['btn btn-sm', 'btn-primary' => ! $card['historical'], 'btn-secondary' => $card['historical']]) aria-label="Open ticket for request #{{ $card['request'] }}">Open ticket<x-app-icon name="arrow"/></a>
                         </div>
                     </div>
-                    <div class="rv-card-top"><x-ui.status-badge :status="$ticketStatus"/>@if($ticketStatus === \App\Enums\ReservationStatus::Completed)<span class="rv-badge is-muted">Historical ticket · Request completed</span>@endif</div>
-                    <dl class="rv-meta">
-                        <div><dt>Schedule date</dt><dd>{{ $ticket->reservation->appointment->date->format('M j, Y') }}</dd></div>
-                        <div><dt>Time</dt><dd>{{ $ticket->reservation->appointment_time_range }}</dd></div>
-                        <div><dt>Issued</dt><dd>{{ $ticket->generated_at->timezone('Asia/Manila')->format('M j, Y') }}</dd></div>
-                    </dl>
-                    <div class="rv-card-foot"><span></span><a href="{{ route('resident.qr-tickets.show', $ticket) }}" class="panel-link" aria-label="View QR Ticket for request #{{ $ticket->reservation->id }}">View QR Ticket <x-app-icon name="arrow"/></a></div>
                 </article>
-            @endforeach
-        </div>
-        <div class="rv-pagination"><span class="app-note">Showing {{ $tickets->firstItem() }}–{{ $tickets->lastItem() }} of {{ $tickets->total() }} tickets</span>{{ $tickets->links('pagination.civic') }}</div>
-    @endif
-</section>
+            </li>
+        @endforeach
+    </ul>
+    <div class="rv-pagination"><span class="app-note">Showing {{ $tickets->firstItem() }}–{{ $tickets->lastItem() }} of {{ $tickets->total() }} tickets</span>{{ $tickets->links('pagination.civic') }}</div>
+@endif
 @endsection

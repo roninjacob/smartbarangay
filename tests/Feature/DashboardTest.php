@@ -58,7 +58,7 @@ class DashboardTest extends TestCase
         $this->actingAs($user)->get($path)->assertOk()
             ->assertViewIs('dashboards.'.strtolower($label))
             ->assertViewHas('counts', fn (array $counts) => array_sum($counts) === 0)
-            ->assertSee($label.' Area')->assertSee('Dashboard')->assertSee($user->name)
+            ->assertSee($label.' Area')->assertSee($role === UserRole::Admin ? 'Dashboard' : 'Home')->assertSee($user->name)
             ->assertSee('Barangay Calayo')->assertSee('Nasugbu, Batangas')
             ->assertSee($role === UserRole::Admin ? 'No appointments today' : 'No reservations yet')->assertSee('Profile / Account Settings')
             ->assertSee('aria-current="page"', false)
@@ -192,7 +192,8 @@ class DashboardTest extends TestCase
         $xpath = new \DOMXPath($document);
         $this->assertSame(0, $xpath->query('//*[@aria-disabled="true"]//a')->length);
         // Prompt 06B-3: the topbar avatar and the sidebar user card each open the account menu with its Logout form.
-        $this->assertSame(2, $xpath->query('//form[@action="'.route('logout').'"][@method="POST"]')->length);
+        // Prompt 06D: residents also reach it from the Account tab of the bottom bar.
+        $this->assertSame($role === UserRole::Admin ? 2 : 3, $xpath->query('//form[@action="'.route('logout').'"][@method="POST"]')->length);
     }
 
     public function test_long_names_and_service_text_are_escaped(): void

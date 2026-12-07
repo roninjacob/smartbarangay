@@ -1,46 +1,77 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-<x-ui.page-header subtitle="Your document requests and where each one is.">
-    <x-slot:actions><a href="{{ route('resident.reservations.create') }}" class="btn btn-primary"><x-app-icon name="plus"/> New Reservation</a></x-slot:actions>
+{{-- My Requests (06D): the former "My Reservations" and "Request Status" lists in one page. Active requests
+     first, then past ones; chips filter by group. Data: ResidentRequestListPresenter. --}}
+<x-ui.page-header subtitle="Every request you have made. Open one to see where it is.">
+    <x-slot:actions><a href="{{ route('resident.reservations.create') }}" class="btn btn-primary"><x-app-icon name="plus"/>New request</a></x-slot:actions>
 </x-ui.page-header>
-<section class="dashboard-panel resident-reservation-list" aria-labelledby="reservation-list-heading">
-    <div class="dashboard-panel-heading reservation-list-heading">
-        <h2 id="reservation-list-heading"><span class="panel-icon is-green" aria-hidden="true"><x-app-icon name="document"/></span>Your submitted requests</h2>
-        <span class="panel-count">{{ number_format($reservations->total()) }} {{ \Illuminate\Support\Str::plural('request', $reservations->total()) }}</span>
-    </div>
-    <div class="rv-toolbar">
-        <form method="GET" action="{{ route('resident.reservations.index') }}" class="request-filters rv-filter" style="--rv-filter-selects: 2" aria-label="Filter your requests">
-            <div><label for="request-search" class="form-label">Find a request</label><input id="request-search" type="search" name="search" class="form-control" maxlength="100" placeholder="Service name or request number" value="{{ $filters['search'] ?? '' }}"></div>
-            <div><label for="request-view" class="form-label">Show</label><select id="request-view" name="view" class="form-select">@foreach(['all' => 'All requests', 'active' => 'In progress & pickup', 'history' => 'Completed & closed'] as $key => $label)<option value="{{ $key }}" @selected(($filters['view'] ?? 'all') === $key)>{{ $label }}</option>@endforeach</select></div>
-            <div><label for="request-status" class="form-label">Status</label><select id="request-status" name="status" class="form-select"><option value="">All statuses</option>@foreach($statuses as $status)<option value="{{ $status->value }}" @selected(($filters['status'] ?? '') === $status->value)>{{ $status->label() }}</option>@endforeach</select></div>
-            <div class="rv-filter-actions"><button class="btn btn-primary" type="submit">Find requests</button><a href="{{ route('resident.reservations.index') }}" class="btn btn-outline-secondary">Clear filters</a></div>
+
+@if($list->hasAny())
+    <div class="rr-toolbar" data-reveal>
+        <nav class="rv-chips rr-chips" aria-label="Filter your requests">
+            @foreach($list->chips() as $chip)
+                <a class="rv-chip" href="{{ $chip['url'] }}" @if($chip['current']) aria-current="true" @endif data-request-chip="{{ $chip['key'] }}">{{ $chip['label'] }} <span class="rv-status-tab-count">{{ number_format($chip['count']) }}</span></a>
+            @endforeach
+        </nav>
+        <form method="GET" action="{{ route('resident.reservations.index') }}" class="rr-search" role="search">
+            @if(! in_array($list->view(), ['', 'all'], true))<input type="hidden" name="view" value="{{ $list->view() }}">@endif
+            <label for="request-search" class="visually-hidden">Find a request by service or number</label>
+            <x-app-icon name="search"/>
+            <input id="request-search" type="search" name="search" class="form-control" maxlength="100" placeholder="Service or request number" value="{{ $list->search() }}">
+            <button class="btn btn-secondary" type="submit">Find</button>
         </form>
     </div>
-    @if($errors->any())<div class="alert alert-danger mx-3 mt-3" role="alert">{{ $errors->first() }}</div>@endif
-    @if($reservations->total() === 0)
-        <x-ui.empty-state icon="document">
-            <x-slot:title>{{ array_filter($filters) ? 'No matching requests' : 'No reservations yet' }}</x-slot:title><p>Adjust the filters, or start a new reservation to request a document.</p>
-            <a href="{{ route('resident.reservations.create') }}" class="btn btn-primary">Create your first reservation</a>
-        </x-ui.empty-state>
-    @elseif($reservations->isEmpty())
-        <x-ui.empty-state title="No reservations on this page"><p>Return to the first page to see your submitted requests.</p><a href="{{ route('resident.reservations.index') }}" class="btn btn-outline-primary">Back to first page</a></x-ui.empty-state>
-    @else
-        <div class="rv-list is-grid">
-            @foreach($reservations as $reservation)
-                <article class="rv-card tone-{{ $reservation->status->value }}" aria-labelledby="request-{{ $reservation->id }}">
-                    <div class="rv-card-top"><span class="rv-card-ref">Request #{{ $reservation->id }}</span><x-ui.status-badge :status="$reservation->status"/></div>
-                    <h3 id="request-{{ $reservation->id }}">{{ $reservation->service->name }}</h3>
-                    <x-status-stepper :status="$reservation->status" :compact="true"/>
-                    <dl class="rv-meta">
-                        <div><dt>Schedule date</dt><dd><time datetime="{{ $reservation->appointment->date->toDateString() }}">{{ $reservation->appointment->date->format('M j, Y') }}</time></dd></div>
-                        <div><dt>Time</dt><dd>{{ $reservation->appointment_time_range }}</dd></div>
-                        <div><dt>Submitted</dt><dd><time datetime="{{ $reservation->created_at->toIso8601String() }}">{{ $reservation->created_at->timezone('Asia/Manila')->format('M j, Y') }}</time></dd></div>
-                    </dl>
-                    <div class="rv-card-foot"><span></span><a href="{{ route('resident.reservations.show', $reservation) }}" class="panel-link" aria-label="View Details for request #{{ $reservation->id }}">View Details <x-app-icon name="arrow"/></a></div>
-                </article>
-            @endforeach
-        </div>
-        <div class="rv-pagination"><span class="app-note">Showing {{ $reservations->firstItem() }}–{{ $reservations->lastItem() }} of {{ $reservations->total() }} reservations</span>{{ $reservations->links('pagination.civic') }}</div>
-    @endif
-</section>
+@endif
+@if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
+
+@if($reservations->total() === 0)
+    <x-ui.card class="rr-empty-card">
+        @if($list->isFiltered())
+            <x-ui.empty-state title="No matching requests" illustration="documents">
+                <p>Try another filter or search word.</p>
+                <a href="{{ route('resident.reservations.index') }}" class="btn btn-secondary">Show all requests</a>
+            </x-ui.empty-state>
+        @else
+            <x-ui.empty-state title="No requests yet" illustration="inbox">
+                <p>Request a barangay document in a few steps. You can follow it here.</p>
+                <a href="{{ route('resident.reservations.create') }}" class="btn btn-primary btn-lg"><x-app-icon name="plus"/>New request</a>
+            </x-ui.empty-state>
+        @endif
+    </x-ui.card>
+@elseif($reservations->isEmpty())
+    <x-ui.card class="rr-empty-card">
+        <x-ui.empty-state title="No requests on this page"><p>Return to the first page to see your requests.</p><a href="{{ route('resident.reservations.index') }}" class="btn btn-secondary">Back to first page</a></x-ui.empty-state>
+    </x-ui.card>
+@else
+    @foreach($list->sections() as $section)
+        <section class="rr-section" aria-labelledby="{{ $section['id'] }}">
+            <h2 class="rr-section-title" id="{{ $section['id'] }}">{{ $section['title'] }} <span class="rr-section-count">{{ count($section['cards']) }}</span></h2>
+            <ul class="rr-list">
+                @foreach($section['cards'] as $card)
+                    <li>
+                        <a class="rr-card" href="{{ $card['url'] }}" aria-label="Open request #{{ $card['id'] }}, {{ $card['service'] }}, {{ $card['status']->label() }}" data-reveal>
+                            <span class="rr-card-top">
+                                <span class="min-w-0"><span class="rr-card-ref">Request #{{ $card['id'] }}</span><strong class="rr-card-title">{{ $card['service'] }}</strong></span>
+                                <x-ui.status-badge :status="$card['status']"/>
+                            </span>
+                            <span class="rr-when">
+                                <span class="rr-date-chip" aria-hidden="true"><small>{{ $card['date']->format('M') }}</small>{{ $card['date']->format('j') }}</span>
+                                <span class="min-w-0"><b><time datetime="{{ $card['date']->toDateString() }}">{{ $card['date']->format('D, M j, Y') }}</time></b><span>{{ $card['session'] }}</span></span>
+                            </span>
+                            @if($card['progress'])
+                                <span class="rr-bar" aria-hidden="true">@for($i = 1; $i <= $list->flowLength(); $i++)<i @class(['is-on' => $i <= $card['progress']])></i>@endfor</span>
+                            @endif
+                            <span class="rr-next"><x-app-icon name="info"/><span>{{ $card['next'] }}</span></span>
+                            <span class="rr-card-foot">
+                                <small>Submitted <time datetime="{{ $card['submitted']->toIso8601String() }}">{{ $card['submitted']->timezone('Asia/Manila')->format('M j, Y') }}</time></small>
+                                <span class="rr-open" aria-hidden="true">Open<x-app-icon name="arrow"/></span>
+                            </span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endforeach
+    <div class="rv-pagination"><span class="app-note">Showing {{ $reservations->firstItem() }}–{{ $reservations->lastItem() }} of {{ $reservations->total() }} requests</span>{{ $reservations->links('pagination.civic') }}</div>
+@endif
 @endsection

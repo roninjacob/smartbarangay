@@ -99,9 +99,11 @@ class ServiceFeesTest extends TestCase
         $resident = $this->user();
         $service = Service::create(['name' => 'Clearance', 'fee_amount' => $fee]);
         $this->actingAs($resident);
-        $this->get('/resident/reservations/create')->assertSee(ServiceFee::format($expected));
+        // Prompt 06D: the wizard shows a zero fee as "Free".
+        $shown = $expected === '0.00' ? 'Free' : ServiceFee::format($expected);
+        $this->get('/resident/reservations/create')->assertSee($shown);
         $token = $this->draft($service, $this->schedule());
-        $this->get('/resident/reservations/confirm')->assertSee(ServiceFee::format($expected));
+        $this->get('/resident/reservations/confirm')->assertSee($shown);
         $this->post('/resident/reservations', ['confirmation_token' => $token, 'fee_snapshot' => '0.01', 'fee_amount' => '0.01', 'reviewed_fee' => '0.01'])->assertRedirect(route('resident.home'));
         $reservation = Reservation::sole();
         $this->assertSame($expected, $reservation->fee_snapshot);

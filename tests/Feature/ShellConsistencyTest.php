@@ -92,8 +92,10 @@ class ShellConsistencyTest extends TestCase
             $user = $role === UserRole::Admin ? $this->admin() : $this->resident();
             $html = $this->actingAs($user)->get(route($role->value.'.home'))->assertOk()->getContent();
 
-            $this->assertSame(2, substr_count($html, 'data-account-menu-button'), 'topbar avatar and sidebar card');
-            $this->assertSame(2, preg_match_all('#<div class="dropdown-menu app-account-dropdown[^"]*">.*?</form>#s', $html, $menus));
+            // Prompt 06D: residents also open it from the Account tab of the bottom bar.
+            $menus = $role === UserRole::Admin ? 2 : 3;
+            $this->assertSame($menus, substr_count($html, 'data-account-menu-button'), 'topbar avatar, sidebar card and resident Account tab');
+            $this->assertSame($menus, preg_match_all('#<div class="dropdown-menu app-account-dropdown[^"]*">.*?</form>#s', $html, $menus));
             foreach ($menus[0] as $menu) {
                 foreach ([route($role->value.'.profile.edit'), route($role->value.'.settings.edit'), route('home'), route('logout')] as $url) {
                     $this->assertStringContainsString('"'.$url.'"', $menu);

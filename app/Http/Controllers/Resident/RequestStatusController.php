@@ -2,32 +2,26 @@
 
 namespace App\Http\Controllers\Resident;
 
-use App\Enums\ReservationStatus;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 
+/**
+ * The former Request Status pages (06D merged them into My Requests). The routes stay so links in old
+ * notifications, emails and bookmarks keep working; they only redirect.
+ */
 class RequestStatusController extends Controller
 {
-    public function index(Request $request): View
+    public function index(): RedirectResponse
     {
-        return view('resident.request-status.index', [...$this->shellData('Request Status'),
-            'reservations' => $request->user()->reservations()->with(['service', 'schedule'])->recentlyUpdated()->paginate(10)]);
+        return to_route('resident.reservations.index');
     }
 
-    public function show(Request $request, string $reservation): View
+    public function show(Request $request, string $reservation): RedirectResponse
     {
-        $owned = $request->user()->reservations()->whereKey($reservation)->firstOrFail();
-        $owned->load(['service', 'schedule']);
+        // Ownership is checked before redirecting: foreign and missing IDs return 404 here, as before.
+        $owned = $request->user()->reservations()->whereKey($reservation)->firstOrFail(['id']);
 
-        return view('resident.request-status.show', [...$this->shellData('Request #'.$owned->id), 'reservation' => $owned,
-            'histories' => $owned->residentVisibleHistories($request->user())->paginate(10),
-            'steps' => array_values(array_filter(ReservationStatus::cases(), fn ($status) => ! in_array($status, [ReservationStatus::Rejected, ReservationStatus::Cancelled], true)))]);
-    }
-
-    private function shellData(string $heading): array
-    {
-        return ['roleLabel' => 'Resident', 'navigation' => config('navigation.resident'), 'dashboardDate' => now('Asia/Manila'),
-            'pageTitle' => $heading, 'pageHeading' => $heading, 'pageSection' => 'Request Status'];
+        return to_route('resident.reservations.show', array_filter(['reservation' => $owned->id, 'page' => $request->integer('page') ?: null]));
     }
 }

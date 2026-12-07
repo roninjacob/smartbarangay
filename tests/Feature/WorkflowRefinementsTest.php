@@ -138,7 +138,7 @@ class WorkflowRefinementsTest extends TestCase
         ])->assertSessionHasNoErrors();
         $this->actingAs($r->user)->get(route('resident.reservations.show', $r))->assertOk()
             ->assertSee($public)->assertDontSee($public, false)->assertDontSee('PRIVATE INTERNAL NOTE');
-        $this->get(route('resident.request-status.show', $r))->assertOk()->assertSee($public)->assertDontSee('PRIVATE INTERNAL NOTE');
+        $this->get(route('resident.request-status.show', $r))->assertRedirect(route('resident.reservations.show', $r));
         $this->actingAs(User::factory()->create(['role' => UserRole::Resident, 'is_active' => true]))
             ->get(route('resident.request-status.show', $r))->assertNotFound();
         $this->assertDatabaseCount('reservation_status_histories', 1);

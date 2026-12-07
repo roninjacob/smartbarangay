@@ -53,6 +53,18 @@ class ResidentRequestStatusTest extends TestCase
         $this->assertGuest();
     }
 
+    // Prompt 06D: Request Status merged into My Requests. The old URLs keep their access rules and only redirect.
+
+    public function test_old_list_redirects_to_my_requests_and_old_details_redirect_to_the_owned_request(): void
+    {
+        $resident = $this->user();
+        $reservation = $this->reservation($resident);
+        $this->actingAs($resident)->get('/resident/request-status?user_id=999')->assertRedirect(route('resident.reservations.index'));
+        $this->get('/resident/request-status/'.$reservation->id)->assertRedirect(route('resident.reservations.show', $reservation));
+        $this->get('/resident/request-status/'.$reservation->id.'?page=2')->assertRedirect(route('resident.reservations.show', [$reservation, 'page' => 2]));
+        $this->get(route('resident.reservations.index'))->assertOk()->assertSee('My Requests');
+    }
+
     public function test_list_is_owner_scoped_paginates_and_uses_bounded_queries(): void
     {
         $resident = $this->user();
@@ -60,22 +72,22 @@ class ResidentRequestStatusTest extends TestCase
         $this->reservation($other, 'FOREIGN PRIVATE SERVICE');
         for ($i = 1; $i <= 11; $i++) {
             $reservation = $this->reservation($resident, sprintf('My Service %02d', $i));
-            $reservation->forceFill(['updated_at' => now()->addMinutes($i)])->save();
+            $reservation->forceFill(['created_at' => now()->addMinutes($i)])->save();
         }
         $this->actingAs($resident);
         DB::enableQueryLog();
         DB::flushQueryLog();
-        $this->get('/resident/request-status?user_id='.$other->id)->assertOk()->assertSee('Showing 1–10 of 11 requests')
+        $this->get('/resident/reservations?user_id='.$other->id)->assertOk()->assertSee('Showing 1–10 of 11 requests')
             ->assertSee('My Service 11')->assertDontSee('My Service 01')->assertDontSee('FOREIGN PRIVATE SERVICE')
-            ->assertSee('Latest update')->assertSee('Submitted')->assertSee('Nov 1, 2026')->assertSee('9:00 AM')->assertSee('10:00 AM')
+            ->assertSee('Nov 1, 2026')->assertSee('9:00 AM – 10:00 AM')
             ->assertHeader('Cache-Control', 'no-store, private');
         $selects = array_filter(DB::getQueryLog(), fn ($query) => str_starts_with(strtolower($query['query']), 'select'));
         $this->assertCount(2, array_filter($selects, fn ($query) => str_contains($query['query'], '"notifications"')));
-        // Prompt 04b: session labels read the office-hours times once per request (4 -> 5).
-        $this->assertLessThanOrEqual(5, count($selects) - 2);
+        // Same bound as the My Requests list: page, total, status counts for the chips, services, schedules, office hours.
+        $this->assertLessThanOrEqual(6, count($selects) - 2);
         DB::disableQueryLog();
-        $this->get('/resident/request-status?page=2')->assertSee('My Service 01')->assertDontSee('My Service 11');
-        $this->get('/resident/request-status?page=99')->assertSee('No requests on this page');
+        $this->get('/resident/reservations?page=2')->assertSee('My Service 01')->assertDontSee('My Service 11');
+        $this->get('/resident/reservations?page=99')->assertSee('No requests on this page');
     }
 
     public function test_foreign_and_missing_requests_return_404_before_related_information_is_loaded(): void
@@ -84,14 +96,16 @@ class ResidentRequestStatusTest extends TestCase
         $foreign = $this->reservation($other, 'FOREIGN PRIVATE SERVICE');
         $foreign->statusHistories()->create(['from_status' => 'pending', 'to_status' => 'under_review', 'changed_at' => now(), 'notes' => 'PRIVATE ADMIN NOTE']);
         $this->actingAs($this->user());
-        DB::enableQueryLog();
-        DB::flushQueryLog();
-        $this->get('/resident/request-status/'.$foreign->id.'?user_id='.$other->id)->assertNotFound()->assertDontSee('FOREIGN PRIVATE SERVICE')->assertDontSee('PRIVATE ADMIN NOTE');
-        foreach (DB::getQueryLog() as $query) {
-            $this->assertStringNotContainsString('reservation_status_histories', $query['query']);
+        foreach (['/resident/request-status/', '/resident/reservations/'] as $prefix) {
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            $this->get($prefix.$foreign->id.'?user_id='.$other->id)->assertNotFound()->assertDontSee('FOREIGN PRIVATE SERVICE')->assertDontSee('PRIVATE ADMIN NOTE');
+            foreach (DB::getQueryLog() as $query) {
+                $this->assertStringNotContainsString('reservation_status_histories', $query['query']);
+            }
+            DB::disableQueryLog();
+            $this->get($prefix.'9999')->assertNotFound();
         }
-        DB::disableQueryLog();
-        $this->get('/resident/request-status/9999')->assertNotFound();
     }
 
     public static function statuses(): array
@@ -104,14 +118,15 @@ class ResidentRequestStatusTest extends TestCase
     {
         $resident = $this->user();
         $reservation = $this->reservation($resident, 'Clearance', $status);
-        $this->actingAs($resident)->get('/resident/request-status')->assertSee($status->label())->assertSee($status->residentMessage());
-        $response = $this->get('/resident/request-status/'.$reservation->id)->assertOk()->assertSee($status->label())->assertSee($status->residentMessage())
-            ->assertSee('Request timeline')->assertSee('Reservation submitted')->assertSee('No status changes recorded yet')
-            ->assertDontSee('method="POST" action="http://localhost/resident/request-status', false);
+        $this->actingAs($resident)->get('/resident/reservations')->assertSee($status->label());
+        $response = $this->get('/resident/reservations/'.$reservation->id)->assertOk()->assertSee($status->label())->assertSee($status->residentMessage())
+            ->assertSee('Status timeline')->assertSee('Request submitted')->assertSee('No status changes recorded yet')
+            ->assertDontSee('action="http://localhost/resident/request-status', false);
+        $cancel = 'action="'.route('resident.reservations.cancel', $reservation).'"';
         if ($status->canBeCancelledByResident()) {
-            $response->assertSee('Cancel reservation');
+            $response->assertSee($cancel, false)->assertSee('Cancel request');
         } else {
-            $response->assertDontSee('Cancel reservation');
+            $response->assertDontSee($cancel, false);
         }
         if (in_array($status, [Status::Rejected, Status::Cancelled], true)) {
             $response->assertDontSee('aria-current="step"', false);
@@ -132,7 +147,7 @@ class ResidentRequestStatusTest extends TestCase
         for ($i = 1; $i < count($statuses); $i++) {
             $reservation->statusHistories()->create(['from_status' => $statuses[$i - 1], 'to_status' => $statuses[$i], 'changed_at' => '2026-10-06 0'.$i.':00:00', 'changed_by' => $admin->id, 'notes' => 'PRIVATE ADMIN NOTE '.$i]);
         }
-        $this->actingAs($resident)->get('/resident/request-status/'.$reservation->id)->assertOk()
+        $this->actingAs($resident)->get('/resident/reservations/'.$reservation->id)->assertOk()
             ->assertSeeInOrder(['Oct 6, 2026, 9:00 AM', 'Oct 6, 2026, 10:00 AM', 'Oct 6, 2026, 11:00 AM', 'Oct 6, 2026, 12:00 PM'])
             ->assertSee('changed to')->assertDontSee('PRIVATE ADMIN NOTE')->assertDontSee('PRIVATE ADMIN NAME')
             ->assertDontSee($admin->email)->assertDontSee($admin->password, false)->assertDontSee('<script>bad()</script>', false)
@@ -147,9 +162,9 @@ class ResidentRequestStatusTest extends TestCase
         for ($i = 1; $i <= 11; $i++) {
             $reservation->statusHistories()->create(['from_status' => 'pending', 'to_status' => 'under_review', 'changed_at' => '2026-10-06 01:'.sprintf('%02d', $i).':00']);
         }
-        $this->actingAs($resident)->get('/resident/request-status/'.$reservation->id)->assertSee('Reservation submitted')->assertSee('9:10 AM')->assertDontSee('9:11 AM');
-        $this->get('/resident/request-status/'.$reservation->id.'?page=2')->assertSee('9:11 AM')->assertDontSee('Reservation submitted');
-        $this->get('/resident/request-status/'.$reservation->id.'?page=99')->assertSee('No timeline entries on this page');
+        $this->actingAs($resident)->get('/resident/reservations/'.$reservation->id)->assertSee('Request submitted')->assertSee('9:10 AM')->assertDontSee('9:11 AM');
+        $this->get('/resident/reservations/'.$reservation->id.'?page=2')->assertSee('9:11 AM')->assertDontSee('Request submitted');
+        $this->get('/resident/reservations/'.$reservation->id.'?page=99')->assertSee('No timeline entries on this page');
         $this->assertDatabaseCount('reservation_status_histories', 11);
     }
 
@@ -158,17 +173,16 @@ class ResidentRequestStatusTest extends TestCase
         $resident = $this->user();
         $reservation = $this->reservation($resident);
         $this->actingAs($this->user(UserRole::Admin))->patch('/admin/reservations/'.$reservation->id.'/status', ['status' => 'under_review', 'expected_status' => 'pending', 'notes' => 'PRIVATE PROCESSING NOTE'])->assertSessionHas('status');
-        $this->actingAs($resident)->get('/resident/request-status/'.$reservation->id)->assertSee('Under Review')->assertSee(Status::UnderReview->residentMessage())->assertDontSee('PRIVATE PROCESSING NOTE');
-        $this->get('/resident/reservations/'.$reservation->id)->assertSee(route('resident.request-status.show', $reservation), false);
+        $this->actingAs($resident)->get('/resident/reservations/'.$reservation->id)->assertSee('Under Review')->assertSee(Status::UnderReview->residentMessage())->assertDontSee('PRIVATE PROCESSING NOTE');
         $this->assertDatabaseCount('reservation_status_histories', 1);
     }
 
     public function test_empty_state_navigation_and_readonly_routes_preserve_csrf_and_data(): void
     {
         $resident = $this->user();
-        $this->actingAs($resident)->get('/resident/request-status')->assertSee('No requests to track yet')->assertSee('New Reservation');
+        $this->actingAs($resident)->get('/resident/reservations')->assertSee('No requests yet')->assertSee('New request');
         $reservation = $this->reservation($resident);
-        $this->get('/resident/home')->assertSee(route('resident.request-status.index'), false);
+        $this->get('/resident/home')->assertSee(route('resident.reservations.index'), false)->assertDontSee(route('resident.request-status.index'), false);
         $before = $reservation->fresh()->getRawOriginal();
         $this->post('/resident/request-status', ['status' => 'cancelled'])->assertStatus(405);
         $this->patch('/resident/request-status/'.$reservation->id, ['status' => 'cancelled'])->assertStatus(405);

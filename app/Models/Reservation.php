@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ReservationStatus;
+use App\Services\ReservationFollowups;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -175,11 +176,15 @@ class Reservation extends Model
         return $this->statusHistories()->where('to_status', $status)->orderByDesc('changed_at')->orderByDesc('id')->first($columns);
     }
 
-    /** Status history for the resident: notes stay admin-only except the resident's own cancellation reason. */
+    /**
+     * Status history for the resident: notes stay admin-only except the resident's own cancellation reason.
+     * office_cancelled flags a "Cancel by office" row without exposing its notes.
+     */
     public function residentVisibleHistories(User $resident): HasMany
     {
         return $this->statusHistories()->select(['id', 'reservation_id', 'from_status', 'to_status', 'changed_at', 'resident_message'])
             ->selectRaw('CASE WHEN to_status = ? AND changed_by = ? THEN notes ELSE NULL END AS cancellation_reason', [ReservationStatus::Cancelled->value, $resident->id])
+            ->selectRaw('CASE WHEN to_status = ? AND notes = ? THEN 1 ELSE 0 END AS office_cancelled', [ReservationStatus::Cancelled->value, ReservationFollowups::OFFICE_CANCELLED])
             ->orderBy('changed_at')->orderBy('id');
     }
 
@@ -285,16 +290,29 @@ class Reservation extends Model
         }));
     }
 
-    /** Resident list tabs: "active" are occupying requests, "history" the rest, "all" no filter. */
+    /**
+     * My Requests filter chips: "active" are occupying requests, "completed", "closed" (Rejected or Cancelled),
+     * "history" (everything not active, kept for older links) and "all" (no filter).
+     */
     public function scopeInResidentView(Builder $query, ?string $view): Builder
     {
         $statuses = array_map(fn ($status) => $status->value, ReservationStatus::occupyingStatuses());
 
         return match ($view) {
             'active' => $query->whereIn('status', $statuses),
+            'completed' => $query->where('status', ReservationStatus::Completed->value),
+            'closed' => $query->whereIn('status', [ReservationStatus::Rejected->value, ReservationStatus::Cancelled->value]),
             'history' => $query->whereNotIn('status', $statuses),
             default => $query,
         };
+    }
+
+    /** Active (occupying) requests before past ones; combine with another order inside each group. */
+    public function scopeActiveFirst(Builder $query): Builder
+    {
+        $statuses = array_map(fn ($status) => $status->value, ReservationStatus::occupyingStatuses());
+
+        return $query->orderByRaw('CASE WHEN status IN ('.implode(', ', array_fill(0, count($statuses), '?')).') THEN 0 ELSE 1 END', $statuses);
     }
 
     /** Appointment today, or a legacy request without a snapshot whose schedule is today. */

@@ -18,7 +18,7 @@ class FilterReservationsRequest extends FormRequest
         return [
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::enum(ReservationStatus::class)],
-            'view' => ['nullable', 'in:all,active,history'],
+            'view' => ['nullable', 'in:all,active,completed,closed,history'],
         ];
     }
 }

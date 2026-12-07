@@ -2,10 +2,6 @@
     padding: 24px;
     line-height: 1.7;
 }
-.reservation-panel {
-    padding: clamp(1.25rem, 3vw, 2rem);
-    overflow-wrap: anywhere;
-}
 .reservation-summary>div {
     padding-block: 14px;
     border-color: var(--ds-border);
@@ -27,20 +23,10 @@
     font-weight: 550;
     line-height: 1.8;
 }
-.reservation-details-link {
-    border-radius: 12px;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
 .document-information-summary dd {
     font-weight: 500;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-}
-.rv-ticket-row > div {
-    min-width: 0;
 }
 .rv-row-label {
     position: absolute;
@@ -151,86 +137,6 @@
     flex-wrap: wrap;
     gap: 8px;
 }
-.rv-list {
-    display: grid;
-    gap: 12px;
-    padding: 16px;
-}
-.rv-card {
-    position: relative;
-    display: grid;
-    gap: 12px;
-    min-width: 0;
-    padding: 18px;
-    border: 1px solid var(--ds-border);
-    border-left: 4px solid var(--st-solid, var(--ds-border-strong));
-    border-radius: var(--ds-radius-lg);
-    background: var(--ds-surface);
-}
-.rv-card:hover {
-    border-color: var(--ds-border-strong);
-    border-left-color: var(--st-solid, var(--ds-border-strong));
-    box-shadow: var(--ds-shadow);
-}
-.rv-card-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-.rv-card-ref {
-    color: var(--ds-muted);
-    font-size: .75rem;
-    font-weight: 700;
-    letter-spacing: .02em;
-}
-.rv-card h3 {
-    margin: 0;
-    color: var(--ds-ink);
-    font-size: 1.0625rem;
-    font-weight: 800;
-    letter-spacing: -0.01em;
-    overflow-wrap: anywhere;
-}
-.rv-card-message {
-    margin: 0;
-    color: var(--ds-text);
-    font-size: .875rem;
-    line-height: 1.55;
-}
-.rv-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 20px;
-    margin: 0;
-}
-.rv-meta > div {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-}
-.rv-meta dt {
-    color: var(--ds-muted);
-    font-size: .75rem;
-    font-weight: 600;
-}
-.rv-meta dd {
-    margin: 0;
-    color: var(--ds-ink);
-    font-size: .8125rem;
-    font-weight: 700;
-}
-.rv-card-foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding-top: 12px;
-    border-top: 1px solid var(--ds-border);
-}
 .rv-time {
     display: block;
     color: var(--ds-ink);
@@ -239,113 +145,6 @@
 }
 .rv-row-action {
     text-align: right;
-}
-.rv-detail-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
-}
-.rv-detail-main,
-.rv-detail-aside {
-    display: grid;
-    gap: 20px;
-    min-width: 0;
-}
-.rv-summary {
-    position: relative;
-    overflow: hidden;
-    display: grid;
-    gap: 18px;
-    padding: 22px 24px;
-    border: 1px solid var(--ds-border);
-    border-top: 4px solid var(--st-solid, var(--ds-primary));
-    border-radius: var(--ds-radius-lg);
-    background: radial-gradient(420px 160px at 100% 0%, color-mix(in srgb, var(--st-solid, var(--ds-primary)) 10%, transparent), transparent 70%), var(--ds-surface);
-    box-shadow: var(--ds-shadow);
-}
-.rv-summary-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-}
-.rv-summary-ref {
-    display: inline-flex;
-    margin-bottom: 4px;
-    padding: 2px 8px;
-    border-radius: 6px;
-    background: var(--ds-tint);
-    color: var(--ds-primary-strong);
-    font-size: .75rem;
-    font-weight: 800;
-    letter-spacing: .02em;
-}
-.rv-summary h2 {
-    margin: 0;
-    color: var(--ds-ink);
-    font-size: clamp(1.25rem, 2.2vw, 1.5rem);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    overflow-wrap: anywhere;
-}
-.rv-summary-desc {
-    margin: 4px 0 0;
-    color: var(--ds-muted);
-    font-size: .875rem;
-}
-.rv-summary .reservation-status {
-    padding: 6px 14px;
-    font-size: .875rem;
-}
-.rv-summary-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 16px 28px;
-}
-.rv-date {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-.rv-date-block {
-    display: grid;
-    place-items: center;
-    width: 56px;
-    height: 60px;
-    overflow: hidden;
-    border: 1px solid var(--ds-tint-border);
-    border-radius: var(--ds-radius);
-    background: var(--ds-surface);
-    text-align: center;
-}
-.rv-date-month {
-    width: 100%;
-    padding: 2px 0;
-    background: var(--ds-solid);
-    color: var(--ds-on-solid);
-    font-size: .6875rem;
-    font-weight: 800;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-}
-.rv-date-day {
-    color: var(--ds-ink);
-    font-size: 1.375rem;
-    font-weight: 800;
-    line-height: 1.2;
-}
-.rv-date-text strong {
-    display: block;
-    color: var(--ds-ink);
-    font-size: .9375rem;
-}
-.rv-date-text span {
-    color: var(--ds-muted);
-    font-size: .8125rem;
-    font-weight: 600;
 }
 .rv-requirements {
     display: grid;
@@ -382,34 +181,6 @@
 .rv-badge.is-gold {
     background: var(--ds-st-pending-bg);
     color: var(--ds-accent-text);
-}
-.rv-side-block {
-    padding: 16px 20px;
-    border-top: 1px solid var(--ds-border);
-}
-.rv-side-block:first-of-type {
-    border-top: 0;
-}
-.rv-side-block h3 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 10px;
-    color: var(--ds-ink);
-    font-size: .875rem;
-    font-weight: 800;
-}
-.rv-side-block h3 .app-icon {
-    width: 17px;
-    height: 17px;
-    flex: 0 0 17px;
-    color: var(--ds-primary);
-}
-.rv-review-head h3 {
-    margin: 0;
-    color: var(--ds-ink);
-    font-size: .9375rem;
-    font-weight: 800;
 }
 .rv-note {
     margin-top: 6px;
@@ -481,167 +252,6 @@
     gap: 8px;
     margin: 0 0 16px;
 }
-.rv-review {
-    display: grid;
-    gap: 14px;
-}
-.rv-review-block {
-    padding: 16px;
-    border: 1px solid var(--ds-border);
-    border-radius: var(--ds-radius-lg);
-}
-.rv-review-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 10px;
-}
-.rv-ticket {
-    width: 100%;
-    max-width: 440px;
-    margin: 0 auto;
-    overflow: hidden;
-    border: 1px solid var(--ds-border);
-    border-radius: 22px;
-    background: var(--ds-surface);
-    box-shadow: var(--ds-shadow-lift);
-}
-.rv-ticket-head {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 18px 22px;
-    color: var(--ds-ink);
-    background: linear-gradient(120deg, var(--ds-tint), var(--ds-accent-tint));
-}
-.rv-ticket-head .sb-brand-mark {
-    width: 40px;
-    height: 40px;
-    flex: 0 0 40px;
-    border-radius: 10px;
-    box-shadow: 0 0 0 1px var(--ds-border);
-}
-.rv-ticket-head strong {
-    display: block;
-    font-size: 1.0625rem;
-    font-weight: 800;
-}
-.rv-ticket-head small {
-    display: block;
-    color: var(--ds-muted);
-    font-size: .75rem;
-}
-.rv-ticket-qr {
-    display: grid;
-    justify-items: center;
-    gap: 8px;
-    padding: 24px 22px 18px;
-}
-.rv-ticket-qr-frame {
-    padding: 16px;
-    border-radius: 16px;
-    background: #FFF;
-    box-shadow: 0 0 0 1px rgb(15 27 45 / 10%);
-}
-.rv-ticket-qr-frame img {
-    display: block;
-    width: min(72vw, 320px);
-    max-width: 100%;
-    height: auto;
-}
-.rv-ticket-qr p {
-    margin: 0;
-    color: var(--ds-muted);
-    font-size: .8125rem;
-    text-align: center;
-}
-.rv-ticket-cut {
-    position: relative;
-    height: 24px;
-}
-.rv-ticket-cut::before {
-    content: "";
-    position: absolute;
-    left: 20px;
-    right: 20px;
-    top: 50%;
-    border-top: 2px dashed var(--ds-border-strong);
-}
-.rv-ticket-cut::after {
-    content: "";
-    position: absolute;
-    inset: 0 -14px;
-    background: radial-gradient(circle at 0 50%, var(--ds-page) 12px, transparent 13px), radial-gradient(circle at 100% 50%, var(--ds-page) 12px, transparent 13px);
-}
-.rv-ticket.is-historical .rv-ticket-head {
-    background: var(--ds-soft);
-}
-.rv-ticket-page > .rv-callout {
-    max-width: 640px;
-    margin-inline: auto;
-}
-.rv-ticket-body {
-    display: grid;
-    gap: 14px;
-    padding: 4px 22px 22px;
-}
-.rv-ticket-body h2 {
-    margin: 0;
-    color: var(--ds-ink);
-    font-size: 1.125rem;
-    font-weight: 800;
-    overflow-wrap: anywhere;
-}
-.rv-ticket-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin: 0;
-}
-.rv-ticket-grid dt {
-    color: var(--ds-muted);
-    font-size: .6875rem;
-    font-weight: 700;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-}
-.rv-ticket-grid dd {
-    margin: 2px 0 0;
-    color: var(--ds-ink);
-    font-size: .875rem;
-    font-weight: 700;
-}
-.rv-ticket-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 18px;
-}
-.rv-ticket-mini {
-    display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-    flex: 0 0 64px;
-    border-radius: 14px;
-    background: var(--ds-surface);
-    color: var(--ds-ink);
-    box-shadow: 0 0 0 1px var(--ds-border);
-}
-.rv-ticket-mini .app-icon {
-    width: 34px;
-    height: 34px;
-    flex: 0 0 34px;
-}
-.rv-ticket-row {
-    display: flex;
-    gap: 14px;
-    align-items: center;
-}
 .ac-notif-toolbar .rv-chips {
     margin: 0;
 }
@@ -659,10 +269,6 @@
     background: var(--ds-st-pending-bg);
     color: var(--ds-st-pending-fg);
 }
-.reservation-panel h2 {
-    font-size: clamp(1.3rem, 3vw, 1.65rem);
-    margin: .6rem 0;
-}
 .reservation-summary {
     margin: 1.5rem 0;
     overflow-wrap: anywhere;
@@ -676,13 +282,6 @@
     gap: 1rem;
     padding: .8rem 0;
     border-bottom: 1px solid var(--ds-border);
-}
-.reservation-list-heading {
-    flex-wrap: wrap;
-    gap: 1rem;
-}
-.resident-reservation-list .reservation-status {
-    font-size: .8rem;
 }
 .document-information-summary > div {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
@@ -810,20 +409,6 @@ tbody) > tr > :where(:last-child) {
     height: 16px;
     flex: 0 0 16px;
 }
-@media (max-width: 1199.98px) {
-    .rv-detail-grid {
-        grid-template-areas: "summary" "aside" "main";
-    }
-    .rv-detail-grid > .rv-summary {
-        grid-area: summary;
-    }
-    .rv-detail-grid > .rv-detail-aside {
-        grid-area: aside;
-    }
-    .rv-detail-grid > .rv-detail-main {
-        grid-area: main;
-    }
-}
 
 @media (max-width: 767.98px) {
     .rv-status-tabs {
@@ -887,9 +472,6 @@ tbody) > tr > :where(:last-child) {
         overflow: visible;
         clip: auto;
     }
-    .reservation-list-heading .btn {
-        width: 100%;
-    }
 }
 
 @media(max-width:767px) {
@@ -905,9 +487,6 @@ tbody) > tr > :where(:last-child) {
 }
 
 @media(max-width:575.98px) {
-    .reservation-panel {
-        padding: 23px 20px;
-    }
     .reservation-summary>div {
         gap: 6px;
         grid-template-columns: minmax(0,1fr);
@@ -946,53 +525,6 @@ tbody) > tr > :where(:last-child) {
     }
 }
 
-@media (min-width: 992px) {
-    .rv-list.is-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (min-width: 1200px) {
-    .rv-detail-grid {
-        grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
-        grid-template-areas: "summary aside" "main aside";
-    }
-    .rv-detail-aside {
-        position: sticky;
-        top: calc(var(--ds-topbar-height) + 16px);
-        max-height: calc(100vh - var(--ds-topbar-height) - 32px);
-        overflow-y: auto;
-        scrollbar-width: thin;
-    }
-    .rv-detail-grid > .rv-summary {
-        grid-area: summary;
-    }
-    .rv-detail-grid > .rv-detail-aside {
-        grid-area: aside;
-        align-self: start;
-    }
-    .rv-detail-grid > .rv-detail-main {
-        grid-area: main;
-    }
-}
-
-@media print {
-    .rv-ticket-page :is(.rv-back, .rv-callout, .rv-ticket-actions),
-    .app-main:has(.rv-ticket-page) > :not(.rv-ticket-page) {
-        display: none;
-    }
-    .rv-ticket {
-        max-width: 100mm;
-        border: 1px solid #999;
-        box-shadow: none;
-        break-inside: avoid;
-        print-color-adjust: exact;
-        -webkit-print-color-adjust: exact;
-    }
-    .rv-ticket-cut::after {
-        content: none;
-    }
-}
 .rv-back { display: inline-flex; align-items: center; gap: 6px; width: fit-content; color: var(--ds-muted); font-size: 13.5px; font-weight: 700; text-decoration: none;
 }
 .rv-back:hover { color: var(--ds-primary);
@@ -1192,21 +724,9 @@ tbody) > tr > :where(:last-child) {
 
 /* ---------- New request wizard (.wiz, .wiz-bar) ---------- */
 .rv-wizard { display: grid; gap: 20px; max-width: 880px; }
-.rv-wizard-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ds-muted); font-size: 12.5px; font-weight: 700; }
-.rv-wizard-progress { height: 6px; margin-top: 6px; overflow: hidden; border-radius: 99px; background: var(--ds-border); }
-.rv-wizard-progress span { display: block; height: 100%; border-radius: 99px; background: var(--ds-solid); transition: width var(--ds-dur-slow) var(--ds-ease); }
-.rv-wizard-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
-.rv-wizard-list li { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--ds-muted); font-size: 13px; font-weight: 600; }
-.rv-wizard-num { display: grid; place-items: center; width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; background: var(--ds-soft); border: 1px solid var(--ds-border); font-size: 12px; font-weight: 800; }
-.rv-wizard-num .app-icon { width: 14px; height: 14px; flex-basis: 14px; }
-.rv-wizard-list li.is-complete .rv-wizard-num { border-color: transparent; background: var(--ds-st-completed-bg); color: var(--ds-st-completed-fg); }
-.rv-wizard-list li.is-current { color: var(--ds-ink); font-weight: 800; }
-.rv-wizard-list li.is-current .rv-wizard-num { border-color: transparent; background: var(--ds-solid); color: var(--ds-on-solid); }
 .rv-step-card h2 { margin: 0 0 6px; color: var(--ds-ink); font-size: var(--ds-fs-h3); font-weight: 800; }
 .rv-step-lead { margin: 0 0 16px; color: var(--ds-text); }
 .reservation-wizard [id] { scroll-margin-top: calc(var(--ds-topbar-height) + 16px); }
 @media (max-width: 767.98px) {
-    .rv-wizard-list { display: none; }
     .rv-step-card { padding: 18px; }
 }
-.rv-timeline-change { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }

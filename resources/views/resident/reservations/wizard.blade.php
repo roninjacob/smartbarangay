@@ -1,16 +1,19 @@
 @extends('layouts.authenticated')
 @section('dashboard')
+{{-- New request wizard (mockup .wiz): one header for the four steps — Service, Requirements, Schedule, Review —
+     with "Step N of 4" and a bar on phones and the numbered steps on wider screens. Completed steps link back.
+     Data: ReservationWizardPresenter; each step keeps its own forms, draft and validation. --}}
 <div class="rv-wizard reservation-wizard">
-    {{-- Wizard progress (mockup .wiz): "Step 3 of 4", the step name and a bar; the full list stays for screen readers. --}}
-    <nav class="rv-wizard-steps" aria-label="Reservation progress">
-        @php($stepLabels = ['Choose service', 'Document information', 'Choose schedule', 'Confirm request'])
-        <div class="rv-wizard-head" aria-hidden="true"><span>Step {{ $step }} of 4</span><span>{{ $stepLabels[$step - 1] }}</span></div>
-        <div class="rv-wizard-progress" aria-hidden="true"><span style="width: {{ $step * 25 }}%"></span></div>
-        <ol class="rv-wizard-list">
-            @foreach($stepLabels as $label)
-                <li class="{{ $loop->iteration === $step ? 'is-current' : ($loop->iteration < $step ? 'is-complete' : '') }}" @if($loop->iteration === $step) aria-current="step" @endif>
-                    <span class="rv-wizard-num" aria-hidden="true">@if($loop->iteration < $step)<x-app-icon name="check"/>@else{{ $loop->iteration }}@endif</span>
-                    <span class="rv-wizard-text">{{ $label }}@if($loop->iteration < $step)<span class="visually-hidden"> — completed</span>@endif</span>
+    <nav class="rr-wiz" aria-label="Reservation progress" data-wizard-step="{{ $wizard->step() }}">
+        <div class="rr-wiz-head" aria-hidden="true"><span>Step {{ $wizard->step() }} of {{ $wizard->total() }}</span><span>{{ $wizard->label() }}</span></div>
+        <div class="rr-wiz-bar is-step-{{ $wizard->step() }}" aria-hidden="true"><i></i></div>
+        <ol class="rr-wiz-steps">
+            @foreach($wizard->steps() as $item)
+                <li class="is-{{ $item['state'] }}" @if($item['state'] === 'current') aria-current="step" @endif>
+                    @if($item['url'])<a href="{{ $item['url'] }}">@endif
+                    <span class="rr-wiz-num" aria-hidden="true">@if($item['state'] === 'done')<x-app-icon name="check"/>@else{{ $item['number'] }}@endif</span>
+                    <span class="rr-wiz-label">{{ $item['label'] }}@if($item['state'] === 'done')<span class="visually-hidden"> — completed</span>@endif</span>
+                    @if($item['url'])</a>@endif
                 </li>
             @endforeach
         </ol>

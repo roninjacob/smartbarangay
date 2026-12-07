@@ -40,7 +40,7 @@ class ReservationCancellationTest extends TestCase
         $before = $reservation->fresh()->getRawOriginal();
         $this->travelTo(now()->startOfSecond());
         $this->actingAs($resident)->post($this->path($reservation), ['reason' => '  No longer needed.  ', 'status' => 'approved', 'user_id' => 999, 'changed_by' => 999])
-            ->assertRedirect(route('resident.request-status.show', $reservation))->assertSessionHas('status');
+            ->assertRedirect(route('resident.reservations.show', $reservation))->assertSessionHas('status');
         $this->assertSame(Status::Cancelled, $reservation->fresh()->status);
         $history = $reservation->statusHistories()->sole();
         $this->assertSame(Status::Pending, $history->from_status);
@@ -55,8 +55,9 @@ class ReservationCancellationTest extends TestCase
         $this->assertDatabaseCount('qr_tickets', 1);
         $this->assertTrue($reservation->fresh()->status->blocksQrEligibility());
         $this->assertSame([], Status::Cancelled->allowedTransitions());
-        $this->get(route('resident.request-status.show', $reservation))->assertSee('Cancelled')->assertSee('Your cancellation reason: No longer needed.')->assertDontSee('Cancel reservation')->assertDontSee('aria-current="step"', false);
-        $this->get(route('resident.reservations.show', $reservation))->assertSee('Cancelled')->assertDontSee('Cancel reservation');
+        // Prompt 06D: one details page holds the timeline; the cancel control is the shared confirm form.
+        $this->get(route('resident.reservations.show', $reservation))->assertSee('Cancelled')->assertSee('Your cancellation reason: No longer needed.')
+            ->assertDontSee('action="'.$this->path($reservation).'"', false)->assertDontSee('aria-current="step"', false);
     }
 
     public function test_guest_wrong_role_unverified_inactive_and_foreign_resident_cannot_cancel(): void
@@ -82,14 +83,14 @@ class ReservationCancellationTest extends TestCase
         $this->actingAs($resident);
         foreach (Status::cases() as $status) {
             $reservation = $this->reservation($resident, $status);
-            foreach (['resident.reservations.show', 'resident.request-status.show'] as $route) {
-                $response = $this->get(route($route, $reservation))->assertOk();
-                $status === Status::Pending ? $response->assertSee('Cancel reservation') : $response->assertDontSee('Cancel reservation');
-            }
+            $response = $this->get(route('resident.reservations.show', $reservation))->assertOk();
+            $status === Status::Pending
+                ? $response->assertSee('action="'.$this->path($reservation).'"', false)->assertSee('Cancel request')
+                : $response->assertDontSee('action="'.$this->path($reservation).'"', false);
             if ($status === Status::Pending) {
                 continue;
             }
-            $this->from(route('resident.request-status.show', $reservation))->post($this->path($reservation), ['reason' => 'No longer needed'])->assertSessionHasErrors('reason');
+            $this->from(route('resident.reservations.show', $reservation))->post($this->path($reservation), ['reason' => 'No longer needed'])->assertSessionHasErrors('reason');
             $this->assertSame($status, $reservation->fresh()->status);
         }
         $this->assertDatabaseCount('reservation_status_histories', 0);
