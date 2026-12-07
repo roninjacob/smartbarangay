@@ -14,7 +14,7 @@
     border-block: 1px solid var(--ds-border);
 }
 .schedule-table tbody tr>:where(:first-child) {
-    border-left: 3px solid var(--ds-primary);
+    border-left: 1px solid var(--ds-border);
     border-radius: 14px 0 0 14px;
 }
 .schedule-table tbody tr>:where(:last-child) {
@@ -162,7 +162,6 @@
 .admin-cal-action {
     margin-bottom: 20px;
     padding-bottom: 8px;
-    border-left: 4px solid var(--ds-danger-solid);
     border-radius: var(--ds-radius-lg);
 }
 .sched-card {
@@ -397,7 +396,6 @@
     padding: 12px;
     margin-bottom: 10px;
     border: 1px solid var(--ds-border);
-    border-left: 4px solid var(--ds-primary);
     border-radius: var(--ds-radius);
     background: var(--ds-surface);
 }
@@ -465,15 +463,12 @@
     gap: 8px;
     margin-bottom: 8px;
 }
-.admin-cal-capacity > div {
+.admin-cal-capacity-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 4px 12px;
-}
-.admin-cal-capacity input {
-    width: 7rem;
 }
 .sched-card-summary {
     display: flex;
@@ -691,9 +686,6 @@
         min-width: 0;
         width: 100%;
     }
-    .schedule-table tbody tr {
-        border-left: 3px solid var(--ds-primary);
-    }
     .schedule-table tbody tr>:is(th,td) {
         background: transparent;
         border: 0;
@@ -838,14 +830,6 @@
     }
 }
 
-@media (min-width: 1400px) {
-    .admin-cal-day {
-        position: sticky;
-        top: calc(var(--ds-topbar-height) + 16px);
-        max-height: calc(100vh - var(--ds-topbar-height) - 32px);
-        overflow-y: auto;
-    }
-}
 
 @media (min-width: 1200px) {
     .sched-cards {
@@ -926,3 +910,20 @@ a.rc-day:hover { box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--ds-ink) 40
     .rc-day { min-height: 44px; }
     .rc-agenda { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
 }
+
+/* Day panel (06B-3): it grows with its content (no inner scrollbar). "Close this day" opens its reason field
+   under the button; capacity uses − / + steppers labelled Morning / Afternoon. */
+.admin-cal-expand > summary { width: fit-content; list-style: none; }
+.admin-cal-expand > summary::-webkit-details-marker { display: none; }
+.admin-cal-expand[open] > summary { margin-bottom: 10px; border-color: var(--ds-danger); color: var(--ds-danger-text); }
+.admin-cal-form-title { margin: 0 0 10px; color: var(--ds-ink); font-size: 14.5px; font-weight: 800; }
+.admin-cal-capacity-row .form-label { margin: 0; color: var(--ds-ink); font-weight: 700; }
+.admin-cal-capacity-row .form-text { flex-basis: 100%; margin: 0; text-align: right; }
+.ui-stepper { display: inline-flex; align-items: center; overflow: hidden; border: 1px solid var(--ds-input-border); border-radius: var(--ds-radius-pill); background: var(--ds-surface); }
+.ui-stepper:focus-within { border-color: var(--ds-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-primary) 18%, transparent); }
+.ui-stepper-btn { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; background: transparent; color: var(--ds-primary); }
+.ui-stepper-btn:hover { background: var(--ds-hover); }
+.ui-stepper-btn:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: -3px; }
+.ui-stepper-btn .app-icon { width: 18px; height: 18px; flex: 0 0 18px; }
+.sb-app .ui-stepper .ui-stepper-input { width: 4.5rem; min-height: 40px; padding: 0 4px; border: 0; border-inline: 1px solid var(--ds-border); border-radius: 0; box-shadow: none; font-weight: 800; text-align: center; -moz-appearance: textfield; }
+.ui-stepper-input::-webkit-inner-spin-button, .ui-stepper-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

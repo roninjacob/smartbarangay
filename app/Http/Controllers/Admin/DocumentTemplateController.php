@@ -59,6 +59,6 @@ class DocumentTemplateController extends Controller
     public static function shellData(string $heading): array
     {
         return ['roleLabel' => 'Admin', 'navigation' => config('navigation.admin'), 'dashboardDate' => now('Asia/Manila'),
-            'pageTitle' => $heading, 'pageHeading' => $heading, 'pageSection' => 'Services & Documents'];
+            'pageTitle' => $heading, 'pageHeading' => $heading, 'pageSection' => 'Services & documents'];
     }
 }

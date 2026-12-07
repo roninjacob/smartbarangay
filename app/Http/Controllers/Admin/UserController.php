@@ -17,6 +17,7 @@ use App\Services\AccountNotifications;
 use App\Services\ConfigurationAudit;
 use App\Services\ResidencyProfileChanges;
 use App\View\Presenters\ResidentDetailPresenter;
+use App\View\Presenters\ResidentListPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,8 +41,10 @@ class UserController extends Controller
             ->withSitioName()
             ->newestFirst()->paginate(10)->appends($filters);
 
-        return view('admin.users.index', [...$this->shellData('User Management'), 'users' => $users, 'filters' => $filters,
-            'sitios' => Sitio::ordered()->get(['id', 'name', 'is_active']), 'reviewQueues' => User::REVIEW_QUEUES]);
+        $sitios = Sitio::ordered()->get(['id', 'name', 'is_active']);
+
+        return view('admin.users.index', [...$this->shellData('Residents'), 'users' => $users, 'filters' => $filters,
+            'sitios' => $sitios, 'reviewQueues' => User::REVIEW_QUEUES, 'list' => new ResidentListPresenter($filters, $sitios)]);
     }
 
     public function show(Request $request, User $user): View
@@ -49,7 +52,7 @@ class UserController extends Controller
         abort_unless($user->role === UserRole::Resident, 404);
         $user->load('profile.sitio');
 
-        return view('admin.users.show', [...$this->shellData('Resident Account Details'), 'resident' => $user,
+        return view('admin.users.show', [...$this->shellData($user->name), 'resident' => $user,
             'profile' => new ResidentDetailPresenter($user),
             'requests' => $user->reservations()->with(['service', 'schedule'])->newestFirst()->limit(10)->get(),
             'requestCount' => $user->reservations()->count(),
@@ -114,6 +117,6 @@ class UserController extends Controller
     private function shellData(string $heading): array
     {
         return ['roleLabel' => 'Admin', 'navigation' => config('navigation.admin'), 'dashboardDate' => now('Asia/Manila'),
-            'pageTitle' => $heading, 'pageHeading' => $heading, 'pageSection' => 'User Management'];
+            'pageTitle' => $heading, 'pageHeading' => $heading, 'pageSection' => 'Residents'];
     }
 }

@@ -28,6 +28,7 @@
     'moon' => 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',                                   // mockup
     'download' => 'M12 3v12 M7 10l5 5 5-5 M4 21h16',                                                 // mockup
     'plus' => 'M12 5v14 M5 12h14',                                                                   // mockup
+    'minus' => 'M5 12h14',
     'alert' => 'M12 3.5 2.5 20h19z M12 10v4.5 M12 17.2h.01',                                         // mockup
     'check-circle' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M8 12.2l2.8 2.8L16 9.5',               // mockup
     'ban' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M5.8 18.2 18.2 5.8',                             // mockup

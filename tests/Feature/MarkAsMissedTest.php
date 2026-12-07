@@ -295,6 +295,8 @@ class MarkAsMissedTest extends TestCase
         $this->actingAs($admin)->get(route('admin.reservations.show', $r))->assertOk()
             ->assertSee(route('admin.reservations.mark-missed.store', $r), false)
             ->assertSee('Cancels this request and frees the slot.')
+            ->assertSee('data-confirm="Mark request #'.$r->id.' as missed?"', false)
+            ->assertSee('name="confirm_mark_missed" value="" data-confirm-value="1"', false)
             ->assertDontSee(route('admin.reservations.missed.store', $r), false)
             ->assertDontSee('Record missed appointment');
         // Residents never see the admin action.

@@ -1,9 +1,3 @@
-:is(.service-status,.account-status,.requirement-label) {
-    border-radius: 8px;
-    font-size: 12px;
-    line-height: 1.5;
-    padding: 6px 10px;
-}
 .resident-account-contact {
     display: block;
     color: var(--ds-muted);
@@ -17,7 +11,6 @@
     grid-template-columns: 32px minmax(150px,.7fr) minmax(0,1.5fr);
     gap: 16px;
     border: 1px solid var(--ds-border);
-    border-left: 3px solid var(--ds-primary);
     border-radius: 14px;
     background: var(--ds-surface);
     padding: 22px;
@@ -291,15 +284,7 @@
     overflow-wrap: anywhere;
     color: var(--ds-ink);
 }
-.requirement-label {
-    font-size: .8rem;
-    color: var(--ds-ink);
-    background: var(--ds-tint);
-    border-radius: 6px;
-    padding: .2rem .6rem;
-}
-.reservation-filters,
-.resident-account-filters {
+.reservation-filters {
     margin: 0;
     padding: 0 1.25rem 1.5rem;
 }
@@ -322,19 +307,6 @@
 .service-catalog .table-responsive,
 .resident-account-catalog .table-responsive {
     overflow-y: hidden;
-}
-.service-status {
-    display: inline-block;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 5px 9px;
-    border-radius: 5px;
-    background: var(--ds-st-cancelled-bg);
-    color: var(--ds-st-cancelled-fg);
-}
-.service-status.is-active {
-    background: var(--ds-st-completed-bg);
-    color: var(--ds-st-completed-fg);
 }
 .service-form {
     padding: 0 22px 24px;
@@ -368,8 +340,7 @@
     color: var(--ds-muted);
     line-height: 1.7;
 }
-.requirement-service-name,
-.ra-head h2 {
+.requirement-service-name {
     overflow-wrap: anywhere;
 }
 .requirement-delete-modal .modal-content {
@@ -404,8 +375,7 @@
     justify-content: center;
     margin-bottom: 12px;
 }
-.document-preview-frame [hidden],
-.resident-account-field-label {
+.document-preview-frame [hidden] {
     display: none;
 }
 .certificate-print-page {
@@ -416,39 +386,6 @@
 .certificate-print-controls {
     max-width: 850px;
     margin: 0 auto 24px;
-}
-.resident-account-filter-actions {
-    display: flex;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: .5rem;
-}
-.resident-account-table {
-    min-width: 800px;
-}
-.resident-account-details-link,
-.resident-account-details button[type="submit"] {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    white-space: normal;
-}
-.resident-residency-badge {
-    display: inline-flex;
-    margin-top: 4px;
-    white-space: normal;
-}
-.ra-head .resident-identity {
-    flex: 1 1 18rem;
-    min-width: 0;
-}
-.ra-history {
-    padding: 12px 0;
-    border-top: 1px solid var(--ds-border);
-}
-.ra-history strong {
-    color: var(--ds-ink);
 }
 .ra-request-icon {
     display: grid;
@@ -599,56 +536,6 @@
     gap: 4px;
 }
 
-@media (max-width: 1199.98px) {
-    .resident-account-table {
-        display: block;
-        min-width: 0;
-    }
-    .resident-account-table thead {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-    }
-    .resident-account-table tbody {
-        display: block;
-    }
-    .resident-account-table tbody tr {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        padding: 1.25rem;
-        border-top: 1px solid var(--ds-border);
-        gap: .85rem;
-    }
-    .resident-account-table tbody tr > * {
-        display: block;
-        width: auto;
-        padding: 0;
-        border: 0;
-    }
-    .resident-account-table th:first-child,
-    .resident-account-table td:last-child {
-        padding: 0;
-    }
-    .resident-account-field-label {
-        display: block;
-        color: var(--ds-muted);
-        font-size: .75rem;
-        margin-bottom: .25rem;
-    }
-    .resident-account-details-link {
-        width: 100%;
-    }
-}
-
-@media(max-width:991.98px) {
-    .resident-account-table tbody tr>*,
-    .resident-account-table th:first-child {
-        padding: 0;
-    }
-}
-
 @media(max-width:767px) {
     .reservation-log-feed>li {
         grid-template-columns: 28px minmax(0,1fr);
@@ -727,12 +614,6 @@
     }
 }
 
-@media (max-width: 479.98px) {
-    .resident-account-details button[type="submit"] {
-        width: 100%;
-    }
-}
-
 @media (hover: hover) {
     .admin-service-card:hover {
         border-color: var(--ds-primary);
@@ -765,3 +646,65 @@
     }
 }
 .service-empty-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 12px; border-radius: 12px; background: var(--ds-tint); color: var(--ds-primary); }
+
+/* ======================================================================================================
+   Residents list: search always in view, the other filters in a collapsible panel with removable chips,
+   compact rows (name over email), and the two verification badges side by side.
+   ====================================================================================================== */
+.resident-filters { display: grid; gap: 14px; padding: 0 0 20px; }
+.resident-filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.resident-filter-search { flex: 1 1 280px; min-width: 0; }
+.resident-filters .form-label { margin-bottom: 6px; color: var(--ds-ink); font-size: 13px; font-weight: 700; }
+.resident-filters :is(.form-control, .form-select, .btn) { min-height: 42px; }
+.resident-filter-toggle[aria-expanded="true"] { border-color: var(--ds-primary); background: var(--ds-tint); color: var(--ds-primary); }
+.resident-filter-count { display: inline-grid; place-items: center; min-width: 22px; padding: 0 6px; border-radius: var(--ds-radius-pill); background: var(--ds-solid); color: var(--ds-on-solid); font-size: 12px; font-weight: 800; }
+.resident-filter-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 12px; padding: 16px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius); background: var(--ds-soft); }
+.resident-filter-actions { display: flex; gap: 8px; }
+.resident-filter-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.resident-filter-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 8px 4px 12px; border: 1px solid var(--ds-tint-border); border-radius: var(--ds-radius-pill); background: var(--ds-tint); color: var(--ds-primary); font-size: 13px; font-weight: 700; text-decoration: none; }
+.resident-filter-chip .app-icon { width: 14px; height: 14px; flex: 0 0 14px; }
+.resident-filter-chip:hover { background: var(--ds-surface); }
+.resident-filter-chip:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 2px; }
+.resident-account-table td { color: var(--ds-text); font-size: 14px; }
+.resident-account-table tbody th { min-width: 240px; }
+.resident-account-table td:is([data-label="Sitio"], [data-label="Registered"], [data-label="Contact number"]) { white-space: nowrap; }
+.resident-account-table .resident-account-contact { overflow-wrap: normal; word-break: normal; }
+.resident-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 767.98px) {
+    .resident-filter-grid { grid-template-columns: minmax(0, 1fr); }
+    .resident-filter-bar > .btn { flex: 1 1 auto; }
+    .resident-filter-actions .btn { flex: 1 1 0; }
+}
+/* Below 992px each resident is a card; the column names come from data-label. */
+@media (max-width: 991.98px) {
+    .resident-account-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .resident-account-table, .resident-account-table tbody { display: block; min-width: 0; }
+    .resident-account-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; padding: 16px; border-top: 1px solid var(--ds-border); }
+    .resident-account-table tbody tr > * { display: block; min-width: 0; padding: 0; border: 0; white-space: normal; }
+    .resident-account-table tbody tr > :is(th, td[data-label="Verification"], td:last-child) { grid-column: 1 / -1; }
+    .resident-account-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--ds-muted); font-size: 12px; font-weight: 700; }
+    .resident-account-table td:last-child .btn { width: 100%; }
+}
+
+/* ======================================================================================================
+   Resident details: a header card (avatar, name, contact, sitio, badges), then two balanced columns.
+   The account access card is a compact danger card; its button opens the shared confirm dialog.
+   ====================================================================================================== */
+.ra-page { display: grid; gap: 20px; }
+.ra-head { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; padding: 22px 24px; }
+.ra-head-text { flex: 1 1 320px; min-width: 0; }
+.ra-eyebrow { margin: 0 0 2px; color: var(--ds-muted); font-size: 12.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.ra-head h2 { margin: 0; color: var(--ds-ink); font-size: var(--ds-fs-h2); font-weight: 800; overflow-wrap: anywhere; }
+.ra-head-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 0; color: var(--ds-text); font-size: 14px; }
+.ra-head-meta > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.ra-head-meta .app-icon { width: 16px; height: 16px; flex: 0 0 16px; color: var(--ds-muted); }
+.ra-head-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.ra-access .ui-card-title { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.ra-access .ui-card-title .app-icon { width: 18px; height: 18px; flex: 0 0 18px; }
+.ra-access.is-danger { border-color: color-mix(in srgb, var(--ds-danger) 35%, var(--ds-border)); background: linear-gradient(120deg, var(--ds-st-rejected-bg), var(--ds-surface) 55%); }
+.ra-access.is-danger .ui-card-title .app-icon { color: var(--ds-danger-text); }
+.ra-access form { margin: 0; }
+
+/* Sitios: the add field keeps a readable width; the table stacks on phones, so it needs no minimum width. */
+.sitio-add-field { flex-grow: 1; min-width: 12rem; max-width: 28rem; }
+.dashboard-table.sitio-table { min-width: 0; }

@@ -1,7 +1,7 @@
 @extends('layouts.authenticated')
-@section('breadcrumbs')<li><a href="{{ route('admin.reservations.index') }}">Reservations</a></li>@endsection
+@section('breadcrumbs')<li><a href="{{ route('admin.reservations.index') }}">Requests</a></li>@endsection
 @section('dashboard')
-<a href="{{ route('admin.reservations.index') }}" class="rv-back"><x-app-icon name="chevron-left"/>Back to reservations</a>
+<a href="{{ route('admin.reservations.index') }}" class="rv-back"><x-app-icon name="chevron-left"/>Back to requests</a>
 @if($errors->any())<div class="alert alert-danger" role="alert"><strong>Please check your request.</strong><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 
 <section class="rq-head" aria-labelledby="admin-request-heading" data-request-header data-reveal>
@@ -154,7 +154,8 @@
             @if($detail->canReject())
                 <div class="rq-more-item" data-more-action="reject">
                     <h3>Reject request</h3>
-                    <form method="POST" action="{{ route('admin.reservations.status', $reservation) }}" data-service-submit>
+                    <form method="POST" action="{{ route('admin.reservations.status', $reservation) }}" data-service-submit
+                          data-confirm="Reject request #{{ $reservation->id }}?" data-confirm-detail="The resident is told the request was rejected and reads your explanation." data-confirm-action="Reject request">
                         @csrf @method('PATCH')
                         <input type="hidden" name="expected_status" value="{{ $detail->status()->value }}">
                         <input type="hidden" name="status" value="{{ \App\Enums\ReservationStatus::Rejected->value }}">
@@ -164,7 +165,7 @@
                         <label class="form-label" for="reject-notes">Processing note</label>
                         <textarea id="reject-notes" name="notes" class="form-control" rows="2" maxlength="2000" required aria-describedby="reject-notes-help">{{ old('status') === 'rejected' ? old('notes') : '' }}</textarea>
                         <p id="reject-notes-help" class="form-text">Required for rejection. Visible to Admin users only.</p>
-                        <button class="btn btn-outline-danger w-100" type="submit">Reject request</button>
+                        <button class="btn btn-sm btn-outline-danger" type="submit">Reject request</button>
                     </form>
                 </div>
             @endif

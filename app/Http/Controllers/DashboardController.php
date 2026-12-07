@@ -67,7 +67,7 @@ class DashboardController extends Controller
         return [
             'roleLabel' => $role === UserRole::Admin ? 'Admin' : 'Resident',
             'navigation' => config('navigation.'.$role->value),
-            'dashboardDate' => now('Asia/Manila'),
+            'dashboardDate' => now('Asia/Manila'), 'pageTitle' => 'Dashboard', 'pageHeading' => 'Dashboard',
         ];
     }
 }

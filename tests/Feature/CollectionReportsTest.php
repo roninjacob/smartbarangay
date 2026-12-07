@@ -99,7 +99,7 @@ class CollectionReportsTest extends TestCase
         $this->admin->forceFill(['email_verified_at' => now(), 'is_active' => false])->save();
         $this->report()->assertRedirect(route('login'));
         $this->admin->forceFill(['is_active' => true])->save();
-        $this->report()->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertSee('Collections Reports');
+        $this->report()->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertSee('<title>Collections · ', false);
     }
 
     public static function periods(): array

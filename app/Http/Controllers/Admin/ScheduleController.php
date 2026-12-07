@@ -35,7 +35,7 @@ class ScheduleController extends Controller
         $pageDates = $schedules->getCollection()->map(fn (Schedule $schedule) => $schedule->date)->sort()->values();
 
         return view('admin.schedules.index', [
-            ...$this->shellData('Schedules & Slots'),
+            ...$this->shellData('All sessions'),
             'view' => $view, 'filters' => $filters, 'asOf' => $asOf,
             'returnContext' => [...$filters, 'view' => $view, 'page' => max(1, $request->integer('page', 1))],
             'schedules' => $schedules,
@@ -47,7 +47,7 @@ class ScheduleController extends Controller
     {
         $context = $this->returnContext($request);
 
-        return view('admin.schedules.form', [...$this->shellData('Create Schedule'), 'schedule' => new Schedule, 'returnContext' => $context, 'backUrl' => $this->backUrl($context)]);
+        return view('admin.schedules.form', [...$this->shellData('Add session'), 'schedule' => new Schedule, 'returnContext' => $context, 'backUrl' => $this->backUrl($context)]);
     }
 
     public function store(SaveScheduleRequest $request): RedirectResponse
@@ -76,7 +76,7 @@ class ScheduleController extends Controller
         $schedule->loadExists('reservations');
         $context = $this->returnContext($request);
 
-        return view('admin.schedules.form', [...$this->shellData('Edit Schedule'), 'schedule' => $schedule, 'returnContext' => $context, 'backUrl' => $this->backUrl($context),
+        return view('admin.schedules.form', [...$this->shellData('Edit session'), 'schedule' => $schedule, 'returnContext' => $context, 'backUrl' => $this->backUrl($context),
             'editRevision' => app(ConfigurationAudit::class)->revision($schedule)]);
     }
 
@@ -189,7 +189,7 @@ class ScheduleController extends Controller
     {
         return [
             'roleLabel' => 'Admin', 'navigation' => config('navigation.admin'), 'dashboardDate' => now('Asia/Manila'),
-            'pageTitle' => $heading, 'pageHeading' => $heading, 'pageSection' => 'Schedules & Slots',
+            'pageTitle' => $heading, 'pageHeading' => $heading, 'pageSection' => 'Schedules',
         ];
     }
 }

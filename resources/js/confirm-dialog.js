@@ -1,5 +1,6 @@
 // Styled confirmation for destructive or final actions (x-ui.confirm-dialog). A form opts in with
-// data-confirm="Question"; data-confirm-detail, data-confirm-action and data-confirm-tone="danger" are optional.
+// data-confirm="Question"; data-confirm-detail, data-confirm-action and data-confirm-tone="primary" are optional.
+// A hidden field with data-confirm-value gets that value only when the user confirms in the dialog.
 // The same form is submitted to the same server route after confirming; nothing is sent when the user goes back.
 // Without JavaScript (or without <dialog> support) the form submits as before, and the server rules still apply.
 const dialog = document.querySelector('[data-confirm-dialog]');
@@ -37,6 +38,8 @@ if (dialog && typeof dialog.showModal === 'function') {
         pending = null;
         dialog.returnValue = '';
         if (chosen && request) {
+            // A confirmation the server requires (for example confirm_deactivate) is given here, in the dialog.
+            request.form.querySelectorAll('[data-confirm-value]').forEach((field) => { field.value = field.dataset.confirmValue; });
             request.form.dataset.confirmed = '1';
             request.form.requestSubmit(request.submitter && request.form.contains(request.submitter) ? request.submitter : undefined);
         } else {

@@ -21,6 +21,17 @@ enum ResidencyStatus: string
         };
     }
 
+    /** Badge icon, so the state is never shown by colour alone. */
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Approved => 'check',
+            self::Pending => 'clock',
+            self::NeedsCorrection => 'alert',
+            self::Rejected => 'x-circle',
+        };
+    }
+
     /** Badge colour tone (one of the reservation status tones in components.css). */
     public function tone(): string
     {

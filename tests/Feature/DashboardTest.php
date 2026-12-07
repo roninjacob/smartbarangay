@@ -177,8 +177,8 @@ class DashboardTest extends TestCase
     {
         $user = $this->user($role);
         $response = $this->actingAs($user)->get($path)->assertOk()
-            ->assertSee('Profile overview')->assertSee($user->email)
-            ->assertSee('Manage your profile and optional picture')
+            ->assertSee('data-account-menu-button', false)->assertSee($user->email)
+            ->assertSee('Profile / Account Settings')
             ->assertDontSee('href="#"', false)->assertDontSee('name="role"', false)
             ->assertDontSee('name="password"', false);
         if ($role === UserRole::Admin) {
@@ -191,7 +191,8 @@ class DashboardTest extends TestCase
         @$document->loadHTML($response->getContent());
         $xpath = new \DOMXPath($document);
         $this->assertSame(0, $xpath->query('//*[@aria-disabled="true"]//a')->length);
-        $this->assertSame(1, $xpath->query('//form[@action="'.route('logout').'"][@method="POST"]')->length);
+        // Prompt 06B-3: the topbar avatar and the sidebar user card each open the account menu with its Logout form.
+        $this->assertSame(2, $xpath->query('//form[@action="'.route('logout').'"][@method="POST"]')->length);
     }
 
     public function test_long_names_and_service_text_are_escaped(): void

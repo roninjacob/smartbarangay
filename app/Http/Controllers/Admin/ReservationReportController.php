@@ -32,7 +32,7 @@ class ReservationReportController extends Controller
 
         return view('admin.reports.reservations', [
             'roleLabel' => 'Admin', 'navigation' => config('navigation.admin'), 'dashboardDate' => now('Asia/Manila'),
-            'pageTitle' => 'Reservation Reports', 'pageHeading' => 'Reservation Reports', 'pageSection' => 'Reports & Analytics',
+            'pageTitle' => 'Reservation Report', 'pageHeading' => 'Reservation Report', 'pageSection' => 'Reports & Analytics',
             'filters' => $filters, 'period' => $period, 'modes' => ReservationReportRequest::MODES,
             'statuses' => ReservationStatus::cases(), 'report' => $data, 'reportError' => $error,
             'charts' => new ReportChartPresenter,

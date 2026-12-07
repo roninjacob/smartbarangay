@@ -12,7 +12,7 @@
 
     <form method="POST" action="{{ route('admin.sitios.store') }}" class="d-flex flex-wrap align-items-end gap-2 px-3 pb-3" data-service-submit aria-label="Add sitio">
         @csrf
-        <div class="flex-grow-1" style="min-width: 12rem; max-width: 28rem;">
+        <div class="sitio-add-field">
             <label class="form-label" for="new-sitio-name">Add sitio</label>
             <input id="new-sitio-name" name="name" class="form-control" maxlength="80" required placeholder="Sitio name">
         </div>
@@ -24,14 +24,14 @@
     @else
         {{-- On phones each row stacks: name and status, resident count, then the actions. --}}
         <div class="table-responsive" role="region" aria-label="Sitios table" tabindex="0">
-            <table class="table dashboard-table align-middle mb-0" style="min-width: 0;">
+            <table class="table dashboard-table sitio-table align-middle mb-0">
                 <thead><tr class="d-none d-md-table-row"><th scope="col">Name</th><th scope="col">Residents</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
                 <tbody>
                 @foreach($sitios as $sitio)
                     <tr class="d-block d-md-table-row" data-sitio-row="{{ $sitio->id }}">
-                        <th scope="row" class="d-block d-md-table-cell border-0 px-2 px-md-3 pb-0 pb-md-2">{{ $sitio->name }}<span @class(['service-status', 'is-active' => $sitio->is_active, 'd-md-none', 'ms-2'])>{{ $sitio->is_active ? 'Active' : 'Inactive' }}</span></th>
+                        <th scope="row" class="d-block d-md-table-cell border-0 px-2 px-md-3 pb-0 pb-md-2">{{ $sitio->name }}<x-ui.badge :tone="$sitio->is_active ? 'completed' : 'cancelled'" :icon="$sitio->is_active ? 'check-circle' : 'ban'" class="d-md-none ms-2">{{ $sitio->is_active ? 'Active' : 'Inactive' }}</x-ui.badge></th>
                         <td class="d-block d-md-table-cell border-0 px-2 px-md-3 py-1 py-md-2"><span class="d-md-none">Residents: </span><a href="{{ route('admin.users.index', ['sitio' => $sitio->id]) }}" aria-label="{{ $sitio->resident_profiles_count }} residents in {{ $sitio->name }}">{{ $sitio->resident_profiles_count }}</a></td>
-                        <td class="d-none d-md-table-cell"><span @class(['service-status', 'is-active' => $sitio->is_active])>{{ $sitio->is_active ? 'Active' : 'Inactive' }}</span></td>
+                        <td class="d-none d-md-table-cell"><x-ui.badge :tone="$sitio->is_active ? 'completed' : 'cancelled'" :icon="$sitio->is_active ? 'check-circle' : 'ban'">{{ $sitio->is_active ? 'Active' : 'Inactive' }}</x-ui.badge></td>
                         <td class="d-block d-md-table-cell px-2 px-md-3 pt-1 pt-md-2">
                             <div class="d-flex flex-wrap align-items-start gap-2">
                                 <details>

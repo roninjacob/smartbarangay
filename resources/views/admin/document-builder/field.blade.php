@@ -1,6 +1,6 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-<a href="{{ route('admin.services.document-configuration.index', $service) }}" class="service-back-link">&larr; Back to document configuration</a>
+<a href="{{ route('admin.services.document-configuration.index', $service) }}" class="rv-back"><x-app-icon name="chevron-left"/>Back to document configuration</a>
 <section class="dashboard-panel builder-panel" aria-labelledby="field-heading">
     <div class="dashboard-panel-heading"><div class="min-w-0"><h2 id="field-heading">{{ $field->exists ? 'Edit document field' : 'Add document field' }}</h2><p class="panel-description">{{ $service->name }}</p></div></div>
     <form method="POST" action="{{ $field->exists ? route('admin.services.document-fields.update', [$service, $field]) : route('admin.services.document-fields.store', $service) }}" class="builder-body" data-builder-field data-service-submit>

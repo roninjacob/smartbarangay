@@ -15,7 +15,7 @@ class ReservationLogController extends Controller
 
         return view('admin.reservation-logs.index', [
             'roleLabel' => 'Admin', 'navigation' => config('navigation.admin'), 'dashboardDate' => now('Asia/Manila'),
-            'pageTitle' => 'Reservation Logs', 'pageHeading' => 'Reservation Logs', 'pageSection' => 'Barangay Operations',
+            'pageTitle' => 'Activity log', 'pageHeading' => 'Activity log', 'pageSection' => 'Insights',
             'activities' => $timeline->paginate($filters), 'filters' => $filters, 'types' => ReservationActivityTimeline::TYPES,
         ]);
     }

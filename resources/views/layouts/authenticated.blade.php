@@ -9,7 +9,7 @@
     $shellIsAdmin = $shellUser->role === \App\Enums\UserRole::Admin;
 @endphp
 {{-- The app shell of docs/design/direction-d.html: a white sidebar (an off-canvas drawer below 992px) and a topbar
-     with the page title, the request search (Admin), the theme switch, the bell and the account button. --}}
+     with the page title, the request search (Admin), the theme switch, the bell and the account menu. --}}
 <div class="app-shell app-role-{{ $shellUser->role->value }}">
     <aside class="app-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="app-sidebar" aria-labelledby="app-sidebar-heading">
         <div class="app-sidebar-brand">
@@ -22,10 +22,7 @@
         </div>
         {{-- Restore the navigation scroll position before first paint so the sidebar never jumps between pages. --}}
         <script>try{var n=document.querySelector('[data-app-sidebar-scroll]'),s=sessionStorage.getItem('sb-nav-scroll');if(n&&s)n.scrollTop=+s;}catch(e){}</script>
-        <button type="button" class="app-sidebar-user" data-bs-toggle="modal" data-bs-target="#account-summary" aria-label="Open your account overview">
-            <span class="app-avatar" aria-hidden="true">@if($shellPicture)<img src="{{ $shellPicture }}" alt="">@else{{ $shellUser->initials() }}@endif</span>
-            <span class="app-sidebar-user-text"><strong>{{ $shellUser->name }}</strong><small>{{ $roleLabel }}</small></span>
-        </button>
+        <x-account-menu :user="$shellUser" :role-label="$roleLabel" :picture="$shellPicture" placement="sidebar"/>
     </aside>
 
     <div class="app-workspace">
@@ -50,9 +47,7 @@
                 @endif
                 <x-theme-toggle/>
                 @include('partials.notification-bell')
-                <button type="button" class="app-user-button" data-bs-toggle="modal" data-bs-target="#account-summary" aria-label="View your profile overview">
-                    <span class="app-avatar" aria-hidden="true">@if($shellPicture)<img src="{{ $shellPicture }}" alt="">@else{{ $shellUser->initials() }}@endif</span>
-                </button>
+                <x-account-menu :user="$shellUser" :role-label="$roleLabel" :picture="$shellPicture"/>
             </div>
         </header>
 
@@ -71,7 +66,6 @@
 @if($shellUser->role === \App\Enums\UserRole::Resident)
     <x-resident-mobile-navigation/>
 @endif
-<x-account-summary :user="$shellUser" :role-label="$roleLabel"/>
 <x-ui.confirm-dialog/>
 @if($shellIsAdmin)
     @include('partials.admin-attention-popup')

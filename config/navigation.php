@@ -17,10 +17,6 @@ return [
             ['label' => 'My QR Tickets', 'icon' => 'qr', 'route' => 'resident.qr-tickets.index', 'active' => 'resident.qr-tickets.*'],
             ['label' => 'Request Status', 'icon' => 'status', 'route' => 'resident.request-status.index', 'active' => 'resident.request-status.*'],
         ],
-        'Account preferences' => [
-            ['label' => 'Settings', 'icon' => 'account', 'route' => 'resident.settings.edit', 'active' => 'resident.settings.*'],
-            ['label' => 'Public Website', 'icon' => 'globe', 'route' => 'home'],
-        ],
     ],
     'admin' => [
         'Daily work' => [
@@ -48,10 +44,6 @@ return [
         'System' => [
             ['label' => 'QR Verification', 'icon' => 'qr', 'route' => 'admin.qr-verification.index', 'active' => 'admin.qr-verification.*'],
             ['label' => 'IoT Dashboard', 'icon' => 'chip', 'route' => 'admin.iot-dashboard.index', 'active' => 'admin.iot-dashboard.*'],
-        ],
-        'Preferences' => [
-            ['label' => 'Settings', 'icon' => 'account', 'route' => 'admin.settings.edit', 'active' => 'admin.settings.*'],
-            ['label' => 'Public Website', 'icon' => 'globe', 'route' => 'home'],
         ],
     ],
 ];

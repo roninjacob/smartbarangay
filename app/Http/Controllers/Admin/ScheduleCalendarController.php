@@ -44,7 +44,7 @@ class ScheduleCalendarController extends Controller
 
         return view('admin.schedules.calendar', [
             'roleLabel' => 'Admin', 'navigation' => config('navigation.admin'), 'dashboardDate' => now('Asia/Manila'),
-            'pageTitle' => 'Schedules', 'pageHeading' => 'Schedules', 'pageSection' => 'Schedules & Slots',
+            'pageTitle' => 'Schedules', 'pageHeading' => 'Schedules', 'pageSection' => 'Schedules',
             'month' => $month, 'weeks' => $grid['weeks'], 'monthDays' => $grid['days'],
             'previousMonth' => $calendar->withinRange($previous, $today) ? $previous->format('Y-m') : null,
             'nextMonth' => $calendar->withinRange($next, $today) ? $next->format('Y-m') : null,

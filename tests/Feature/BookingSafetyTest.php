@@ -257,7 +257,12 @@ class BookingSafetyTest extends TestCase
         $r = $this->reservation('approved');
         $this->actingAs($this->admin)->get(route('admin.reservations.show', $r))->assertOk()
             ->assertSee(route('admin.reservations.office-cancel.store', $r), false)
-            ->assertSee('Cancels this request, frees the slot and sends the reason to the resident.');
+            ->assertSee('Cancels this request, frees the slot and sends the reason to the resident.')
+            ->assertSee('data-confirm="Cancel request #'.$r->id.' by office?"', false)
+            ->assertSee('name="confirm_office_cancel" value="" data-confirm-value="1"', false);
+        $pending = $this->reservation('pending');
+        $this->get(route('admin.reservations.show', $pending))->assertOk()
+            ->assertSee('data-confirm="Reject request #'.$pending->id.'?"', false);
         $this->actingAs($this->resident)->get(route('resident.reservations.show', $r))->assertOk()
             ->assertDontSee('Cancel by office')->assertDontSee('confirm_office_cancel', false);
     }

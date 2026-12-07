@@ -34,13 +34,4 @@
             </ul>
         </div>
     @endforeach
-    <div class="app-nav-group app-nav-account">
-        <p class="app-nav-heading">Account</p>
-        @php($profilePrefix = auth()->user()->role->value.'.profile')
-        <a href="{{ route($profilePrefix.'.edit') }}" @class(['app-nav-link', 'is-current' => request()->routeIs($profilePrefix.'.*')]) @if(request()->routeIs($profilePrefix.'.*')) aria-current="page" @endif data-app-nav-link><span class="app-nav-icon" aria-hidden="true"><x-app-icon name="account"/></span><span class="app-nav-label">Profile / Account Settings</span></a>
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit" class="app-nav-link app-logout w-100"><span class="app-nav-icon" aria-hidden="true"><x-app-icon name="logout"/></span><span class="app-nav-label">Logout</span></button>
-        </form>
-    </div>
 </nav>

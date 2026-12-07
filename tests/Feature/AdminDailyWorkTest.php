@@ -304,7 +304,7 @@ class AdminDailyWorkTest extends TestCase
             ->assertSee('data-resident-requests', false)->assertSee('Request #'.$reservation->id)
             ->assertSee('data-change-notice', false)->assertSee('Contact Number Updated')
             ->assertSee('data-account-access', false)->assertSee('I confirm this Resident should be deactivated.')
-            ->assertSee('Deactivate Resident');
+            ->assertSee('Deactivate account');
         $this->actingAs($this->resident)->get(route('admin.users.show', $this->resident))->assertForbidden();
     }
 

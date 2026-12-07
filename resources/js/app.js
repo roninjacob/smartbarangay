@@ -25,6 +25,7 @@ import './theme-toggle';
 import './app-shell';
 import './toast';
 import './confirm-dialog';
+import './stepper';
 import './notification-live';
 import './attention-popup';
 import './scrollbar-lock';

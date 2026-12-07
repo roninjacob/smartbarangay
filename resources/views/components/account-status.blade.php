@@ -1,2 +1,2 @@
 @props(['active'])
-<span @class(['account-status', 'account-status-active' => $active, 'account-status-inactive' => ! $active])>{{ $active ? 'Active' : 'Inactive' }}</span>
+<x-ui.badge :tone="$active ? 'completed' : 'cancelled'" :icon="$active ? 'check-circle' : 'ban'" {{ $attributes->class(['account-status']) }}>{{ $active ? 'Active' : 'Inactive' }}</x-ui.badge>

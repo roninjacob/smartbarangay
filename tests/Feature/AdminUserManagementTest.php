@@ -100,7 +100,7 @@ class AdminUserManagementTest extends TestCase
         $resident = $this->user(UserRole::Resident, ['name' => '<script>bad()</script>', 'contact_number' => '09171234567', 'remember_token' => 'SECRET_REMEMBER_TOKEN']);
         $this->actingAs($this->user(UserRole::Admin))->get('/admin/users/'.$resident->id)->assertOk()
             ->assertSee($resident->email)->assertSee('09171234567')->assertSee('Verified')->assertSee('Registered')
-            ->assertSee('Deactivate Resident')->assertDontSee($resident->password, false)->assertDontSee('SECRET_REMEMBER_TOKEN', false)
+            ->assertSee('Deactivate account')->assertDontSee($resident->password, false)->assertDontSee('SECRET_REMEMBER_TOKEN', false)
             ->assertDontSee('<script>bad()</script>', false)->assertDontSee('name="role"', false)->assertDontSee('name="password"', false)
             ->assertDontSee('name="email"', false)->assertDontSee('name="name"', false);
         $this->get('/admin/users/9999')->assertNotFound();

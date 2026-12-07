@@ -1,6 +1,7 @@
 @extends('layouts.authenticated')
+@section('breadcrumbs')<li><a href="{{ route('admin.services.index') }}">Services &amp; documents</a></li>@endsection
 @section('dashboard')
-<a class="service-back-link mb-3" href="{{ route('admin.services.index') }}">&larr; Back to service catalog</a>
+<a class="rv-back mb-3" href="{{ route('admin.services.index') }}"><x-app-icon name="chevron-left"/>Back to services</a>
 <section class="dashboard-panel service-form-panel p-3 p-md-4" aria-labelledby="certificates-heading">
     <h2 id="certificates-heading" class="text-break">{{ $service->name }}</h2>
     <p class="text-break">{{ $service->description ?: 'Official certificate for Barangay Calayo.' }}</p>

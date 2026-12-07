@@ -39,9 +39,6 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
-.app-account-modal .modal-body {
-    padding: 24px;
-}
 .rv-ticket-row > div {
     min-width: 0;
 }
@@ -139,6 +136,15 @@
 }
 .rv-request-search .rv-filter-actions > .btn {
     min-height: 42px;
+}
+/* Requests list toolbar: the status chips, a clear gap, then the fields in one row on desktop. */
+.rv-worklist > .rv-toolbar {
+    display: block;
+    padding: 20px 20px 22px;
+    border-bottom: 1px solid var(--ds-border);
+}
+.rv-worklist > .rv-toolbar > .alert {
+    margin-bottom: 14px;
 }
 .rv-filter-actions {
     display: flex;
@@ -408,8 +414,6 @@
 .rv-note {
     margin-top: 6px;
     padding: 8px 12px;
-    border-left: 3px solid var(--ds-accent);
-    border-radius: 0 8px 8px 0;
     background: var(--ds-st-pending-bg);
     color: var(--ds-text);
     font-size: .8125rem;
@@ -699,7 +703,6 @@
 }
 .admin-cal-link.is-today,
 .admin-cal-agenda-link.is-today,
-.rc-dot.is-today,
 .rc-day.is-today {
     border: 2px solid var(--ds-solid);
 }
@@ -711,17 +714,6 @@
 }
 .request-filters input[type=date] {
     max-width: 100%;
-    min-width: 0;
-}
-.app-account-modal .modal-body dl {
-    display: grid;
-    grid-template-columns: repeat(2,minmax(0,1fr));
-    gap: 16px;
-}
-.app-account-modal .modal-body dl>div {
-    padding: 16px;
-    background: var(--ds-hover);
-    border-radius: 12px;
     min-width: 0;
 }
 .reservation-service {
@@ -825,13 +817,6 @@ tbody) > tr > :where(:last-child) {
     height: 16px;
     flex: 0 0 16px;
 }
-.app-account-modal :is(.modal-header,
-.modal-body,
-.modal-footer) {
-    padding: 20px 24px;
-    border-color: var(--ds-border);
-}
-
 @media (max-width: 1199.98px) {
     .rv-detail-grid {
         grid-template-areas: "summary" "aside" "main";
@@ -933,9 +918,6 @@ tbody) > tr > :where(:last-child) {
     .modal-body {
         padding: 20px;
     }
-    .app-account-modal .modal-body dl {
-        grid-template-columns: 1fr;
-    }
 }
 
 @media(max-width:575.98px) {
@@ -974,7 +956,7 @@ tbody) > tr > :where(:last-child) {
     }
 }
 
-@media (min-width: 1400px) {
+@media (min-width: 1200px) {
     .rv-filter.rv-request-search {
         grid-template-columns: minmax(12rem, 1.5fr) repeat(3, minmax(9rem, 1fr)) auto;
     }
@@ -1128,8 +1110,7 @@ tbody) > tr > :where(:last-child) {
 }
 .sb-progress-text { color: var(--ds-muted); font-size: 12.5px; font-weight: 600;
 }
-.rv-files,
-.rv-attachments { display: grid; gap: 10px;
+.rv-files { display: grid; gap: 10px;
 }
 .rv-file { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-sm); background: var(--ds-surface);
 }
@@ -1176,7 +1157,7 @@ tbody) > tr > :where(:last-child) {
 }
 .rv-timeline summary { width: fit-content; color: var(--ds-primary); font-weight: 700; cursor: pointer;
 }
-.rv-note { padding: 8px 12px; border-left: 3px solid var(--ds-accent); border-radius: 0 var(--ds-radius-xs) var(--ds-radius-xs) 0; background: var(--ds-accent-tint); color: var(--ds-ink); font-size: 13px;
+.rv-note { padding: 8px 12px; border-radius: var(--ds-radius-xs); background: var(--ds-accent-tint); color: var(--ds-ink); font-size: 13px;
 }
 .rq-more { padding: 22px 26px; border: 1px solid color-mix(in srgb, var(--ds-danger-text) 22%, var(--ds-border)); border-radius: var(--ds-radius-lg); background: var(--ds-surface);
 }

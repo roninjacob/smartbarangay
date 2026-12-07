@@ -1,6 +1,7 @@
 @extends('layouts.authenticated')
+@section('breadcrumbs')<li><a href="{{ route('admin.services.index') }}">Services &amp; documents</a></li>@endsection
 @section('dashboard')
-<a href="{{ route('admin.services.index') }}" class="service-back-link">&larr; Back to services</a>
+<a href="{{ route('admin.services.index') }}" class="rv-back"><x-app-icon name="chevron-left"/>Back to services</a>
 @if($template)
 <nav class="builder-flow" aria-label="Document configuration steps"><a href="#builder-heading"><span>1</span>Review source</a><a href="#builder-fields-heading"><span>2</span>Manage fields</a>@if($pdfAvailable && $template->matchesCurrentPdf())<a href="{{ route('admin.services.document-layout.edit', $service) }}"><span>3</span>Design layout</a>@endif</nav>
 @endif

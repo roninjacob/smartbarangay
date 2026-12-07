@@ -1,6 +1,6 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-<a href="{{ route('admin.services.document-configuration.index', $service) }}" class="service-back-link">&larr; Back to document configuration</a>
+<a href="{{ route('admin.services.document-configuration.index', $service) }}" class="rv-back"><x-app-icon name="chevron-left"/>Back to document configuration</a>
 @if(!$available)
     <div class="alert alert-warning" role="alert">The official PDF has changed or is unavailable. This configuration keeps its original reference. Review the document configuration before designing its layout.</div>
 @else

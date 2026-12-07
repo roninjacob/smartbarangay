@@ -1,4 +1,4 @@
-import { Offcanvas, Modal } from 'bootstrap';
+import { Offcanvas } from 'bootstrap';
 
 const sidebar = document.getElementById('app-sidebar');
 
@@ -10,24 +10,6 @@ if (sidebar) {
 
     sidebar.querySelectorAll('[data-app-nav-link]').forEach((link) => {
         link.addEventListener('click', () => {
-            Offcanvas.getInstance(sidebar)?.hide();
-        });
-    });
-
-    // Close the mobile menu before opening a dialog: Bootstrap focus traps must not overlap.
-    sidebar.querySelectorAll('[data-app-account]').forEach((button) => {
-        button.addEventListener('click', (event) => {
-            if (!sidebar.classList.contains('show')) return;
-            event.stopPropagation();
-            sidebar.addEventListener('hidden.bs.offcanvas', () => {
-                const account = document.getElementById('account-summary');
-                account.addEventListener('hidden.bs.modal', () => {
-                    const trigger = window.matchMedia('(min-width: 992px)').matches
-                        ? button : document.querySelector('[aria-controls="app-sidebar"]');
-                    trigger?.focus();
-                }, { once: true });
-                Modal.getOrCreateInstance(account).show(button);
-            }, { once: true });
             Offcanvas.getInstance(sidebar)?.hide();
         });
     });

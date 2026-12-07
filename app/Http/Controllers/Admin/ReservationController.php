@@ -44,7 +44,7 @@ class ReservationController extends Controller
             ? $reservations->getCollection()->mapWithKeys(fn (Reservation $row) => [$row->id => app(ReservationFollowups::class)->markMissedBlock($row)])->all()
             : [];
 
-        return view('admin.reservations.index', [...$this->shellData('Reservations'),
+        return view('admin.reservations.index', [...$this->shellData('Requests'),
             'overview' => $overview, 'reservations' => $reservations, 'filters' => $filters,
             'list' => new AdminRequestListPresenter($filters, Reservation::countsByStatus(Reservation::adminFilters($filters))),
             'services' => Service::alphabetical()->get(['id', 'name']),
@@ -141,6 +141,6 @@ class ReservationController extends Controller
     private function shellData(string $heading): array
     {
         return ['roleLabel' => 'Admin', 'navigation' => config('navigation.admin'), 'dashboardDate' => now('Asia/Manila'),
-            'pageTitle' => $heading, 'pageHeading' => $heading, 'pageSection' => 'Reservation Management'];
+            'pageTitle' => $heading, 'pageHeading' => $heading, 'pageSection' => 'Requests'];
     }
 }

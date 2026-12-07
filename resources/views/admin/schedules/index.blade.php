@@ -1,6 +1,7 @@
 @extends('layouts.authenticated')
+@section('breadcrumbs')<li><a href="{{ route('admin.schedules.calendar') }}">Schedules</a></li>@endsection
 @section('dashboard')
-<a href="{{ route('admin.schedules.calendar') }}" class="service-back-link" data-back-to-calendar>&larr; Back to the calendar</a>
+<a href="{{ route('admin.schedules.calendar') }}" class="rv-back" data-back-to-calendar><x-app-icon name="chevron-left"/>Back to the calendar</a>
 <section class="dashboard-panel service-catalog schedule-catalog" aria-labelledby="schedules-heading">
     <div class="dashboard-panel-heading service-panel-heading">
         <div><h2 id="schedules-heading">All sessions</h2><p class="panel-description">Every session and hand-made slot, upcoming and past.</p></div>
@@ -48,7 +49,7 @@
                                 <div class="schedule-capacity-meter" role="progressbar" aria-label="Occupied appointment slots" aria-valuenow="{{ $schedule->occupied_reservations_count }}" aria-valuemin="0" aria-valuemax="{{ $schedule->capacity }}" aria-valuetext="{{ $schedule->occupied_reservations_count }} occupied, {{ $schedule->remainingSlots() }} remaining"><span style="width: {{ min(100, max(0, $schedule->occupied_reservations_count * 100 / max(1, $schedule->capacity))) }}%"></span></div>
                             @endif
                         </td>
-                        <td data-label="Booking status"><span @class(['service-status', 'is-active' => $schedule->is_active])>{{ $schedule->is_active ? 'Active' : 'Inactive' }}</span>@if($view === 'past')<span class="schedule-past-label">Past &middot; booking closed</span>@endif</td>
+                        <td data-label="Booking status"><x-ui.badge :tone="$schedule->is_active ? 'completed' : 'cancelled'" :icon="$schedule->is_active ? 'check-circle' : 'ban'">{{ $schedule->is_active ? 'Active' : 'Inactive' }}</x-ui.badge>@if($view === 'past')<span class="schedule-past-label">Past &middot; booking closed</span>@endif</td>
                         <td data-label="Manage slot"><div class="schedule-row-actions">
                             <a href="{{ route('admin.schedules.edit', ['schedule' => $schedule, 'return_filters' => $returnContext]) }}" class="btn btn-sm btn-outline-primary" aria-label="Edit schedule {{ $schedule->id }}">Edit</a>
                             @if($view !== 'past' || $schedule->is_active)

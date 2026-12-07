@@ -5,9 +5,9 @@
 </x-ui.page-header>
 
 <section class="ui-stats is-3" aria-label="Services on this page">
-    <x-ui.stat label="Active" :value="$pageCounts['active']" icon="check" note="On this page"/>
-    <x-ui.stat label="Inactive" :value="$pageCounts['inactive']" icon="services" note="On this page"/>
-    <x-ui.stat label="Fee setup needed" :value="$pageCounts['feeMissing']" icon="cash" note="On this page"/>
+    <x-ui.stat compact label="Active" :value="$pageCounts['active']" icon="check" note="On this page"/>
+    <x-ui.stat compact label="Inactive" :value="$pageCounts['inactive']" icon="services" note="On this page"/>
+    <x-ui.stat compact label="Fee setup needed" :value="$pageCounts['feeMissing']" icon="cash" note="On this page"/>
 </section>
 
 <section class="dashboard-panel rv-worklist admin-catalog" aria-labelledby="catalog-heading">

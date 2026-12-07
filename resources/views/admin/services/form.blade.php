@@ -1,4 +1,5 @@
 @extends('layouts.authenticated')
+@section('breadcrumbs')<li><a href="{{ route('admin.services.index') }}">Services &amp; documents</a></li>@endsection
 @section('dashboard')
 <x-ui.page-header class="admin-catalog-intro" :subtitle="$service->exists ? $service->name : 'New services start active.'">
     <x-slot:actions><a class="btn btn-outline-secondary" href="{{ route('admin.services.index') }}">Back to services</a></x-slot:actions>

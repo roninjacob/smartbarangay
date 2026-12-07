@@ -97,6 +97,7 @@ and change nothing; the controller builds them and passes them to the view.
 | --- | --- | --- |
 | `AdminDashboardPresenter` | `dashboards/admin` | greeting, office line, the four stats, collections line, today's appointments grouped by session, quick actions |
 | `AdminRequestListPresenter` | `admin/reservations/index` | status chips with counts (keeping the other filters), empty-state title |
+| `ResidentListPresenter` | `admin/users/index` | active filter count and removable filter chips (each chip links to the list without that filter) |
 | `ReservationDetailPresenter` | `admin/reservations/show` | header meta, the one main action per status or pickup step, pickup checklist steps, which "More actions" are shown |
 | `ScheduleCalendarPresenter` | `admin/schedules/calendar` | day links, status text, places left, fill bar, phone agenda |
 | `OfficeHoursFormPresenter` | `admin/schedules/partials/office-hours` | form values after a failed save (old input first) |
@@ -269,7 +270,13 @@ theme cross-fade and reduced-motion rules (`motion.css`), which must win over ev
 - Sidebar from `config/navigation.php`, rendered by `x-app-navigation` (groups, `aria-current`, badges from
   `AttentionComposer`). Full sidebar at 1200px and wider, an icon rail from 992px, an off-canvas drawer below.
 - Topbar: page title, the Admin request search (a GET form to the request list, `search` field), theme switch,
-  bell and the avatar (account overview). Residents also get the bottom bar on phones and tablets.
+  bell and the avatar. Residents also get the bottom bar on phones and tablets.
+- Account menu (`x-account-menu`, 06B-3): the topbar avatar and the sidebar user card open the same dropdown
+  with Profile / Account Settings, Settings, Public website and Logout. The sidebar keeps only page links and
+  scrolls on its own, so the user card never covers an item.
+- Page titles and headings use the sidebar label of the page (Requests, Schedules, Residents, …); details pages
+  use the record (Request #id, the resident's name) with the list as breadcrumb.
+- Content width: `.app-main` fills the space beside the sidebar with the same padding as the topbar.
 - After the shell: the toast region (`#ui-toasts`), the confirm dialog and, for Admins, the attention popup.
 
 ### Components (`resources/views/components/ui/`)
@@ -278,7 +285,7 @@ theme cross-fade and reduced-motion rules (`motion.css`), which must win over ev
 | --- | --- | --- |
 | `x-ui.button` | `variant` (primary, secondary, ghost, danger), `size`, `href`, `icon`, `iconOnly`, `loading`, `type` | pill buttons; loading sets `aria-busy` |
 | `x-ui.card` | `title`, `subtitle`, `headingLevel`, `headingId`, `padded`; slot `actions` | mockup `.card`; an empty `actions` slot is not drawn |
-| `x-ui.stat` | `label`, `value`, `icon`, `note`, `formatted`, `prefix`, `decimals` | KPI card; the number counts up once in view |
+| `x-ui.stat` | `label`, `value`, `icon`, `note`, `formatted`, `prefix`, `decimals`, `compact` | KPI card; the number counts up once in view; `compact` puts the icon in a tile beside the number |
 | `x-ui.status-badge`, `x-ui.availability-badge`, `x-ui.badge` | enum or `tone` + `icon` | label, icon and colour together, never colour alone |
 | `x-ui.notice` | `severity`, `icon`, `title`, `count`, `reason`, `href`, `action` | attention items |
 | `x-ui.toast` | `message`, `title`, `tone` (success, error) | `role="status"` or `role="alert"`; errors stay until closed |
@@ -297,8 +304,14 @@ mockup's single-path icons). Components never query.
   they exist without JavaScript; `toast.js` slides them in and out (success hides after 4.2s, hover or focus
   pauses it). Live notifications use the same toast (`showToast()` from `notification-live.js`).
 - Confirm dialog: `confirm-dialog.js` stops a `data-confirm` form, opens the dialog, and submits the same form
-  on Confirm. Bootstrap modals (ready for pickup, cancellation, requirement removal, account overview,
-  attention popup) use the same tokens.
+  on Confirm. A hidden field with `data-confirm-value` gets its value only on Confirm, so a confirmation the
+  server requires (`confirm_mark_missed`, `confirm_office_cancel`, `confirm_deactivate`) is given in the
+  dialog; a `<noscript>` checkbox asks for it without JavaScript. Every destructive Admin action uses it:
+  deactivate/reactivate account, close a day, turn off a session with bookings, reject, mark as missed and
+  cancel by office. Bootstrap modals (ready for pickup, cancellation, requirement removal, attention popup)
+  use the same tokens.
+- Steppers (`.ui-stepper`, `stepper.js` with `stepper-helpers.js`): −/+ buttons beside a number input, clamped
+  to its `min`/`max` (Schedules "Change capacity").
 - Motion (`motion.css`, `app-shell.js`, `motion.js`): reveal with stagger (`data-reveal`, `data-reveal-group`),
   hover lift, press, count-up (`data-count`), chart draw-in (`.chart.drawn`), toast slide and the 350ms theme
   cross-fade (`html.theme-switching`). With `prefers-reduced-motion: reduce` all of it is off.

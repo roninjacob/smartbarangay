@@ -134,7 +134,6 @@
     --ds-sidebar-width: 240px;
     --ds-sidebar-rail: 76px;
     --ds-topbar-height: 72px;
-    --ds-content-max: 1440px;
 
     /* Names read by the frozen stylesheets (landing.css, auth.css, qr-verification.css). They are not used by the
        app's own stylesheets; they stay until those files may be edited. */

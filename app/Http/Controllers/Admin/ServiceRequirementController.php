@@ -98,7 +98,7 @@ class ServiceRequirementController extends Controller
         return [
             'roleLabel' => 'Admin', 'navigation' => config('navigation.admin'),
             'dashboardDate' => now('Asia/Manila'), 'pageTitle' => $heading,
-            'pageHeading' => $heading, 'pageSection' => 'Services & Documents',
+            'pageHeading' => $heading, 'pageSection' => 'Services & documents',
         ];
     }
 }

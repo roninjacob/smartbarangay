@@ -3,9 +3,9 @@
 <x-ui.page-header subtitle="Review resident requests, process their status and follow up on appointments."/>
 
 <section class="ui-stats is-3" aria-label="All requests overview" data-reveal-group>
-    <x-ui.stat label="Needs review" :value="$overview->needs_review" icon="status" :note="$overview->needs_review > 0 ? 'Pending and Under Review' : ''" data-reveal/>
-    <x-ui.stat label="Ready for pickup" :value="$overview->ready_for_pickup" icon="inbox" data-reveal/>
-    <x-ui.stat label="Completed today" :value="$overview->completed_today" icon="check" note="Philippine time" data-reveal/>
+    <x-ui.stat compact label="Needs review" :value="$overview->needs_review" icon="status" note="Pending and Under Review" data-reveal/>
+    <x-ui.stat compact label="Ready for pickup" :value="$overview->ready_for_pickup" icon="inbox" note="Waiting for the resident to collect" data-reveal/>
+    <x-ui.stat compact label="Completed today" :value="$overview->completed_today" icon="check" note="Released today, Philippine time" data-reveal/>
 </section>
 
 <section class="dashboard-panel rv-worklist" aria-labelledby="admin-reservations-heading">
@@ -42,7 +42,7 @@
                     @endforeach
                 </select>
             </div>
-            <div class="rv-filter-actions"><button type="submit" class="btn btn-primary"><x-app-icon name="search"/> Search</button><a href="{{ route('admin.reservations.index') }}" class="btn btn-outline-secondary">Clear filters</a></div>
+            <div class="rv-filter-actions"><button type="submit" class="btn btn-primary"><x-app-icon name="search"/> Search</button><a href="{{ route('admin.reservations.index') }}" class="btn btn-secondary">Clear filters</a></div>
         </form>
     </div>
 

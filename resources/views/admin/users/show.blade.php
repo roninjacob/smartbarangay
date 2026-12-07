@@ -1,7 +1,8 @@
 @extends('layouts.authenticated')
+@section('breadcrumbs')<li><a href="{{ route('admin.users.index') }}">Residents</a></li>@endsection
 @section('dashboard')
-<div class="resident-account-details">
-    <a href="{{ route('admin.users.index') }}" class="rv-back reservation-details-back"><x-app-icon name="arrow"/>Back to residents</a>
+<div class="ra-page">
+    <a href="{{ route('admin.users.index') }}" class="rv-back"><x-app-icon name="chevron-left"/>Back to residents</a>
     @if($pendingReview !== null)
         <x-ui.notice class="sb-review-box" severity="action" icon="users" title="Waiting for your review" :heading-level="2"
             :reason="$pendingReview['changed'] ? 'Changed since last approval' : 'New account: this resident has not been reviewed before.'" data-residency-review-box>
@@ -21,24 +22,29 @@
         </x-ui.notice>
     @endif
 
-    <header class="rq-head ra-head tone-{{ $resident->residency_status->tone() }}" data-resident-header>
-        <div class="resident-identity">
-            <x-resident-avatar :user="$resident" :large="true"/>
-            <div class="min-w-0">
-                <p class="rq-head-ref">Resident account #{{ $resident->id }}</p>
-                <h2 id="resident-name">{{ $resident->name }}</h2>
-                <p class="rq-head-meta">{{ $resident->email }} · Registered {{ $resident->created_at->timezone('Asia/Manila')->format('M j, Y') }} · {{ $requestCount }} {{ \Illuminate\Support\Str::plural('request', $requestCount) }}</p>
+    {{-- Header card: who this is, how to reach them, and every status as a badge with words and an icon. --}}
+    <header class="ui-card ra-head" data-resident-header>
+        <x-resident-avatar :user="$resident" :large="true"/>
+        <div class="ra-head-text">
+            <p class="ra-eyebrow">Resident · Account #{{ $resident->id }}</p>
+            <h2 id="resident-name">{{ $resident->name }}</h2>
+            <p class="ra-head-meta">
+                <span><x-app-icon name="inbox"/>{{ $resident->email }}</span>
+                <span><x-app-icon name="support"/>{{ $profile->contact() }}</span>
+                <span><x-app-icon name="pin"/>{{ $profile->sitio() }}</span>
+                <span><x-app-icon name="document"/>{{ $requestCount }} {{ \Illuminate\Support\Str::plural('request', $requestCount) }}</span>
+            </p>
+            <div class="ra-head-badges">
+                <x-account-status :active="$resident->is_active"/>
+                <x-ui.badge :tone="$resident->hasVerifiedEmail() ? 'completed' : 'pending'" :icon="$resident->hasVerifiedEmail() ? 'check' : 'alert'">{{ $resident->hasVerifiedEmail() ? 'Email verified' : 'Email not verified' }}</x-ui.badge>
+                <x-ui.badge :tone="$resident->residency_status->tone()" :icon="$resident->residency_status->icon()" data-residency-badge>{{ $resident->residency_status->label() }}</x-ui.badge>
             </div>
-        </div>
-        <div class="rq-head-side">
-            <x-account-status :active="$resident->is_active"/>
-            <span class="reservation-status tone-{{ $resident->residency_status->tone() }}" data-residency-badge>{{ $resident->residency_status->label() }}</span>
         </div>
     </header>
 
     <div class="rq-grid">
         <div class="rq-main">
-            <x-ui.card title="Review Barangay Calayo residency" heading-id="residency-review-heading" class="rq-card" data-reveal>
+            <x-ui.card title="Profile and residency" heading-id="residency-review-heading" class="rq-card" data-reveal>
                 <p class="app-note">{{ $resident->residency_status->label() }}. Review the resident's information and supporting evidence through your office procedure.</p>
                 <dl class="rv-facts">
                     <div><dt>Birthdate</dt><dd>{{ $resident->profile?->birthdate?->format('F j, Y') ?: 'Not provided' }}</dd></div>
@@ -67,30 +73,50 @@
                         <p class="app-note mb-0">The decision form is in the "Waiting for your review" box at the top of this page.</p>
                     @endif
                 </div>
-                <h3 class="rq-subheading">Residency decision history</h3>
-                @forelse($residencyReviews as $review)
-                    <article class="ra-history"><strong>{{ $review->from_status->label() }} → {{ $review->to_status->label() }}</strong><p class="app-note mb-1">{{ $review->reviewer?->name }} · {{ $review->reviewed_at->timezone('Asia/Manila')->format('M j, Y g:i A') }}</p>@if($review->resident_message)<p class="mb-0">{{ $review->resident_message }}</p>@endif</article>
-                @empty
-                    <p class="app-note">No residency decisions recorded.</p>
-                @endforelse
-                {{ $residencyReviews->links('pagination.civic') }}
-                <h3 class="rq-subheading">Identity and address change history</h3>
-                @forelse($residencyChanges as $change)
-                    <article class="ra-history">
-                        <strong>{{ $change->user?->name }} · {{ $change->created_at->timezone('Asia/Manila')->format('M j, Y g:i A') }}</strong>
-                        <p class="app-note">{{ \App\Enums\ResidencyStatus::from($change->old_values['residency_status'])->label() }} → {{ \App\Enums\ResidencyStatus::from($change->new_values['residency_status'])->label() }}</p>
-                        <dl class="rv-facts">
-                            @foreach($change->new_values['fields'] as $field => $value)
-                                <div><dt>{{ \App\Services\ResidencyProfileChanges::LABELS[$field] }}</dt><dd>{{ $change->old_values['fields'][$field] ?? 'Not provided' }} → {{ $value ?? 'Not provided' }}</dd></div>
-                            @endforeach
-                        </dl>
-                    </article>
-                @empty
-                    <p class="app-note">No material profile changes recorded.</p>
-                @endforelse
-                {{ $residencyChanges->links('pagination.civic') }}
             </x-ui.card>
 
+            <x-ui.card title="Residency decision history" heading-id="residency-history-heading" subtitle="Newest first · Philippine time" class="rq-card" data-reveal>
+                @if($residencyReviews->isEmpty())
+                    <p class="app-note mb-0">No residency decisions recorded.</p>
+                @else
+                    <ol class="rv-timeline" aria-label="Residency decision history">
+                        @foreach($residencyReviews as $review)
+                            <li>
+                                <span class="rv-timeline-dot" aria-hidden="true"></span>
+                                <div class="rv-timeline-head"><h3>{{ $review->to_status->label() }}</h3><time datetime="{{ $review->reviewed_at->toIso8601String() }}">{{ $review->reviewed_at->timezone('Asia/Manila')->format('M j, Y g:i A') }}</time></div>
+                                <p class="rv-timeline-meta">From {{ $review->from_status->label() }} · {{ $review->reviewer?->name ?? 'Former account' }}</p>
+                                @if($review->resident_message)<p>{{ $review->resident_message }}</p>@endif
+                            </li>
+                        @endforeach
+                    </ol>
+                    {{ $residencyReviews->links('pagination.civic') }}
+                @endif
+            </x-ui.card>
+
+            <x-ui.card title="Identity and address change history" heading-id="residency-changes-heading" subtitle="Changes the resident made that sent the residency back for review" class="rq-card" data-reveal>
+                @if($residencyChanges->isEmpty())
+                    <p class="app-note mb-0">No material profile changes recorded.</p>
+                @else
+                    <ol class="rv-timeline" aria-label="Identity and address change history">
+                        @foreach($residencyChanges as $change)
+                            <li>
+                                <span class="rv-timeline-dot" aria-hidden="true"></span>
+                                <div class="rv-timeline-head"><h3>{{ $change->user?->name ?? 'Former account' }}</h3><time datetime="{{ $change->created_at->toIso8601String() }}">{{ $change->created_at->timezone('Asia/Manila')->format('M j, Y g:i A') }}</time></div>
+                                <p class="rv-timeline-meta">{{ \App\Enums\ResidencyStatus::from($change->old_values['residency_status'])->label() }} → {{ \App\Enums\ResidencyStatus::from($change->new_values['residency_status'])->label() }}</p>
+                                <dl class="rv-facts">
+                                    @foreach($change->new_values['fields'] as $field => $value)
+                                        <div><dt>{{ \App\Services\ResidencyProfileChanges::LABELS[$field] }}</dt><dd>{{ $change->old_values['fields'][$field] ?? 'Not provided' }} → {{ $value ?? 'Not provided' }}</dd></div>
+                                    @endforeach
+                                </dl>
+                            </li>
+                        @endforeach
+                    </ol>
+                    {{ $residencyChanges->links('pagination.civic') }}
+                @endif
+            </x-ui.card>
+        </div>
+
+        <aside class="rq-side" aria-label="Requests, account details and notices">
             <x-ui.card title="Requests" heading-id="resident-requests-heading" :subtitle="$requestCount > count($requests) ? 'Latest '.count($requests).' of '.$requestCount : null" class="rq-card" data-reveal>
                 @if($requests->isEmpty())
                     <x-ui.empty-state title="No requests yet" icon="document"><p>Requests this resident submits will show up here.</p></x-ui.empty-state>
@@ -108,9 +134,7 @@
                     </ul>
                 @endif
             </x-ui.card>
-        </div>
 
-        <aside class="rq-side" aria-label="Account details and notices">
             <x-ui.card title="Account" heading-id="resident-account-heading" class="rq-card" data-reveal>
                 <dl class="rv-facts">
                     <div><dt>Email</dt><dd>{{ $resident->email }}</dd></div>
@@ -129,25 +153,25 @@
                     <p class="app-note mb-0">No contact or photo changes recorded.</p>
                 @endforelse
             </x-ui.card>
+
+            {{-- Account access (mockup danger card): one small button; the shared confirm dialog explains it first.
+                 The server still checks the expected current state, so a stale page cannot flip the account twice. --}}
+            <section @class(['ui-card rq-card ra-access', 'is-danger' => $resident->is_active]) aria-labelledby="account-access-heading" data-account-access>
+                <h3 id="account-access-heading" class="ui-card-title"><x-app-icon :name="$resident->is_active ? 'alert' : 'check-circle'"/>Account access</h3>
+                <p class="app-note">{{ $resident->is_active ? 'Deactivating prevents this Resident from signing in or continuing to use protected pages. Existing reservations and transaction records remain preserved.' : 'Activating allows this Resident to sign in again. Email verification is still required before accessing protected Resident pages.' }}</p>
+                @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
+                <form method="POST" action="{{ route('admin.users.status', $resident) }}" data-service-submit
+                    data-confirm="{{ $resident->is_active ? 'Deactivate '.$resident->name.'?' : 'Activate '.$resident->name.'?' }}"
+                    data-confirm-detail="{{ $resident->is_active ? 'I confirm this Resident should be deactivated. They cannot sign in until an admin activates the account again; their requests and records stay.' : 'I confirm this Resident should be activated. They can sign in again; email verification is still required.' }}"
+                    data-confirm-action="{{ $resident->is_active ? 'Deactivate account' : 'Activate account' }}" @unless($resident->is_active) data-confirm-tone="primary" @endunless>
+                    @csrf @method('PATCH')
+                    <input type="hidden" name="expected_is_active" value="{{ (int) $resident->is_active }}">
+                    <input type="hidden" name="is_active" value="{{ (int) ! $resident->is_active }}">
+                    <button type="submit" @class(['btn btn-sm', 'btn-danger' => $resident->is_active, 'btn-primary' => ! $resident->is_active]) data-saving-label="Updating account…">{{ $resident->is_active ? 'Deactivate account' : 'Activate account' }}</button>
+                </form>
+            </section>
         </aside>
     </div>
 
-    <section class="rq-more" aria-labelledby="account-access-heading" data-account-access>
-        <header class="rq-more-head">
-            <h2 id="account-access-heading"><x-app-icon name="alert"/> Manage account access</h2>
-            <p>{{ $resident->is_active ? 'Deactivating prevents this Resident from signing in or continuing to use protected pages. Existing reservations and transaction records remain preserved.' : 'Activating allows this Resident to sign in again. Email verification is still required before accessing protected Resident pages.' }}</p>
-        </header>
-        @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
-        <form method="POST" action="{{ route('admin.users.status', $resident) }}" class="rq-more-item" data-service-submit>
-            @csrf @method('PATCH')
-            <input type="hidden" name="expected_is_active" value="{{ (int) $resident->is_active }}">
-            <input type="hidden" name="is_active" value="{{ (int) ! $resident->is_active }}">
-            <div class="form-check mb-3">
-                <input class="form-check-input" type="checkbox" id="confirm-account-access" required>
-                <label class="form-check-label" for="confirm-account-access">{{ $resident->is_active ? 'I confirm this Resident should be deactivated.' : 'I confirm this Resident should be activated.' }}</label>
-            </div>
-            <button type="submit" @class(['btn', 'btn-outline-danger' => $resident->is_active, 'btn-primary' => ! $resident->is_active]) data-saving-label="Updating account…">{{ $resident->is_active ? 'Deactivate Resident' : 'Activate Resident' }}</button>
-        </form>
-    </section>
 </div>
 @endsection

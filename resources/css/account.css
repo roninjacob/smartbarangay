@@ -1,5 +1,4 @@
-.user-preferences,
-.app-account-modal dd {
+.user-preferences {
     overflow-wrap: anywhere;
 }
 .user-preferences .dashboard-panel {
@@ -28,14 +27,6 @@
     background: var(--ds-soft);
     color: var(--ds-ink);
     border-color: var(--ds-border);
-}
-.app-account-modal .modal-header {
-    background: var(--ds-solid);
-    color: var(--ds-on-solid);
-    padding: 22px 24px;
-}
-.app-account-modal .modal-header .btn-close {
-    filter: brightness(0) invert(1);
 }
 .ac-notif-toolbar {
     display: flex;
@@ -221,47 +212,8 @@
     color: var(--ds-muted);
     font-size: .875rem;
 }
-.account-status {
-    display: inline-block;
-    padding: .35rem .65rem;
-    border-radius: 6px;
-    font-size: .8rem;
-    font-weight: 600;
-}
-.account-status-active {
-    color: var(--ds-st-completed-fg);
-    background: var(--ds-st-completed-bg);
-}
-.account-status-inactive {
-    color: var(--ds-st-rejected-fg);
-    background: var(--ds-st-rejected-bg);
-}
 .ac-notif-categories {
     margin-top: 8px;
-}
-.app-account-modal {
-    border: 1px solid var(--ds-border);
-    border-radius: 18px;
-    background: var(--ds-surface);
-    color: var(--ds-text);
-    font-family: var(--ds-font);
-}
-.app-account-modal .modal-title {
-    color: var(--ds-ink);
-    font-weight: 800;
-}
-.app-account-modal .btn-close {
-    min-width: 40px;
-    min-height: 40px;
-}
-[data-bs-theme="dark"] .app-account-modal .btn-close {
-    filter: invert(1) grayscale(1) brightness(1.8);
-}
-
-@media(max-width:575px) {
-    .app-account-modal .modal-footer .btn-primary {
-        width: 100%;
-    }
 }
 
 @media (min-width: 1200px) {

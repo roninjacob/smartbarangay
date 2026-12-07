@@ -37,7 +37,7 @@ class ServiceController extends Controller
         }
 
         return view('admin.services.index', [
-            ...$this->shellData('Services & Documents'),
+            ...$this->shellData('Services & documents'),
             'services' => $services, 'readiness' => $readiness, 'setupFilter' => $setup,
             'pageCounts' => ['active' => $services->getCollection()->where('is_active', true)->count(),
                 'inactive' => $services->getCollection()->where('is_active', false)->count(),
@@ -129,7 +129,7 @@ class ServiceController extends Controller
             'dashboardDate' => now('Asia/Manila'),
             'pageTitle' => $heading,
             'pageHeading' => $heading,
-            'pageSection' => 'Services & Documents',
+            'pageSection' => 'Services & documents',
         ];
     }
 }

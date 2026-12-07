@@ -31,7 +31,7 @@ class CollectionReportController extends Controller
         }
 
         return view('admin.reports.collections', ['roleLabel' => 'Admin', 'navigation' => config('navigation.admin'),
-            'dashboardDate' => now('Asia/Manila'), 'pageTitle' => 'Collections Reports', 'pageHeading' => 'Collections Reports',
+            'dashboardDate' => now('Asia/Manila'), 'pageTitle' => 'Collections', 'pageHeading' => 'Collections',
             'pageSection' => 'Reports & Analytics', 'modes' => CollectionReportRequest::MODES,
             'filters' => $filters, 'period' => $period, 'report' => $report, 'reportError' => $reportError,
             'charts' => new ReportChartPresenter]);

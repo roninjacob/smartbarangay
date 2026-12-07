@@ -25,7 +25,7 @@ class ServiceCertificateController extends Controller
 
         return view('admin.services.certificates', [
             'roleLabel' => 'Admin', 'navigation' => config('navigation.admin'), 'dashboardDate' => now('Asia/Manila'),
-            'pageTitle' => 'Official Certificate PDF', 'pageHeading' => 'Official Certificate PDF', 'pageSection' => 'Services & Documents',
+            'pageTitle' => 'Official Certificate PDF', 'pageHeading' => 'Official Certificate PDF', 'pageSection' => 'Services & documents',
             'service' => $service, 'reservations' => $reservations, 'selected' => $data['reservation'] ?? null,
             'preview' => $preview->service($service),
             'certificateStates' => $reservations->getCollection()->mapWithKeys(fn ($reservation) => [$reservation->id => $generated->availability($reservation)]),
