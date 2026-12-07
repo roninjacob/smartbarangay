@@ -4,6 +4,9 @@
 
 <x-ui.card title="Review" :subtitle="$setup->ready() ? 'Everything residents need is set up.' : 'Some parts are still missing. You can publish anyway.'" heading-id="review-heading">
     <x-slot:actions><x-ui.badge :tone="$setup->ready() ? 'ok' : 'warn'" :icon="$setup->ready() ? 'check' : 'alert'">{{ $setup->readinessLabel() }}</x-ui.badge></x-slot:actions>
+    @if($setup->officialsWarning())
+        <p class="sv-callout is-warn" role="status" data-officials-warning>{{ $setup->officialsWarning() }} <a href="{{ $setup->officialsUrl() }}">Open Barangay officials</a></p>
+    @endif
     <dl class="sv-summary" data-setup-summary>
         <div><dt>Service</dt><dd><strong>{{ $service->name }}</strong>@if($service->description)<span class="sv-summary-sub">{{ $service->description }}</span>@endif</dd><a class="btn btn-ghost btn-sm" href="{{ $setup->url(1) }}">Change<span class="visually-hidden"> details</span></a></div>
         <div><dt>Fee</dt><dd>{{ \App\Support\ServiceFee::format($service->fee_amount, 'Fee setup required') }}</dd><a class="btn btn-ghost btn-sm" href="{{ $setup->url(1) }}">Change<span class="visually-hidden"> fee</span></a></div>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
 use App\Http\Requests\UpdateUserPreferencesRequest;
+use App\Models\BarangaySetting;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ class UserPreferencesController extends Controller
             'navigation' => config('navigation.'.$role->value),
             'dashboardDate' => now('Asia/Manila'),
             'pageTitle' => 'Settings', 'pageHeading' => 'Settings', 'pageSection' => 'Account',
+            'officials' => $role === UserRole::Admin ? BarangaySetting::officialNames() : null,
         ]);
     }
 

@@ -85,6 +85,7 @@ class ReservationController extends Controller
             'certificateState' => $certificateState,
             'documentPreviewAvailable' => $previewAvailable,
             'finalizeBlock' => $finalizeBlock,
+            'officialsUrl' => GeneratedReservationDocuments::needsOfficials($finalizeBlock) ? route('admin.settings.edit').'#barangay-officials' : null,
             'canGenerateCertificate' => $canGenerateCertificate,
             'markMissedBlock' => $markMissedBlock,
             'activities' => app(ReservationActivityTimeline::class)->forReservation($reservation->id),

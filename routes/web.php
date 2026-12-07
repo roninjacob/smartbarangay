@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Http\Controllers\Admin\BarangayOfficialsController;
 use App\Http\Controllers\Admin\CertificatePrintController;
 use App\Http\Controllers\Admin\CollectionReportController;
 use App\Http\Controllers\Admin\DocumentFieldController;
@@ -141,6 +142,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('admin')->name('admin.')->middleware(['role:'.UserRole::Admin->value, 'verified'])->group(function () {
         Route::get('/settings', [UserPreferencesController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [UserPreferencesController::class, 'update'])->name('settings.update');
+        Route::put('/settings/officials', [BarangayOfficialsController::class, 'update'])->name('settings.officials.update');
         Route::get('/reports/reservations/export', [ReportExportController::class, 'reservations'])->name('reports.reservations.export');
         Route::get('/reports/collections/export', [ReportExportController::class, 'collections'])->name('reports.collections.export');
         Route::get('/reports/checkins/export', [ReportExportController::class, 'checkins'])->name('reports.checkins.export');

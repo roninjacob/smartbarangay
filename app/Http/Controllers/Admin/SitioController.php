@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\SaveSitioRequest;
 use App\Models\Sitio;
 use App\Services\AccountEligibility;
 use App\Services\ConfigurationAudit;
+use App\View\Presenters\SitioListPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,11 +21,14 @@ class SitioController extends Controller
     public function index(Request $request): View
     {
         $search = $request->validate(['search' => ['nullable', 'string', 'max:80']])['search'] ?? '';
+        $failedForm = $request->session()->get('errors')?->has('name')
+            ? (preg_match('/\Arename-\d+\z/', (string) $request->old('sitio_form')) ? $request->old('sitio_form') : 'add') : null;
+        $list = new SitioListPresenter(Sitio::withCount('residentProfiles')->search($search)->ordered()->get(),
+            ['all' => Sitio::count(), 'active' => Sitio::active()->count()], $failedForm);
 
         return view('admin.sitios.index', ['roleLabel' => 'Admin', 'navigation' => config('navigation.admin'),
             'dashboardDate' => now('Asia/Manila'), 'pageTitle' => 'Sitios', 'pageHeading' => 'Sitios', 'pageSection' => 'Settings',
-            'sitios' => Sitio::withCount('residentProfiles')->search($search)->ordered()->get(), 'search' => $search,
-            'totals' => ['all' => Sitio::count(), 'active' => Sitio::active()->count()]]);
+            'sitios' => $list->rows(), 'summary' => $list->summary(), 'reopen' => $list->reopen(), 'search' => $search]);
     }
 
     public function store(SaveSitioRequest $request, ConfigurationAudit $audit): RedirectResponse

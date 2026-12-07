@@ -143,7 +143,7 @@ class CanonicalDocumentPreview
         if ($record->document()->exists()) {
             throw ValidationException::withMessages(['document' => 'This certificate has already been finalized. Open the saved generated document.']);
         }
-        $data = app(ReservationDocumentPreview::class)->data($record);
+        $data = app(ReservationDocumentPreview::class)->data($record, null, $actor);
         if (! $data) {
             throw ValidationException::withMessages(['document' => ReservationDocumentPreview::UNAVAILABLE]);
         }
@@ -189,7 +189,7 @@ class CanonicalDocumentPreview
             }
         }
         try {
-            $data = app(ReservationDocumentPreview::class)->data($reservation, $artifact['issue_date'] ?? null);
+            $data = app(ReservationDocumentPreview::class)->data($reservation, $artifact['issue_date'] ?? null, $user);
         } catch (\InvalidArgumentException) {
             $this->stale();
         }

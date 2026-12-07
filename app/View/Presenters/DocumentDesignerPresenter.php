@@ -51,7 +51,10 @@ final class DocumentDesignerPresenter
         $fields = $this->fields();
 
         return [
-            ['title' => 'From the resident’s account', 'note' => 'Filled in automatically.', 'fields' => $fields->where('source', 'system')->values()],
+            ['title' => 'From the resident’s account', 'note' => 'Filled in automatically.',
+                'fields' => $fields->where('source', 'system')->whereNotIn('name', DocumentField::OFFICE_FIELDS)->values()],
+            ['title' => 'Barangay officials', 'note' => 'From Settings and the Admin who finalizes.',
+                'fields' => $fields->where('source', 'system')->whereIn('name', DocumentField::OFFICE_FIELDS)->values()],
             ['title' => 'Answered by the resident', 'note' => 'Asked when they request this document.', 'fields' => $fields->where('source', 'custom')->values()],
         ];
     }

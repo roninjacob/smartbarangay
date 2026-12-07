@@ -124,7 +124,7 @@ class SitiosTest extends TestCase
     {
         $sitio = $this->sitio('Sitio Ilaya');
         $this->resident($sitio);
-        $this->signIn($this->admin)->get(route('admin.sitios.index'))->assertOk()->assertSee('1 resident')->assertSee('A sitio that residents use cannot be deleted.')
+        $this->signIn($this->admin)->get(route('admin.sitios.index'))->assertOk()->assertSee('1 resident')->assertSee('Used by 1 resident — deactivate instead')
             ->assertDontSee('Delete sitio Sitio Ilaya');
         $this->delete(route('admin.sitios.destroy', $sitio), ['confirm_delete' => '1'])->assertSessionHasErrors(['sitio' => 'Residents use this sitio. Deactivate it instead.']);
         $this->assertNotNull($sitio->fresh());

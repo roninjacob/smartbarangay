@@ -214,10 +214,13 @@ class ServiceSetupTest extends TestCase
         (new ResidentProfile)->forceFill(['user_id' => $resident->id, 'sitio_id' => $used->id])->save();
 
         $page = $this->get(route('admin.sitios.index'))->assertOk()
-            ->assertSee('<h1>Sitios</h1>', false)->assertSeeInOrder(['Sitio Ibaba', 'Inactive', '0 residents', 'Sitio Ilaya', 'Active', '1 resident'])
+            ->assertSee('<h1>Sitios</h1>', false)->assertSeeInOrder(['Sitio Ibaba', '0 residents', 'Inactive', 'Sitio Ilaya', '1 resident', 'Active'])
             ->assertSee('data-confirm="Delete Sitio Ibaba?"', false)->assertDontSee('Delete sitio Sitio Ilaya')
-            ->assertSee('data-confirm="Rename Sitio Ilaya?"', false)->assertSee('data-confirm="Deactivate Sitio Ilaya?"', false);
-        foreach (['confirm_rename', 'confirm_status', 'confirm_delete'] as $field) {
+            ->assertSee('Used by 1 resident — deactivate instead')->assertSee('data-confirm="Deactivate Sitio Ilaya?"', false)
+            // 06C-2: Add and Rename are small dialogs; Rename shows its address note before "Save name".
+            ->assertSee('<dialog class="st-dialog" id="sitio-add"', false)->assertSee('id="sitio-rename-'.$used->id.'"', false)
+            ->assertSee('href="#sitio-add" data-dialog-open="sitio-add"', false)->assertDontSee('A sitio that residents use cannot be deleted.');
+        foreach (['confirm_status', 'confirm_delete'] as $field) {
             $page->assertSee('name="'.$field.'" value="" data-confirm-value="1"', false);
         }
         $this->get(route('admin.sitios.index', ['search' => 'ilaya']))->assertOk()->assertSee('Sitio Ilaya')->assertDontSee('Sitio Ibaba');
@@ -225,6 +228,30 @@ class ServiceSetupTest extends TestCase
         $this->delete(route('admin.sitios.destroy', $unused), ['confirm_delete' => ''])->assertSessionHasErrors('confirm_delete');
         $this->delete(route('admin.sitios.destroy', $unused), ['confirm_delete' => '1'])->assertRedirect(route('admin.sitios.index'));
         $this->assertNull($unused->fresh());
+    }
+
+    public function test_sitio_add_and_rename_dialogs_keep_the_server_rules_and_reopen_after_a_failed_save(): void
+    {
+        $hulo = tap(new Sitio, fn (Sitio $sitio) => $sitio->forceFill(['name' => 'Hulo', 'is_active' => true])->save());
+        $this->get(route('admin.sitios.index'))->assertOk()->assertSee('The sitios residents choose for their address.')
+            ->assertSee('data-sitio-filter', false)->assertDontSee('>Search</button>', false)->assertDontSee('data-dialog-autoopen', false)
+            ->assertSee('<th scope="col">Residents</th>', false)->assertSee('No resident uses this sitio yet.');
+
+        $this->from(route('admin.sitios.index'))->post(route('admin.sitios.store'), ['name' => 'hulo'])
+            ->assertSessionHasErrors(['name' => 'A sitio with this name already exists.']);
+        $this->get(route('admin.sitios.index'))->assertSee('id="sitio-add" aria-labelledby="sitio-add-title"  data-dialog-autoopen', false)
+            ->assertSee('A sitio with this name already exists.');
+
+        $this->post(route('admin.sitios.store'), ['name' => 'Ilaya'])->assertRedirect(route('admin.sitios.index'))->assertSessionHas('status', 'Sitio added.');
+        $ilaya = Sitio::where('name', 'Ilaya')->sole();
+
+        $this->from(route('admin.sitios.index'))->patch(route('admin.sitios.update', $hulo), ['name' => 'Ilaya', 'confirm_rename' => '1', 'sitio_form' => 'rename-'.$hulo->id])
+            ->assertSessionHasErrors('name');
+        $this->get(route('admin.sitios.index'))->assertSee('id="sitio-rename-'.$hulo->id.'" aria-labelledby="sitio-rename-title-'.$hulo->id.'"  data-dialog-autoopen', false);
+        $this->patch(route('admin.sitios.update', $hulo), ['name' => 'Hulo Proper'])->assertSessionHasErrors('confirm_rename');
+        $this->patch(route('admin.sitios.update', $hulo), ['name' => 'Hulo Proper', 'confirm_rename' => '1', 'sitio_form' => 'rename-'.$hulo->id])->assertSessionHasNoErrors();
+        $this->assertSame('Hulo Proper', $hulo->fresh()->name);
+        $this->assertNotNull($ilaya->fresh());
     }
 
     public function test_office_hours_has_no_sidebar_entry_and_its_links_land_on_the_schedules_section(): void

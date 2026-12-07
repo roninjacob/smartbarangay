@@ -9,7 +9,7 @@
             <a class="btn btn-primary mb-3" href="{{ route('admin.reservations.document-preview.show', $reservation) }}">Preview &amp; Finalize Certificate</a>
             <p class="app-note">Uses the information and layout saved with this request. A generated certificate is retained without overwriting.</p>
         @elseif($documentPreviewAvailable && $finalizeBlock)
-            <p class="app-note">Finalize: {{ $finalizeBlock }}</p>
+            <p class="app-note">Finalize: {{ $finalizeBlock }}@if($officialsUrl) <a href="{{ $officialsUrl }}">Open Barangay officials</a>@endif</p>
         @elseif(!$reservation->document)
             <p class="app-note">Generation is unavailable because the original PDF or complete historical information is missing. Do not substitute the current profile or layout.</p>
         @endif

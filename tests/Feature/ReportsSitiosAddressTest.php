@@ -260,10 +260,11 @@ class ReportsSitiosAddressTest extends TestCase
         $unused = $this->sitio('Ilaya', 2);
         $this->residentWithSitio($used, 'Coastal Road', 'x');
         $this->actingAs($this->admin)->get(route('admin.sitios.index'))->assertOk()
-            ->assertSee('Residents choose their sitio from this list when they register or update their profile.')
+            // 06C-2: shorter page subtitle; the old footer note is now the disabled Delete button's hint.
+            ->assertSee('The sitios residents choose for their address.')
             ->assertSee('This updates the address of 1 resident. Existing requests and certificates keep their original address.')
             ->assertSee('Residents already in this sitio keep it. It is no longer offered to new residents.')
-            ->assertSee('A sitio that residents use cannot be deleted. Deactivate it to hide it from new residents.')
+            ->assertSee('Used by 1 resident — deactivate instead')
             ->assertSee('Delete sitio Ilaya')->assertDontSee('Delete sitio Hulo')->assertDontSee('In use')
             ->assertDontSee('Move up')->assertDontSee('Move down')
             ->assertSee(route('admin.users.index', ['sitio' => $used->id]), false)

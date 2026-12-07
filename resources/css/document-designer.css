@@ -50,7 +50,7 @@
 .dz-panel { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 18px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius); background: var(--ds-surface); box-shadow: var(--ds-shadow); }
 .dz-panel:disabled { background: var(--ds-soft); box-shadow: none; }
 .dz-panel:disabled > :not(legend):not(.dz-panel-note) { opacity: .55; }
-.dz-panel-title { float: none; width: auto; margin: 0; padding: 0; color: var(--ds-ink); font-size: 15px; font-weight: 800; overflow-wrap: anywhere; }
+.dz-panel-title { float: left; width: 100%; margin: 0; padding: 0; color: var(--ds-ink); font-size: 15px; font-weight: 800; overflow-wrap: anywhere; }
 .dz-panel-note { margin: 0; color: var(--ds-muted); font-size: 13px; }
 .dz-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .dz-num { display: grid; gap: 4px; min-width: 0; color: var(--ds-text); font-size: 12.5px; font-weight: 700; }

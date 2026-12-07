@@ -86,8 +86,9 @@ class CertificateSystemFieldsTest extends TestCase
 
     private function position(int $index): array
     {
-        return ['page_number' => 1, 'x_position' => 40, 'y_position' => 40 + $index * 30, 'width' => 450,
-            'height' => 22, 'font_size' => 10, 'alignment' => 'left', 'text_behavior' => 'wrap'];
+        // 25 pt apart so one box per system field (29 since 06C-2) still fits on a Letter page.
+        return ['page_number' => 1, 'x_position' => 40, 'y_position' => 40 + $index * 25, 'width' => 450,
+            'height' => 20, 'font_size' => 10, 'alignment' => 'left', 'text_behavior' => 'wrap'];
     }
 
     public function test_structured_and_legacy_profiles_use_trusted_values_without_guessing(): void

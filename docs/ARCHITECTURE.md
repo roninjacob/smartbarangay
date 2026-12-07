@@ -140,6 +140,27 @@ existing rules are unchanged.
 - `resources/js/certificate-canvas.js` draws the text with the same TTF loaded by `@font-face`, kerning off and
   the PDF baseline (`top + size + line × size × 1.2`), so the preview matches the PDF.
 
+### Barangay officials and office fields (06C-2)
+
+- `barangay_settings` (key unique, value ≤ 120) holds `punong_barangay_name` and `barangay_secretary_name`;
+  `App\Models\BarangaySetting::officialNames()` reads them. Saved from the Settings card through
+  `PUT /admin/settings/officials` (`admin.settings.officials.update`, `UpdateBarangayOfficialsRequest`,
+  `BarangayOfficialsController`), in one transaction with a `ConfigurationAudit` entry (`barangay_setting`).
+- `DocumentField::OFFICE_FIELDS`: `punong_barangay_name`, `barangay_secretary_name`, `prepared_by` are system
+  fields like the issue date: they are not taken from the resident profile and are resolved by
+  `DocumentSystemFields::office()` when the Admin previews or finalizes (`prepared_by` = the Admin's full name;
+  blank in a resident's own preview). Resident submission never requires them.
+- `GeneratedReservationDocuments::officialsBlock()` blocks finalize, with a link to Settings, while a name the
+  template uses is missing. An existing final certificate is never regenerated, so a later name change does not
+  touch it. `ServiceSetupStatus` / `ServiceSetupPresenter` show the same warning on the setup checklist and the
+  Review step.
+
+### Certificate font set
+
+The bundled set stays DejaVu Serif Condensed (default) and DejaVu Sans Condensed. Liberation Serif was not
+added: no official copy was available offline (only Liberation Sans ships inside `pdfjs-dist`), and the task
+forbids unofficial downloads.
+
 ### Navigation
 
 The Office hours sidebar entry was removed; office hours stay on the schedules page (`#office-hours`), and the

@@ -14,5 +14,8 @@
             </li>
         @endforeach
     </ul>
+    @if($setup->checklistOfficialsWarning())
+        <p class="sv-callout is-warn sv-checklist-note" data-officials-warning>{{ $setup->checklistOfficialsWarning() }} <a href="{{ $setup->officialsUrl() }}">Open Barangay officials</a></p>
+    @endif
     {{ $slot }}
 </aside>

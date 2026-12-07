@@ -52,7 +52,29 @@ class GeneratedReservationDocuments
             PaymentStatus::Unpaid => self::PAYMENT_REQUIRED,
             PaymentStatus::IntegrityIssue => $payments->completionBlockReason($reservation),
             PaymentStatus::Paid, PaymentStatus::NoPaymentRequired, PaymentStatus::FeeNotRecorded => null,
-        };
+        } ?? $this->officialsBlock($reservation);
+    }
+
+    public const OFFICIALS_REQUIRED = 'Set the barangay officials in Settings first: ';
+
+    /**
+     * A certificate that prints an official's name cannot be finalized until Settings has that name.
+     * A finalized certificate keeps its saved file, so printing it again is never blocked by this.
+     */
+    public function officialsBlock(Reservation $reservation): ?string
+    {
+        if ($reservation->document()->exists()) {
+            return null;
+        }
+        $missing = app(DocumentSystemFields::class)->missingOfficials(app(ReservationDocumentPreview::class)->usedNames($reservation));
+
+        return $missing === [] ? null : self::OFFICIALS_REQUIRED.implode(' and ', $missing).' name.';
+    }
+
+    /** True when $block is the missing-officials message, so pages can link to the Settings card. */
+    public static function needsOfficials(?string $block): bool
+    {
+        return is_string($block) && str_starts_with($block, self::OFFICIALS_REQUIRED);
     }
 
     public const PRINT_REQUIRED = 'Print the certificate first.';

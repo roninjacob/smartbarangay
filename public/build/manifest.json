@@ -41,7 +41,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-KCqP2xUZ.css",
+    "file": "assets/app-kUlZrE_W.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -58,7 +58,7 @@
     "src": "resources/fonts/certificate/DejaVuSerifCondensed.ttf"
   },
   "resources/js/app.js": {
-    "file": "assets/app-WtmEacAV.js",
+    "file": "assets/app-76jDAGmo.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

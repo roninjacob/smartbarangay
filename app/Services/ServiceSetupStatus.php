@@ -16,7 +16,7 @@ class ServiceSetupStatus
     /** The guided setup for one step of an existing service, with what it needs loaded. */
     public function setup(Service $service, int $step): ServiceSetupPresenter
     {
-        $service->loadMissing(['documentTemplate', 'dynamicDocumentTemplate'])->loadCount('serviceRequirements');
+        $service->loadMissing(['documentTemplate', 'dynamicDocumentTemplate.fields'])->loadCount('serviceRequirements');
 
         return new ServiceSetupPresenter($service, $this->for($service), $step);
     }
@@ -24,7 +24,9 @@ class ServiceSetupStatus
     /**
      * Expects the service with documentTemplate, dynamicDocumentTemplate and service_requirements_count loaded.
      *
-     * @return array{fee: bool, requirements: int, pdf: bool, document: 'ready'|'inactive'|'missing'|'attention', workflow: string}
+     * `officials` lists the officials' names the certificate prints that Settings has not set yet (a warning only).
+     *
+     * @return array{fee: bool, requirements: int, pdf: bool, document: 'ready'|'inactive'|'missing'|'attention', officials: list<string>, workflow: string}
      */
     public function for(Service $service): array
     {
@@ -40,6 +42,8 @@ class ServiceSetupStatus
             'requirements' => (int) $service->service_requirements_count,
             'pdf' => $service->documentTemplate !== null,
             'document' => $document,
+            'officials' => app(DocumentSystemFields::class)
+                ->missingOfficials($service->dynamicDocumentTemplate?->fields->pluck('field_name')->all() ?? []),
             // The existing wording for how certificates are prepared.
             'workflow' => match (true) {
                 $document === 'attention' => 'Setup needs attention',

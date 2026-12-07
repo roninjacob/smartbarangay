@@ -11,7 +11,7 @@
                 @isset($step['note'])<small>{{ $step['note'] }}</small>@endisset
                 @isset($step['action'])
                     @if($step['state'] === 'locked')
-                        <small>{{ $step['reason'] }}</small>
+                        <small>{{ $step['reason'] }}@if($step['link'] ?? null) <a href="{{ $step['link']['href'] }}">{{ $step['link']['label'] }}</a>@endif</small>
                     @else
                         <a @class(['btn btn-sm rq-step-action', 'btn-primary' => $step['state'] === 'next', 'btn-secondary' => $step['state'] !== 'next']) href="{{ $step['action']['href'] }}">{{ $step['action']['label'] }}</a>
                     @endif

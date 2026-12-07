@@ -2,7 +2,11 @@
 
 namespace App\Services;
 
+use App\Enums\UserRole;
+use App\Models\BarangaySetting;
+use App\Models\DocumentField;
 use App\Models\Reservation;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 
 class DocumentSystemFields
@@ -57,6 +61,33 @@ class DocumentSystemFields
             'resident_house_unit_number' => '12', 'resident_address_street' => 'Sample Street',
             'resident_address_zone_purok' => 'Purok 1', 'resident_sitio' => 'Purok 1', 'resident_contact' => '0912 345 6789',
             'resident_civil_status' => 'Single', 'resident_occupation' => 'Teacher',
-            'barangay_name' => 'Barangay Calayo', 'municipality_name' => 'Nasugbu', 'province_name' => 'Batangas'];
+            'barangay_name' => 'Barangay Calayo', 'municipality_name' => 'Nasugbu', 'province_name' => 'Batangas',
+            'punong_barangay_name' => 'Maria Reyes Santos', 'barangay_secretary_name' => 'Ana Cruz Villanueva',
+            'prepared_by_name' => 'Jose Ramos Garcia'];
+    }
+
+    /**
+     * Values for the office fields at preview and finalization: the officials saved in Settings and the Admin
+     * preparing the certificate (blank for a Resident's own preview). Only the fields the request uses are returned.
+     */
+    public function office(array $usedNames, ?User $preparer): array
+    {
+        $used = array_values(array_intersect(DocumentField::OFFICE_FIELDS, $usedNames));
+        if ($used === []) {
+            return [];
+        }
+        $values = [...BarangaySetting::officialNames(),
+            'prepared_by_name' => $preparer?->role === UserRole::Admin ? $preparer->full_name : null];
+
+        return array_intersect_key($values, array_flip($used));
+    }
+
+    /** Labels of the officials' names a request prints but Settings has not set yet. */
+    public function missingOfficials(array $usedNames): array
+    {
+        $names = BarangaySetting::officialNames();
+
+        return collect(BarangaySetting::OFFICIALS)->filter(fn ($label, $key) => in_array($key, $usedNames, true) && $names[$key] === null)
+            ->values()->all();
     }
 }

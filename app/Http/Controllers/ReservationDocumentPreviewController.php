@@ -55,11 +55,14 @@ class ReservationDocumentPreviewController extends Controller
             $headers = $exception->getHeaders();
         }
 
+        $finalizeBlock = $role === 'admin' ? app(GeneratedReservationDocuments::class)->finalizeBlock($record) : null;
+
         return response()->view('reservations.document-preview', [
             'roleLabel' => ucfirst($role), 'navigation' => config('navigation.'.$role), 'dashboardDate' => now('Asia/Manila'),
             'pageTitle' => 'Preview Document', 'pageHeading' => 'Preview Document', 'pageSection' => 'Reservation Details',
             'reservation' => $record, 'artifact' => $artifact, 'previewError' => $error, 'documentRole' => $role, 'backUrl' => route($role.'.reservations.show', $record),
-            'finalizeBlock' => $role === 'admin' ? app(GeneratedReservationDocuments::class)->finalizeBlock($record) : null,
+            'finalizeBlock' => $finalizeBlock,
+            'officialsUrl' => GeneratedReservationDocuments::needsOfficials($finalizeBlock) ? route('admin.settings.edit').'#barangay-officials' : null,
         ], $status, $headers)->header('Cache-Control', 'private, no-store');
     }
 

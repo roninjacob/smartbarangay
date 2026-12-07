@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Reservation;
+use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -10,7 +11,8 @@ class ReservationDocumentPreview
 {
     public const UNAVAILABLE = 'A historical document preview is unavailable for this request. The original PDF or saved layout snapshot may be missing.';
 
-    public function data(Reservation $reservation, ?string $issueDate = null): ?array
+    /** $preparer is the user the preview or certificate is made for; an Admin's name fills "Prepared by". */
+    public function data(Reservation $reservation, ?string $issueDate = null, ?User $preparer = null): ?array
     {
         $reservation->loadMissing(['service', 'documentAnswers']);
         $snapshot = $reservation->document_template_snapshot;
@@ -32,13 +34,18 @@ class ReservationDocumentPreview
                 ?? now('Asia/Manila')->toDateString();
             $dates = app(DocumentSystemFields::class)->dates($issueDate);
         }
+        $office = app(DocumentSystemFields::class)->office($this->usedNames($reservation), $preparer);
         $placements = [];
         foreach ($reservation->documentAnswers->sortBy([['field_snapshot.sort_order', 'asc'], ['field_snapshot.id', 'asc']]) as $answer) {
             $field = $answer->field_snapshot;
             if (! is_array($field) || ! in_array($field['source'] ?? null, ['system', 'custom'], true) || ! is_string($field['name'] ?? null) || ! is_string($field['label'] ?? null) || ! is_array($field['positions'] ?? null)) {
                 return null;
             }
-            $value = $field['source'] === 'system' ? ($dates[$field['name']] ?? $reservation->resident_snapshot[$field['name']] ?? '') : ($answer->answer ?? '');
+            $value = match (true) {
+                $field['source'] !== 'system' => $answer->answer ?? '',
+                array_key_exists($field['name'], $office) => $office[$field['name']] ?? '',
+                default => $dates[$field['name']] ?? $reservation->resident_snapshot[$field['name']] ?? '',
+            };
             if ($field['source'] === 'system' && array_key_exists($field['name'], $dates)) {
                 $metadata = $field['validation_rules'] ?? [];
                 $rules = match ($field['type'] ?? null) {
@@ -61,5 +68,14 @@ class ReservationDocumentPreview
 
         return $placements === [] ? null : ['placements' => $placements, 'source' => $source,
             ...($dates ? ['issue_date' => $issueDate, 'date_values' => $dates] : [])];
+    }
+
+    /** System field names saved with this request's document answers. */
+    public function usedNames(Reservation $reservation): array
+    {
+        $reservation->loadMissing('documentAnswers');
+
+        return $reservation->documentAnswers->map(fn ($answer) => $answer->field_snapshot['name'] ?? null)
+            ->filter(fn ($name) => is_string($name))->unique()->values()->all();
     }
 }

@@ -23,7 +23,7 @@ class ServiceController extends Controller
     public function index(Request $request, ServiceSetupStatus $setup): View
     {
         $filters = $request->validate(['setup' => ['nullable', 'in:fee_missing'], 'search' => ['nullable', 'string', 'max:255']]);
-        $services = Service::with(['documentTemplate', 'dynamicDocumentTemplate'])->withCount(['serviceRequirements', 'reservations'])
+        $services = Service::with(['documentTemplate', 'dynamicDocumentTemplate.fields'])->withCount(['serviceRequirements', 'reservations'])
             ->setupFilter($filters['setup'] ?? null)->search($filters['search'] ?? null)
             ->alphabetical()->paginate(15)->withQueryString();
         $cards = $services->getCollection()->map(fn (Service $service) => [

@@ -155,6 +155,26 @@ final class ServiceSetupPresenter
         ];
     }
 
+    /** Warning when the certificate prints an official's name that Settings has not set (finalizing waits for it). */
+    public function officialsWarning(): ?string
+    {
+        $missing = $this->status['officials'] ?? [];
+
+        return $missing === [] ? null : 'This certificate prints the '.implode(' and ', $missing).' name, which is not set yet. '
+            .'Certificates cannot be finalized until it is saved in Settings.';
+    }
+
+    /** The checklist repeats the warning on every step except Review, which shows it in its own card. */
+    public function checklistOfficialsWarning(): ?string
+    {
+        return $this->current === 4 ? null : $this->officialsWarning();
+    }
+
+    public function officialsUrl(): string
+    {
+        return route('admin.settings.edit').'#barangay-officials';
+    }
+
     public function documentDetail(): string
     {
         return match ($this->status['document'] ?? 'missing') {

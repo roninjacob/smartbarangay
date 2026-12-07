@@ -20,7 +20,11 @@ class DocumentField extends Model
         'document_date_full' => 'text', 'document_day' => 'number', 'document_day_ordinal' => 'text',
         'document_month' => 'text', 'document_month_number' => 'number',
         'document_month_abbreviated' => 'text', 'document_year' => 'number',
+        'punong_barangay_name' => 'text', 'barangay_secretary_name' => 'text', 'prepared_by_name' => 'text',
     ];
+
+    /** Filled when the certificate is previewed and finalized, never from the resident's account. */
+    public const OFFICE_FIELDS = ['punong_barangay_name', 'barangay_secretary_name', 'prepared_by_name'];
 
     public const SYSTEM_LABELS = [
         'resident_name' => 'Full Name', 'resident_first_name' => 'First Name', 'resident_middle_name' => 'Middle Name',
@@ -35,6 +39,8 @@ class DocumentField extends Model
         'document_day' => 'Document Day', 'document_day_ordinal' => 'Document Day (Ordinal)',
         'document_month' => 'Document Month', 'document_month_number' => 'Document Month Number',
         'document_month_abbreviated' => 'Document Month Abbreviated', 'document_year' => 'Document Year',
+        'punong_barangay_name' => 'Punong Barangay name', 'barangay_secretary_name' => 'Barangay Secretary name',
+        'prepared_by_name' => 'Prepared by',
     ];
 
     protected $fillable = ['field_name', 'label', 'source', 'field_type', 'is_required', 'validation_rules', 'options', 'sort_order'];

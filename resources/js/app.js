@@ -6,6 +6,7 @@ import './dashboard';
 import './collection-reports';
 import './event-reports';
 import './services';
+import './sitios';
 import './document-preview';
 import './reservations';
 import './profile';

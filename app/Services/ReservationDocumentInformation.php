@@ -78,6 +78,7 @@ class ReservationDocumentInformation
     public function missingRequiredProfileFields(?DocumentTemplate $template, array $profile): array
     {
         return ($template?->fields ?? collect())->filter(fn ($field) => $field->source === 'system'
+            && ! in_array($field->field_name, DocumentField::OFFICE_FIELDS, true)
             && $field->is_required && blank($profile[$field->field_name] ?? null))
             ->pluck('label')->unique()->values()->all();
     }
@@ -98,6 +99,10 @@ class ReservationDocumentInformation
         $rules = [];
         $labels = [];
         foreach ($fields as $field) {
+            // Office fields (officials, prepared by) are filled at preview and finalization, not by the resident.
+            if ($field->source === 'system' && in_array($field->field_name, DocumentField::OFFICE_FIELDS, true)) {
+                continue;
+            }
             $key = 'document_answers.'.$field->id;
             $labels[$key] = $field->label;
             $rules[$key] = ['bail', $field->is_required ? 'required' : 'nullable'];

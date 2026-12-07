@@ -47,6 +47,32 @@
                     <a class="btn btn-outline-primary" href="{{ route('home') }}">Visit public website</a>
                 </div>
             </section>
+            @if($officials !== null)
+                <section class="card dashboard-panel" id="barangay-officials" aria-labelledby="officials-heading">
+                    <div class="dashboard-panel-heading"><h2 id="officials-heading"><span class="panel-icon is-indigo" aria-hidden="true"><x-app-icon name="users"/></span>Barangay officials</h2></div>
+                    <div class="ac-card-body">
+                        <p class="app-note mt-0">Certificates print these names wherever a template uses the Punong Barangay or Barangay Secretary field. Finalized certificates keep the names they were printed with.</p>
+                        <form method="POST" action="{{ route('admin.settings.officials.update') }}" class="u-stack">
+                            @csrf
+                            @method('PUT')
+                            <div class="ui-field">
+                                <label class="form-label" for="punong_barangay_name">Punong Barangay full name<span class="ui-field-required" aria-hidden="true"> *</span></label>
+                                <input id="punong_barangay_name" name="punong_barangay_name" type="text" maxlength="120" required autocomplete="off" @class(['form-control', 'is-invalid' => $errors->officials->has('punong_barangay_name')]) value="{{ old('punong_barangay_name', $officials['punong_barangay_name']) }}" @if($errors->officials->has('punong_barangay_name')) aria-invalid="true" aria-describedby="punong_barangay_name-error" @endif>
+                                @if($errors->officials->has('punong_barangay_name'))<p class="invalid-feedback d-block" id="punong_barangay_name-error">{{ $errors->officials->first('punong_barangay_name') }}</p>@endif
+                            </div>
+                            <div class="ui-field">
+                                <label class="form-label" for="barangay_secretary_name">Barangay Secretary full name<span class="ui-field-required" aria-hidden="true"> *</span></label>
+                                <input id="barangay_secretary_name" name="barangay_secretary_name" type="text" maxlength="120" required autocomplete="off" @class(['form-control', 'is-invalid' => $errors->officials->has('barangay_secretary_name')]) value="{{ old('barangay_secretary_name', $officials['barangay_secretary_name']) }}" @if($errors->officials->has('barangay_secretary_name')) aria-invalid="true" aria-describedby="barangay_secretary_name-error" @endif>
+                                @if($errors->officials->has('barangay_secretary_name'))<p class="invalid-feedback d-block" id="barangay_secretary_name-error">{{ $errors->officials->first('barangay_secretary_name') }}</p>@endif
+                            </div>
+                            <div class="ac-form-actions">
+                                <p class="app-note me-auto mb-0">Required before finalizing a certificate that prints these names.</p>
+                                <button type="submit" class="btn btn-primary">Save officials</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            @endif
             @if(auth()->user()->role === \App\Enums\UserRole::Admin)
                 <section class="card dashboard-panel" aria-labelledby="system-controls-heading">
                     <div class="dashboard-panel-heading"><h2 id="system-controls-heading"><span class="panel-icon is-gold" aria-hidden="true"><x-app-icon name="services"/></span>System controls</h2></div>

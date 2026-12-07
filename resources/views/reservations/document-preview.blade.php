@@ -12,7 +12,7 @@
             @if($artifact['issue_date'] ?? null)<p class="app-note">Document issue date for this preview · {{ $artifact['date_values']['document_date_full'] }}. Finalize on this Philippine date, or open and review a new preview. Age reflects the date the request was submitted.</p>@endif
             @include('admin.services.document-preview', ['preview' => ['kind' => 'pdf', 'url' => route($documentRole.'.reservations.document-preview.pdf', [$reservation, 'preview' => $artifact['token']])], 'previewHeading' => 'Personalized Certificate Preview'])
             @if($documentRole === 'admin' && ($finalizeBlock ?? null))
-                <p class="app-note mt-3">Finalize: {{ $finalizeBlock }}</p>
+                <p class="app-note mt-3">Finalize: {{ $finalizeBlock }}@if($officialsUrl ?? null) <a href="{{ $officialsUrl }}">Open Barangay officials</a>@endif</p>
             @elseif($documentRole === 'admin' && $reservation->status->canPrepareDocument())
                 <form method="POST" action="{{ route('admin.reservations.generated.store', $reservation) }}" class="mt-3" data-finalize-preview>
                     @csrf

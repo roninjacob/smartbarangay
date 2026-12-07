@@ -209,7 +209,9 @@ final class ReservationDetailPresenter
                 'action' => ['href' => route('admin.reservations.document.print', $reservation), 'label' => 'Print Certificate']],
             $document && ! $state['available'] => ['title' => 'Print certificate', 'state' => 'locked', 'action' => ['label' => 'Print certificate'], 'reason' => $state['message']],
             (bool) $document => ['title' => 'Print certificate', 'state' => 'locked', 'action' => ['label' => 'Print certificate'], 'reason' => $this->friendly($printBlock)],
-            $this->finalizeBlock !== null => ['title' => 'Print certificate', 'state' => 'locked', 'action' => ['label' => 'Print certificate'], 'reason' => $this->friendly($this->finalizeBlock)],
+            $this->finalizeBlock !== null => ['title' => 'Print certificate', 'state' => 'locked', 'action' => ['label' => 'Print certificate'], 'reason' => $this->friendly($this->finalizeBlock),
+                'link' => GeneratedReservationDocuments::needsOfficials($this->finalizeBlock)
+                    ? ['href' => route('admin.settings.edit').'#barangay-officials', 'label' => 'Open Barangay officials'] : null],
             $this->canGenerateCertificate => ['title' => 'Print certificate', 'state' => 'next',
                 'action' => ['href' => route('admin.reservations.document-preview.show', $reservation), 'label' => 'Preview & Finalize Certificate']],
             default => ['title' => 'Print certificate', 'state' => 'locked', 'action' => ['label' => 'Print certificate'],
