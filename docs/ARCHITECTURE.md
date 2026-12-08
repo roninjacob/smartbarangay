@@ -114,6 +114,8 @@ and change nothing; the controller builds them and passes them to the view.
 | `ResidentRequestListPresenter` | `resident/reservations/index` (My Requests) | filter chips with counts, the Active and Past sections, one card per request (date, session, progress, next step, submitted date) |
 | `ResidentRequestPresenter` | `resident/reservations/show` | the one next action per status, the status timeline rows and their resident messages, progress, payment badge tone, session text |
 | `ResidentTicketPresenter` | `resident/qr-tickets/*` | ticket card lines and the ticket state (ready, historical, unavailable) with its wording |
+| `NotificationFeedPresenter` | bell menu (`partials/notification-bell`, via the bell composer) and `notifications/index` | one item (title, message, category and icon, relative and exact time, Open label, open/read URLs), Today / Yesterday / Earlier groups, read and category chips with counts from `User::notificationCounts()`, the empty state per filter, the page subtitle per role |
+| `ProfilePresenter` | `profile/edit` | header card (initial, role and residency badges, email, contact, sitio), the Personal / Address / Contact sections with their fields and the other sections' stored values as hidden fields, sitio options, the residency reset note flag, the combined form for legacy residents |
 | `ResidentRequestCopy` | shared by the four above | plain resident wording: next step per status, session line ("Morning · 8:00 AM – 12:00 PM"), "Free" for a zero fee, flow progress |
 
 The queries these pages need are model scopes: `Reservation::adminFilters()`, `dayAgenda()`,
@@ -190,6 +192,27 @@ forbids unofficial downloads.
 - Cancelling a Pending request is the same POST (`resident.reservations.cancel`, `reason` required, max 2000)
   through the shared confirm dialog (`data-confirm`), not a modal; it returns to the request details.
 - Uploads stay on the review step, where they are submitted with the request; step 2 lists what to prepare.
+
+### Notifications and account pages (06E)
+
+- **Bell menu** (`partials/notification-bell`): Bootstrap dropdown (Escape, outside click and arrow keys), the five
+  newest notifications as POST forms to `{role}.notifications.open`, "Mark all as read" while anything is unread.
+  `notification-live.js` polls the summary endpoint (30 s, doubling to 5 min after errors, only while visible),
+  updates the badge and the "N unread" label, and shows new items as toasts one at a time, never more than three
+  stacked (`toastPlan()` and `toastsToClose()` in `notification-live-helpers.js`); a burst shows a summary toast.
+- **Notifications page** (`notifications/index`, `notifications/item`): chips keep the other filter, groups by
+  Manila day, 15 per page. Counts come from one grouped query (`User::notificationCounts()`).
+- **Attention popup** (`partials/admin-attention-popup`): built by `AttentionComposer::popup` once after sign-in,
+  never on `admin.qr-verification.*`, `admin.iot-dashboard.*` or `admin.iot-scanner.*`; "Remind me later" only
+  closes it, the dashboard panel keeps the same items.
+- **Profile sections**: every section form PUTs to `{role}.profile.update` (unchanged `UpdateProfileRequest`).
+  The fields of the other sections are posted as hidden stored values, so one section saves alone and an
+  unchanged value never resets residency (`ResidencyProfileChanges` compares dirty attributes). Residents
+  without a structured name keep one combined form (`partials/resident-identity-fields`, shared with registration).
+  Demographics keep their own route. Photo upload previews in the browser (`profile.js`); removal goes through the
+  shared confirm dialog.
+- **Settings**: Appearance (light/dark, previewed live by `user-preferences.js`, saved per account), About, and for
+  Admin the Barangay officials card and System controls.
 
 ### Navigation
 
@@ -338,7 +361,7 @@ stylesheets (`landing.css`, `auth.css`, `qr-verification.css`) still read; the a
 | `document-designer.css`, Bootstrap, `tokens.css`, `base.css` | vendor, tokens; page type, forms, alerts, tables (mockup `.tbl`), modals, focus ring, skip link |
 | `qr-verification.css`, `landing.css`, `auth.css` | frozen or protected pages, before the system files so their cascade is unchanged |
 | `layout.css` | shell: sidebar, topbar, search, bell, avatar, resident bottom bar, pagination, print |
-| `components.css` | wordmark, badges, buttons, theme switch, cards, stats, empty states, notices, toasts, confirm dialog, tables, fields, option cards, notification menu |
+| `components.css` | wordmark, badges, buttons, theme switch, cards, stats, empty states, notices, toasts, confirm dialog, attention popup, tables, fields, option cards |
 | `motion.css` | reveal and stagger, lift, press, chart draw-in, toast slide, theme cross-fade, reduced motion |
 | `utilities.css` | small layout helpers (`u-grid-2`, `u-stack`, `u-row`, `u-num`, `min-w-0`) |
 | `dashboard.css` | Admin dashboard (screen 1) and Resident Home (screen 4) |
@@ -347,7 +370,8 @@ stylesheets (`landing.css`, `auth.css`, `qr-verification.css`) still read; the a
 | `calendar.css` | Admin schedules calendar and the resident schedule step (screen 4) |
 | `reports.css` | report filters, chart cards and tables (screen 3) |
 | `admin.css` | residents, activity log and the admin rules still shared by other pages (services and sitios moved to `setup.css` in 06C) |
-| `account.css` | profile, settings, notifications, residency banner, account overview |
+| `account.css` | profile (`pf-*`), settings (`sg-*`), residency notice |
+| `notifications.css` | bell menu, notifications page and the live update banner (`nf-*`) |
 | `document-builder.css` | document builder body and panels (no `!important`) |
 | `setup.css` | Service setup (`sv-*`: list, steps, checklist, rows, field form, preview, review), sitios (`st-*`) and the certificate print page |
 

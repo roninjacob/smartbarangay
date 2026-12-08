@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { badgeLabel, createPoller, matchesReservation, newItems, nextDelay, reservationIdFromPath } from '../../resources/js/notification-live-helpers.js';
+import { badgeLabel, createPoller, matchesReservation, newItems, nextDelay, reservationIdFromPath, toastPlan, toastsToClose } from '../../resources/js/notification-live-helpers.js';
 
 function fakeDoc(state = 'visible') {
     const listeners = new Set();
@@ -112,4 +112,29 @@ test('badge label caps at 99+', () => {
     assert.equal(badgeLabel(7), '7');
     assert.equal(badgeLabel(120), '99+');
     assert.equal(badgeLabel(-3), '0');
+});
+
+test('a burst of new items becomes at most three toasts, with a summary first', () => {
+    const items = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, title: `T-${id}`, message: `M-${id}` }));
+    assert.deepEqual(toastPlan(items.slice(0, 3)).map((t) => t.title), ['T-a', 'T-b', 'T-c']);
+    const plan = toastPlan(items);
+    assert.equal(plan.length, 3);
+    assert.equal(plan[0].title, '3 more notifications');
+    assert.deepEqual(plan.slice(1).map((t) => t.title), ['T-d', 'T-e']);
+    assert.deepEqual(toastPlan(null), []);
+});
+
+test('the oldest toasts close so no more than three are stacked', () => {
+    assert.equal(toastsToClose(0), 0);
+    assert.equal(toastsToClose(2), 0);
+    assert.equal(toastsToClose(3), 1);
+    assert.equal(toastsToClose(5), 3);
+    assert.equal(toastsToClose(-1), 0);
+});
+
+test('items created in the same second keep the server order (newest first) when turned oldest first', () => {
+    const at = '2026-12-08T06:00:01Z';
+    const items = [5, 4, 3, 2, 1].map((n) => ({ id: `n${n}`, title: `T${n}`, created_at: at }));
+    assert.deepEqual(newItems(items, '2026-12-08T06:00:00Z').map((i) => i.id), ['n1', 'n2', 'n3', 'n4', 'n5']);
+    assert.deepEqual(toastPlan(newItems(items, '2026-12-08T06:00:00Z')).map((t) => t.title), ['3 more notifications', 'T4', 'T5']);
 });

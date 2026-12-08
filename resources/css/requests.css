@@ -252,23 +252,6 @@
     gap: 8px;
     margin: 0 0 16px;
 }
-.ac-notif-toolbar .rv-chips {
-    margin: 0;
-}
-.notification-item.is-unread {
-    border-color: color-mix(in srgb, var(--ds-primary) 35%, transparent);
-    background: linear-gradient(90deg, var(--ds-tint), var(--ds-surface) 60%);
-}
-.ac-chip.is-approved {
-    border-color: transparent;
-    background: var(--ds-st-completed-bg);
-    color: var(--ds-st-completed-fg);
-}
-.ac-chip.is-pending {
-    border-color: transparent;
-    background: var(--ds-st-pending-bg);
-    color: var(--ds-st-pending-fg);
-}
 .reservation-summary {
     margin: 1.5rem 0;
     overflow-wrap: anywhere;

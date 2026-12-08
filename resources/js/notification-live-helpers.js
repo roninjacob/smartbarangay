@@ -10,15 +10,17 @@ export function nextDelay(failures, base = BASE_INTERVAL_MS, max = MAX_INTERVAL_
     return Math.min(base * (2 ** count), max);
 }
 
-/** Items created after `since` that were not shown yet, oldest first. */
+/** Items created after `since` that were not shown yet, oldest first (the server lists newest first, which breaks ties). */
 export function newItems(items, since, seenIds = new Set()) {
     const sinceTime = Date.parse(since);
     if (!Array.isArray(items)) return [];
 
     return items
-        .filter((item) => item && typeof item.id === 'string' && !seenIds.has(item.id)
+        .map((item, index) => ({ item, index }))
+        .filter(({ item }) => item && typeof item.id === 'string' && !seenIds.has(item.id)
             && Number.isFinite(Date.parse(item.created_at)) && (!Number.isFinite(sinceTime) || Date.parse(item.created_at) > sinceTime))
-        .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+        .sort((a, b) => (Date.parse(a.item.created_at) - Date.parse(b.item.created_at)) || (b.index - a.index))
+        .map(({ item }) => item);
 }
 
 /** The reservation id of the current page, for admin/resident reservation and request-status pages; otherwise null. */
@@ -94,4 +96,29 @@ export function createPoller({ fetchSummary, onSummary, doc, setTimer = setTimeo
         get failures() { return failures; },
         get scheduled() { return timer !== null; },
     };
+}
+
+export const MAX_TOASTS = 3;
+
+/**
+ * The toasts to show for one poll: every new item when there are at most `max`, otherwise the newest `max - 1`
+ * items plus one summary toast, so a burst never fills the screen.
+ */
+export function toastPlan(items, max = MAX_TOASTS) {
+    const list = Array.isArray(items) ? items : [];
+    if (list.length <= max) return list.map((item) => ({ title: item.title, message: item.message }));
+    const shown = list.slice(-(max - 1));
+    const more = list.length - shown.length;
+
+    return [
+        { title: `${more} more notifications`, message: 'Open the bell to see them all.' },
+        ...shown.map((item) => ({ title: item.title, message: item.message })),
+    ];
+}
+
+/** How many of the oldest toasts to close so that, after adding one, at most `max` are on screen. */
+export function toastsToClose(current, max = MAX_TOASTS) {
+    const count = Number.isInteger(current) && current > 0 ? current : 0;
+
+    return Math.max(0, count + 1 - max);
 }

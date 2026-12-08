@@ -272,7 +272,7 @@
 .resident-avatar { display: inline-grid; place-items: center; width: 36px; height: 36px; flex: 0 0 36px; border-radius: 50%; background: var(--ds-tint); color: var(--ds-primary); font-size: 13px; font-weight: 800; object-fit: cover; }
 .resident-avatar-large { width: 56px; height: 56px; flex-basis: 56px; font-size: 18px; }
 /* Pagination row under a list. */
-:is(.rv-pagination, .service-pagination, .report-pagination, .ac-notif-pagination) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0 0; color: var(--ds-muted); font-size: 13px; }
+:is(.rv-pagination, .service-pagination, .report-pagination) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0 0; color: var(--ds-muted); font-size: 13px; }
 :is(.rv-pagination, .service-pagination, .report-pagination) nav { margin-left: auto; }
 .dashboard-panel.is-flush :is(.rv-pagination, .service-pagination, .report-pagination) { padding: 16px 26px 20px; border-top: 1px solid var(--ds-border); }
 
@@ -294,33 +294,25 @@
 .civic-upload-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .civic-preview-retry { margin-top: 12px; }
 
-/* ---------- Notification menu (bell dropdown) ---------- */
-.notification-dropdown { position: relative; }
-.sb-app .notification-preview { width: min(380px, calc(100vw - 24px)); padding: 0; overflow: hidden; border-radius: var(--ds-radius-lg); }
-.notification-preview-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--ds-border); color: var(--ds-ink); font-size: 15px; }
-.notification-preview-heading span { color: var(--ds-muted); font-size: 13px; font-weight: 600; }
-.notification-preview ul { max-height: 360px; overflow-y: auto; }
-.notification-preview li + li { border-top: 1px solid var(--ds-border); }
-.notification-view-all { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; border-top: 1px solid var(--ds-border); background: var(--ds-soft); color: var(--ds-primary); font-size: 14px; font-weight: 700; text-decoration: none; }
-.notification-view-all:hover { text-decoration: underline; }
-.notification-view-all .app-icon { width: 16px; height: 16px; }
-.notification-empty { padding: 18px; color: var(--ds-muted); font-size: 14px; }
-@media (max-width: 575.98px) { .sb-app .notification-preview.dropdown-menu-end { position: fixed; top: 64px; right: 12px; left: 12px; width: auto; } }
-
-/* Notification item (compact in the menu, full on the notifications page). */
-.notification-item { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 4px 12px; padding: 12px 18px; color: var(--ds-text); }
-.notification-symbol { display: grid; place-items: center; width: 36px; height: 36px; grid-row: span 3; border-radius: 50%; background: var(--ds-tint); color: var(--ds-primary); }
-.notification-symbol .app-icon { width: 18px; height: 18px; }
-.notification-item.tone-success .notification-symbol { background: var(--ds-st-completed-bg); color: var(--ds-st-completed-fg); }
-.notification-item.tone-payment .notification-symbol { background: var(--ds-accent-tint); color: var(--ds-accent-text); }
-.notification-item.tone-attention .notification-symbol { background: var(--ds-st-pending-bg); color: var(--ds-st-pending-fg); }
-.notification-title { display: block; color: var(--ds-ink); font-size: 14px; font-weight: 700; }
-.notification-unread .notification-title::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--ds-danger-solid); vertical-align: middle; }
-.notification-body { margin: 0; color: var(--ds-text); font-size: 13.5px; }
-.notification-category, .notification-read { color: var(--ds-muted); font-size: 12.5px; }
-.notification-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-.notification-item a { font-weight: 700; }
-.notification-live-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-
 /* ---------- Attention dialog (shown once per session) ---------- */
-.sb-attention-list { display: grid; gap: 10px; }
+.sb-attention-modal .modal-content { overflow: hidden; border-radius: var(--ds-radius-lg); }
+.sb-attention-hero { position: relative; display: flex; align-items: flex-start; gap: 14px; padding: 22px 20px 18px 22px; border-bottom: 1px solid var(--ds-border); background: radial-gradient(130% 160% at 0% 0%, var(--ds-accent-tint), transparent 55%), linear-gradient(120deg, var(--ds-tint), var(--ds-surface) 70%); }
+.sb-attention-hero > .min-w-0 { flex: 1; }
+.sb-attention-hero-icon { display: grid; place-items: center; width: 48px; height: 48px; flex: 0 0 48px; border-radius: 16px; background: var(--ds-solid); color: var(--ds-on-solid); box-shadow: 0 10px 24px -10px var(--ds-solid); animation: sb-attention-ring 1.2s var(--ds-ease) .3s 2; }
+.sb-attention-hero-icon .app-icon { width: 22px; height: 22px; }
+@keyframes sb-attention-ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-12deg); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(3deg); } }
+.sb-attention-hero-title { margin: 2px 0 2px; color: var(--ds-ink); font-size: 19px; font-weight: 800; }
+.sb-attention-hero-sub { margin: 0; color: var(--ds-text); font-size: 14px; }
+.sb-attention-list { display: grid; gap: 10px; margin: 0; padding: 16px 18px; list-style: none; counter-reset: attn; }
+.sb-attention-list > li { counter-increment: attn; animation: sb-attention-in var(--ds-dur) var(--ds-ease) both; }
+.sb-attention-list > li:nth-child(2) { animation-delay: 50ms; }
+.sb-attention-list > li:nth-child(3) { animation-delay: 100ms; }
+.sb-attention-list > li:nth-child(n + 4) { animation-delay: 150ms; }
+@keyframes sb-attention-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.sb-attention-list .sb-notice-top { position: relative; }
+.sb-attention-list .sb-notice.is-compact .sb-notice-count { position: absolute; top: -6px; right: -8px; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border: 2px solid var(--ds-surface); border-radius: var(--ds-radius-pill); background: var(--nc-fg); color: var(--ds-surface); font-size: 11.5px; line-height: 1; }
+.sb-attention-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px 18px; border-top: 1px solid var(--ds-border); background: var(--ds-soft); }
+.sb-attention-foot .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.sb-attention-foot .app-icon { width: 16px; height: 16px; }
+@media (max-width: 575.98px) { .sb-attention-foot .btn { flex: 1 1 100%; justify-content: center; } .sb-attention-foot .btn-primary { order: -1; } }
+@media (prefers-reduced-motion: reduce) { .sb-attention-hero-icon, .sb-attention-list > li { animation: none; } }

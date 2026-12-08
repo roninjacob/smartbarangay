@@ -19,7 +19,8 @@ export function toastRegion(doc = document) {
     return region;
 }
 
-function hide(toast) {
+export function closeToast(toast) {
+    toast.dataset.toastClosing = '';
     toast.classList.remove('is-shown');
     window.setTimeout(() => toast.remove(), prefersReducedMotion() ? 0 : LEAVE_MS);
 }
@@ -28,8 +29,8 @@ export function presentToast(toast) {
     const persist = toast.hasAttribute('data-toast-persist');
     const delay = prefersReducedMotion() ? HIDE_REDUCED_MS : HIDE_MS;
     let timer;
-    const schedule = () => { if (!persist) timer = window.setTimeout(() => hide(toast), delay); };
-    toast.querySelector('[data-toast-close]')?.addEventListener('click', () => { window.clearTimeout(timer); hide(toast); });
+    const schedule = () => { if (!persist) timer = window.setTimeout(() => closeToast(toast), delay); };
+    toast.querySelector('[data-toast-close]')?.addEventListener('click', () => { window.clearTimeout(timer); closeToast(toast); });
     toast.addEventListener('mouseenter', () => window.clearTimeout(timer));
     toast.addEventListener('focusin', () => window.clearTimeout(timer));
     toast.addEventListener('mouseleave', schedule);

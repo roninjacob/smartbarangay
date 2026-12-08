@@ -271,4 +271,27 @@ class User extends Authenticatable implements MustVerifyEmail
             ->when($category, fn ($query) => $query->whereIn('type', $category->types()))
             ->reorder()->orderByDesc('created_at')->orderByDesc('id');
     }
+
+    /**
+     * Notification counts for the filter chips in one grouped query: per category, the total and the unread
+     * count, plus the overall totals. Types outside every category count only in the totals.
+     *
+     * @return array{all: int, unread: int, categories: array<string, array{all: int, unread: int}>}
+     */
+    public function notificationCounts(): array
+    {
+        $rows = $this->notifications()->reorder()->select('type')->selectRaw('COUNT(*) AS total')
+            ->selectRaw('SUM(CASE WHEN read_at IS NULL THEN 1 ELSE 0 END) AS unread')->groupBy('type')->get();
+        $counts = ['all' => 0, 'unread' => 0, 'categories' => array_fill_keys(array_map(fn ($c) => $c->value, NotificationCategory::cases()), ['all' => 0, 'unread' => 0])];
+        foreach ($rows as $row) {
+            $counts['all'] += (int) $row->total;
+            $counts['unread'] += (int) $row->unread;
+            if ($category = NotificationCategory::forType($row->type)) {
+                $counts['categories'][$category->value]['all'] += (int) $row->total;
+                $counts['categories'][$category->value]['unread'] += (int) $row->unread;
+            }
+        }
+
+        return $counts;
+    }
 }

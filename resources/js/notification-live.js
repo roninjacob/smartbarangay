@@ -1,26 +1,57 @@
-import { showToast } from './toast';
-import { badgeLabel, createPoller, matchesReservation, newItems, reservationIdFromPath } from './notification-live-helpers';
+import { closeToast, showToast, toastRegion } from './toast';
+import { badgeLabel, createPoller, matchesReservation, newItems, reservationIdFromPath, toastPlan, toastsToClose } from './notification-live-helpers';
 
 // Live notification updates for signed-in pages only: the bell partial (authenticated layout) carries
 // data-notification-live. Guest and public pages have no bell, so nothing polls there.
 const root = document.querySelector('[data-notification-live]');
 
+const TOAST_GAP_MS = 700;
+
+function bellIcon() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'app-icon');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4');
+    svg.append(path);
+
+    return svg;
+}
+
 function showReservationBanner() {
     if (document.querySelector('[data-live-reservation-banner]')) return;
     const banner = document.createElement('div');
-    banner.className = 'alert alert-info notification-live-banner';
+    banner.className = 'nf-live-banner';
     banner.setAttribute('role', 'status');
     banner.dataset.liveReservationBanner = '';
-    const text = document.createElement('span');
+    const tile = document.createElement('span');
+    tile.className = 'nf-icon';
+    tile.append(bellIcon());
+    const text = document.createElement('p');
     text.textContent = 'This request was updated. Reload to see the latest.';
     const reload = document.createElement('button');
     reload.type = 'button';
     reload.className = 'btn btn-sm btn-primary';
     reload.textContent = 'Reload';
     reload.addEventListener('click', () => window.location.reload());
-    banner.append(text, reload);
+    banner.append(tile, text, reload);
     const main = document.getElementById('main-content') ?? document.querySelector('main') ?? document.body;
     main.prepend(banner);
+}
+
+// Live toasts appear one at a time and never more than three are stacked: the oldest closes first.
+let toastQueue = Promise.resolve();
+function queueToast(toast) {
+    toastQueue = toastQueue.then(() => new Promise((resolve) => {
+        const open = [...toastRegion().querySelectorAll('[data-toast]:not([data-toast-persist], [data-toast-closing])')];
+        open.slice(0, toastsToClose(open.length)).forEach(closeToast);
+        showToast({ ...toast, icon: 'bell' });
+        window.setTimeout(resolve, TOAST_GAP_MS);
+    }));
 }
 
 function updateBell(count) {
@@ -63,10 +94,8 @@ if (root && root.dataset.summaryUrl) {
             const count = Number.isInteger(summary?.unread) ? summary.unread : 0;
             updateBell(count);
             const fresh = newItems(summary?.items, since, seen);
-            fresh.forEach((item) => {
-                seen.add(item.id);
-                showToast({ title: item.title, message: item.message, icon: 'bell' });
-            });
+            fresh.forEach((item) => seen.add(item.id));
+            toastPlan(fresh).forEach(queueToast);
             if (fresh.length) since = fresh[fresh.length - 1].created_at;
             if (matchesReservation(fresh, reservationId)) showReservationBanner();
         },

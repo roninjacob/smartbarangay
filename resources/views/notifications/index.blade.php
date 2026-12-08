@@ -1,45 +1,53 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-@php
-    $notificationRoute = auth()->user()->role->value.'.notifications.';
-    $groups = $notifications->getCollection()->groupBy(fn ($n) => $n->created_at->copy()->timezone('Asia/Manila')->isToday() ? 'Today' : 'Earlier');
-@endphp
-<x-ui.page-header subtitle="Updates about your {{ auth()->user()->role->value === 'admin' ? 'Residents’ requests' : 'requests' }}. Read notifications stay in your history."/>
-<section class="dashboard-panel notification-history" aria-label="Notification history">
-    <div class="ac-notif-toolbar">
-        <div>
-            <nav aria-label="Filter notifications">
-                <ul class="rv-chips">
-                    <li><a class="rv-chip" href="{{ route($notificationRoute.'index', array_filter(['filter' => 'all', 'category' => $category?->value])) }}" @if($filter === 'all') aria-current="page" @endif>All</a></li>
-                    <li><a class="rv-chip" href="{{ route($notificationRoute.'index', array_filter(['filter' => 'unread', 'category' => $category?->value])) }}" @if($filter === 'unread') aria-current="page" @endif><span class="rv-chip-dot" aria-hidden="true"></span>Unread</a></li>
-                </ul>
-            </nav>
-            <nav aria-label="Notification categories" class="ac-notif-categories">
-                <ul class="rv-chips">
-                    <li><a class="rv-chip" href="{{ route($notificationRoute.'index', ['filter' => $filter]) }}" @if($category === null) aria-current="page" @endif>All categories</a></li>
-                    @foreach($categories as $option)
-                        <li><a class="rv-chip" href="{{ route($notificationRoute.'index', ['filter' => $filter, 'category' => $option->value]) }}" @if($category === $option) aria-current="page" @endif><x-app-icon :name="$option->icon()"/>{{ $option->label() }}</a></li>
+{{-- Notifications (Admin and Resident): read-state and category chips with counts, the list grouped by day
+     (Today, Yesterday, Earlier), "Mark all as read", pagination and an empty state per filter.
+     Data: NotificationFeedPresenter ($feed, $groups, $chips, $emptyState). --}}
+<x-ui.page-header :subtitle="$feed->subtitle()">
+    @if($chips['read'][1]['count'] > 0)
+        <x-slot:actions>
+            <form method="POST" action="{{ $feed->readAllUrl() }}">@csrf<button type="submit" class="btn btn-secondary"><x-app-icon name="check"/>Mark all as read</button></form>
+        </x-slot:actions>
+    @endif
+</x-ui.page-header>
+
+<div class="nf-toolbar">
+    <nav aria-label="Filter notifications">
+        <ul class="rv-chips">
+            @foreach($chips['read'] as $chip)
+                <li><a class="rv-chip" href="{{ $chip['url'] }}" @if($chip['current']) aria-current="true" @endif>@if($chip['dot'])<span class="rv-chip-dot" aria-hidden="true"></span>@endif{{ $chip['label'] }} <span class="rv-status-tab-count">{{ number_format($chip['count']) }}</span></a></li>
+            @endforeach
+        </ul>
+    </nav>
+    <nav aria-label="Notification categories">
+        <ul class="rv-chips nf-categories">
+            @foreach($chips['categories'] as $chip)
+                <li><a class="rv-chip" href="{{ $chip['url'] }}" @if($chip['current']) aria-current="true" @endif data-notification-chip="{{ $chip['key'] }}">@if($chip['icon'])<x-app-icon :name="$chip['icon']"/>@endif{{ $chip['label'] }} <span class="rv-status-tab-count">{{ number_format($chip['count']) }}</span></a></li>
+            @endforeach
+        </ul>
+    </nav>
+</div>
+
+@if($groups === [])
+    <x-ui.card class="nf-empty-card">
+        <x-ui.empty-state :title="$emptyState['title']" illustration="inbox" :heading-level="2">
+            <p>{{ $emptyState['text'] }}</p>
+            @if($notifications->currentPage() > 1)<a class="btn btn-secondary" href="{{ $feed->indexUrl() }}">Back to first page</a>@endif
+        </x-ui.empty-state>
+    </x-ui.card>
+@else
+    <div class="nf-days">
+        @foreach($groups as $day => $items)
+            <section class="nf-day" aria-labelledby="nf-day-{{ $loop->index }}">
+                <h2 class="nf-day-title" id="nf-day-{{ $loop->index }}">{{ $day }}</h2>
+                <ul class="nf-list">
+                    @foreach($items as $item)
+                        <li>@include('notifications.item', ['item' => $item])</li>
                     @endforeach
                 </ul>
-            </nav>
-        </div>
-        <form method="POST" action="{{ route($notificationRoute.'read-all') }}">@csrf<button type="submit" class="btn btn-outline-secondary btn-sm"><x-app-icon name="check"/> Mark all as read</button></form>
+            </section>
+        @endforeach
     </div>
-    @forelse($groups as $label => $items)
-        <div class="ac-notif-group">
-            <h2>{{ $label }}</h2>
-            <ul class="ac-notif-list">
-                @foreach($items as $notification)
-                    <li>@include('notifications.item', ['compact' => false])</li>
-                @endforeach
-            </ul>
-        </div>
-    @empty
-        <x-ui.empty-state illustration="inbox" :heading-level="2" class="notification-empty">
-            <x-slot:title>{{ $filter === 'unread' ? "You're all caught up." : 'No notifications yet.' }}</x-slot:title>
-            <p>{{ $category ? 'Nothing in '.$category->label().' yet. Choose All categories to see every update.' : ($filter === 'unread' ? 'You have no unread notifications. Your read updates remain in All.' : 'New request updates will appear here.') }}</p>
-        </x-ui.empty-state>
-    @endforelse
-    <div class="ac-notif-pagination">{{ $notifications->links('pagination.civic', ['showSummary' => true]) }}</div>
-</section>
+@endif
+<div class="rv-pagination">{{ $notifications->links('pagination.civic', ['showSummary' => true]) }}</div>
 @endsection

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\AccountNotifications;
 use App\Services\ReservationNotifications;
 use App\Services\ScheduledNotifications;
+use App\View\Presenters\NotificationFeedPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,13 +25,17 @@ class NotificationController extends Controller
         $filter = $filters['filter'] ?? 'all';
         $category = isset($filters['category']) ? NotificationCategory::from($filters['category']) : null;
         $user = $request->user();
+        $notifications = $user->notificationHistory($filter === 'unread', $category)->paginate(15)->withQueryString();
+        $feed = new NotificationFeedPresenter($user->role);
 
         return view('notifications.index', [
             'roleLabel' => $user->role === UserRole::Admin ? 'Admin' : 'Resident',
             'navigation' => config('navigation.'.$user->role->value), 'dashboardDate' => now('Asia/Manila'),
             'pageHeading' => 'Notifications', 'pageTitle' => 'Notifications', 'pageSection' => 'Your Account',
-            'filter' => $filter, 'category' => $category, 'categories' => NotificationCategory::cases(),
-            'notifications' => $user->notificationHistory($filter === 'unread', $category)->paginate(15)->withQueryString(),
+            'filter' => $filter, 'category' => $category, 'notifications' => $notifications, 'feed' => $feed,
+            'groups' => $feed->groups($notifications->getCollection()),
+            'chips' => $feed->chips($user->notificationCounts(), $filter, $category),
+            'emptyState' => $feed->emptyState($filter, $category),
         ]);
     }
 

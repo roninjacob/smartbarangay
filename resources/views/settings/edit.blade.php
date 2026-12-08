@@ -1,85 +1,80 @@
 @extends('layouts.authenticated')
 
 @section('dashboard')
-@php($savedTheme = auth()->user()->preferredTheme())
-<div class="user-preferences">
-    <x-ui.page-header subtitle="Your appearance preference follows your account when you sign in again."/>
-    <div class="ac-grid is-settings">
-        <section class="card dashboard-panel" aria-labelledby="appearance-heading">
-            <div class="dashboard-panel-heading"><h2 id="appearance-heading"><span class="panel-icon is-indigo" aria-hidden="true"><x-app-icon name="dashboard"/></span>Appearance</h2></div>
-            <div class="ac-card-body">
-                <p class="app-note mt-0">Choose a light or dark interface. Document previews and printed certificates keep their original appearance.</p>
-                @if($errors->any())
-                    <div class="alert alert-danger" role="alert"><strong>Your preference was not saved.</strong><ul class="mb-0 mt-2">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
-                @endif
-                <form method="POST" action="{{ route(auth()->user()->role->value.'.settings.update') }}" data-preferences-form>
+{{-- Settings (Admin and Resident): Appearance with a live preview, About SmartBarangay, and for Admin the Barangay
+     officials card and System controls. Each card saves on its own; the result shows as a toast. --}}
+<x-ui.page-header subtitle="Your appearance preference follows your account when you sign in again."/>
+<div class="sg-layout">
+    <x-ui.card class="sg-card sg-appearance" title="Appearance" heading-id="appearance-heading" subtitle="Choose a light or dark interface. Document previews and printed certificates keep their original appearance.">
+        <x-slot:actions><span class="pf-section-icon" aria-hidden="true"><x-app-icon name="moon"/></span></x-slot:actions>
+        @if($errors->any())
+            <div class="pf-alert" role="alert"><span class="pf-alert-icon" aria-hidden="true"><x-app-icon name="alert"/></span><div><strong>Your preference was not saved.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div></div>
+        @endif
+        <form method="POST" action="{{ $settingsUrl }}" data-preferences-form>
+            @csrf
+            @method('PUT')
+            <fieldset class="m-0 p-0 border-0">
+                <legend class="visually-hidden">Interface theme</legend>
+                <div class="rv-options sg-theme-options">
+                    <x-ui.option-card name="theme_preference" value="light" id="light-mode" :checked="$savedTheme !== 'dark'" describedby="theme-help">
+                        <span class="sg-theme-preview is-light" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="rv-option-title">Light mode</span>
+                        <span class="rv-option-text">Bright surfaces for daytime use.</span>
+                    </x-ui.option-card>
+                    <x-ui.option-card name="theme_preference" value="dark" id="dark-mode" :checked="$savedTheme === 'dark'" describedby="theme-help">
+                        <span class="sg-theme-preview is-dark" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="rv-option-title">Dark mode</span>
+                        <span class="rv-option-text">Navy surfaces that are easier at night.</span>
+                    </x-ui.option-card>
+                </div>
+            </fieldset>
+            <p class="form-text" id="theme-help">Preview the appearance here, then save to apply it to your account.</p>
+            <div class="pf-actions">
+                <p class="sg-feedback" role="status" aria-live="polite" data-theme-feedback>Saved appearance: {{ ucfirst($savedTheme) }}.</p>
+                <button type="submit" class="btn btn-primary"><x-app-icon name="check"/>Save appearance</button>
+            </div>
+        </form>
+    </x-ui.card>
+
+    <div class="sg-stack">
+        <x-ui.card class="sg-card sg-about" title="About SmartBarangay" heading-id="about-settings-heading" subtitle="A web-based barangay document reservation system for Barangay Calayo, Nasugbu, Batangas.">
+            <x-slot:actions><span class="pf-section-icon" aria-hidden="true"><x-app-icon name="globe"/></span></x-slot:actions>
+            <dl class="sg-about">
+                <div><dt>What you can do</dt><dd>Request document services, follow reservation updates, and present your QR ticket for authorized verification.</dd></div>
+                <div><dt>Account roles</dt><dd>Resident and Admin</dd></div>
+            </dl>
+            <a class="btn btn-secondary" href="{{ route('home') }}"><x-app-icon name="globe"/>Visit public website</a>
+        </x-ui.card>
+
+        @if($officials !== null)
+            <x-ui.card class="sg-card" id="barangay-officials" title="Barangay officials" heading-id="officials-heading" subtitle="Certificates print these names wherever a template uses the Punong Barangay or Barangay Secretary field. Finalized certificates keep the names they were printed with.">
+                <x-slot:actions><span class="pf-section-icon" aria-hidden="true"><x-app-icon name="users"/></span></x-slot:actions>
+                <form method="POST" action="{{ route('admin.settings.officials.update') }}">
                     @csrf
                     @method('PUT')
-                    <fieldset class="m-0 p-0 border-0">
-                        <legend class="visually-hidden">Interface theme</legend>
-                        <div class="rv-options ac-theme-options">
-                            <x-ui.option-card name="theme_preference" value="light" id="light-mode" :checked="$savedTheme !== 'dark'" describedby="theme-help">
-                                <span class="ac-theme-preview is-light" aria-hidden="true"></span>
-                                <span class="rv-option-title">Light mode</span>
-                                <span class="rv-option-text">Bright surfaces for daytime use.</span>
-                            </x-ui.option-card>
-                            <x-ui.option-card name="theme_preference" value="dark" id="dark-mode" :checked="$savedTheme === 'dark'" describedby="theme-help">
-                                <span class="ac-theme-preview is-dark" aria-hidden="true"></span>
-                                <span class="rv-option-title">Dark mode</span>
-                                <span class="rv-option-text">Navy surfaces that are easier at night.</span>
-                            </x-ui.option-card>
-                        </div>
-                    </fieldset>
-                    <p class="form-text" id="theme-help">Preview the appearance here, then save to apply it to your account.</p>
-                    <div class="ac-form-actions">
-                        <p class="app-note me-auto mb-0" role="status" aria-live="polite" data-theme-feedback>Saved appearance: {{ ucfirst($savedTheme) }}.</p>
-                        <button type="submit" class="btn btn-primary">Save appearance</button>
+                    <div class="pf-fields">
+                        @foreach(['punong_barangay_name' => 'Punong Barangay full name', 'barangay_secretary_name' => 'Barangay Secretary full name'] as $field => $label)
+                            <div class="pf-field">
+                                <label class="form-label" for="{{ $field }}">{{ $label }}<span class="ui-field-required" aria-hidden="true"> *</span></label>
+                                <input id="{{ $field }}" name="{{ $field }}" type="text" maxlength="120" required autocomplete="off" @class(['form-control', 'is-invalid' => $errors->officials->has($field)]) value="{{ old($field, $officials[$field]) }}" @if($errors->officials->has($field)) aria-invalid="true" aria-describedby="{{ $field }}-error" @endif>
+                                @if($errors->officials->has($field))<p class="invalid-feedback d-block" id="{{ $field }}-error">{{ $errors->officials->first($field) }}</p>@endif
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="pf-actions">
+                        <p class="sg-feedback">Required before finalizing a certificate that prints these names.</p>
+                        <button type="submit" class="btn btn-primary"><x-app-icon name="check"/>Save officials</button>
                     </div>
                 </form>
-            </div>
-        </section>
-        <div class="ac-stack">
-            <section class="card dashboard-panel" aria-labelledby="about-settings-heading">
-                <div class="dashboard-panel-heading"><h2 id="about-settings-heading"><span class="panel-icon is-teal" aria-hidden="true"><x-app-icon name="globe"/></span>About SmartBarangay</h2></div>
-                <div class="ac-card-body">
-                    <p class="mt-0">A web-based barangay document reservation system for Barangay Calayo, Nasugbu, Batangas.</p>
-                    <dl class="ac-about"><dt>What you can do</dt><dd>Request document services, follow reservation updates, and present your QR ticket for authorized verification.</dd><dt>Account roles</dt><dd>Resident and Admin</dd></dl>
-                    <a class="btn btn-outline-primary" href="{{ route('home') }}">Visit public website</a>
-                </div>
-            </section>
-            @if($officials !== null)
-                <section class="card dashboard-panel" id="barangay-officials" aria-labelledby="officials-heading">
-                    <div class="dashboard-panel-heading"><h2 id="officials-heading"><span class="panel-icon is-indigo" aria-hidden="true"><x-app-icon name="users"/></span>Barangay officials</h2></div>
-                    <div class="ac-card-body">
-                        <p class="app-note mt-0">Certificates print these names wherever a template uses the Punong Barangay or Barangay Secretary field. Finalized certificates keep the names they were printed with.</p>
-                        <form method="POST" action="{{ route('admin.settings.officials.update') }}" class="u-stack">
-                            @csrf
-                            @method('PUT')
-                            <div class="ui-field">
-                                <label class="form-label" for="punong_barangay_name">Punong Barangay full name<span class="ui-field-required" aria-hidden="true"> *</span></label>
-                                <input id="punong_barangay_name" name="punong_barangay_name" type="text" maxlength="120" required autocomplete="off" @class(['form-control', 'is-invalid' => $errors->officials->has('punong_barangay_name')]) value="{{ old('punong_barangay_name', $officials['punong_barangay_name']) }}" @if($errors->officials->has('punong_barangay_name')) aria-invalid="true" aria-describedby="punong_barangay_name-error" @endif>
-                                @if($errors->officials->has('punong_barangay_name'))<p class="invalid-feedback d-block" id="punong_barangay_name-error">{{ $errors->officials->first('punong_barangay_name') }}</p>@endif
-                            </div>
-                            <div class="ui-field">
-                                <label class="form-label" for="barangay_secretary_name">Barangay Secretary full name<span class="ui-field-required" aria-hidden="true"> *</span></label>
-                                <input id="barangay_secretary_name" name="barangay_secretary_name" type="text" maxlength="120" required autocomplete="off" @class(['form-control', 'is-invalid' => $errors->officials->has('barangay_secretary_name')]) value="{{ old('barangay_secretary_name', $officials['barangay_secretary_name']) }}" @if($errors->officials->has('barangay_secretary_name')) aria-invalid="true" aria-describedby="barangay_secretary_name-error" @endif>
-                                @if($errors->officials->has('barangay_secretary_name'))<p class="invalid-feedback d-block" id="barangay_secretary_name-error">{{ $errors->officials->first('barangay_secretary_name') }}</p>@endif
-                            </div>
-                            <div class="ac-form-actions">
-                                <p class="app-note me-auto mb-0">Required before finalizing a certificate that prints these names.</p>
-                                <button type="submit" class="btn btn-primary">Save officials</button>
-                            </div>
-                        </form>
-                    </div>
-                </section>
-            @endif
-            @if(auth()->user()->role === \App\Enums\UserRole::Admin)
-                <section class="card dashboard-panel" aria-labelledby="system-controls-heading">
-                    <div class="dashboard-panel-heading"><h2 id="system-controls-heading"><span class="panel-icon is-gold" aria-hidden="true"><x-app-icon name="services"/></span>System controls</h2></div>
-                    <div class="ac-card-body"><p class="app-note m-0">Reserved for future approved system controls. No operational switches are available in this phase.</p></div>
-                </section>
-            @endif
-        </div>
+            </x-ui.card>
+        @endif
+
+        @if($isAdmin)
+            <x-ui.card class="sg-card" title="System controls" heading-id="system-controls-heading">
+                <x-slot:actions><span class="pf-section-icon" aria-hidden="true"><x-app-icon name="services"/></span></x-slot:actions>
+                <div class="sg-empty"><x-app-icon name="lock"/><p>Reserved for future approved system controls. No operational switches are available in this phase.</p></div>
+            </x-ui.card>
+        @endif
     </div>
 </div>
 @endsection

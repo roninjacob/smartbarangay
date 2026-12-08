@@ -6,6 +6,7 @@ use App\Services\ReportingExclusions;
 use App\View\Composers\AttentionComposer;
 use App\View\Composers\ReservationFollowupsComposer;
 use App\View\Composers\ResidentAccountComposer;
+use App\View\Presenters\NotificationFeedPresenter;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -36,8 +37,9 @@ class AppServiceProvider extends ServiceProvider
             ->by('iot-device:'.$request->attributes->get('iot_device_id')));
         View::composer('partials.notification-bell', function ($view) {
             $user = auth()->user();
-            $view->with('notificationUnreadCount', $user->unreadNotifications()->count())
-                ->with('notificationLatest', $user->notificationHistory()->limit(5)->get());
+            $feed = new NotificationFeedPresenter($user->role);
+            $view->with('notificationUnreadCount', $user->unreadNotifications()->count())->with('notificationFeed', $feed)
+                ->with('notificationMenu', $feed->items($user->notificationHistory()->limit(NotificationFeedPresenter::MENU_LIMIT)->get()));
         });
         View::composer('reservations.followups', ReservationFollowupsComposer::class);
         View::composer('components.app-navigation', AttentionComposer::class.'@navigation');

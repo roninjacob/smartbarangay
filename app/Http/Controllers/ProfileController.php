@@ -6,10 +6,13 @@ use App\Enums\UserRole;
 use App\Http\Requests\UpdateProfilePictureRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Requests\UpdateResidentDemographicsRequest;
+use App\Models\Sitio;
 use App\Models\User;
+use App\Rules\ResidentIdentityRules;
 use App\Services\AccountNotifications;
 use App\Services\ResidencyProfileChanges;
 use App\Services\ResidentIdentity;
+use App\View\Presenters\ProfilePresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,9 +28,16 @@ class ProfileController extends Controller
     public function edit(Request $request): View
     {
         $role = $this->profileRole($request);
+        $user = $request->user();
+        $residentProfile = $role === UserRole::Resident ? $user->profile()->first() : null;
+        $sitioMode = $role === UserRole::Resident && ResidentIdentityRules::sitioMode();
+        $sitioName = $residentProfile?->sitioLabel();
 
         return view('profile.edit', [
-            'residentProfile' => $role === UserRole::Resident ? $request->user()->profile()->first() : null,
+            'residentProfile' => $residentProfile,
+            'profile' => new ProfilePresenter($user, $residentProfile, $sitioMode,
+                $sitioMode ? Sitio::selectableFor($residentProfile?->sitio_id)->get(['id', 'name', 'is_active']) : collect(), $sitioName,
+                $residentProfile?->sitio_id && ResidentIdentity::streetDuplicatesSitio($residentProfile->address_street, $sitioName)),
             'resumeReservation' => $role === UserRole::Resident && $request->user()->canSubmitReservations() && $request->session()->get('reservation_wizard.resident_id') === $request->user()->id
                 && $request->session()->has('reservation_wizard.service_id'),
             'user' => $request->user(), 'roleLabel' => $role === UserRole::Admin ? 'Admin' : 'Resident',

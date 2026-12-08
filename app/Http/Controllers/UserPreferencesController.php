@@ -23,6 +23,9 @@ class UserPreferencesController extends Controller
             'dashboardDate' => now('Asia/Manila'),
             'pageTitle' => 'Settings', 'pageHeading' => 'Settings', 'pageSection' => 'Account',
             'officials' => $role === UserRole::Admin ? BarangaySetting::officialNames() : null,
+            'isAdmin' => $role === UserRole::Admin,
+            'savedTheme' => $request->user()->preferredTheme(),
+            'settingsUrl' => route($role->value.'.settings.update'),
         ]);
     }
 
