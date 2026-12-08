@@ -1,7 +1,9 @@
 @props(['chart', 'label'])
 {{-- Column chart (mockup screen 3, "requests per month"): the busiest column is solid, the others a light tint.
-     The columns grow in when the chart scrolls into view (app-shell.js adds .drawn). --}}
-<svg {{ $attributes->class('chart') }} viewBox="0 0 560 270" role="img" aria-label="{{ $label }}: {{ $chart['summary'] }}">
+     The columns grow in when the chart scrolls into view (app-shell.js adds .drawn). Axis titles name both axes. --}}
+<svg {{ $attributes->class('chart') }} viewBox="0 0 560 280" role="img" aria-label="{{ $label }}: {{ $chart['summary'] }}">
+    <text class="chart-axis" x="44" y="12">{{ $chart['axis']['y'] }}</text>
+    <text class="chart-axis" x="296" y="274" text-anchor="middle">{{ $chart['axis']['x'] }}</text>
     @foreach($chart['ticks'] as $tick)
         <line class="gl" x1="44" x2="548" y1="{{ $tick['y'] }}" y2="{{ $tick['y'] }}"/>
         <text x="34" y="{{ $tick['y'] + 4 }}" text-anchor="end">{{ $tick['label'] }}</text>

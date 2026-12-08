@@ -27,12 +27,6 @@ class CrossReportIntegrityTest extends TestCase
         $this->initializeReports(CarbonImmutable::parse('2031-01-01', 'Asia/Manila'));
     }
 
-    protected function tearDown(): void
-    {
-        @unlink($this->manifest);
-        parent::tearDown();
-    }
-
     public function test_four_reports_and_csv_reconcile_the_same_reviewed_population(): void
     {
         $records = $this->seedSharedPopulation();
@@ -40,18 +34,18 @@ class CrossReportIntegrityTest extends TestCase
         $collection = app(CollectionReports::class)->data($this->filters, $this->period);
         $checkin = app(RecordedEventReports::class)->data('checkins', $this->filters, $this->period);
         $document = app(RecordedEventReports::class)->data('documents', $this->filters, $this->period);
-        $this->assertSame(7, $reservation['total']);
-        $this->assertSame(array_fill_keys(array_keys($records), 1), $reservation['counts']);
-        $this->assertSame(5, $this->reportSchedule->occupiedReservations()->count()); // Four consuming statuses plus excluded Ready.
-        $this->assertSame('0.30', $collection['amount']);
-        $this->assertSame(2, $collection['count']);
+        $this->assertSame(8, $reservation['total']);
+        $this->assertSame(array_replace(array_fill_keys(array_keys($records), 1), ['ready_for_pickup' => 2]), $reservation['counts']);
+        $this->assertSame(5, $this->reportSchedule->occupiedReservations()->count()); // Four consuming statuses plus the extra Ready request.
+        $this->assertSame('999.30', $collection['amount']);
+        $this->assertSame(3, $collection['count']);
         $this->assertSame(1, $collection['integrity_count']);
-        $this->assertSame(1, $checkin['count']);
+        $this->assertSame(2, $checkin['count']);
         $this->assertSame(1, $checkin['issues']);
-        $this->assertSame(1, $document['count']);
+        $this->assertSame(2, $document['count']);
         $this->assertSame(1, $document['issues']);
         foreach (['reservations' => $reservation, 'collections' => $collection, 'checkins' => $checkin, 'documents' => $document] as $kind => $data) {
-            $this->assertSame(1, $data['excluded']);
+            $this->assertArrayNotHasKey('excluded', $data);
             $rows = $this->csvRows($kind);
             $paginator = $data[match ($kind) {
                 'reservations' => 'reservations', 'collections' => 'payments', default => 'events'
@@ -59,7 +53,7 @@ class CrossReportIntegrityTest extends TestCase
             $this->assertCount($paginator->total(), $rows);
             $this->assertSame($data['total'] ?? $data['count'], array_sum(array_column($data['series'], 'count')));
         }
-        $this->assertSame(['0.20', '0.10'], array_column($this->csvRows('collections'), 3));
+        $this->assertSame(['999.00', '0.20', '0.10'], array_column($this->csvRows('collections'), 3));
         $this->assertCount(1, $this->csvRows('collections', ['view' => 'integrity']));
         $this->assertSame('2030-12-31 16:00:00', $this->period['from']);
         $this->assertSame('2031-01-01 16:00:00', $this->period['until']);
@@ -72,7 +66,7 @@ class CrossReportIntegrityTest extends TestCase
         $reviewed = app(CollectionReports::class)->data($this->filters, $this->period);
         $this->assertSame('999.30', $operational['today']);
         $this->assertSame(3, $operational['paid_today']);
-        $this->assertSame('0.30', $reviewed['amount']);
+        $this->assertSame('999.30', $reviewed['amount']); // Reports include every record, so the totals agree.
         $this->actingAs($this->reportAdmin)->get(route('admin.home'))->assertOk()->assertViewHas('counts', fn (array $counts) => array_sum($counts) === 8);
         $this->get(route('admin.reports.reservations', $this->filters))->assertOk()->assertViewHas('reportError', null);
     }

@@ -107,7 +107,10 @@ and change nothing; the controller builds them and passes them to the view.
 | `OfficeHoursFormPresenter` | `admin/schedules/partials/office-hours` | form values after a failed save (old input first) |
 | `ResidentDetailPresenter` | `admin/users/show` | sitio and contact lines with their fallbacks |
 | `ResidentHomePresenter` | `dashboards/resident` | Filipino greeting, newest request progress, next appointment, whether a new request is allowed |
-| `ReportChartPresenter` | `admin/reports/*` | chart geometry and a takeaway title from the report services' data (columns, service bars, status donut, collections line) |
+| `ReportChartPresenter` | `admin/reports/*` | chart geometry and a takeaway title from the report services' data (columns, service bars, status donut, collections line), axis titles and the "View data" table rows |
+
+| `ReportPagePresenter` | `admin/reports/*` (shared header, filter bar, KPIs) | report name and explanation, preset links, the Custom range values, the range in words, removable chips, the CSV URL, the printed-on time, three or four KPI cards and the page's charts |
+| `ReservationLogPagePresenter` | `admin/reservation-logs/index` | All time / date preset links, Custom range values, the range in words, activity, status and admin options, hidden fields that keep the other filters, removable chips |
 | `ServiceSetupPresenter` | `admin/services/setup` and its four steps | step list with done/current/todo states and links, Back/Continue links, readiness label, the activation warning text, the review checklist |
 | `DocumentDesignerPresenter` | `admin/document-builder/designer` | the designer's JSON (fields with sample values, placements, version, PDF URL, typography) and the field groups for the side panel |
 | `ReservationWizardPresenter` | `resident/reservations/wizard` and steps 1–4 | the four steps with done/current/todo states and back links, step label, whether step 1 shows the search, one service card (fee in words, what to bring, why it cannot be chosen), the reviewed fee |
@@ -214,6 +217,31 @@ forbids unofficial downloads.
 - **Settings**: Appearance (light/dark, previewed live by `user-preferences.js`, saved per account), About, and for
   Admin the Barangay officials card and System controls.
 
+### Reports and Activity log (06F)
+
+- **One layout** for `admin/reports/{reservations,collections,checkins,documents}`: `partials/header` (name,
+  explanation, range pill, Print and Download CSV, and the print-only header), `partials/filter-bar` (presets,
+  Custom, errors, the range in words with the scope note, removable chips) and `partials/kpis`. Check-ins and
+  Finalized PDFs share `partials/recorded-events`. Each controller builds a `ReportPagePresenter` from the
+  validated filters, the resolved period and the service data and passes `page` plus `overTime`, `byService`
+  and `byStatus` (null when there is nothing to draw, so the view shows the empty state).
+- **Presets**: `ReservationReportRequest::MODES` lists Today, This week (Monday–Sunday), This month (default),
+  Last month, This year and Custom; Yesterday and Specific date stay valid for old links but have no button.
+  `ReservationReports::period()` resolves them on the Manila date and returns UTC bounds (end exclusive).
+- **Query budgets**: the report queries are unchanged (reservations at most 14, collections 18, events 15, and
+  the count does not grow with data). The Reservations page links to Collections instead of running the
+  collections reconciliation.
+- **Charts**: `x-ui.chart-columns` and `x-ui.chart-line` draw axis titles; `x-ui.chart-data` renders the
+  collapsible "View data" table from the presenter's `table`. Draw-in motion and reduced motion are in
+  `motion.css`.
+- **Print** (`reports.css`, `report-print.js`): a named A4 page (`@page report`), so certificate printing is not
+  affected; the sidebar, topbar, filters, buttons and pagination are hidden; before printing every chart is
+  drawn and every "View data" table opened, and closed again afterwards.
+- **Activity log** (`admin/reservation-logs/index`): `FilterReservationLogsRequest` adds `period` (presets or
+  Custom `start`/`end`; none means all time), `status` (the status a change moved to) and `actor` (an admin
+  account). `ReservationActivityTimeline::paginate($filters, $period)` applies them to the read model;
+  the admin options come from `User::admins()` in the controller.
+
 ### Navigation
 
 The Office hours sidebar entry was removed; office hours stay on the schedules page (`#office-hours`), and the
@@ -224,16 +252,17 @@ dashboard and schedules links still land there. The certificate print page rende
 Role, active account, residency approval and IoT device authentication are
 enforced by middleware on the routes, plus ownership checks in queries.
 
-## Operations: reporting manifest and address recompute
+## Operations: reporting check and address recompute
 
-The admin reports work without any extra setup. An optional reviewed
-exclusions manifest (`REPORTING_MANIFEST_PATH`, default
-`storage/app/private/reporting/exclusions.json`) can list test reservations to
-leave out of every report; when the file does not exist, all recorded requests
-are included and each report page says so. A manifest that exists but is
-unreadable, invalid, unreviewed or bound to another database still blocks the
-reports. `php artisan smartbarangay:reporting-check` prints
-"Configuration: no manifest (all records included)" in that case.
+The admin reports work without any setup and always include every recorded
+request, payment, check-in and document as stored (06F-2 removed the old
+exclusions manifest; any file left at its former path is ignored). Each report
+page and CSV says "All recorded requests are included." A report shows no
+totals only if its own totals fail to add up inside one read snapshot
+(`ReportQueries::RECONCILIATION_FAILED`), a safety check against wrong
+totals, not a filter. `php artisan smartbarangay:reporting-check` is read-only: it
+states "All records are included.", checks the report columns, runs the four
+reports for the period and names any reconciliation failure without printing data.
 `php artisan smartbarangay:recompute-addresses` recomputes the recorded address
 of residents who chose a sitio (for example after the duplicate-street rule).
 It is a dry run that prints counts only; add `--execute` to save. It changes
@@ -406,6 +435,7 @@ theme cross-fade and reduced-motion rules (`motion.css`), which must win over ev
 | `x-ui.toast` | `message`, `title`, `tone` (success, error) | `role="status"` or `role="alert"`; errors stay until closed |
 | `x-ui.confirm-dialog` | – | one native `<dialog>`; a form opts in with `data-confirm` (`confirm-dialog.js`) |
 | `x-ui.chart-card`, `x-ui.chart-columns`, `x-ui.chart-bars`, `x-ui.chart-donut`, `x-ui.chart-line` | `title`, `subtitle` / `chart`, `label` | inline SVG charts from `ReportChartPresenter`; `role="img"` with every value in the label |
+| `x-ui.chart-data` | `table`, `summary`, `caption` | the collapsible "View data" table under a chart (06F); opened for printing |
 | `x-ui.empty-state`, `x-ui.illustration` | `title`, `icon`, `illustration` | mockup drawings, from tokens |
 | `x-ui.table`, `x-ui.field`, `x-ui.option-card`, `x-ui.action-bar`, `x-ui.page-header`, `x-ui.section` | as before | |
 | `x-ui.setup-steps`, `x-ui.setup-checklist` | `setup` (a `ServiceSetupPresenter`) | the four-step Service setup header and the side checklist (06C) |

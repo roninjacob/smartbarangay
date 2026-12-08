@@ -10,8 +10,9 @@ class ReservationReportRequest extends FormRequest
 {
     protected $redirectRoute = 'admin.reports.reservations';
 
-    public const MODES = ['month' => 'This Month', 'today' => 'Today', 'yesterday' => 'Yesterday',
-        'week' => 'This Week', 'date' => 'Specific Date', 'custom' => 'Custom Date Range'];
+    /** Report periods. The first six are the preset buttons; Yesterday and Specific Date stay valid for links. */
+    public const MODES = ['today' => 'Today', 'week' => 'This week', 'month' => 'This month', 'last_month' => 'Last month',
+        'year' => 'This year', 'custom' => 'Custom', 'yesterday' => 'Yesterday', 'date' => 'Specific date'];
 
     public function authorize(): bool
     {

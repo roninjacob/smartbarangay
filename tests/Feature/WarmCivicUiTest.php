@@ -7,7 +7,6 @@ use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
-use App\Services\ReportingExclusions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -20,8 +19,6 @@ class WarmCivicUiTest extends TestCase
 {
     private User $admin;
 
-    private string $manifest;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -30,17 +27,12 @@ class WarmCivicUiTest extends TestCase
         DB::purge('sqlite');
         Artisan::call('migrate', ['--database' => 'sqlite', '--force' => true]);
         $this->withoutVite();
-        $this->manifest = tempnam(sys_get_temp_dir(), 'sb-ui-');
-        config(['reporting.manifest' => $this->manifest]);
-        file_put_contents($this->manifest, json_encode(['version' => 1, 'reviewed' => true,
-            'binding' => app(ReportingExclusions::class)->binding(), 'excluded_reservations' => []]));
         $this->travelTo(Carbon::parse('2026-12-07 01:00:00', 'UTC'));
         $this->admin = User::factory()->create(['role' => UserRole::Admin, 'is_active' => true]);
     }
 
     protected function tearDown(): void
     {
-        @unlink($this->manifest);
         $this->travelBack();
         DB::disconnect('sqlite');
         parent::tearDown();
@@ -99,7 +91,7 @@ class WarmCivicUiTest extends TestCase
             ->assertSee('Dec 7 was the busiest day: 3 requests')
             ->assertSee('Barangay Clearance is the most requested service')
             ->assertSee('67% of these requests are Pending')
-            ->assertSee('Total Requests Submitted')
+            ->assertSee('Total requests')
             ->getContent();
 
         $this->assertSame(3, substr_count($html, 'class="chart" viewBox'));

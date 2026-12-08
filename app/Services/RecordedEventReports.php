@@ -14,17 +14,15 @@ class RecordedEventReports
         }
 
         return DB::transaction(function () use ($kind, $filters, $period) {
-            $ids = app(ReportingExclusions::class)->validatedIds();
             $queries = app(ReportQueries::class);
-            $parts = $queries->build($kind, $period, $ids);
+            $parts = $queries->build($kind, $period);
             $base = $parts['base'];
             $valid = $parts['valid'];
             $time = $kind === 'documents' ? 'generated_at' : 'verified_at';
-            $excluded = (clone $parts['population'])->whereIn($parts['reservation_key'], $ids)->count();
             $issues = (clone $parts['invalid'])->count();
             $count = (clone $valid)->count();
             if ((clone $base)->count() !== $count + $issues) {
-                throw new RuntimeException(ReportingExclusions::UNAVAILABLE);
+                throw new RuntimeException(ReportQueries::RECONCILIATION_FAILED);
             }
             $days = (int) $period['start']->diffInDays($period['end']) + 1;
             $bucket = $days === 1 ? 'hour' : ($days <= 93 ? 'day' : ($days <= 731 ? 'month' : 'year'));
@@ -66,14 +64,14 @@ class RecordedEventReports
                 ->orderByDesc('event.'.$time)->orderByDesc('event.id')->paginate(15)->appends($filters);
             foreach ([$series, $services, $ranking] as $rows) {
                 if (array_sum(array_column($rows, 'count')) !== $count) {
-                    throw new RuntimeException(ReportingExclusions::UNAVAILABLE);
+                    throw new RuntimeException(ReportQueries::RECONCILIATION_FAILED);
                 }
             }
             if ($events->total() !== $count) {
-                throw new RuntimeException(ReportingExclusions::UNAVAILABLE);
+                throw new RuntimeException(ReportQueries::RECONCILIATION_FAILED);
             }
 
-            return compact('count', 'issues', 'excluded', 'series', 'bucket', 'peak', 'services', 'ranking', 'events')
+            return compact('count', 'issues', 'series', 'bucket', 'peak', 'services', 'ranking', 'events')
                 + ['points' => implode(' ', $points)];
         });
     }

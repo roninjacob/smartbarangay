@@ -14,6 +14,8 @@ class ReservationReports
             'today' => [$today, $today],
             'yesterday' => [$today->subDay(), $today->subDay()],
             'week' => [$today->startOfWeek(1), $today->startOfWeek(1)->addDays(6)],
+            'last_month' => [$today->startOfMonth()->subMonth(), $today->startOfMonth()->subDay()],
+            'year' => [$today->startOfYear(), $today->endOfYear()->startOfDay()],
             'date' => [$this->day($filters['date']), $this->day($filters['date'])],
             'custom' => [$this->day($filters['start']), $this->day($filters['end'])],
             default => [$today->startOfMonth(), $today->endOfMonth()->startOfDay()],
@@ -32,11 +34,8 @@ class ReservationReports
     {
         // A consistent read snapshot keeps validation, counts and pagination in agreement.
         return DB::transaction(function () use ($filters, $period) {
-            $ids = app(ReportingExclusions::class)->validatedIds();
             $queries = app(ReportQueries::class);
-            $parts = $queries->build('reservations', $period, $ids);
-            $base = $parts['base'];
-            $excluded = (clone $parts['population'])->whereIn($parts['reservation_key'], $ids)->count();
+            $base = $queries->build('reservations', $period)['base'];
             $counts = $queries->reservationCounts($base);
             $days = (int) $period['start']->diffInDays($period['end']) + 1;
             // Bound chart size for long ranges without truncating the reporting population.
@@ -62,7 +61,7 @@ class ReservationReports
                 ->select('services.id', 'services.name')->selectRaw('COUNT(*) AS total')->groupBy('services.id', 'services.name')
                 ->orderByDesc('total')->orderBy('services.id')->limit(5)->get();
 
-            return ['total' => array_sum($counts), 'counts' => $counts, 'excluded' => $excluded,
+            return ['total' => array_sum($counts), 'counts' => $counts,
                 'series' => $series, 'bucket' => $bucket, 'services' => $services,
                 'reservations' => $queries->details('reservations', $base)
                     ->orderByDesc('reservations.created_at')->orderByDesc('reservations.id')->paginate(15)->appends($filters)];

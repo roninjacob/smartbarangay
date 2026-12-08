@@ -7,9 +7,10 @@ use App\Http\Requests\Admin\CheckInReportRequest;
 use App\Http\Requests\Admin\DocumentReportRequest;
 use App\Http\Requests\Admin\ReservationReportRequest;
 use App\Services\RecordedEventReports;
-use App\Services\ReportingExclusions;
+use App\Services\ReportQueries;
 use App\Services\ReservationReports;
 use App\View\Presenters\ReportChartPresenter;
+use App\View\Presenters\ReportPagePresenter;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -36,16 +37,18 @@ class RecordedEventReportController extends Controller
                 $report = app(RecordedEventReports::class)->data($kind, $filters, $period);
             }
         } catch (RuntimeException $exception) {
-            if ($exception->getMessage() !== ReportingExclusions::UNAVAILABLE) {
+            if ($exception->getMessage() !== ReportQueries::RECONCILIATION_FAILED) {
                 throw $exception;
             }
-            $reportError = 'This report is unavailable until the reporting configuration and reconciliation are verified. Contact the system administrator.';
+            $reportError = ReportQueries::RECONCILIATION_FAILED;
         }
+
+        $page = new ReportPagePresenter($kind, $filters, $period, $report, new ReportChartPresenter);
 
         return view('admin.reports.'.$kind, ['roleLabel' => 'Admin', 'navigation' => config('navigation.admin'),
             'dashboardDate' => now('Asia/Manila'), 'pageTitle' => $title, 'pageHeading' => $title,
-            'pageSection' => 'Reports & Analytics', 'modes' => ReservationReportRequest::MODES,
-            'filters' => $filters, 'period' => $period, 'report' => $report, 'reportError' => $reportError,
-            'kind' => $kind, 'title' => $title, 'charts' => new ReportChartPresenter]);
+            'pageSection' => 'Reports & Analytics', 'filters' => $filters, 'period' => $period,
+            'report' => $report, 'reportError' => $reportError, 'kind' => $kind, 'title' => $title,
+            'page' => $page, ...$page->charts()]);
     }
 }

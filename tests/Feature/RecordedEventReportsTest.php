@@ -7,7 +7,6 @@ use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
-use App\Services\ReportingExclusions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -16,8 +15,6 @@ use Tests\TestCase;
 
 class RecordedEventReportsTest extends TestCase
 {
-    private string $manifest;
-
     private User $admin;
 
     private User $resident;
@@ -35,9 +32,6 @@ class RecordedEventReportsTest extends TestCase
         Artisan::call('migrate', ['--database' => 'sqlite', '--force' => true]);
         $this->withoutVite();
         $this->travelTo(CarbonImmutable::parse('2026-10-24 03:00:00', 'UTC'));
-        $this->manifest = tempnam(sys_get_temp_dir(), 'sb-events-');
-        config(['reporting.manifest' => $this->manifest]);
-        $this->writeManifest();
         $this->admin = User::factory()->create(['role' => UserRole::Admin, 'is_active' => true]);
         $this->resident = User::factory()->create(['is_active' => true]);
         $this->service = Service::create(['name' => 'TEST legitimate service']);
@@ -46,17 +40,9 @@ class RecordedEventReportsTest extends TestCase
 
     protected function tearDown(): void
     {
-        @unlink($this->manifest);
         $this->travelBack();
         DB::disconnect('sqlite');
         parent::tearDown();
-    }
-
-    private function writeManifest(array $entries = [], array $overrides = []): void
-    {
-        file_put_contents($this->manifest, json_encode(array_replace(['version' => 1, 'reviewed' => true,
-            'binding' => app(ReportingExclusions::class)->binding(), 'excluded_reservations' => $entries], $overrides)));
-        clearstatcache();
     }
 
     private function event(string $kind, string $time = '2026-10-24 00:00:00', array $overrides = [], ?Service $service = null): array
@@ -74,12 +60,6 @@ class RecordedEventReportsTest extends TestCase
         $id = DB::table($kind === 'checkins' ? 'checkin_logs' : 'reservation_documents')->insertGetId(array_replace($row, $overrides));
 
         return [$id, $r];
-    }
-
-    private function tuple(Reservation $r): array
-    {
-        return ['reservation_id' => $r->id, 'user_id' => $r->user_id, 'service_id' => $r->service_id,
-            'schedule_id' => $r->schedule_id, 'created_at' => $r->getRawOriginal('created_at')];
     }
 
     private function report(string $kind, array $filters = [])
@@ -212,67 +192,20 @@ class RecordedEventReportsTest extends TestCase
     }
 
     #[DataProvider('kinds')]
-    public function test_exclusions_apply_to_valid_events_and_warnings_but_not_legitimate_inactive_records(string $kind): void
+    public function test_every_event_is_included_with_legitimate_inactive_records(string $kind): void
     {
-        [, $excluded] = $this->event($kind);
-        [, $issue] = $this->event($kind, overrides: $kind === 'documents' ? ['content_hash' => null] : []);
-        [$kept] = $this->event($kind);
-        $this->writeManifest([$this->tuple($excluded), $this->tuple($issue)]);
+        [$first] = $this->event($kind);
+        [$warning] = $this->event($kind, overrides: $kind === 'documents' ? ['content_hash' => null] : []);
+        [$last] = $this->event($kind);
         $this->resident->update(['is_active' => false]);
         $this->service->update(['is_active' => false]);
         $this->schedule->update(['date' => '2028-01-01', 'is_active' => false]);
-        $data = $this->report($kind)->viewData('report');
-        $this->assertSame(1, $data['count']);
-        $this->assertSame(2, $data['excluded']);
-        $this->assertSame(0, $data['issues']);
-        $this->assertSame([$kept], $data['events']->pluck('id')->all());
-    }
-
-    public static function manifestCases(): array
-    {
-        $rows = [];
-        foreach (self::kinds() as [$kind]) {
-            foreach (['malformed', 'duplicate', 'wrong_identity', 'unreviewed', 'wrong_binding', 'object_list'] as $case) {
-                $rows[] = [$kind, $case];
-            }
-        }
-
-        return $rows;
-    }
-
-    #[DataProvider('manifestCases')]
-    public function test_manifest_failure_blocks_every_component_even_for_outside_period_fixture(string $kind, string $case): void
-    {
-        [, $r] = $this->event($kind, '2025-01-01');
-        $this->event($kind);
-        $entry = $this->tuple($r);
-        $entries = [$entry];
-        $overrides = [];
-        if ($case === 'duplicate') {
-            $entries[] = $entry;
-        }
-        if ($case === 'wrong_identity') {
-            $entries[0]['user_id']++;
-        }
-        if ($case === 'unreviewed') {
-            $overrides['reviewed'] = false;
-        }
-        if ($case === 'wrong_binding') {
-            $overrides['binding'] = [];
-        }
-        if ($case === 'object_list') {
-            $overrides['excluded_reservations'] = new \stdClass;
-        }
-        $this->writeManifest($entries, $overrides);
-        if ($case === 'missing') {
-            unlink($this->manifest);
-        }
-        if ($case === 'malformed') {
-            file_put_contents($this->manifest, '{SECRET_MANIFEST');
-        }
-        $response = $this->report($kind)->assertSee('This report is unavailable')->assertDontSee('Complete Service Breakdown')
-            ->assertDontSee($this->manifest)->assertDontSee('SECRET_MANIFEST');
-        $this->assertNull($response->viewData('report'));
+        $data = $this->report($kind)->assertSee('All recorded requests are included.')->viewData('report');
+        $documents = $kind === 'documents';
+        $this->assertSame($documents ? 2 : 3, $data['count']);
+        $this->assertArrayNotHasKey('excluded', $data);
+        $this->assertSame($documents ? 1 : 0, $data['issues']);
+        $this->assertSame($documents ? [$last, $first] : [$last, $warning, $first], $data['events']->pluck('id')->all());
     }
 
     #[DataProvider('kinds')]

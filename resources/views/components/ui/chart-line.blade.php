@@ -1,6 +1,8 @@
 @props(['chart', 'label'])
 {{-- Collections line with a soft area (mockup screen 3). The line draws itself in; points and the peak label fade in. --}}
-<svg {{ $attributes->class('chart') }} viewBox="0 0 560 270" role="img" aria-label="{{ $label }}: {{ $chart['summary'] }}">
+<svg {{ $attributes->class('chart') }} viewBox="0 0 560 280" role="img" aria-label="{{ $label }}: {{ $chart['summary'] }}">
+    <text class="chart-axis" x="58" y="12">{{ $chart['axis']['y'] }}</text>
+    <text class="chart-axis" x="299" y="274" text-anchor="middle">{{ $chart['axis']['x'] }}</text>
     <defs><linearGradient id="{{ $chart['gradient'] }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ds-c3)" stop-opacity=".28"/><stop offset="1" stop-color="var(--ds-c3)" stop-opacity="0"/></linearGradient></defs>
     @foreach($chart['ticks'] as $tick)
         <line class="gl" x1="58" x2="540" y1="{{ $tick['y'] }}" y2="{{ $tick['y'] }}"/>

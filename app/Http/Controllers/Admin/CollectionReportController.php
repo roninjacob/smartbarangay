@@ -5,9 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CollectionReportRequest;
 use App\Services\CollectionReports;
-use App\Services\ReportingExclusions;
+use App\Services\ReportQueries;
 use App\Services\ReservationReports;
 use App\View\Presenters\ReportChartPresenter;
+use App\View\Presenters\ReportPagePresenter;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -24,16 +25,17 @@ class CollectionReportController extends Controller
                 $report = $collections->data($filters, $period);
             }
         } catch (RuntimeException $exception) {
-            if ($exception->getMessage() !== ReportingExclusions::UNAVAILABLE) {
+            if ($exception->getMessage() !== ReportQueries::RECONCILIATION_FAILED) {
                 throw $exception;
             }
-            $reportError = 'Collections reports are unavailable until the reporting configuration and reconciliation are verified. Contact the system administrator.';
+            $reportError = ReportQueries::RECONCILIATION_FAILED;
         }
+
+        $page = new ReportPagePresenter('collections', $filters, $period, $report, new ReportChartPresenter);
 
         return view('admin.reports.collections', ['roleLabel' => 'Admin', 'navigation' => config('navigation.admin'),
             'dashboardDate' => now('Asia/Manila'), 'pageTitle' => 'Collections', 'pageHeading' => 'Collections',
-            'pageSection' => 'Reports & Analytics', 'modes' => CollectionReportRequest::MODES,
-            'filters' => $filters, 'period' => $period, 'report' => $report, 'reportError' => $reportError,
-            'charts' => new ReportChartPresenter]);
+            'pageSection' => 'Reports & Analytics', 'filters' => $filters, 'period' => $period,
+            'report' => $report, 'reportError' => $reportError, 'page' => $page, ...$page->charts()]);
     }
 }

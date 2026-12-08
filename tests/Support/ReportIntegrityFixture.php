@@ -14,7 +14,6 @@ use App\Services\CheckInReservations;
 use App\Services\QrTicketIssuer;
 use App\Services\QrTicketVerifier;
 use App\Services\ReportCsvExports;
-use App\Services\ReportingExclusions;
 use App\Services\ReservationReports;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -24,8 +23,6 @@ use Illuminate\Testing\TestResponse;
 
 trait ReportIntegrityFixture
 {
-    private string $manifest;
-
     private User $reportAdmin;
 
     private User $reportResident;
@@ -57,20 +54,9 @@ trait ReportIntegrityFixture
         $last = Schedule::max('date');
         $date = max($day->addYear()->toDateString(), $last ? CarbonImmutable::parse($last)->addDay()->toDateString() : '2000-01-01');
         $this->reportSchedule = Schedule::create(['date' => $date, 'start_time' => '09:00:00', 'end_time' => '10:00:00', 'capacity' => 100]);
-        $this->manifest = tempnam(sys_get_temp_dir(), 'sb-phase7-manifest-');
-        config(['reporting.manifest' => $this->manifest, 'reporting.exports.batch_size' => 1]);
-        $this->reviewManifest();
+        config(['reporting.exports.batch_size' => 1]);
         Storage::fake('local');
         $this->withoutVite();
-    }
-
-    private function reviewManifest(array $reservations = []): void
-    {
-        $entries = array_map(fn ($record) => ['reservation_id' => $record->id, 'user_id' => $record->user_id,
-            'service_id' => $record->service_id, 'schedule_id' => $record->schedule_id, 'created_at' => $record->getRawOriginal('created_at')], $reservations);
-        file_put_contents($this->manifest, json_encode(['version' => 1, 'reviewed' => true,
-            'binding' => app(ReportingExclusions::class)->binding(), 'excluded_reservations' => $entries]));
-        clearstatcache();
     }
 
     private function reportReservation(string $status = 'ready_for_pickup', string $fee = '0.10'): Reservation
@@ -128,11 +114,11 @@ trait ReportIntegrityFixture
         $this->reportDocument($records['completed']);
         $this->reportDocument($records['pending'], false);
         Storage::disk('local')->put('document-previews/synthetic-preview.pdf', CertificatePdf::bytes());
-        $excluded = $this->reportReservation('ready_for_pickup', '999.00');
-        $this->reportPayment($excluded);
-        $this->reportArrival($excluded);
-        $this->reportDocument($excluded);
-        $this->reviewManifest([$excluded]);
+        // A second Ready for Pickup request with a large fee; every record is included in every report.
+        $extra = $this->reportReservation('ready_for_pickup', '999.00');
+        $this->reportPayment($extra);
+        $this->reportArrival($extra);
+        $this->reportDocument($extra);
         $this->reportService->update(['is_active' => false]);
 
         return $records;

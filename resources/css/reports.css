@@ -1,23 +1,62 @@
-/* Reports (screen 3 of docs/design/direction-d.html): filter card, totals, a two-column grid of chart cards
-   whose titles state the takeaway, then tables. The draw-in motion of .chart lives in motion.css. */
+/* Reports (screen 3 of docs/design/direction-d.html), one layout for every report (06F): a header with the range
+   and Print / Download CSV, the filter bar (presets, Custom, chips), KPI cards, chart cards whose titles state
+   the takeaway (each with View data), then tables. The draw-in motion of .chart lives in motion.css. */
 
-.report-page { display: grid; gap: 24px; min-width: 0; }
+.report-page { display: grid; gap: 22px; min-width: 0; }
+.report-page > .pf-alert { margin: 0; }
+.pf-alert.rp-alert-danger { border-color: var(--ds-danger-solid); }
+.pf-alert a { color: var(--ds-primary); font-weight: 700; }
 
-/* ---------- Filters (.filters, .field) ---------- */
-.report-filter-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
-.report-filter-field { display: grid; gap: 6px; min-width: 0; }
-.report-filter-field .form-label { margin: 0; }
-.report-filter-field :is(.form-control, .form-select) { min-width: 200px; }
-.report-filter-field :is(.form-control, .form-select):disabled { cursor: not-allowed; }
-.report-filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.report-filter-help { flex-basis: 100%; margin: 0; color: var(--ds-muted); font-size: 13px; }
-.report-controls .app-note { margin: 0 0 14px; }
-.report-controls .alert { margin-bottom: 16px; }
-.report-period { margin: 0; color: var(--ds-muted); font-size: 13.5px; }
-.report-period strong { color: var(--ds-ink); }
+/* ---------- Header (rp-hero) ---------- */
+.rp-hero { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 24px; padding: 26px 28px; overflow: hidden; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: radial-gradient(70% 160% at 100% 0%, var(--ds-accent-tint), transparent 62%), radial-gradient(60% 140% at 0% 100%, var(--ds-tint), transparent 70%), var(--ds-surface); box-shadow: var(--ds-shadow); }
+.rp-hero::before { content: ""; position: absolute; right: 28px; bottom: -2px; width: 180px; height: 70px; background: linear-gradient(to top, color-mix(in srgb, var(--ds-c1) 16%, transparent), transparent); -webkit-mask: repeating-linear-gradient(to right, #000 0 16px, transparent 16px 26px); mask: repeating-linear-gradient(to right, #000 0 16px, transparent 16px 26px); clip-path: polygon(0 70%, 14% 45%, 28% 60%, 42% 25%, 56% 40%, 70% 10%, 84% 30%, 100% 0, 100% 100%, 0 100%); pointer-events: none; }
+.rp-hero::after { content: ""; position: absolute; top: -70px; right: -50px; width: 230px; height: 230px; border: 26px solid color-mix(in srgb, var(--ds-accent) 14%, transparent); border-radius: 50%; pointer-events: none; }
+.rp-hero-text { position: relative; z-index: 1; display: grid; gap: 8px; min-width: 0; max-width: 760px; }
+.rp-eyebrow { display: inline-flex; align-items: center; gap: 7px; margin: 0; color: var(--ds-brand-gold-text); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.rp-eyebrow .app-icon { width: 15px; height: 15px; flex: 0 0 15px; }
+.rp-title { margin: 0; color: var(--ds-ink); font-size: clamp(1.45rem, 1.15rem + 1.1vw, 1.95rem); font-weight: 800; letter-spacing: -.015em; line-height: 1.2; }
+.rp-explain { margin: 0; color: var(--ds-text); font-size: 14.5px; line-height: 1.55; }
+.rp-range-pill { display: inline-flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin: 4px 0 0; padding: 7px 14px; border: 1px solid var(--ds-tint-border); border-radius: var(--ds-radius-pill); background: color-mix(in srgb, var(--ds-tint) 80%, var(--ds-surface)); color: var(--ds-primary-strong); font-size: 14px; font-weight: 800; }
+.rp-range-pill .app-icon { width: 16px; height: 16px; flex: 0 0 16px; }
+.rp-hero-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px; }
+.rp-hero-actions .btn { display: inline-flex; align-items: center; gap: 8px; }
+.rp-print-head { display: none; }
+
+/* ---------- Filter bar (rp-filters) ---------- */
+.rp-filters { display: grid; gap: 14px; padding: 16px 20px; }
+.rp-filter-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 12px; }
+.rp-presets { margin: 0; padding: 0; list-style: none; }
+.rp-presets li { display: contents; }
+.rp-custom { position: relative; }
+.rp-custom > summary { list-style: none; }
+.rp-custom > summary::-webkit-details-marker { display: none; }
+.rp-custom > summary .app-icon { width: 15px; height: 15px; flex: 0 0 15px; }
+.rp-custom[open] { flex-basis: 100%; }
+.rp-custom[open] > summary { border-color: var(--ds-primary); }
+.rp-custom-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 12px; padding: 14px; border: 1px dashed var(--ds-tint-border); border-radius: var(--ds-radius-sm); background: var(--ds-soft); }
+.rp-custom-field { display: grid; gap: 6px; min-width: 0; }
+.rp-custom-field .form-label { margin: 0; font-size: 13px; font-weight: 700; }
+.rp-custom-field .form-control { min-width: 180px; }
+.rp-filters .pf-alert { margin: 0; }
+.rp-applied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 12px; border-top: 1px solid var(--ds-border); }
+.rp-range { margin: 0; color: var(--ds-muted); font-size: 13.5px; }
+.rp-range strong { color: var(--ds-ink); }
+.rp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rp-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 8px 4px 12px; border: 1px solid var(--ds-tint-border); border-radius: var(--ds-radius-pill); background: var(--ds-tint); color: var(--ds-primary-strong); font-size: 13px; font-weight: 700; text-decoration: none; transition: background-color .15s, border-color .15s; }
+.rp-chip .app-icon { width: 18px; height: 18px; flex: 0 0 18px; padding: 3px; border-radius: 50%; background: color-mix(in srgb, var(--ds-primary) 14%, transparent); }
+.rp-chip:hover { border-color: var(--ds-primary); background: color-mix(in srgb, var(--ds-tint) 60%, var(--ds-surface)); }
+.rp-reset { color: var(--ds-primary); font-size: 13px; font-weight: 700; }
+
+/* ---------- KPI cards (tones colour the icon and a top stripe; the words carry the meaning) ---------- */
+.rp-kpis .ui-stat { position: relative; overflow: hidden; --rp-tone: var(--ds-primary); --rp-tone-bg: var(--ds-tint); }
+.rp-kpis .ui-stat::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, var(--rp-tone), color-mix(in srgb, var(--rp-tone) 30%, transparent)); }
+.rp-kpis .ui-stat-label .app-icon { width: 30px; height: 30px; flex: 0 0 30px; padding: 7px; border-radius: 10px; background: var(--rp-tone-bg); color: var(--rp-tone); }
+.rp-kpis .tone-ok { --rp-tone: var(--ds-st-completed-fg); --rp-tone-bg: var(--ds-st-completed-bg); }
+.rp-kpis .tone-warn { --rp-tone: var(--ds-brand-gold-text); --rp-tone-bg: var(--ds-st-pending-bg); }
+.rp-kpis .tone-danger { --rp-tone: var(--ds-st-rejected-fg); --rp-tone-bg: var(--ds-st-rejected-bg); }
 
 /* ---------- Chart cards (.charts, .chart-card, .chart) ---------- */
-.report-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.report-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 .report-charts > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .chart-card { display: grid; align-content: start; gap: 4px; min-width: 0; }
 .chart-card-title { margin: 0; color: var(--ds-ink); font-size: 17px; font-weight: 800; line-height: 1.35; }
@@ -28,6 +67,7 @@
 .chart .val { fill: var(--ds-ink); font-weight: 700; }
 .chart .chart-name { fill: var(--ds-ink); font-weight: 600; }
 .chart .chart-total { fill: var(--ds-ink); font-size: 30px; font-weight: 800; }
+.chart .chart-axis { fill: var(--ds-muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .chart .gl { stroke: var(--ds-chart-grid); stroke-width: 1; }
 .chart-donut { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: center; gap: 20px; }
 .chart-donut .chart { max-width: 220px; }
@@ -36,40 +76,122 @@
 .chart-legend i { width: 12px; height: 12px; border-radius: 3px; }
 .chart-legend b { color: var(--ds-ink); font-variant-numeric: tabular-nums; }
 .report-chart-data { margin-top: 12px; font-size: 13px; }
-.report-chart-data summary { width: fit-content; color: var(--ds-primary); font-weight: 700; cursor: pointer; }
-.report-chart-data summary:hover { text-decoration: underline; }
+.report-chart-data summary { display: inline-flex; align-items: center; gap: 7px; width: fit-content; padding: 5px 12px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-pill); color: var(--ds-primary); font-weight: 700; cursor: pointer; list-style: none; transition: background-color .15s, border-color .15s; }
+.report-chart-data summary::-webkit-details-marker { display: none; }
+.report-chart-data summary .app-icon { width: 15px; height: 15px; flex: 0 0 15px; }
+.report-chart-data summary:hover, .report-chart-data[open] summary { border-color: var(--ds-tint-border); background: var(--ds-tint); }
 .report-chart-data table { margin: 10px 0 0; }
 .report-chart-data caption { padding-top: 0; caption-side: top; color: var(--ds-muted); }
-.report-chart-link { display: inline-flex; align-items: center; gap: 6px; width: fit-content; margin-top: 10px; color: var(--ds-primary); font-size: 13.5px; font-weight: 700; text-decoration: none; }
-.report-chart-link:hover { text-decoration: underline; }
-.report-chart-link .app-icon { width: 16px; height: 16px; flex-basis: 16px; }
+.report-chart-data .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Reservations: the link to Collections sits in the chart grid. */
+.rp-crosslink { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 20px 22px; color: var(--ds-text); text-decoration: none; background: linear-gradient(120deg, var(--ds-accent-tint), var(--ds-surface) 70%); }
+.rp-crosslink-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--ds-accent); color: var(--ds-on-accent); }
+.rp-crosslink-icon .app-icon { width: 22px; height: 22px; flex-basis: 22px; }
+.rp-crosslink b { display: block; color: var(--ds-ink); font-size: 16px; }
+.rp-crosslink small { display: block; margin-top: 2px; color: var(--ds-muted); font-size: 13px; }
+.rp-crosslink-go { display: inline-flex; align-items: center; gap: 6px; color: var(--ds-primary); font-size: 14px; font-weight: 800; white-space: nowrap; }
+.rp-crosslink-go .app-icon { width: 16px; height: 16px; flex-basis: 16px; transition: transform .2s; }
+.rp-crosslink:hover .rp-crosslink-go .app-icon { transform: translateX(3px); }
 
 /* ---------- Tables (.tbl) and their tools ---------- */
 :is(.report-table, .collection-table) .table > tbody > tr > th, :is(.report-table, .collection-table) .table > tbody > tr > td:last-child { white-space: nowrap; }
+.rp-table-card .ui-empty { padding: 28px 20px; }
+/* .ui-illus (width: 100%) comes later in components.css; keep report empty-state art at its intended size. */
+.report-page .ui-empty-art { width: 120px; }
 .report-table-tools { display: grid; gap: 10px; padding: 16px 26px; border-bottom: 1px solid var(--ds-border); }
-.report-empty { margin: 0; padding: 16px 26px; color: var(--ds-muted); font-size: 14px; }
 .report-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 26px; border-top: 1px solid var(--ds-border); color: var(--ds-muted); font-size: 13px; }
 .report-pagination nav { margin-left: auto; }
+.rp-footnote { margin: 0; }
+
+/* ---------- Activity log: filter form and timeline table (rp-log-*) ---------- */
+.rp-log-form { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)) auto; align-items: end; gap: 12px; }
+.rp-log-form .form-control, .rp-log-form .form-select { min-width: 0; }
+.rp-log-table .table > tbody > tr > * { vertical-align: top; }
+.rp-log-table .table > tbody > tr > td:last-child { white-space: normal; }
+/* The timeline rail beside "When"; phones show labelled records instead (friendly-records uses ::before). */
+@media (min-width: 768px) {
+    .rp-log-table .table { min-width: 900px; }
+    .rp-log-row > th { position: relative; padding-left: 34px; }
+    .rp-log-row > th::before { content: ""; position: absolute; top: 0; bottom: 0; left: 16px; width: 2px; background: var(--ds-border); }
+    .rp-log-row > th::after { content: ""; position: absolute; top: 15px; left: 10px; width: 14px; height: 14px; border: 3px solid var(--ds-surface); border-radius: 50%; background: var(--rp-dot, var(--ds-primary)); box-shadow: 0 0 0 1px var(--rp-dot, var(--ds-primary)); }
+    .rp-log-row:first-child > th::before { top: 22px; }
+    .rp-log-row:last-child > th::before { bottom: calc(100% - 22px); }
+}
+.rp-log-row.is-submitted { --rp-dot: var(--ds-c5); }
+.rp-log-row.is-qr_issued { --rp-dot: var(--ds-c4); }
+.rp-log-row.is-document_finalized { --rp-dot: var(--ds-c2); }
+.rp-log-row.is-checked_in { --rp-dot: var(--ds-c3); }
+.rp-log-row.is-payment_recorded { --rp-dot: var(--ds-st-completed-fg); }
+.rp-log-when time { display: grid; gap: 2px; font-weight: 400; }
+.rp-log-when b { color: var(--ds-ink); }
+.rp-log-when span { color: var(--ds-muted); font-size: 13px; }
+.rp-log-request { font-weight: 800; text-decoration: none; }
+.rp-log-request:hover { text-decoration: underline; }
+:is(.rp-log-table, .rp-log-what) small { display: block; margin-top: 2px; color: var(--ds-muted); font-size: 12.5px; }
+.rp-log-what { display: grid; justify-items: start; gap: 4px; }
+.rp-log-flow { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rp-log-arrow { width: 15px; height: 15px; color: var(--ds-muted); }
+.rp-log-event { display: inline-flex; align-items: center; gap: 8px; color: var(--ds-ink); }
+.rp-log-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--rp-dot, var(--ds-primary)); }
+.rp-log-what .rp-log-warning { color: var(--ds-danger-text); }
+.rp-log-note { min-width: 150px; font-size: 13px; }
+.rp-log-note summary { color: var(--ds-primary); font-weight: 700; cursor: pointer; }
+.rp-log-note p { margin: 6px 0 0; color: var(--ds-text); overflow-wrap: anywhere; }
 
 @media (max-width: 1199.98px) {
     .report-charts { grid-template-columns: minmax(0, 1fr); }
+    .rp-log-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rp-log-search, .rp-log-form .btn { grid-column: 1 / -1; }
 }
 @media (max-width: 767.98px) {
-    .report-filter-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .report-filter-field :is(.form-control, .form-select) { min-width: 0; }
-    .report-filter-actions, .report-filter-help { grid-column: 1 / -1; }
+    .rp-hero { padding: 20px; }
+    .rp-hero::before { display: none; }
+    .rp-hero::after { width: 150px; height: 150px; }
+    .rp-hero-actions { width: 100%; }
+    .rp-hero-actions .btn { flex: 1 1 auto; justify-content: center; }
+    .rp-filters { padding: 14px; }
+    .rp-custom { width: 100%; }
+    .rp-custom-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rp-custom-field .form-control { min-width: 0; }
+    .rp-custom-form .btn { grid-column: 1 / -1; }
     .chart-donut { grid-template-columns: minmax(0, 1fr); justify-items: center; }
     .chart-legend { width: 100%; }
-    .report-table-tools, .report-empty { padding-inline: 18px; }
-    .report-pagination { padding-inline: 18px; }
+    .rp-crosslink { grid-template-columns: auto minmax(0, 1fr); }
+    .rp-crosslink-go { grid-column: 1 / -1; }
+    .report-table-tools, .report-pagination { padding-inline: 18px; }
 }
 @media (max-width: 399.98px) {
-    .report-filter-form { grid-template-columns: minmax(0, 1fr); }
-    .report-filter-actions .btn { flex: 1 1 auto; }
+    .rp-custom-form, .rp-log-form { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* ---------- Print: A4, a Barangay Calayo header, no navigation, charts and their data tables ---------- */
+/* A named page, so the A4 rule never reaches certificate or other print views. */
+@page report { size: A4; margin: 14mm 12mm; }
 @media print {
-    .report-controls form, .report-filter-actions, .report-chart-link, .report-pagination nav { display: none; }
-    .report-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .report-chart-data { display: none; }
+    body:has(.report-page) .app-topbar { display: none; }
+    .report-page { page: report; gap: 10px; color: #000; }
+    .rp-print-head { display: block; padding-bottom: 8px; border-bottom: 2px solid #000; }
+    .rp-print-head p { margin: 0; }
+    .rp-print-org { font-size: 11pt; font-weight: 700; }
+    .rp-print-title { font-size: 17pt; font-weight: 800; }
+    .rp-print-meta { font-size: 9.5pt; }
+    :is(.rp-hero, .rp-filters, .rp-crosslink, .report-table-tools nav, .report-pagination nav, .rp-noprint, .report-chart-data summary) { display: none !important; }
+    .rp-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; }
+    .rp-kpis.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    .rp-kpis .ui-stat { padding: 10px 12px; }
+    .rp-kpis .ui-stat-num { font-size: 16pt; }
+    .report-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .chart-donut { grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
+    .chart-donut .chart { max-width: 130px; }
+    .chart-legend { font-size: 8.5pt; gap: 4px; }
+    :is(.ui-card, .ui-stat, .chart-card) { border-color: #999 !important; box-shadow: none !important; background: #fff !important; }
+    .chart-card, .rp-kpis, .rp-print-head { break-inside: avoid; }
+    .chart :is(.bar, .hbar) { transform: none !important; }
+    .chart .line { stroke-dashoffset: 0 !important; }
+    .chart :is(.area, .pt, .val, .seg-label) { opacity: 1 !important; }
+    .report-chart-data table { font-size: 8.5pt; }
+    .table-responsive { overflow: visible !important; }
+    .report-page .table { font-size: 9pt; }
+    .report-page tr { break-inside: avoid; }
 }

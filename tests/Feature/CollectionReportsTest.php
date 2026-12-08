@@ -9,7 +9,6 @@ use App\Models\ReservationPayment;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
-use App\Services\ReportingExclusions;
 use App\Services\ReservationPayments;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
@@ -21,8 +20,6 @@ use Tests\TestCase;
 
 class CollectionReportsTest extends TestCase
 {
-    private string $manifest;
-
     private User $admin;
 
     private User $resident;
@@ -40,9 +37,6 @@ class CollectionReportsTest extends TestCase
         Artisan::call('migrate', ['--database' => 'sqlite', '--force' => true]);
         $this->withoutVite();
         $this->travelTo(CarbonImmutable::parse('2026-10-24 03:00:00', 'UTC'));
-        $this->manifest = tempnam(sys_get_temp_dir(), 'sb-collections-');
-        config(['reporting.manifest' => $this->manifest]);
-        $this->writeManifest();
         $this->admin = User::factory()->create(['role' => UserRole::Admin, 'is_active' => true]);
         $this->resident = User::factory()->create(['is_active' => true]);
         $this->service = Service::create(['name' => 'Barangay Clearance', 'fee_amount' => '999.00']);
@@ -51,18 +45,10 @@ class CollectionReportsTest extends TestCase
 
     protected function tearDown(): void
     {
-        @unlink($this->manifest);
         Model::preventLazyLoading(false);
         $this->travelBack();
         DB::disconnect('sqlite');
         parent::tearDown();
-    }
-
-    private function writeManifest(array $entries = [], array $overrides = []): void
-    {
-        file_put_contents($this->manifest, json_encode(array_replace(['version' => 1, 'reviewed' => true,
-            'binding' => app(ReportingExclusions::class)->binding(), 'excluded_reservations' => $entries], $overrides)));
-        clearstatcache();
     }
 
     private function payment(string $amount = '10.00', ?string $fee = 'same', string $paidAt = '2026-10-24 00:00:00', ?Service $service = null): ReservationPayment
@@ -74,14 +60,6 @@ class CollectionReportsTest extends TestCase
         $payment->forceFill(['reservation_id' => $reservation->id, 'amount' => $amount, 'paid_at' => $paidAt, 'recorded_by' => $this->admin->id])->save();
 
         return $payment->refresh();
-    }
-
-    private function tuple(ReservationPayment $payment): array
-    {
-        $r = $payment->reservation;
-
-        return ['reservation_id' => $r->id, 'user_id' => $r->user_id, 'service_id' => $r->service_id,
-            'schedule_id' => $r->schedule_id, 'created_at' => $r->getRawOriginal('created_at')];
     }
 
     private function report(array $filters = [])
@@ -145,7 +123,7 @@ class CollectionReportsTest extends TestCase
     {
         $this->payment();
         $this->report($filters)->assertRedirect(route('admin.reports.collections'))->assertSessionHasErrors();
-        $response = $this->report()->assertSee('Please correct the filters.')->assertDontSee('Valid Recorded Collections');
+        $response = $this->report()->assertSee('Please correct the filters.')->assertDontSee('Amount collected');
         $this->assertNull($response->viewData('report'));
     }
 
@@ -179,66 +157,23 @@ class CollectionReportsTest extends TestCase
         $this->assertSame([$bad->id], $data['payments']->pluck('id')->all());
     }
 
-    public function test_exclusions_cover_valid_invalid_and_old_submissions_without_inactivity_inference(): void
+    public function test_every_payment_is_included_without_inactivity_inference(): void
     {
-        $fixtureService = Service::create(['name' => 'Excluded service']);
-        $valid = $this->payment('10.00', service: $fixtureService);
-        $invalid = $this->payment('5.00', '6.00', service: $fixtureService);
-        $this->writeManifest([$this->tuple($valid), $this->tuple($invalid)]);
+        $otherService = Service::create(['name' => 'Former fixture service']);
+        $valid = $this->payment('10.00', service: $otherService);
+        $invalid = $this->payment('5.00', '6.00', service: $otherService);
         $this->service->update(['name' => 'TEST legitimate inactive service', 'is_active' => false]);
         $this->resident->forceFill(['is_active' => false])->save();
         $kept = $this->payment('3.00');
         $kept->reservation->update(['status' => 'completed']);
-        $data = $this->report()->assertSee('TEST legitimate inactive service')->assertDontSee('Excluded service')->viewData('report');
-        $this->assertSame('3.00', $data['amount']);
-        $this->assertSame(1, $data['count']);
-        $this->assertSame(2, $data['excluded']);
-        $this->assertSame(0, $data['integrity_count']);
-        $this->assertSame('3.00', $data['services'][0]['amount']);
-        $this->assertSame([$kept->id], $data['payments']->pluck('id')->all());
-        $this->assertCount(0, $this->report(['view' => 'integrity'])->viewData('report')['payments']);
-    }
-
-    public static function manifestCases(): array
-    {
-        return array_map(fn ($case) => [$case], ['malformed', 'empty_object', 'numeric_object', 'duplicate', 'wrong_identity', 'wrong_binding', 'unreviewed']);
-    }
-
-    #[DataProvider('manifestCases')]
-    public function test_manifest_failures_block_every_component(string $case): void
-    {
-        $payment = $this->payment();
-        $entry = $this->tuple($payment);
-        $entries = [$entry];
-        $overrides = [];
-        if ($case === 'empty_object') {
-            $overrides['excluded_reservations'] = new \stdClass;
-        }
-        if ($case === 'numeric_object') {
-            $overrides['excluded_reservations'] = (object) [$entry];
-        }
-        if ($case === 'duplicate') {
-            $entries[] = $entry;
-        }
-        if ($case === 'wrong_identity') {
-            $entries[0]['created_at'] = '2025-01-01 00:00:01';
-        }
-        if ($case === 'wrong_binding') {
-            $overrides['binding'] = [];
-        }
-        if ($case === 'unreviewed') {
-            $overrides['reviewed'] = false;
-        }
-        $this->writeManifest($entries, $overrides);
-        if ($case === 'missing') {
-            unlink($this->manifest);
-        }
-        if ($case === 'malformed') {
-            file_put_contents($this->manifest, '{invalid private text');
-        }
-        $response = $this->report()->assertOk()->assertSee('Collections reports are unavailable')->assertDontSee('Valid Recorded Collections')
-            ->assertDontSee('Complete Service Breakdown')->assertDontSee($this->manifest)->assertDontSee('invalid private text');
-        $this->assertNull($response->viewData('report'));
+        $data = $this->report()->assertSee('TEST legitimate inactive service')->assertSee('Former fixture service')->viewData('report');
+        $this->assertSame('13.00', $data['amount']);
+        $this->assertSame(2, $data['count']);
+        $this->assertArrayNotHasKey('excluded', $data);
+        $this->assertSame(1, $data['integrity_count']);
+        $this->assertSame('10.00', $data['services'][0]['amount']);
+        $this->assertSame([$kept->id, $valid->id], $data['payments']->pluck('id')->all());
+        $this->assertSame([$invalid->id], $this->report(['view' => 'integrity'])->viewData('report')['payments']->pluck('id')->all());
     }
 
     public function test_amount_ranking_other_services_and_large_exact_totals(): void
@@ -263,10 +198,9 @@ class CollectionReportsTest extends TestCase
     public function test_pagination_filters_stable_ties_and_navigation_are_correct(): void
     {
         $payments = [];
-        for ($i = 0; $i < 17; $i++) {
+        for ($i = 0; $i < 16; $i++) {
             $payments[] = $this->payment('1.00');
         }
-        $this->writeManifest([$this->tuple($payments[16])]);
         $response = $this->report(['period' => 'today']);
         $data = $response->viewData('report');
         $this->assertSame(16, $data['payments']->total());

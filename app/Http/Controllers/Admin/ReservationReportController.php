@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\ReservationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ReservationReportRequest;
-use App\Services\ReportingExclusions;
+use App\Services\ReportQueries;
 use App\Services\ReservationReports;
 use App\View\Presenters\ReportChartPresenter;
+use App\View\Presenters\ReportPagePresenter;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -24,18 +24,19 @@ class ReservationReportController extends Controller
                 $data = $reports->data($filters, $period);
             }
         } catch (RuntimeException $exception) {
-            if ($exception->getMessage() !== ReportingExclusions::UNAVAILABLE) {
+            if ($exception->getMessage() !== ReportQueries::RECONCILIATION_FAILED) {
                 throw $exception;
             }
-            $error = ReportingExclusions::UNAVAILABLE;
+            $error = ReportQueries::RECONCILIATION_FAILED;
         }
+
+        $page = new ReportPagePresenter('reservations', $filters, $period, $data, new ReportChartPresenter);
 
         return view('admin.reports.reservations', [
             'roleLabel' => 'Admin', 'navigation' => config('navigation.admin'), 'dashboardDate' => now('Asia/Manila'),
             'pageTitle' => 'Reservation Report', 'pageHeading' => 'Reservation Report', 'pageSection' => 'Reports & Analytics',
-            'filters' => $filters, 'period' => $period, 'modes' => ReservationReportRequest::MODES,
-            'statuses' => ReservationStatus::cases(), 'report' => $data, 'reportError' => $error,
-            'charts' => new ReportChartPresenter,
+            'filters' => $filters, 'period' => $period, 'report' => $data, 'reportError' => $error,
+            'page' => $page, ...$page->charts(),
         ]);
     }
 }

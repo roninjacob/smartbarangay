@@ -12,25 +12,29 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
-/** Shared populations and safe detail projections for report pages and CSV exports. */
+/**
+ * Shared populations and safe detail projections for report pages and CSV exports. Every recorded request,
+ * payment, check-in and document in the period is included.
+ */
 class ReportQueries
 {
-    public function build(string $kind, array $period, array $ids): array
+    /** Shown when a report's own totals do not add up; the report then shows no totals rather than wrong ones. */
+    public const RECONCILIATION_FAILED = 'The report totals could not be double-checked, so none are shown. No records were changed. Contact the system administrator.';
+
+    public function build(string $kind, array $period): array
     {
         if ($kind === 'reservations') {
-            $population = Reservation::where('reservations.created_at', '>=', $period['from'])->where('reservations.created_at', '<', $period['until']);
-            $base = (clone $population)->whereNotIn('reservations.id', $ids);
+            $base = Reservation::where('reservations.created_at', '>=', $period['from'])->where('reservations.created_at', '<', $period['until']);
 
-            return compact('population', 'base') + ['valid' => clone $base, 'invalid' => null,
-                'time' => 'reservations.created_at', 'id' => 'reservations.id', 'reservation_key' => 'reservations.id'];
+            return compact('base') + ['valid' => clone $base, 'invalid' => null,
+                'time' => 'reservations.created_at', 'id' => 'reservations.id'];
         }
         if ($kind === 'collections') {
-            $population = ReservationPayment::where('reservation_payments.paid_at', '>=', $period['from'])->where('reservation_payments.paid_at', '<', $period['until']);
-            $base = (clone $population)->whereNotIn('reservation_payments.reservation_id', $ids);
+            $base = ReservationPayment::where('reservation_payments.paid_at', '>=', $period['from'])->where('reservation_payments.paid_at', '<', $period['until']);
             $valid = (clone $base)->consistent();
             $invalid = (clone $base)->whereNotIn('reservation_payments.id', ReservationPayment::consistent()->select('id'));
 
-            return compact('population', 'base', 'valid', 'invalid') + ['time' => 'reservation_payments.paid_at', 'id' => 'reservation_payments.id', 'reservation_key' => 'reservation_payments.reservation_id'];
+            return compact('base', 'valid', 'invalid') + ['time' => 'reservation_payments.paid_at', 'id' => 'reservation_payments.id'];
         }
         if (! in_array($kind, ['checkins', 'documents'], true)) {
             throw new \InvalidArgumentException('Unknown report kind.');
@@ -38,14 +42,13 @@ class ReportQueries
         $documents = $kind === 'documents';
         $table = $documents ? 'reservation_documents' : 'checkin_logs';
         $time = $documents ? 'generated_at' : 'verified_at';
-        $population = DB::table($table.' as event')->where('event.'.$time, '>=', $period['from'])
+        $base = DB::table($table.' as event')->where('event.'.$time, '>=', $period['from'])
             ->where('event.'.$time, '<', $period['until']);
         if (! $documents) {
-            $population->where('event.verification_result', CheckinLog::ARRIVAL);
+            $base->where('event.verification_result', CheckinLog::ARRIVAL);
         }
-        // NULL reservation IDs must remain visible as warnings, not disappear in NOT IN.
-        $base = (clone $population)->where(fn ($q) => $q->whereNull('event.reservation_id')->orWhereNotIn('event.reservation_id', $ids))
-            ->leftJoin('reservations as r', 'r.id', '=', 'event.reservation_id')
+        // Left joins keep records with a missing request visible as warnings.
+        $base->leftJoin('reservations as r', 'r.id', '=', 'event.reservation_id')
             ->leftJoin('services as s', 's.id', '=', 'r.service_id')
             ->leftJoin('users as resident', 'resident.id', '=', 'r.user_id')
             ->leftJoin('schedules as schedule', 'schedule.id', '=', 'r.schedule_id');
@@ -68,7 +71,7 @@ class ReportQueries
         $valid = (clone $base)->whereRaw("($partition) = 1");
         $invalid = (clone $base)->whereRaw("($partition) = 0");
 
-        return compact('population', 'base', 'valid', 'invalid') + ['time' => 'event.'.$time, 'id' => 'event.id', 'reservation_key' => 'event.reservation_id'];
+        return compact('base', 'valid', 'invalid') + ['time' => 'event.'.$time, 'id' => 'event.id'];
     }
 
     public function reservationCounts(Builder $base): array
@@ -79,7 +82,7 @@ class ReportQueries
             $counts[$status->value] = (int) ($grouped[$status->value] ?? 0);
         }
         if (count(array_diff(array_keys($grouped->all()), array_keys($counts))) > 0) {
-            throw new RuntimeException(ReportingExclusions::UNAVAILABLE);
+            throw new RuntimeException(self::RECONCILIATION_FAILED);
         }
 
         return $counts;

@@ -164,6 +164,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $query->where('role', UserRole::Resident->value);
     }
 
+    /** Every admin account by name, including inactive ones whose past actions still appear in the activity log. */
+    public function scopeAdmins(Builder $query): Builder
+    {
+        return $query->where('role', UserRole::Admin->value)->orderBy('name')->orderBy('id');
+    }
+
     /** Active, verified admins: the recipients of admin notifications. */
     public function scopeNotifiableAdmins(Builder $query): Builder
     {

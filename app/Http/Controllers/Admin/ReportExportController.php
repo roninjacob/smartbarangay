@@ -9,7 +9,7 @@ use App\Http\Requests\Admin\DocumentReportRequest;
 use App\Http\Requests\Admin\ReservationReportRequest;
 use App\Services\ReportCsvExports;
 use App\Services\ReportExportException;
-use App\Services\ReportingExclusions;
+use App\Services\ReportQueries;
 use App\Services\ReservationReports;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -46,7 +46,7 @@ class ReportExportController extends Controller
         try {
             return app(ReportCsvExports::class)->download($kind, $filters, app(ReservationReports::class)->period($filters));
         } catch (Throwable $exception) {
-            $known = $exception instanceof ReportExportException || $exception->getMessage() === ReportingExclusions::UNAVAILABLE;
+            $known = $exception instanceof ReportExportException || $exception->getMessage() === ReportQueries::RECONCILIATION_FAILED;
             if (! $known) {
                 report($exception);
             }

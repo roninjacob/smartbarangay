@@ -11,7 +11,6 @@ use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Sitio;
 use App\Models\User;
-use App\Services\ReportingExclusions;
 use App\Services\ResidentIdentity;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
@@ -20,12 +19,12 @@ use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Prompt 03e: optional reporting manifest, plain report wording, clean addresses and the Sitios page. */
+/** Prompt 03e: plain report wording, clean addresses and the Sitios page; 06F-2: reports include every record. */
 class ReportsSitiosAddressTest extends TestCase
 {
     private User $admin;
 
-    private string $manifest;
+    private ?string $temporaryStorage = null;
 
     protected function setUp(): void
     {
@@ -36,14 +35,17 @@ class ReportsSitiosAddressTest extends TestCase
         Artisan::call('migrate', ['--database' => 'sqlite', '--force' => true]);
         $this->withoutVite();
         $this->travelTo(CarbonImmutable::parse('2026-11-20 03:00:00', 'UTC'));
-        $this->manifest = sys_get_temp_dir().DIRECTORY_SEPARATOR.'sb-03e-'.bin2hex(random_bytes(6)).'.json';
-        config(['reporting.manifest' => $this->manifest]);
         $this->admin = User::factory()->create(['role' => UserRole::Admin, 'is_active' => true]);
     }
 
     protected function tearDown(): void
     {
-        @unlink($this->manifest);
+        if ($this->temporaryStorage !== null) {
+            @unlink($this->temporaryStorage.'/app/private/reporting/exclusions.json');
+            foreach (['/app/private/reporting', '/app/private', '/app', ''] as $folder) {
+                @rmdir($this->temporaryStorage.$folder);
+            }
+        }
         DB::disconnect('sqlite');
         parent::tearDown();
     }
@@ -66,7 +68,9 @@ class ReportsSitiosAddressTest extends TestCase
         return Reservation::create(['user_id' => $resident->id, 'service_id' => $service->id, 'schedule_id' => $schedule->id, 'status' => 'pending'])->refresh();
     }
 
-    // 1. Reports without a manifest
+    // 1. Reports always include every record (06F-2: the exclusions manifest was removed)
+
+    private const OLD_UNAVAILABLE = 'Reservation reports are unavailable until the reviewed reporting configuration is verified. Contact the system administrator.';
 
     public static function reportPages(): array
     {
@@ -78,60 +82,69 @@ class ReportsSitiosAddressTest extends TestCase
         ];
     }
 
-    #[DataProvider('reportPages')]
-    public function test_reports_render_without_a_manifest_with_plain_headings(string $kind, string $heading, string $description): void
+    /** Writes a file at the old manifest location inside a temporary storage folder, never the project's storage. */
+    private function oldManifestFile(string $contents): string
     {
-        $this->reservation();
-        $this->assertFileDoesNotExist($this->manifest);
-        $this->actingAs($this->admin)->get(route('admin.reports.'.$kind))->assertOk()
-            ->assertViewHas('report', fn ($report) => is_array($report))
-            ->assertSee($heading)->assertSee($description)->assertSee('All recorded requests are included.')
-            ->assertDontSee(ReportingExclusions::UNAVAILABLE)->assertDontSee('acceptance fixtures');
+        $storage = sys_get_temp_dir().DIRECTORY_SEPARATOR.'sb-06f2-'.bin2hex(random_bytes(6));
+        $this->temporaryStorage = $storage;
+        $this->app->useStoragePath($storage);
+        $path = storage_path('app/private/reporting/exclusions.json');
+        mkdir(dirname($path), 0700, true);
+        file_put_contents($path, $contents);
+
+        return $path;
     }
 
-    public function test_reservation_report_counts_every_request_without_a_manifest_and_csv_still_downloads(): void
+    #[DataProvider('reportPages')]
+    public function test_reports_render_with_plain_headings_and_include_every_record(string $kind, string $heading, string $description): void
     {
         $this->reservation();
-        $this->reservation();
+        $this->actingAs($this->admin)->get(route('admin.reports.'.$kind))->assertOk()
+            ->assertViewHas('report', fn ($report) => is_array($report) && ! array_key_exists('excluded', $report))
+            ->assertSee($heading)->assertSee($description)->assertSee('All recorded requests are included.')
+            ->assertDontSee(self::OLD_UNAVAILABLE)->assertDontSee('acceptance fixtures')->assertDontSee('excluded from this report');
+    }
+
+    public static function oldManifestContents(): array
+    {
+        return ['not json' => ['{not json'], 'old reviewed list' => ['reviewed'], 'empty' => ['']];
+    }
+
+    #[DataProvider('oldManifestContents')]
+    public function test_a_file_at_the_old_manifest_path_is_ignored_by_every_report_and_csv(string $contents): void
+    {
+        $first = $this->reservation();
+        $second = $this->reservation();
+        if ($contents === 'reviewed') {
+            $contents = json_encode(['version' => 1, 'reviewed' => true, 'binding' => ['database' => 'other-server'],
+                'excluded_reservations' => [['reservation_id' => $first->id, 'user_id' => $first->user_id, 'service_id' => $first->service_id,
+                    'schedule_id' => $first->schedule_id, 'created_at' => $first->getRawOriginal('created_at')]]]);
+        }
+        $path = $this->oldManifestFile($contents);
+        $this->assertStringNotContainsString(base_path('storage'), $path);
+
         $this->actingAs($this->admin)->get(route('admin.reports.reservations'))->assertOk()
-            ->assertViewHas('report', fn ($report) => $report['total'] === 2 && $report['excluded'] === 0);
+            ->assertViewHas('report', fn ($report) => $report['total'] === 2)->assertDontSee(self::OLD_UNAVAILABLE);
+        foreach (['collections', 'checkins', 'documents'] as $kind) {
+            $this->actingAs($this->admin)->get(route('admin.reports.'.$kind))->assertOk()
+                ->assertViewHas('report', fn ($report) => is_array($report))->assertDontSee(self::OLD_UNAVAILABLE);
+        }
         $response = $this->get(route('admin.reports.reservations.export', ['period' => 'month']))->assertOk()
             ->assertHeader('X-Report-Scope', 'All recorded requests are included.');
-        $this->assertStringContainsString('text/csv', $response->headers->get('Content-Type'));
+        $csv = $response->streamedContent();
+        $this->assertStringContainsString('Request #'.$first->id, $csv);
+        $this->assertStringContainsString('Request #'.$second->id, $csv);
+        $this->assertSame($contents, file_get_contents($path));
     }
 
-    public function test_a_valid_manifest_excludes_its_records_and_says_how_many(): void
-    {
-        $kept = $this->reservation();
-        $excluded = $this->reservation();
-        file_put_contents($this->manifest, json_encode(['version' => 1, 'reviewed' => true,
-            'binding' => app(ReportingExclusions::class)->binding(),
-            'excluded_reservations' => [['reservation_id' => $excluded->id, 'user_id' => $excluded->user_id, 'service_id' => $excluded->service_id,
-                'schedule_id' => $excluded->schedule_id, 'created_at' => $excluded->getRawOriginal('created_at')]]]));
-        $this->actingAs($this->admin)->get(route('admin.reports.reservations'))->assertOk()
-            ->assertViewHas('report', fn ($report) => $report['total'] === 1 && $report['excluded'] === 1)
-            ->assertSee('1 test record is excluded from this report.')->assertDontSee('All recorded requests are included.');
-        $this->assertNotNull($kept->fresh());
-    }
-
-    public function test_an_invalid_manifest_still_blocks_every_report(): void
-    {
-        $this->reservation();
-        file_put_contents($this->manifest, '{not json');
-        foreach (['reservations', 'collections', 'checkins', 'documents'] as $kind) {
-            $this->actingAs($this->admin)->get(route('admin.reports.'.$kind))->assertOk()
-                ->assertViewHas('report', null)->assertDontSee('All recorded requests are included.');
-        }
-    }
-
-    public function test_reporting_check_reports_no_manifest_and_runs_the_other_checks(): void
+    public function test_reporting_check_states_that_all_records_are_included(): void
     {
         $this->reservation();
         $this->artisan('smartbarangay:reporting-check')
+            ->expectsOutputToContain('All records are included.')
             ->expectsOutputToContain('Schema: PASS')
-            ->expectsOutputToContain('Configuration: no manifest (all records included)')
             ->expectsOutputToContain('reservations: PASS')
-            ->doesntExpectOutputToContain('manifest_missing')
+            ->doesntExpectOutputToContain('manifest')
             ->assertSuccessful();
     }
 

@@ -19,8 +19,7 @@ class ReportCsvExports
         try {
             $size = DB::transaction(function () use ($kind, $filters, $period, $file, $started) {
                 $this->checkLimits($file, $started);
-                $ids = app(ReportingExclusions::class)->validatedIds();
-                $parts = $this->queries->build($kind, $period, $ids);
+                $parts = $this->queries->build($kind, $period);
                 if ($kind === 'reservations') {
                     $this->queries->reservationCounts($parts['base']);
                 }
@@ -105,8 +104,7 @@ class ReportCsvExports
                 }
             }, $name, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Length' => (string) $size,
                 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
-                'X-Report-Scope' => app(ReportingExclusions::class)->isConfigured()
-                    ? 'Test records listed in the reviewed manifest are excluded.' : 'All recorded requests are included.']);
+                'X-Report-Scope' => 'All recorded requests are included.']);
         } catch (Throwable $exception) {
             $file->close();
             throw $exception;

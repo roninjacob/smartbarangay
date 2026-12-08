@@ -38,14 +38,6 @@ class ReportsMariaDbSnapshotTest extends TestCase
         $this->initializeReports();
     }
 
-    protected function tearDown(): void
-    {
-        if (isset($this->manifest)) {
-            @unlink($this->manifest);
-        }
-        parent::tearDown();
-    }
-
     private function writeAfterRead(string $needle, Reservation $record, string $operation): void
     {
         DB::listen(function (QueryExecuted $event) use ($needle, $record, $operation) {
@@ -75,12 +67,12 @@ class ReportsMariaDbSnapshotTest extends TestCase
             'collections' => app(CollectionReports::class)->data($this->filters, $this->period),
             'checkins' => app(RecordedEventReports::class)->data('checkins', $this->filters, $this->period),
             'documents' => app(RecordedEventReports::class)->data('documents', $this->filters, $this->period)];
-        foreach (['reservations' => 7, 'collections' => 2, 'checkins' => 1, 'documents' => 1] as $kind => $count) {
+        foreach (['reservations' => 8, 'collections' => 3, 'checkins' => 2, 'documents' => 2] as $kind => $count) {
             $this->assertSame($count, $reports[$kind]['total'] ?? $reports[$kind]['count']);
-            $this->assertSame(1, $reports[$kind]['excluded']);
+            $this->assertArrayNotHasKey('excluded', $reports[$kind]);
             $this->assertCount($count, $this->csvRows($kind));
         }
-        $this->assertSame('0.30', $reports['collections']['amount']);
+        $this->assertSame('999.30', $reports['collections']['amount']);
         $this->assertSame(1, $reports['collections']['integrity_count']);
         $this->assertSame(1, $reports['checkins']['issues']);
         $this->assertSame(1, $reports['documents']['issues']);

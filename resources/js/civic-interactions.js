@@ -26,7 +26,7 @@ if (!document.querySelector('[data-print-document]')) {
 
     // Progressive disclosure on phones; the same GET forms and validation remain authoritative.
     const mobile = window.matchMedia('(max-width: 767px)');
-    document.querySelectorAll('form.request-filters,form.schedule-filters,form[data-worklist-filters],.report-controls form').forEach((form, index) => {
+    document.querySelectorAll('form.request-filters,form.schedule-filters,form[data-worklist-filters]').forEach((form, index) => {
         form.dataset.civicFilter = '';
         const toggle = document.createElement('button');
         toggle.type = 'button';
@@ -57,8 +57,7 @@ if (!document.querySelector('[data-print-document]')) {
         toggle.addEventListener('click', () => { expanded = !expanded; update(); });
         mobile.addEventListener('change', update);
         form.before(toggle);
-        // Reports already show the applied period below the filter panel.
-        if (!form.closest('.report-controls')) form.after(chips);
+        form.after(chips);
         update();
     });
 

@@ -56,6 +56,9 @@ class ReportChartPresenter
 
         return ['title' => $title, 'columns' => $columns, 'values' => $count <= 16,
             'ticks' => array_map(fn ($tick) => ['y' => round(226 - 200 * $tick / $top, 1), 'label' => number_format($tick)], $ticks),
+            'axis' => ['x' => ucfirst(self::BUCKET_NOUNS[$bucket]).' (Philippine time)', 'y' => ucfirst($nounPlural)],
+            'table' => ['headers' => [ucfirst(self::BUCKET_NOUNS[$bucket]), ucfirst($nounPlural)],
+                'rows' => array_map(fn ($row) => [$this->longLabel($row['label'], $bucket), number_format((int) $row['count'])], $series)],
             'summary' => implode(', ', array_map(fn ($column) => $column['title'], $columns))];
     }
 
@@ -89,6 +92,7 @@ class ReportChartPresenter
             : $leaders[0]['fullName'].' and '.(count($leaders) === 2 ? $leaders[1]['fullName'] : (count($leaders) - 1).' others').' are tied at the top';
 
         return ['title' => $title, 'bars' => $bars, 'height' => 24 + count($bars) * 46,
+            'table' => ['headers' => ['Service', 'Total'], 'rows' => array_map(fn ($bar) => [$bar['fullName'], $bar['display']], $bars)],
             'summary' => implode(', ', array_map(fn ($bar) => $bar['title'], $bars))];
     }
 
@@ -144,6 +148,8 @@ class ReportChartPresenter
             : $largest['percent'].'% of these requests are '.$largest['label'];
 
         return ['title' => $title, 'segments' => $segments, 'total' => $total,
+            'table' => ['headers' => ['Status', 'Requests', 'Share'],
+                'rows' => array_map(fn ($segment) => [$segment['label'], number_format($segment['count']), $segment['percent'].'%'], $segments)],
             'summary' => implode(', ', array_map(fn ($segment) => $segment['label'].' '.$segment['count'], $segments))];
     }
 
@@ -180,8 +186,17 @@ class ReportChartPresenter
             'points' => $points, 'path' => $path, 'gradient' => 'chart-area-'.substr(md5($path), 0, 8), 'area' => $path.' L'.end($points)['x'].' 226 L'.$points[0]['x'].' 226 Z',
             'peak' => ['x' => $peakPoint['x'], 'y' => max(round($peakPoint['y'] - 14, 1), 14), 'display' => ServiceFee::format($peakRow['amount'])],
             'ticks' => array_map(fn ($tick) => ['y' => round(226 - 200 * $tick / $top, 1), 'label' => '₱'.number_format($tick)], $ticks),
+            'axis' => ['x' => ucfirst(self::BUCKET_NOUNS[$bucket]).' (Philippine time)', 'y' => 'Amount collected'],
+            'table' => ['headers' => [ucfirst(self::BUCKET_NOUNS[$bucket]), 'Amount collected', 'Payments'],
+                'rows' => array_map(fn ($row) => [$this->longLabel($row['label'], $bucket), ServiceFee::format($row['amount']), number_format((int) ($row['count'] ?? 0))], $series)],
             'summary' => implode(', ', array_map(fn ($point) => $point['title'], $points)),
         ];
+    }
+
+    /** A bucket key ("2026-11", "2026-12-08") in words, as the chart titles use it. */
+    public function bucketLabel(string $label, string $bucket): string
+    {
+        return $this->longLabel($label, $bucket);
     }
 
     /** A rounded axis top and four even steps (0, a, 2a, 3a, 4a). */

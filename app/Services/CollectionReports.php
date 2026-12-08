@@ -12,20 +12,18 @@ class CollectionReports
     public function data(array $filters, array $period): array
     {
         return DB::transaction(function () use ($filters, $period) {
-            $ids = app(ReportingExclusions::class)->validatedIds();
             $queries = app(ReportQueries::class);
-            $parts = $queries->build('collections', $period, $ids);
+            $parts = $queries->build('collections', $period);
             $base = $parts['base'];
             $valid = $parts['valid'];
             $invalid = $parts['invalid'];
-            $excluded = (clone $parts['population'])->whereIn($parts['reservation_key'], $ids)->count();
             $sum = $queries->sumExpression();
             $summary = (clone $valid)->selectRaw("COUNT(*) AS transactions, $sum AS total_amount")->first();
             $amount = $queries->amount($summary->total_amount);
             $count = (int) $summary->transactions;
             $issues = $invalid->count();
             if ($base->count() !== $count + $issues) {
-                throw new RuntimeException(ReportingExclusions::UNAVAILABLE);
+                throw new RuntimeException(ReportQueries::RECONCILIATION_FAILED);
             }
 
             $days = (int) $period['start']->diffInDays($period['end']) + 1;
@@ -93,10 +91,10 @@ class CollectionReports
             $payments = $queries->details('collections', $query)
                 ->orderByDesc('reservation_payments.paid_at')->orderByDesc('reservation_payments.id')->paginate(15)->appends($filters);
             if ($payments->total() !== (($filters['view'] ?? 'valid') === 'integrity' ? $issues : $count)) {
-                throw new RuntimeException(ReportingExclusions::UNAVAILABLE);
+                throw new RuntimeException(ReportQueries::RECONCILIATION_FAILED);
             }
 
-            return ['amount' => $amount, 'count' => $count, 'integrity_count' => $issues, 'excluded' => $excluded,
+            return ['amount' => $amount, 'count' => $count, 'integrity_count' => $issues,
                 'series' => $series, 'bucket' => $bucket, 'peak' => (string) $peak->toScale(2), 'points' => implode(' ', $points),
                 'services' => $services, 'ranking' => $ranking, 'payments' => $payments];
         });
@@ -111,7 +109,7 @@ class CollectionReports
             $transactions += $row['count'];
         }
         if (! $sum->isEqualTo($amount) || $transactions !== $count) {
-            throw new RuntimeException(ReportingExclusions::UNAVAILABLE);
+            throw new RuntimeException(ReportQueries::RECONCILIATION_FAILED);
         }
     }
 }

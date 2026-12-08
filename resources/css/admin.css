@@ -6,66 +6,8 @@
     font-size: .85rem;
     overflow-wrap: anywhere;
 }
-.reservation-log-feed>li {
-    display: grid;
-    grid-template-columns: 32px minmax(150px,.7fr) minmax(0,1.5fr);
-    gap: 16px;
-    border: 1px solid var(--ds-border);
-    border-radius: 14px;
-    background: var(--ds-surface);
-    padding: 22px;
-}
-.activity-feed-marker {
-    width: 30px;
-    height: 30px;
-    border-radius: 10px;
-    background: var(--ds-soft);
-    color: var(--ds-ink);
-    display: grid;
-    place-items: center;
-}
-.activity-feed-marker svg {
-    width: 16px;
-    height: 16px;
-}
-.activity-context {
-    overflow-wrap: anywhere;
-    display: flex;
-    flex-direction: column;
-    gap: .35rem;
-    font-size: .9rem;
+.document-preview {
     min-width: 0;
-}
-.activity-context>a {
-    font-weight: 700;
-    text-decoration: none;
-}
-.reservation-log-feed .activity-content,
-.document-preview,
-.reservation-log-panel {
-    min-width: 0;
-}
-.reservation-log-feed {
-    display: grid;
-    gap: 14px;
-    min-width: 0;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-.activity-content {
-    padding-block: 4px;
-    min-width: 0;
-}
-.reservation-filters {
-    margin: 0;
-    padding: 0 1.25rem 1.5rem;
-}
-.reservation-filter-actions {
-    display: flex;
-    align-items: flex-end;
-    gap: .5rem;
-    flex-wrap: wrap;
 }
 .service-panel-heading {
     align-items: center;
@@ -161,17 +103,6 @@
     width: 18px;
     height: 18px;
 }
-.reservation-log-feed > li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    gap: 1.5rem;
-    padding: 1.25rem 1.5rem;
-    border-top: 1px solid var(--ds-border);
-    overflow-wrap: anywhere;
-}
-.activity-context a {
-    font-weight: 600;
-}
 .sb-review-box {
     margin-bottom: 20px;
 }
@@ -224,38 +155,6 @@
     display: grid;
     justify-items: end;
     gap: 4px;
-}
-
-@media(max-width:767px) {
-    .reservation-log-feed>li {
-        grid-template-columns: 28px minmax(0,1fr);
-        padding: 18px 16px;
-        gap: 10px;
-    }
-    .reservation-log-feed .activity-content {
-        grid-column: 2;
-    }
-}
-
-@media (max-width:767.98px) {
-    .reservation-log-feed {
-        padding: 12px 16px 20px;
-    }
-    .reservation-log-feed>li {
-        padding: 18px;
-        gap: 16px;
-    }
-}
-
-@media (max-width: 767.98px) {
-    .reservation-log-feed > li {
-        grid-template-columns: minmax(0, 1fr);
-        gap: .8rem;
-        padding: 1.1rem;
-    }
-    .reservation-log-panel .service-pagination {
-        align-items: flex-start;
-    }
 }
 
 @media (max-width: 575.98px) {

@@ -2,10 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Exceptions\ReportingConfigurationException;
 use App\Services\CollectionReports;
 use App\Services\RecordedEventReports;
-use App\Services\ReportingExclusions;
+use App\Services\ReportQueries;
 use App\Services\ReservationReports;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +19,7 @@ class CheckReporting extends Command
         {--start= : First Philippine calendar date (YYYY-MM-DD)}
         {--end= : Last Philippine calendar date, inclusive (YYYY-MM-DD)}';
 
-    protected $description = 'Read-only reporting configuration, schema and reconciliation diagnostics (no private data output)';
+    protected $description = 'Read-only reporting schema and reconciliation diagnostics (no private data output)';
 
     public function handle(): int
     {
@@ -37,7 +36,7 @@ class CheckReporting extends Command
 
         $filters = $custom ? ['period' => 'custom', ...$dates] : ['period' => 'month'];
         $period = app(ReservationReports::class)->period($filters);
-        $this->line('Read-only checks; no manifest approval or data repair is performed.');
+        $this->line('Read-only checks; no data repair is performed. All records are included.');
         $this->line('Configuration cache: '.(app()->configurationIsCached() ? 'cached' : 'not cached'));
         $this->line('Period (Asia/Manila): '.$period['start']->toDateString().' through '.$period['end']->toDateString());
 
@@ -62,12 +61,6 @@ class CheckReporting extends Command
             $this->info('Schema: PASS');
 
             return DB::transaction(function () use ($filters, $period) {
-                if (app(ReportingExclusions::class)->isConfigured()) {
-                    app(ReportingExclusions::class)->validatedIds();
-                    $this->info('Reviewed manifest and all fixture identities: PASS');
-                } else {
-                    $this->info('Configuration: no manifest (all records included)');
-                }
                 $failed = false;
                 foreach (['reservations', 'collections', 'checkins', 'documents'] as $kind) {
                     try {
@@ -84,10 +77,8 @@ class CheckReporting extends Command
                         if (($data['integrity_count'] ?? $data['issues'] ?? 0) > 0) {
                             $this->warn($kind.': period-bound data-quality issues exist; excluded from valid totals.');
                         }
-                    } catch (ReportingConfigurationException $exception) {
-                        throw $exception;
                     } catch (RuntimeException $exception) {
-                        $reason = $exception->getMessage() === ReportingExclusions::UNAVAILABLE
+                        $reason = $exception->getMessage() === ReportQueries::RECONCILIATION_FAILED
                             ? 'reconciliation_failed' : 'query_failed';
                         $this->error($kind.': '.$reason.' (no data changed).');
                         $failed = true;
@@ -96,8 +87,6 @@ class CheckReporting extends Command
 
                 return $failed ? self::FAILURE : self::SUCCESS;
             });
-        } catch (ReportingConfigurationException $exception) {
-            $this->error('Configuration: '.$exception->reason);
         } catch (Throwable) {
             // Never print SQL, connection details, row values, or exception messages.
             $this->error('database_or_schema_check_failed: verify database connectivity and schema privately.');

@@ -8,7 +8,6 @@ use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\ReportCsvFile;
-use App\Services\ReportingExclusions;
 use App\Services\ReportQueries;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
@@ -21,8 +20,6 @@ use Tests\TestCase;
 
 class ReportCsvExportsTest extends TestCase
 {
-    private string $manifest;
-
     private User $admin;
 
     private User $resident;
@@ -42,9 +39,6 @@ class ReportCsvExportsTest extends TestCase
         Artisan::call('migrate', ['--database' => 'sqlite', '--force' => true]);
         $this->withoutVite();
         $this->travelTo(CarbonImmutable::parse('2026-10-24 03:00:00', 'UTC'));
-        $this->manifest = tempnam(sys_get_temp_dir(), 'sb-csv-manifest-');
-        config(['reporting.manifest' => $this->manifest]);
-        $this->writeManifest();
         $this->admin = User::factory()->create(['role' => UserRole::Admin, 'is_active' => true]);
         $this->resident = User::factory()->create(['name' => 'Synthetic Resident', 'is_active' => true]);
         $this->service = Service::create(['name' => 'Synthetic Service', 'fee_amount' => '999.00']);
@@ -59,17 +53,9 @@ class ReportCsvExportsTest extends TestCase
 
     protected function tearDown(): void
     {
-        @unlink($this->manifest);
         $this->travelBack();
         DB::disconnect('sqlite');
         parent::tearDown();
-    }
-
-    private function writeManifest(array $entries = [], array $overrides = []): void
-    {
-        file_put_contents($this->manifest, json_encode(array_replace(['version' => 1, 'reviewed' => true,
-            'binding' => app(ReportingExclusions::class)->binding(), 'excluded_reservations' => $entries], $overrides)));
-        clearstatcache();
     }
 
     private function fixture(string $kind, string $time = '2026-10-24 00:00:00', array $overrides = [], string $amount = '0.10'): Reservation
@@ -92,12 +78,6 @@ class ReportCsvExportsTest extends TestCase
         }
 
         return $r;
-    }
-
-    private function tuple(Reservation $r): array
-    {
-        return ['reservation_id' => $r->id, 'user_id' => $r->user_id, 'service_id' => $r->service_id,
-            'schedule_id' => $r->schedule_id, 'created_at' => $r->getRawOriginal('created_at')];
     }
 
     private function download(string $kind, array $filters = [])
@@ -211,66 +191,18 @@ class ReportCsvExportsTest extends TestCase
     }
 
     #[DataProvider('kinds')]
-    public function test_exact_exclusions_not_names_or_current_activation_control_exports(string $kind): void
+    public function test_exports_include_every_record_regardless_of_names_or_current_activation(string $kind): void
     {
-        $excluded = $this->fixture($kind);
-        $kept = $this->fixture($kind);
-        $this->writeManifest([$this->tuple($excluded)]);
+        $first = $this->fixture($kind);
+        $last = $this->fixture($kind);
         $this->resident->update(['name' => 'TEST legitimate resident', 'is_active' => false]);
         $this->service->update(['is_active' => false]);
         $this->schedule->update(['date' => '2028-01-01']);
-        $rows = $this->rows($this->download($kind));
-        $this->assertCount(2, $rows);
-        $this->assertSame('Request #'.$kept->id, $rows[1][0]);
+        $response = $this->download($kind)->assertHeader('X-Report-Scope', 'All recorded requests are included.');
+        $rows = $this->rows($response);
+        $this->assertCount(3, $rows);
+        $this->assertSame(['Request #'.$last->id, 'Request #'.$first->id], [$rows[1][0], $rows[2][0]]);
         $this->assertSame('TEST legitimate resident', $rows[1][1]);
-    }
-
-    public static function manifestFailures(): array
-    {
-        $cases = [];
-        foreach (self::kinds() as [$kind]) {
-            foreach (['malformed', 'duplicate', 'identity', 'binding', 'unreviewed', 'object'] as $case) {
-                $cases[] = [$kind, $case];
-            }
-        }
-
-        return $cases;
-    }
-
-    #[DataProvider('manifestFailures')]
-    public function test_bad_manifest_fails_before_download_even_for_out_of_period_fixtures(string $kind, string $case): void
-    {
-        $r = $this->fixture($kind, '2025-01-01');
-        $this->fixture($kind);
-        $entry = $this->tuple($r);
-        $entries = [$entry];
-        $overrides = [];
-        if ($case === 'duplicate') {
-            $entries[] = $entry;
-        }
-        if ($case === 'identity') {
-            $entries[0]['created_at'] = '2025-01-02 00:00:00';
-        }
-        if ($case === 'binding') {
-            $overrides['binding'] = [];
-        }
-        if ($case === 'unreviewed') {
-            $overrides['reviewed'] = false;
-        }
-        if ($case === 'object') {
-            $overrides['excluded_reservations'] = new \stdClass;
-        }
-        $this->writeManifest($entries, $overrides);
-        if ($case === 'missing') {
-            unlink($this->manifest);
-        }
-        if ($case === 'malformed') {
-            file_put_contents($this->manifest, '{PRIVATE_MANIFEST');
-        }
-        $this->download($kind)->assertRedirect(route('admin.reports.'.$kind, ['period' => 'month']))->assertSessionHasErrors('export')->assertHeaderMissing('Content-Disposition');
-        foreach ($this->staged as $file) {
-            $this->assertFileDoesNotExist($file['path']);
-        }
     }
 
     #[DataProvider('kinds')]
@@ -367,11 +299,11 @@ class ReportCsvExportsTest extends TestCase
         config(['reporting.exports.max_bytes' => 26214400, 'reporting.exports.max_seconds' => 0.001]);
         $this->app->instance(ReportQueries::class, new class extends ReportQueries
         {
-            public function build(string $kind, array $period, array $ids): array
+            public function build(string $kind, array $period): array
             {
                 usleep(10000);
 
-                return parent::build($kind, $period, $ids);
+                return parent::build($kind, $period);
             }
         });
         $this->download('reservations')->assertRedirect()->assertSessionHasErrors('export')->assertHeaderMissing('Content-Disposition');

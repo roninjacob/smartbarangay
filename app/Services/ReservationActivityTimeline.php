@@ -31,9 +31,22 @@ class ReservationActivityTimeline
         return $this->ordered($this->query($reservationId), 'asc')->get()->map($this->normalize(...));
     }
 
-    public function paginate(array $filters = []): LengthAwarePaginator
+    /**
+     * Newest first, 15 per page. $period (from/until in UTC, end exclusive) narrows by activity time, status by the
+     * status a change moved to, actor by the account that recorded it; links keep every filter.
+     */
+    public function paginate(array $filters = [], ?array $period = null): LengthAwarePaginator
     {
         $query = $this->query(null, $filters['type'] ?? null);
+        if ($period !== null) {
+            $query->where('activity.occurred_at', '>=', $period['from'])->where('activity.occurred_at', '<', $period['until']);
+        }
+        if (($filters['status'] ?? null) !== null) {
+            $query->where('activity.to_status', $filters['status']);
+        }
+        if (($filters['actor'] ?? null) !== null) {
+            $query->where('activity.actor_id', (int) $filters['actor']);
+        }
         $search = trim($filters['search'] ?? '');
         if ($search !== '') {
             $query->where(function (Builder $query) use ($search) {
@@ -136,6 +149,7 @@ class ReservationActivityTimeline
             'qr_used' => $row->qr_usage === 'matched',
             'warning' => $row->qr_usage === 'unmatched' ? 'QR usage does not match a recorded completion timestamp and actor. Review original records.' : null,
             'source' => ['table' => self::SOURCES[$type], 'id' => (int) $row->source_id],
+            'from_status' => ReservationStatus::tryFrom($row->from_status ?? ''), 'to_status' => ReservationStatus::tryFrom($row->to_status ?? ''),
             'reservation_id' => (int) $row->reservation_id, 'resident' => $row->resident_name ?? 'Former account',
             'service' => $row->service_name ?? 'Unavailable service'];
     }
