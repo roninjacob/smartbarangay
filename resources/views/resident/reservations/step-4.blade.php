@@ -27,7 +27,7 @@
     </section>
 </div>
 
-<form method="POST" action="{{ route('resident.reservations.store') }}" enctype="multipart/form-data" class="rr-submit-form" data-service-submit>
+<form method="POST" action="{{ route('resident.reservations.store') }}" enctype="multipart/form-data" class="rr-submit-form">
     @csrf
     <input type="hidden" name="confirmation_token" value="{{ $draft['confirmation_token'] }}">
     <section class="rr-review-block" aria-labelledby="review-files">

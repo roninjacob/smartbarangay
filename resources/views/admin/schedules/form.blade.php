@@ -5,7 +5,7 @@
 <div class="row g-4">
     <div class="col-xl-8"><section class="dashboard-panel service-form-panel" aria-labelledby="schedule-form-heading">
         <div class="dashboard-panel-heading"><div><h2 id="schedule-form-heading">{{ $schedule->exists ? 'Appointment slot details' : 'Add an appointment slot' }}</h2><p class="panel-description">Set a date, time range and capacity for Barangay Calayo.</p></div></div>
-        <form method="POST" action="{{ $schedule->exists ? route('admin.schedules.update', $schedule) : route('admin.schedules.store') }}" class="service-form" data-service-submit>
+        <form method="POST" action="{{ $schedule->exists ? route('admin.schedules.update', $schedule) : route('admin.schedules.store') }}" class="service-form">
             @csrf
             @include('admin.schedules.return-context')
             @if($schedule->exists) @method('PUT')<input type="hidden" name="edit_revision" value="{{ is_string(old('edit_revision')) ? old('edit_revision') : $editRevision }}"> @endif

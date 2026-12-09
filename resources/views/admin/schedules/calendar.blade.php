@@ -89,9 +89,9 @@
                     <div class="admin-cal-actions" data-day-actions>
                         @if($day['closure'])
                             @if(! $day['closure']->isWeekly() && $day['closure']->start_date->isSameDay($day['date']) && $day['closure']->end_date?->isSameDay($day['date']))
-                                <form method="POST" action="{{ route('admin.schedules.closures.destroy', $day['closure']) }}" data-service-submit data-day-reopen>@csrf @method('DELETE')<input type="hidden" name="calendar_date" value="{{ $day['key'] }}"><button type="submit" class="btn btn-outline-primary" data-saving-label="Reopening…">Reopen this day</button></form>
+                                <form method="POST" action="{{ route('admin.schedules.closures.destroy', $day['closure']) }}" data-day-reopen>@csrf @method('DELETE')<input type="hidden" name="calendar_date" value="{{ $day['key'] }}"><button type="submit" class="btn btn-outline-primary" data-saving-label="Reopening…">Reopen this day</button></form>
                             @elseif($day['closure']->isWeekly())
-                                <form method="POST" action="{{ route('admin.schedules.open-days.store') }}" data-service-submit data-day-open>@csrf<input type="hidden" name="date" value="{{ $day['key'] }}"><input type="hidden" name="calendar_date" value="{{ $day['key'] }}"><button type="submit" class="btn btn-outline-primary" data-saving-label="Opening…">Open this day</button><span class="d-block small text-secondary mt-1">Adds an open day; the weekly closure stays for other dates.</span></form>
+                                <form method="POST" action="{{ route('admin.schedules.open-days.store') }}" data-day-open>@csrf<input type="hidden" name="date" value="{{ $day['key'] }}"><input type="hidden" name="calendar_date" value="{{ $day['key'] }}"><button type="submit" class="btn btn-outline-primary" data-saving-label="Opening…">Open this day</button><span class="d-block small text-secondary mt-1">Adds an open day; the weekly closure stays for other dates.</span></form>
                             @else
                                 <p class="admin-cal-note mb-0" data-day-range>Closed by the range {{ $day['closure']->label() }}. Ranges are not split here; remove the range in <a href="#closed-days">Holidays and closed days</a>.</p>
                             @endif
@@ -99,7 +99,7 @@
                             {{-- The reason opens under the button; the shared confirm dialog asks once more before the day closes. --}}
                             <details class="admin-cal-expand" data-day-close-toggle @if($errors->closeDay->any()) open @endif>
                                 <summary class="btn btn-sm btn-secondary"><x-app-icon name="ban"/>Close this day</summary>
-                                <form method="POST" action="{{ route('admin.schedules.closures.store') }}" class="admin-cal-form" data-service-submit data-day-close
+                                <form method="POST" action="{{ route('admin.schedules.closures.store') }}" class="admin-cal-form" data-day-close
                                     data-confirm="Close {{ $day['date']->format('l, F j') }}?" data-confirm-detail="{{ $day['bookings'] > 0 ? $day['bookings'].' active '.($day['bookings'] === 1 ? 'booking' : 'bookings').' will be kept; contact these residents. ' : '' }}Residents cannot book this day while it is closed." data-confirm-action="Close this day">
                                     @csrf<input type="hidden" name="type" value="dates"><input type="hidden" name="start_date" value="{{ $day['key'] }}"><input type="hidden" name="day_panel" value="1"><input type="hidden" name="calendar_date" value="{{ $day['key'] }}">
                                     @if($errors->closeDay->any())<div class="alert alert-danger py-2" role="alert">{{ $errors->closeDay->first() }}</div>@endif
@@ -110,7 +110,7 @@
                                 </form>
                             </details>
                             @if($daySlots === [] && ! $officeDay)
-                                <form method="POST" action="{{ route('admin.schedules.days.sessions', $day['key']) }}" class="admin-cal-form" data-service-submit data-day-open-sessions>
+                                <form method="POST" action="{{ route('admin.schedules.days.sessions', $day['key']) }}" class="admin-cal-form" data-day-open-sessions>
                                     @csrf
                                     <h4 class="h6 mb-2">Open this day</h4>
                                     @if($errors->openSessions->any())<div class="alert alert-danger py-2" role="alert">{{ $errors->openSessions->first() }}</div>@endif
@@ -132,7 +132,7 @@
                 @endif
 
                 @if($daySlots !== [] && ! $day['isPast'])
-                    <form method="POST" action="{{ route('admin.schedules.days.capacity', $day['key']) }}" class="admin-cal-form mt-3" data-service-submit data-day-capacity>
+                    <form method="POST" action="{{ route('admin.schedules.days.capacity', $day['key']) }}" class="admin-cal-form mt-3" data-day-capacity>
                         @csrf @method('PATCH')
                         <h4 class="admin-cal-form-title">Change capacity for this day</h4>
                         @if($errors->dayCapacity->any())<div class="alert alert-danger py-2" role="alert">{{ $errors->dayCapacity->first() }}</div>@endif
@@ -157,7 +157,7 @@
                             <div class="admin-cal-slot-actions">
                                 @if($row['schedule']->is_active || ! $row['started'])
                                     @php($withBookings = $row['schedule']->is_active && $row['booked']->isNotEmpty())
-                                    <form method="POST" action="{{ route('admin.schedules.status', $row['schedule']) }}" data-service-submit
+                                    <form method="POST" action="{{ route('admin.schedules.status', $row['schedule']) }}"
                                         @if($withBookings) data-confirm="Turn off {{ $cal->slotLabel($row['schedule']) }}?" data-confirm-detail="Keep {{ $row['booked']->count() }} active {{ $row['booked']->count() === 1 ? 'booking' : 'bookings' }} and turn off this session. No new bookings are taken; contact these residents." data-confirm-action="Turn off" @endif>
                                         @csrf @method('PATCH')<input type="hidden" name="return_filters[calendar]" value="{{ $day['key'] }}"><input type="hidden" name="is_active" value="{{ $row['schedule']->is_active ? '0' : '1' }}">
                                         {{-- The server requires this confirmation when bookings exist; the confirm dialog fills it in. --}}

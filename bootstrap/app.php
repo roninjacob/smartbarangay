@@ -13,8 +13,10 @@ use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Illuminate\Session\Middleware\AuthenticateSession;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -70,6 +72,24 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
         $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'token']);
+
+        // 419 on a form (06H): go back to the same-site page the form came from and keep what was typed (never
+        // passwords, tokens or files), with a friendly message. Anything else gets the errors/419 page.
+        $exceptions->render(function (HttpException $exception, Request $request) {
+            if ($exception->getStatusCode() !== 419 || ! $exception->getPrevious() instanceof TokenMismatchException
+                || $request->isMethod('GET') || $request->expectsJson() || ! $request->hasSession()) {
+                return null;
+            }
+            $referer = (string) $request->headers->get('referer');
+            if ($referer === '' || parse_url($referer, PHP_URL_HOST) !== $request->getHost()
+                || rtrim(strtok($referer, '#'), '/') === rtrim($request->url(), '/')) {
+                return null;
+            }
+
+            return redirect()->to($referer)
+                ->withInput($request->except(['_token', '_method', 'current_password', 'password', 'password_confirmation', 'token']))
+                ->with('session_expired', 'This page was open for a long time, so it was not sent. We kept what you typed: check it and send it again.');
+        });
 
         $exceptions->render(function (InvalidSignatureException $exception, Request $request) {
             if ($request->routeIs('verification.verify')) {

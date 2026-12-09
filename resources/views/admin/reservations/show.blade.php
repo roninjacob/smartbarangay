@@ -47,7 +47,7 @@
                     @if($detail->status() === \App\Enums\ReservationStatus::ReadyForPickup && $paymentStatus === \App\Enums\PaymentStatus::FeeNotRecorded)
                         <p class="app-note">This historical reservation has no recorded fee and retains the legacy completion workflow.</p>
                     @endif
-                    <form method="POST" action="{{ route('admin.reservations.status', $reservation) }}" data-service-submit @if($detail->status() === \App\Enums\ReservationStatus::Approved) data-ready-modal @endif>
+                    <form method="POST" action="{{ route('admin.reservations.status', $reservation) }}" @if($detail->status() === \App\Enums\ReservationStatus::Approved) data-ready-modal @endif>
                         @csrf @method('PATCH')
                         <input type="hidden" name="expected_status" value="{{ $detail->status()->value }}">
                         <label class="form-label" for="next-status">Next status</label>
@@ -154,7 +154,7 @@
             @if($detail->canReject())
                 <div class="rq-more-item" data-more-action="reject">
                     <h3>Reject request</h3>
-                    <form method="POST" action="{{ route('admin.reservations.status', $reservation) }}" data-service-submit
+                    <form method="POST" action="{{ route('admin.reservations.status', $reservation) }}"
                           data-confirm="Reject request #{{ $reservation->id }}?" data-confirm-detail="The resident is told the request was rejected and reads your explanation." data-confirm-action="Reject request">
                         @csrf @method('PATCH')
                         <input type="hidden" name="expected_status" value="{{ $detail->status()->value }}">

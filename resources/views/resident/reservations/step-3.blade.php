@@ -85,7 +85,7 @@
             <x-ui.action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-secondary"><x-app-icon name="chevron-left"/>Back</a></x-ui.action-bar>
         @else
             @if(! $bookableSessions && $selected['note'])<p class="rc-note">{{ $selected['note'] }}</p>@endif
-            <form method="POST" action="{{ route('resident.reservations.schedule.select') }}" data-service-submit>
+            <form method="POST" action="{{ route('resident.reservations.schedule.select') }}">
                 @csrf
                 <fieldset class="m-0 p-0 border-0"><legend class="visually-hidden">Choose a session on {{ $selected['heading'] }}</legend>
                     <div class="rc-cards">

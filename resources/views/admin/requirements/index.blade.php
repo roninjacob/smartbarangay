@@ -24,7 +24,7 @@
                         @if($requirement->attachments_exists)
                             <span class="sv-row-note">Residents uploaded this file, so it stays.</span>
                         @else
-                            <form method="POST" action="{{ route('admin.services.requirements.destroy', [$service, $requirement]) }}" data-service-submit
+                            <form method="POST" action="{{ route('admin.services.requirements.destroy', [$service, $requirement]) }}"
                                 data-confirm="Delete requirement?" data-confirm-detail="Delete {{ $requirement->name }} from this service? This permanently removes the requirement. The service and other requirements stay the same." data-confirm-action="Delete Requirement">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-ghost sv-danger-link" data-saving-label="Deleting…" aria-label="Delete {{ $requirement->name }}"><x-app-icon name="trash"/>Delete</button>
@@ -39,7 +39,7 @@
 </x-ui.card>
 
 <x-ui.card title="Add a requirement" subtitle="It appears for new requests right away." heading-id="add-requirement-heading">
-    <form method="POST" action="{{ route('admin.services.requirements.store', $service) }}" data-service-submit>
+    <form method="POST" action="{{ route('admin.services.requirements.store', $service) }}">
         @csrf
         @include('admin.requirements.fields', ['prefix' => 'requirement'])
         <div class="sv-form-foot"><button class="btn btn-primary" type="submit" data-saving-label="Adding…"><x-app-icon name="plus"/>Add Requirement</button></div>

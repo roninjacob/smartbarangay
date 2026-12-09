@@ -18,7 +18,7 @@
             @else
                 <p class="sv-inline-warning"><x-app-icon name="alert"/>Replace this legacy file with a PDF to preview or print blank templates.</p>
             @endif
-            <form method="POST" action="{{ route('admin.services.template.destroy', $service) }}" data-service-submit
+            <form method="POST" action="{{ route('admin.services.template.destroy', $service) }}"
                 data-confirm="Remove the certificate PDF?" data-confirm-detail="Removal applies to the current master PDF only. Requests already made keep their own copy, and the service stays." data-confirm-action="Remove Template">
                 @csrf @method('DELETE')
                 <input type="hidden" name="template_id" value="{{ $service->documentTemplate->id }}">
@@ -36,7 +36,7 @@
     @if($service->fee_amount === null)
         <p class="sv-inline-warning"><x-app-icon name="alert"/>Save a fee in step 1 before uploading a file. <a href="{{ route('admin.services.edit', $service) }}">Go to Details &amp; fee</a></p>
     @else
-        <form method="POST" action="{{ route('admin.services.update', $service) }}" enctype="multipart/form-data" class="sv-upload" data-service-submit>
+        <form method="POST" action="{{ route('admin.services.update', $service) }}" enctype="multipart/form-data" class="sv-upload">
             @csrf @method('PUT')
             <input type="hidden" name="edit_revision" value="{{ $editRevision }}">
             <input type="hidden" name="name" value="{{ $service->name }}">
@@ -58,7 +58,7 @@
     @if($template)<p @class(['sv-callout', 'is-ok' => $readiness === 'Ready for new document requests.']) role="status">{{ $readiness }}</p>@endif
     @if($template && ! $template->matchesCurrentPdf())<p class="sv-callout is-warn" role="status">The official PDF has changed, was removed, or its original integrity evidence is unavailable. Needs reconfiguration. New document requests are blocked until this configuration is reviewed against the current master.</p>@endif
     @if($template && ! $template->matchesCurrentPdf() && $pdfAvailable)
-        <form method="POST" action="{{ route('admin.services.document-configuration.update', $service) }}" class="sv-callout-form" data-service-submit>
+        <form method="POST" action="{{ route('admin.services.document-configuration.update', $service) }}" class="sv-callout-form">
             @csrf @method('PATCH')
             <input type="hidden" name="version" value="{{ $template->version }}">
             <input type="hidden" name="is_active" value="0"><input type="hidden" name="reconfigure" value="1">
@@ -71,7 +71,7 @@
     @if(!$template && !$pdfAvailable)
         <x-ui.empty-state icon="document" title="Upload an official PDF first"><p>Upload the certificate PDF above, then come back here to fill it in automatically.</p></x-ui.empty-state>
     @else
-        <form method="POST" action="{{ $template ? route('admin.services.document-configuration.update', $service) : route('admin.services.document-configuration.store', $service) }}" class="sv-inline-form" data-service-submit>
+        <form method="POST" action="{{ $template ? route('admin.services.document-configuration.update', $service) : route('admin.services.document-configuration.store', $service) }}" class="sv-inline-form">
             @csrf
             @if($template) @method('PATCH')<input type="hidden" name="version" value="{{ $template->version }}">
             @else<input type="hidden" name="pdf_id" value="{{ $service->documentTemplate->id }}"><input type="hidden" name="pdf_revision" value="{{ $service->documentTemplate->revision() }}">@endif
@@ -117,7 +117,7 @@
                     </div>
                     <div class="sv-row-actions">
                         <a class="btn btn-sm btn-secondary" href="{{ route('admin.services.document-fields.edit', [$service, $field]) }}" aria-label="Edit {{ $field->label }}"><x-app-icon name="edit"/>Edit</a>
-                        <form method="POST" action="{{ route('admin.services.document-fields.destroy', [$service, $field]) }}" data-service-submit
+                        <form method="POST" action="{{ route('admin.services.document-fields.destroy', [$service, $field]) }}"
                             data-confirm="Delete {{ $field->label }}?" data-confirm-detail="The detail and its place on the certificate are removed. The official PDF and past requests stay the same." data-confirm-action="Delete Field">
                             @csrf @method('DELETE')
                             <input type="hidden" name="version" value="{{ $template->version }}">

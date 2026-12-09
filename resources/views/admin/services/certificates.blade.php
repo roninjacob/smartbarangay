@@ -22,7 +22,7 @@
             <p class="sv-publish-title">{{ $service->is_active ? 'Active: residents can request it' : 'Inactive: hidden from residents' }}</p>
             <p class="sv-publish-text">{{ $service->is_active ? 'Deactivating keeps every past request and record.' : ($setup->activationWarning() ?? 'Everything is ready. Activate it so residents can request it.') }}</p>
         </div>
-        <form method="POST" action="{{ route('admin.services.status', $service) }}" data-service-submit
+        <form method="POST" action="{{ route('admin.services.status', $service) }}"
             @if($service->is_active) data-confirm="Deactivate {{ $service->name }}?" data-confirm-detail="Residents can no longer request it. Existing requests and records are kept." data-confirm-action="Deactivate"
             @elseif($setup->activationWarning()) data-confirm="Activate {{ $service->name }}?" data-confirm-detail="{{ $setup->activationWarning() }}" data-confirm-action="Activate anyway" data-confirm-tone="primary" @endif>
             @csrf @method('PATCH')

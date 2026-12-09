@@ -6,7 +6,7 @@
             <span class="sched-card-line">Bookings already made on these days are kept.</span></span>
     </div>
     <div class="sched-card-body">
-        <form method="POST" action="{{ route('admin.schedules.closures.store') }}" class="sched-close-form" data-service-submit data-closure-form>
+        <form method="POST" action="{{ route('admin.schedules.closures.store') }}" class="sched-close-form" data-closure-form>
             @csrf
             @foreach($calendarReturn as $name => $return)@if($return !== null)<input type="hidden" name="{{ $name }}" value="{{ $return }}">@endif @endforeach
             @if($errors->closure->any())<div class="alert alert-danger" role="alert">{{ $errors->closure->first() }}</div>@endif
@@ -23,13 +23,13 @@
                 @foreach($closures as $closure)
                     <li data-closure-item="{{ $closure->id }}">
                         <div class="min-w-0"><strong>{{ $closure->label() }}</strong><span class="d-block small text-secondary text-break">{{ $closure->reason }}</span></div>
-                        <form method="POST" action="{{ route('admin.schedules.closures.destroy', $closure) }}" data-service-submit>@csrf @method('DELETE')@foreach($calendarReturn as $name => $return)@if($return !== null)<input type="hidden" name="{{ $name }}" value="{{ $return }}">@endif @endforeach<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove closure: {{ $closure->label() }}" data-saving-label="Removing…">Remove</button></form>
+                        <form method="POST" action="{{ route('admin.schedules.closures.destroy', $closure) }}">@csrf @method('DELETE')@foreach($calendarReturn as $name => $return)@if($return !== null)<input type="hidden" name="{{ $name }}" value="{{ $return }}">@endif @endforeach<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove closure: {{ $closure->label() }}" data-saving-label="Removing…">Remove</button></form>
                     </li>
                 @endforeach
                 @foreach($openDays as $openDay)
                     <li data-open-day-item="{{ $openDay->id }}">
                         <div class="min-w-0"><strong>Open day: {{ $openDay->date->format('M j, Y') }}</strong>@if($openDay->reason)<span class="d-block small text-secondary text-break">{{ $openDay->reason }}</span>@endif</div>
-                        <form method="POST" action="{{ route('admin.schedules.open-days.destroy', $openDay) }}" data-service-submit>@csrf @method('DELETE')@foreach($calendarReturn as $name => $return)@if($return !== null)<input type="hidden" name="{{ $name }}" value="{{ $return }}">@endif @endforeach<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove open day {{ $openDay->date->format('M j, Y') }}" data-saving-label="Removing…">Remove</button></form>
+                        <form method="POST" action="{{ route('admin.schedules.open-days.destroy', $openDay) }}">@csrf @method('DELETE')@foreach($calendarReturn as $name => $return)@if($return !== null)<input type="hidden" name="{{ $name }}" value="{{ $return }}">@endif @endforeach<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove open day {{ $openDay->date->format('M j, Y') }}" data-saving-label="Removing…">Remove</button></form>
                     </li>
                 @endforeach
             </ul>

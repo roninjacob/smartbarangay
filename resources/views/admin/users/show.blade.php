@@ -160,7 +160,7 @@
                 <h3 id="account-access-heading" class="ui-card-title"><x-app-icon :name="$resident->is_active ? 'alert' : 'check-circle'"/>Account access</h3>
                 <p class="app-note">{{ $resident->is_active ? 'Deactivating prevents this Resident from signing in or continuing to use protected pages. Existing reservations and transaction records remain preserved.' : 'Activating allows this Resident to sign in again. Email verification is still required before accessing protected Resident pages.' }}</p>
                 @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
-                <form method="POST" action="{{ route('admin.users.status', $resident) }}" data-service-submit
+                <form method="POST" action="{{ route('admin.users.status', $resident) }}"
                     data-confirm="{{ $resident->is_active ? 'Deactivate '.$resident->name.'?' : 'Activate '.$resident->name.'?' }}"
                     data-confirm-detail="{{ $resident->is_active ? 'I confirm this Resident should be deactivated. They cannot sign in until an admin activates the account again; their requests and records stay.' : 'I confirm this Resident should be activated. They can sign in again; email verification is still required.' }}"
                     data-confirm-action="{{ $resident->is_active ? 'Deactivate account' : 'Activate account' }}" @unless($resident->is_active) data-confirm-tone="primary" @endunless>

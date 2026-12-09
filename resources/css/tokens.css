@@ -23,6 +23,8 @@
     --ds-border: #E1E7F0;
     --ds-border-strong: #CFD8E5;
     --ds-input-border: #C3CEDD;
+    /* Signed-in form fields (06H): 3:1 against surface and soft (WCAG 1.4.11); was --ds-border at 1.24:1. */
+    --ds-field-border: #7D8BA0;
     --ds-ink: #14213D;
     --ds-text: #344257;
     --ds-muted: #566479;
@@ -44,6 +46,10 @@
     --ds-danger-text: #B42318;
     --ds-on-danger: #FFFFFF;
     --ds-focus: #1E4E8C;
+    /* Disabled and busy controls (06H): solid colours instead of 50% opacity, which fell to 2.5:1. Muted on soft = 5.7:1. */
+    --ds-disabled-fg: var(--ds-muted);
+    --ds-disabled-bg: var(--ds-soft);
+    --ds-disabled-border: var(--ds-border);
 
     /* Wordmark signature: "Smart" in primary blue, "Barangay" in gold (3:1 or more for the large bold wordmark).
        Light: a deep gold derived from the logo gold (#A8740C, 4.06:1 on white). On the blue brand panel of the
@@ -173,6 +179,7 @@
     --ds-border: #22314B;
     --ds-border-strong: #31466A;
     --ds-input-border: #3A5075;
+    --ds-field-border: #5D769C;
     --ds-ink: #EEF3FA;
     --ds-text: #C9D4E3;
     --ds-muted: #A1AFC4;

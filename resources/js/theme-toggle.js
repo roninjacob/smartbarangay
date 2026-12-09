@@ -1,4 +1,4 @@
-import { THEME_STORAGE_KEY, nextTheme, normalizeTheme, preferenceFormData } from './theme-toggle-helpers';
+import { ACCOUNT_THEME_STORAGE_KEY, THEME_STORAGE_KEY, nextTheme, normalizeTheme, preferenceFormData } from './theme-toggle-helpers';
 import { prefersReducedMotion } from './motion';
 
 // Light/dark toggle on the public and account pages.
@@ -13,6 +13,14 @@ function applyTheme(theme) {
 // The head script may already have applied a browser-saved theme; reflect it on the buttons.
 if (toggles.length) applyTheme(normalizeTheme(document.documentElement.getAttribute('data-bs-theme')));
 
+// Keep a copy of a signed-in user's account theme for the error pages, which never ask the server (06H).
+function rememberAccountTheme(theme) {
+    try { window.localStorage.setItem(ACCOUNT_THEME_STORAGE_KEY, normalizeTheme(theme)); } catch { /* storage unavailable */ }
+}
+if (toggles.some((button) => button.dataset.themeSaveUrl)) {
+    rememberAccountTheme(document.documentElement.getAttribute('data-bs-theme'));
+}
+
 toggles.forEach((button) => {
     button.addEventListener('click', async () => {
         const previous = normalizeTheme(document.documentElement.getAttribute('data-bs-theme'));
@@ -26,7 +34,10 @@ toggles.forEach((button) => {
         applyTheme(theme);
         const saveUrl = button.dataset.themeSaveUrl;
         if (!saveUrl) {
-            try { window.localStorage.setItem(THEME_STORAGE_KEY, theme); } catch { /* storage unavailable: session-only */ }
+            try {
+                window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+                window.localStorage.removeItem(ACCOUNT_THEME_STORAGE_KEY); // the newest choice wins on error pages
+            } catch { /* storage unavailable: session-only */ }
             return;
         }
         const token = document.querySelector('meta[name="csrf-token"]')?.content;
@@ -39,6 +50,7 @@ toggles.forEach((button) => {
                 body: new URLSearchParams(preferenceFormData(theme, token)),
             });
             if (!response.ok || !response.redirected) applyTheme(previous);
+            else rememberAccountTheme(theme);
         } catch {
             applyTheme(previous);
         }

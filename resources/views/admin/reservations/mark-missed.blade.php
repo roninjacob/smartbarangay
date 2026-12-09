@@ -1,6 +1,6 @@
 {{-- Admin "Mark as missed": records the missed visit and cancels the request. The shared confirm dialog gives the
      required confirm_mark_missed; without JavaScript the checkbox below asks for it instead. --}}
-<form method="POST" action="{{ route('admin.reservations.mark-missed.store', $reservation) }}" class="{{ $compact ?? false ? 'text-start' : 'mt-3' }}" data-service-submit
+<form method="POST" action="{{ route('admin.reservations.mark-missed.store', $reservation) }}" class="{{ $compact ?? false ? 'text-start' : 'mt-3' }}"
       data-confirm="Mark request #{{ $reservation->id }} as missed?" data-confirm-detail="I confirmed the resident missed the appointment. This cancels the request and frees the slot." data-confirm-action="Mark as missed">
     @csrf
     <input type="hidden" name="expected_status" value="{{ $reservation->status->value }}">

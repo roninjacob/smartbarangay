@@ -7,7 +7,7 @@
     </div>
     <details class="sched-card-details" @if($officeForm->open()) open @endif data-office-editor>
     <summary class="sched-card-edit">{{ $officeHours['saved'] ? 'Edit office hours' : 'Set up office hours' }}</summary>
-    <form method="POST" action="{{ route('admin.schedules.office-hours.update') }}" class="sched-card-body" data-service-submit>
+    <form method="POST" action="{{ route('admin.schedules.office-hours.update') }}" class="sched-card-body" data-unsaved-warning>
         @csrf @method('PUT')
         @foreach($calendarReturn as $name => $return)@if($return !== null)<input type="hidden" name="{{ $name }}" value="{{ $return }}">@endif @endforeach
         <p class="app-note mb-3">Sessions are added for the next {{ $windowDays }} days and kept up to date every night.</p>

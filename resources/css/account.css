@@ -118,6 +118,27 @@ img.pf-photo-img[data-profile-preview] { animation: pf-pop var(--ds-dur) var(--d
 .residency-banner .residency-banner-message { margin-top: 10px; padding: 10px 12px; border-radius: var(--ds-radius-sm); background: var(--ds-surface); }
 .residency-banner .residency-banner-meta { margin-top: 6px; color: var(--ds-muted); font-size: 12px; }
 
+/* Change password (06H): show/hide toggle, live rules and strength hint. */
+.pf-password .pf-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 575.98px) { .pf-password .pf-fields { grid-template-columns: 1fr; } }
+.pf-password .password-field { position: relative; }
+.pf-password .password-field .form-control { padding-right: 76px; }
+.pf-password .password-toggle { position: absolute; top: 50%; right: 2px; min-width: 60px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ds-primary); font-size: .875rem; font-weight: 700; transform: translateY(-50%); }
+.pf-password .password-toggle:hover, .pf-password .password-toggle[aria-pressed="true"] { background: var(--ds-tint); }
+.pf-password .is-invalid ~ .password-toggle { right: 34px; }
+.pf-password-strength { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.pf-strength-bar { position: relative; flex: 1; max-width: 220px; height: 6px; overflow: hidden; border-radius: 999px; background: var(--ds-soft); }
+.pf-strength-bar > span { position: absolute; inset: 0 auto 0 0; width: 25%; border-radius: inherit; background: var(--ds-st-rejected-fg); transition: width .2s ease, background-color .2s ease; }
+.pf-password-strength[data-level="fair"] .pf-strength-bar > span { width: 50%; background: var(--ds-accent-text); }
+.pf-password-strength[data-level="good"] .pf-strength-bar > span { width: 75%; background: var(--ds-primary); }
+.pf-password-strength[data-level="strong"] .pf-strength-bar > span { width: 100%; background: var(--ds-st-completed-fg); }
+.pf-strength-label { color: var(--ds-text); font-size: 13px; font-weight: 700; }
+.pf-password-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 6px 16px; margin: 14px 0 0; padding: 0; list-style: none; color: var(--ds-text); font-size: 13.5px; }
+.pf-password-rules li { display: flex; align-items: center; gap: 8px; }
+.pf-password-rules .app-icon { flex: 0 0 18px; width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: var(--ds-soft); color: transparent; }
+.pf-password-rules li.is-met { color: var(--ds-ink); }
+.pf-password-rules li.is-met .app-icon { background: var(--ds-st-completed-bg); color: var(--ds-st-completed-fg); }
+
 @media (min-width: 992px) {
     .pf-layout { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); }
     .pf-photo { position: sticky; top: calc(var(--ds-topbar-height) + 16px); }
@@ -130,6 +151,7 @@ img.pf-photo-img[data-profile-preview] { animation: pf-pop var(--ds-dur) var(--d
     .pf-actions .btn { flex: 1 1 100%; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
+    .pf-strength-bar > span { transition: none; }
     img.pf-photo-img[data-profile-preview] { animation: none; }
     .pf-avatar-edit:hover { transform: none; }
 }

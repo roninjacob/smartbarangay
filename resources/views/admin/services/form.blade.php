@@ -1,6 +1,6 @@
 @extends('admin.services.setup')
 @section('setup')
-<form method="POST" action="{{ $service->exists ? route('admin.services.update', $service) : route('admin.services.store') }}" class="sv-form" data-service-submit>
+<form method="POST" action="{{ $service->exists ? route('admin.services.update', $service) : route('admin.services.store') }}" class="sv-form" data-unsaved-warning data-error-summary>
     @csrf
     @if($service->exists) @method('PUT')<input type="hidden" name="edit_revision" value="{{ is_string(old('edit_revision')) ? old('edit_revision') : $editRevision }}"> @endif
     @if($errors->any())<div class="alert alert-danger" role="alert">Please correct the highlighted fields. @error('edit_revision')<p class="mb-2 mt-2">{{ $message }}</p><a class="btn btn-secondary" href="{{ route('admin.services.edit', $service) }}">Reload current details</a>@enderror</div>@endif

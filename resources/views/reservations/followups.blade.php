@@ -20,7 +20,7 @@
         <p class="app-note">This legacy request has no preserved appointment snapshot. Its current schedule cannot establish a historical missed appointment.</p>
     @endif
     @if($isOffice && ! $reviewBlock && $markMissedBlock)
-        <form class="mt-3" method="POST" action="{{ route('admin.reservations.missed.store', $reservation) }}" data-service-submit>
+        <form class="mt-3" method="POST" action="{{ route('admin.reservations.missed.store', $reservation) }}">
             @csrf
             <label class="form-label" for="missed-notes">Office attendance review note (Admin only)</label>
             <textarea id="missed-notes" class="form-control" name="notes" rows="2" maxlength="1000" required></textarea>
@@ -34,7 +34,7 @@
         <p><strong>Resident's reason:</strong> {{ $openCancellation->reason }}</p>
         @if($isOffice)
             @if($cancellationBlock)<div class="alert alert-info">Approval blocked: {{ $cancellationBlock }} You may decline the request with an explanation.</div>@endif
-            <form method="POST" action="{{ route('admin.reservations.cancellation-requests.review', [$reservation, $openCancellation->id]) }}" data-service-submit>
+            <form method="POST" action="{{ route('admin.reservations.cancellation-requests.review', [$reservation, $openCancellation->id]) }}">
                 @csrf
                 <input type="hidden" name="expected_status" value="{{ $reservation->status->value }}">
                 <label class="form-label" for="cancel-decision">Cancellation decision</label>
@@ -46,7 +46,7 @@
         @endif
     @elseif(! $isOffice && ! $cancellationBlock)
         <h3 class="rv-subheading">Need to stop this request?</h3><p class="app-note">Processing has started. Request cancellation and wait for the office decision. Submitting this form does not cancel the reservation.</p>
-        <form method="POST" action="{{ route('resident.reservations.cancellation-requests.store', $reservation) }}" data-service-submit>
+        <form method="POST" action="{{ route('resident.reservations.cancellation-requests.store', $reservation) }}">
             @csrf
             <label for="followup-reason" class="form-label">Reason for cancellation</label><textarea class="form-control" id="followup-reason" name="reason" maxlength="1000" rows="3" required>{{ is_string(old('reason')) ? old('reason') : '' }}</textarea>
             @error('reason')<p class="text-danger">{{ $message }}</p>@enderror

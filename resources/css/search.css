@@ -28,6 +28,7 @@
 .gs-message { display: grid; gap: 4px; padding: 22px 18px; text-align: center; }
 .gs-message[hidden] { display: none; }
 .gs-message b { color: var(--ds-ink); }
+.gs-retry { justify-self: center; min-height: 40px; margin-top: 8px; }
 .gs-message span { color: var(--ds-muted); font-size: 13px; }
 .gs-footer:empty { display: none; }
 .gs-footer { padding: 6px; border-top: 1px solid var(--ds-border); }

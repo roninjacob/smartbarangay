@@ -84,7 +84,9 @@
      server-rendered, so it is there without JavaScript; toast.js slides it in and out. --}}
 <div class="ui-toasts" id="ui-toasts" aria-live="polite">
     @if(session('status'))<x-ui.toast title="Done" :message="session('status')"/>@endif
-    @if($errors->any())<x-ui.toast tone="error" title="Not saved" :message="$errors->first()"/>@endif
+    @if(session('session_expired'))<x-ui.toast tone="error" title="Not sent yet" :message="session('session_expired')"/>@endif
+    @if($errors->any())<x-ui.toast tone="error" title="Not saved" :message="$errors->first()"/>
+    @elseif($errors->passwordChange->any())<x-ui.toast tone="error" title="Password not changed" :message="$errors->passwordChange->first()"/>@endif
 </div>
 @if($shellUser->role === \App\Enums\UserRole::Resident)
     <x-resident-mobile-navigation :user="$shellUser" :picture="$shellPicture"/>

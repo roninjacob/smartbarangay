@@ -1,16 +1,12 @@
-@extends('layouts.auth-action', ['icon' => 'warning'])
-@section('title', 'Access restricted')
-@section('heading', 'This area is restricted.')
-@section('form')
-@php($viewer = auth()->user()?->role instanceof \App\Enums\UserRole ? auth()->user() : null)
-@if(($exception?->getMessage() ?? '') === \App\Enums\ResidencyStatus::BLOCKED_MESSAGE)
-    <p class="au-card-lead">{{ \App\Enums\ResidencyStatus::BLOCKED_MESSAGE }}</p>
-    <div class="au-actions">
-        <a href="{{ route('resident.profile.edit') }}" class="btn btn-primary btn-lg w-100">Review residency status</a>
-        <a href="{{ $viewer ? route($viewer->entryRouteName()) : route('home') }}" class="btn btn-outline-secondary btn-lg w-100">{{ $viewer ? 'Back to dashboard' : 'Back to home' }}</a>
-    </div>
+@extends('errors::shell')
+@section('title', 'No access')
+@section('code', '403')
+@section('icon')<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>@endsection
+@if($residencyMessage)
+    @section('heading', 'Residency approval needed')
+    @section('message')<p>{{ $residencyMessage }}</p>@endsection
+    @section('primary')<a class="btn btn-primary" href="{{ route('resident.profile.edit') }}">Review residency status</a>@endsection
 @else
-    <p class="au-card-lead">Your account does not have access to this page.</p>
-    <a href="{{ $viewer ? route($viewer->entryRouteName()) : route('home') }}" class="btn btn-primary btn-lg w-100">{{ $viewer ? 'Back to dashboard' : 'Back to home' }}</a>
+    @section('heading', 'You can’t open this page')
+    @section('message')<p>This area is restricted. Your account does not have access to this page.</p><p class="hint">If you think this is a mistake, ask the barangay office.</p>@endsection
 @endif
-@endsection

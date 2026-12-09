@@ -35,6 +35,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GeneratedReservationDocumentController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReservationAttachmentController;
 use App\Http\Controllers\ReservationDocumentPreviewController;
@@ -101,6 +102,7 @@ Route::middleware('auth')->group(function () {
             Route::put('/demographics', [ProfileController::class, 'updateDemographics'])->block(10, 10)->name('demographics.update');
             Route::get('/', [ProfileController::class, 'edit'])->name('edit');
             Route::put('/', [ProfileController::class, 'update'])->block(10, 10)->name('update');
+            Route::put('/password', [PasswordController::class, 'update'])->middleware('throttle:password-change')->name('password.update');
             Route::get('/picture', [ProfileController::class, 'picture'])->name('picture');
             Route::post('/picture', [ProfileController::class, 'updatePicture'])->block(10, 10)->name('picture.update');
             Route::delete('/picture', [ProfileController::class, 'destroyPicture'])->block(10, 10)->name('picture.destroy');
@@ -174,6 +176,7 @@ Route::middleware('auth')->group(function () {
             ->whereNumber(['reservation', 'attachment'])->name('reservations.attachments.download');
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('/profile', [ProfileController::class, 'update'])->block(10, 10)->name('profile.update');
+        Route::put('/profile/password', [PasswordController::class, 'update'])->middleware('throttle:password-change')->name('profile.password.update');
         Route::get('/profile/picture', [ProfileController::class, 'picture'])->name('profile.picture');
         Route::post('/profile/picture', [ProfileController::class, 'updatePicture'])->block(10, 10)->name('profile.picture.update');
         Route::delete('/profile/picture', [ProfileController::class, 'destroyPicture'])->block(10, 10)->name('profile.picture.destroy');

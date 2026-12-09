@@ -27,7 +27,7 @@
                         <td data-label="Status"><x-ui.badge :tone="$row['sitio']->is_active ? 'ok' : 'neutral'" :icon="$row['sitio']->is_active ? 'check-circle' : 'ban'">{{ $row['sitio']->is_active ? 'Active' : 'Inactive' }}</x-ui.badge></td>
                         <td class="st-actions">
                             <a class="btn btn-sm btn-ghost" href="#sitio-rename-{{ $row['sitio']->id }}" data-dialog-open="sitio-rename-{{ $row['sitio']->id }}" aria-label="Rename {{ $row['sitio']->name }}"><x-app-icon name="edit"/>Rename</a>
-                            <form method="POST" action="{{ route('admin.sitios.status', $row['sitio']) }}" data-service-submit
+                            <form method="POST" action="{{ route('admin.sitios.status', $row['sitio']) }}"
                                 data-confirm="{{ $row['sitio']->is_active ? 'Deactivate' : 'Activate' }} {{ $row['sitio']->name }}?"
                                 data-confirm-detail="{{ $row['sitio']->is_active ? 'Residents already in this sitio keep it. It is no longer offered to new residents.' : 'Residents can choose this sitio again when they register or update their profile.' }}"
                                 data-confirm-action="{{ $row['sitio']->is_active ? 'Deactivate sitio' : 'Activate sitio' }}" @unless($row['sitio']->is_active) data-confirm-tone="primary" @endunless>
@@ -38,7 +38,7 @@
                                 <button class="btn btn-sm btn-secondary" type="submit" data-saving-label="Saving…" aria-label="{{ $row['sitio']->is_active ? 'Deactivate' : 'Activate' }} {{ $row['sitio']->name }}">{{ $row['sitio']->is_active ? 'Deactivate' : 'Activate' }}</button>
                             </form>
                             @if($row['deletable'])
-                                <form method="POST" action="{{ route('admin.sitios.destroy', $row['sitio']) }}" data-service-submit
+                                <form method="POST" action="{{ route('admin.sitios.destroy', $row['sitio']) }}"
                                     data-confirm="Delete {{ $row['sitio']->name }}?" data-confirm-detail="No resident uses this sitio. Deleting removes it from the list." data-confirm-action="Delete sitio">
                                     @csrf @method('DELETE')
                                     <input type="hidden" name="confirm_delete" value="" data-confirm-value="1">
@@ -65,7 +65,7 @@
 
 {{-- Small dialogs. With JavaScript they open as modals; without it the link's #target shows them in the page. --}}
 <dialog class="st-dialog" id="sitio-add" aria-labelledby="sitio-add-title" @if($reopen === 'add') data-dialog-autoopen @endif>
-    <form method="POST" action="{{ route('admin.sitios.store') }}" class="st-dialog-body" data-service-submit>
+    <form method="POST" action="{{ route('admin.sitios.store') }}" class="st-dialog-body">
         @csrf
         <h2 class="st-dialog-title" id="sitio-add-title">Add a sitio</h2>
         <div class="ui-field">
@@ -81,7 +81,7 @@
 </dialog>
 @foreach($sitios as $row)
     <dialog class="st-dialog" id="sitio-rename-{{ $row['sitio']->id }}" aria-labelledby="sitio-rename-title-{{ $row['sitio']->id }}" @if($reopen === 'rename-'.$row['sitio']->id) data-dialog-autoopen @endif>
-        <form method="POST" action="{{ route('admin.sitios.update', $row['sitio']) }}" class="st-dialog-body" data-service-submit>
+        <form method="POST" action="{{ route('admin.sitios.update', $row['sitio']) }}" class="st-dialog-body">
             @csrf @method('PATCH')
             <h2 class="st-dialog-title" id="sitio-rename-title-{{ $row['sitio']->id }}">Rename {{ $row['sitio']->name }}</h2>
             <div class="ui-field">

@@ -1,6 +1,6 @@
 @extends('admin.services.setup')
 @section('setup')
-<form method="POST" action="{{ $field->exists ? route('admin.services.document-fields.update', [$service, $field]) : route('admin.services.document-fields.store', $service) }}" class="sv-field-form" data-builder-field data-service-submit>
+<form method="POST" action="{{ $field->exists ? route('admin.services.document-fields.update', [$service, $field]) : route('admin.services.document-fields.store', $service) }}" class="sv-field-form" data-builder-field data-unsaved-warning>
     @csrf @if($field->exists) @method('PUT') @endif
     <input type="hidden" name="version" value="{{ $template->version }}">
     @if($errors->any())<div class="alert alert-danger" role="alert"><strong>Please correct these settings.</strong><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
@@ -80,7 +80,7 @@
 
     <x-ui.action-bar class="sv-actions">
         <a class="btn btn-secondary" href="{{ route('admin.services.document-configuration.index', $service) }}">Cancel</a>
-        <button class="btn btn-primary" type="submit" data-saving-label="Saving…"><x-app-icon name="check"/>Save Field</button>
+        <button class="btn btn-primary" type="submit" data-saving-label="Saving…"><x-app-icon name="check"/>Save field</button>
     </x-ui.action-bar>
 </form>
 @endsection
