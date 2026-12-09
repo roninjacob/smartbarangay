@@ -288,7 +288,7 @@ class ReservationNotificationsTest extends TestCase
         $this->postJson('/admin/qr-verification', ['payload' => 'invalid'])->assertJsonPath('valid', false);
         app(CheckInReservations::class)->record($r, $admin, app(CheckInReservations::class)->evidence($ticket, $admin));
         $this->get(route('admin.reservations.show', $r))->assertOk();
-        $this->get(route('admin.reservation-logs.index'))->assertOk();
+        $this->get(route('admin.activity-log.index'))->assertOk();
         $this->assertDatabaseCount('notifications', 0);
         $this->assertDatabaseCount('checkin_logs', 1);
         $this->assertNull($ticket->fresh()->used_at);

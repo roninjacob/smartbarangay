@@ -7,6 +7,7 @@ use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
 use App\Services\AccountNotifications;
 use App\Services\ResidentIdentity;
+use App\Support\SearchTerm;
 use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -159,6 +160,15 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(ReservationStatusHistory::class, 'changed_by');
     }
 
+    /** The account id for an email address typed on a sign-in or reset form, or null when none matches. */
+    public static function idForEmail(mixed $email): ?int
+    {
+        $email = is_string($email) ? strtolower(trim($email)) : '';
+        $id = $email === '' || strlen($email) > 255 ? null : static::query()->where('email', $email)->value('id');
+
+        return $id === null ? null : (int) $id;
+    }
+
     public function scopeResidents(Builder $query): Builder
     {
         return $query->where('role', UserRole::Resident->value);
@@ -174,6 +184,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function scopeNotifiableAdmins(Builder $query): Builder
     {
         return $query->where('role', UserRole::Admin->value)->where('is_active', true)->whereNotNull('email_verified_at');
+    }
+
+    /** Top-bar search: name, email or contact number, with typed % and _ matching themselves. */
+    public function scopeMatchingSearch(Builder $query, string $term): Builder
+    {
+        SearchTerm::whereContains($query, ['users.name', 'users.email', 'users.contact_number'], $term);
+
+        return $query;
     }
 
     /** Name, email or contact number. */

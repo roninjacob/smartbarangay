@@ -5,6 +5,8 @@ import './email-verification';
 import './dashboard';
 import './services';
 import './report-print';
+import './activity-log';
+import './global-search';
 import './sitios';
 import './document-preview';
 import './reservations';

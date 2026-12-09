@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\BarangayOfficialsController;
 use App\Http\Controllers\Admin\CertificatePrintController;
 use App\Http\Controllers\Admin\CollectionReportController;
@@ -15,11 +16,11 @@ use App\Http\Controllers\Admin\ReportExportController;
 use App\Http\Controllers\Admin\ReservationCheckInController;
 use App\Http\Controllers\Admin\ReservationController as AdminReservationController;
 use App\Http\Controllers\Admin\ReservationDocumentController;
-use App\Http\Controllers\Admin\ReservationLogController;
 use App\Http\Controllers\Admin\ReservationPaymentController;
 use App\Http\Controllers\Admin\ReservationReportController;
 use App\Http\Controllers\Admin\ScheduleCalendarController;
 use App\Http\Controllers\Admin\ScheduleController;
+use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\ServiceCertificateController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\ServiceDocumentTemplateController;
@@ -188,7 +189,10 @@ Route::middleware('auth')->group(function () {
         Route::patch('/users/{user}/residency', [AdminUserController::class, 'reviewResidency'])
             ->whereNumber('user')->middleware('throttle:residency-review')->name('users.residency');
         Route::get('/reservations', [AdminReservationController::class, 'index'])->name('reservations.index');
-        Route::get('/reservation-logs', [ReservationLogController::class, 'index'])->name('reservation-logs.index');
+        Route::get('/activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');
+        Route::get('/activity-log/export', [ActivityLogController::class, 'export'])->middleware('throttle:10,1')->name('activity-log.export');
+        Route::get('/search', [SearchController::class, 'index'])->middleware('throttle:60,1')->name('search.index');
+        Route::get('/search/suggest', [SearchController::class, 'suggest'])->middleware('throttle:search-suggest')->name('search.suggest');
         Route::post('/reservations/{reservation}/payment', [ReservationPaymentController::class, 'store'])->whereNumber('reservation')->name('reservations.payment.store');
         Route::post('/reservations/{reservation}/check-in', [ReservationCheckInController::class, 'store'])->whereNumber('reservation')->name('reservations.check-in.store');
         Route::post('/reservations/{reservation}/cancellation-requests/{cancellation}/review', [ReservationFollowupController::class, 'reviewCancellation'])->whereNumber(['reservation', 'cancellation'])->middleware('throttle:10,1')->name('reservations.cancellation-requests.review');

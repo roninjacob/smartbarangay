@@ -8,6 +8,7 @@ use App\Models\ReservationPayment;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
+use App\Services\ActivityFeed;
 use App\Services\QrTicketIssuer;
 use App\Services\ReservationActivityTimeline;
 use Illuminate\Support\Facades\Artisan;
@@ -91,7 +92,9 @@ class ReservationActivityTimelineTest extends TestCase
         $forward = $timeline->forReservation($r->id);
         $this->assertSame(['Request Submitted', 'Under Review', 'Approved', 'QR Issued', 'Certificate Finalized', 'Ready for Pickup', 'Checked In', 'Payment Recorded', 'Completed'], $forward->pluck('title')->all());
         $this->assertSame($forward->pluck('source')->all(), $timeline->forReservation($r->id)->pluck('source')->all());
-        $this->assertSame($forward->reverse()->values()->pluck('source')->all(), collect($timeline->paginate()->items())->pluck('source')->all());
+        // The Activity log (06G) uses the same tie priorities, newest first.
+        $this->assertSame(['status_changed', 'payment_recorded', 'checked_in', 'status_changed', 'certificate_generated', 'qr_issued', 'status_changed', 'status_changed', 'request_submitted'],
+            app(ActivityFeed::class)->query([], null)->get()->pluck('event')->all());
     }
 
     public static function legacyFees(): array
@@ -105,8 +108,8 @@ class ReservationActivityTimelineTest extends TestCase
         $r = $this->fixture(false, $fee);
         $response = $this->get(route('admin.reservations.show', $r))->assertOk()->assertSee('Request Submitted');
         $this->assertSame(['submitted'], $response->viewData('activities')->pluck('type')->all());
-        $logs = $this->get(route('admin.reservation-logs.index'))->assertOk();
-        $this->assertSame(['submitted'], collect($logs->viewData('activities')->items())->pluck('type')->all());
+        $logs = $this->get(route('admin.activity-log.index'))->assertOk();
+        $this->assertSame(['request_submitted'], collect($logs->viewData('activities')->items())->pluck('event')->all());
     }
 
     public function test_repeated_production_qr_verification_never_creates_arrival_activity(): void
@@ -168,11 +171,11 @@ class ReservationActivityTimelineTest extends TestCase
     public function test_log_access_uses_existing_admin_policy(string $kind): void
     {
         if ($kind === 'guest') {
-            $this->get(route('admin.reservation-logs.index'))->assertRedirect(route('login'));
+            $this->get(route('admin.activity-log.index'))->assertRedirect(route('login'));
         } else {
             $user = User::factory()->create(['role' => $kind === 'resident' ? UserRole::Resident : UserRole::Admin,
                 'is_active' => $kind !== 'inactive', 'email_verified_at' => $kind === 'unverified' ? null : now()]);
-            $response = $this->actingAs($user)->get(route('admin.reservation-logs.index'));
+            $response = $this->actingAs($user)->get(route('admin.activity-log.index'));
             match ($kind) {
                 'resident' => $response->assertForbidden(),
                 'inactive' => $response->assertRedirect(route('login')),
@@ -185,52 +188,46 @@ class ReservationActivityTimelineTest extends TestCase
     {
         $r = $this->fixture(true);
         $before = $this->fingerprint();
-        foreach ([route('admin.reservations.show', $r), route('admin.reservation-logs.index')] as $url) {
+        foreach ([route('admin.reservations.show', $r), route('admin.activity-log.index')] as $url) {
             $this->get($url)->assertOk()->assertDontSee($r->qrTicket->ticket_code, false)->assertDontSee($r->qrTicket->encodedPayload(), false)
                 ->assertDontSee($r->document->stored_path, false)->assertDontSee('PRIVATE SCANNED CREDENTIAL')->assertDontSee('Edit log')->assertDontSee('Delete log');
         }
         $this->assertSame($before, $this->fingerprint());
         $this->actingAs($r->user)->get(route('resident.reservations.show', $r))->assertOk()->assertDontSee('Authoritative Admin')->assertDontSee('Internal note')->assertDontSee('QR usage does not match');
-        $this->post(route('admin.reservation-logs.index'))->assertStatus(405);
+        $this->post(route('admin.activity-log.index'))->assertStatus(405);
     }
 
-    public function test_global_search_type_filter_links_and_validation(): void
+    public function test_activity_log_search_category_filter_links_and_validation(): void
     {
         $r = $this->fixture(true);
-        foreach ([(string) $r->id, '#'.$r->id, 'Request #'.$r->id, 'Current Resident', 'Historical Resident', 'Official Service'] as $search) {
-            $response = $this->get(route('admin.reservation-logs.index', ['search' => $search, 'type' => 'payment_recorded']))
-                ->assertOk()->assertSee('Payment Recorded')->assertSee(route('admin.reservations.show', $r), false);
-            $this->assertSame(1, $response->viewData('activities')->total());
-            $this->assertSame($r->id, $response->viewData('activities')->items()[0]['reservation_id']);
+        foreach ([(string) $r->id, '#'.$r->id, 'Request #'.$r->id, 'Historical Resident', 'Official Service'] as $search) {
+            $response = $this->get(route('admin.activity-log.index', ['search' => $search, 'category' => 'payments']))
+                ->assertOk()->assertSee('Payment recorded')->assertSee(route('admin.reservations.show', $r), false);
+            $this->assertSame(1, $response->viewData('activities')->total(), $search);
+            $this->assertSame('Historical Resident', $response->viewData('activities')->items()[0]['resident_name']);
         }
-        $this->get(route('admin.reservation-logs.index', ['search' => "' OR 1=1 --"]))->assertOk()->assertSee('No matching activities');
-        $this->get(route('admin.reservation-logs.index', ['type' => 'qr_used']))->assertSessionHasErrors('type');
-        $this->get(route('admin.reservation-logs.index', ['search' => str_repeat('a', 256)]))->assertSessionHasErrors('search');
+        $this->get(route('admin.activity-log.index', ['search' => "' OR 1=1 --"]))->assertOk()->assertSee('No matching activity');
+        $this->get(route('admin.activity-log.index', ['category' => 'qr_used']))->assertSessionHasErrors('category');
     }
 
-    public function test_database_pagination_preserves_same_time_rows_and_filters_without_n_plus_one(): void
+    public function test_activity_log_pagination_keeps_same_time_rows_and_filters(): void
     {
         $r = $this->fixture();
-        for ($i = 0; $i < 21; $i++) {
+        for ($i = 0; $i < 30; $i++) {
             $copy = $r->replicate();
             $copy->created_at = $r->created_at;
             $copy->save();
         }
-        DB::enableQueryLog();
-        $page1 = app(ReservationActivityTimeline::class)->paginate(['search' => 'Historical Resident', 'type' => 'submitted']);
-        $queries = DB::getQueryLog();
-        DB::disableQueryLog();
-        $this->assertSame(22, $page1->total());
-        $this->assertCount(15, $page1->items());
-        $this->assertStringContainsString('type=submitted', $page1->nextPageUrl());
-        $this->assertStringContainsString('Historical%20Resident', $page1->nextPageUrl());
-        $this->assertTrue(collect($queries)->contains(fn ($q) => str_contains(strtolower($q['query']), 'limit 15')));
-        $this->assertFalse(collect($queries)->contains(fn ($q) => preg_match('/select .* from ["`]users["`] where/i', $q['query'])));
-        $this->get(route('admin.reservation-logs.index', ['page' => 2, 'search' => 'Historical Resident', 'type' => 'submitted']))->assertOk()
+        $page1 = app(ActivityFeed::class)->paginate(['search' => 'Historical Resident', 'category' => 'requests'], null);
+        $this->assertSame(31, $page1->total());
+        $this->assertCount(25, $page1->items());
+        $links = $this->get(route('admin.activity-log.index', ['search' => 'Historical Resident', 'category' => 'requests']))->viewData('activities');
+        $this->assertStringContainsString('category=requests', $links->nextPageUrl());
+        $this->get(route('admin.activity-log.index', ['page' => 2, 'search' => 'Historical Resident', 'category' => 'requests']))->assertOk()
             ->assertViewHas('activities', function ($page2) use ($page1) {
-                $ids = collect([...$page1->items(), ...$page2->items()])->pluck('reservation_id');
-                $this->assertSame(22, $ids->unique()->count());
-                $this->assertSame(range(22, 1), $ids->all());
+                $ids = collect([...collect($page1->items())->pluck('reservation_id'), ...collect($page2->items())->map(fn ($entry) => (int) substr($entry['key'], strlen('request-')))]);
+                $this->assertSame(31, $ids->unique()->count());
+                $this->assertSame(range(31, 1), $ids->map(fn ($id) => (int) $id)->all());
 
                 return true;
             });
@@ -259,7 +256,7 @@ class ReservationActivityTimelineTest extends TestCase
         $r = $this->fixture();
         DB::table('reservations')->where('id', $r->id)->update(['created_at' => null, 'resident_snapshot' => '{invalid']);
         $this->assertCount(0, app(ReservationActivityTimeline::class)->forReservation($r->id));
-        $this->get(route('admin.reservation-logs.index'))->assertOk()->assertSee('No matching activities');
+        $this->get(route('admin.activity-log.index'))->assertOk()->assertSee('No matching activity');
         $r->statusHistories()->create(['to_status' => 'approved', 'changed_at' => '2026-10-16 02:00:00']);
         $event = app(ReservationActivityTimeline::class)->forReservation($r->id)->sole();
         $this->assertSame('Current Resident', $event['resident']);

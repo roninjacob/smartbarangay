@@ -99,11 +99,9 @@ class ResidencyProfileChanges
         $oldStatus = $user->residency_status;
         $oldRevision = $user->residency_revision;
         if ($material === []) {
-            $log = new AuditLog;
-            $log->forceFill(['user_id' => $user->id, 'action' => self::ACTION, 'target_id' => $user->id,
-                'old_values' => ['residency_status' => $oldStatus->value, 'residency_revision' => $oldRevision, 'fields' => $before],
-                'new_values' => ['residency_status' => $oldStatus->value, 'residency_revision' => $oldRevision, 'fields' => $after],
-                'created_at' => now('UTC')])->save();
+            app(ActivityRecorder::class)->record(self::ACTION, $user->id, $user->id,
+                ['residency_status' => $oldStatus->value, 'residency_revision' => $oldRevision, 'fields' => $before],
+                ['residency_status' => $oldStatus->value, 'residency_revision' => $oldRevision, 'fields' => $after]);
 
             return false;
         }
@@ -114,12 +112,9 @@ class ResidencyProfileChanges
         }
         // Material edits also invalidate an Admin's open form while review is pending.
         $user->residency_revision++;
-        $log = new AuditLog;
-        $log->forceFill(['user_id' => $user->id, 'action' => self::ACTION, 'target_id' => $user->id,
-            'old_values' => ['residency_status' => $oldStatus->value, 'residency_revision' => $oldRevision, 'fields' => $before],
-            'new_values' => ['residency_status' => $user->residency_status->value,
-                'residency_revision' => $user->residency_revision, 'fields' => $after],
-            'created_at' => now('UTC')])->save();
+        app(ActivityRecorder::class)->record(self::ACTION, $user->id, $user->id,
+            ['residency_status' => $oldStatus->value, 'residency_revision' => $oldRevision, 'fields' => $before],
+            ['residency_status' => $user->residency_status->value, 'residency_revision' => $user->residency_revision, 'fields' => $after]);
 
         return $oldStatus === ResidencyStatus::Approved;
     }

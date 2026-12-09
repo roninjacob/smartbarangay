@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\PasswordResetLinkRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Models\User;
+use App\Services\ActivityRecorder;
 use App\Services\PasswordSessionRevocation;
+use App\Support\ActivityEvents;
+use App\Support\Mask;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -25,8 +28,11 @@ class PasswordResetController extends Controller
         return view('auth.forgot-password');
     }
 
-    public function send(PasswordResetLinkRequest $request): RedirectResponse
+    public function send(PasswordResetLinkRequest $request, ActivityRecorder $activity): RedirectResponse
     {
+        $email = $request->validated('email');
+        $activity->security(ActivityEvents::PASSWORD_RESET_REQUESTED, $request, null, User::idForEmail($email),
+            ['identifier' => Mask::email($email)]);
         try {
             Password::sendResetLink($this->verifiedCredentials($request->validated()));
         } catch (TransportExceptionInterface $exception) {

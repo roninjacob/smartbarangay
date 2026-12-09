@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\ActivityCategory;
 use App\Enums\ResidencyStatus;
 use App\Models\User;
 use Illuminate\Console\Command;
@@ -102,7 +103,6 @@ class CleanupUnverifiedUsers extends Command
             'qr_tickets' => ['used_by'],
             'service_document_templates' => ['uploaded_by'],
             'document_templates' => ['created_by'],
-            'audit_logs' => ['user_id'],
             'residency_reviews' => ['user_id', 'reviewed_by'],
             'users' => ['residency_reviewed_by'],
             'reservation_cancellation_requests' => ['requested_by', 'reviewed_by'],
@@ -118,6 +118,11 @@ class CleanupUnverifiedUsers extends Command
             if ($query->exists()) {
                 return true;
             }
+        }
+
+        // Sign-in and password events are not history: they keep the masked details and lose only the account link.
+        if (DB::table('audit_logs')->where('user_id', $user->id)->where('category', '!=', ActivityCategory::Security->value)->exists()) {
+            return true;
         }
 
         // Protect material-profile audit history even if its actor is a different account.

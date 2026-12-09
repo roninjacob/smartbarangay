@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ReservationStatus;
 use App\Services\ReservationFollowups;
+use App\Support\SearchTerm;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 use LogicException;
 
 class Reservation extends Model
@@ -276,6 +278,36 @@ class Reservation extends Model
             $query->whereHas('user', fn (Builder $user) => $user->where('name', 'like', '%'.$search.'%'))
                 ->orWhereHas('service', fn (Builder $service) => $service->where('name', 'like', '%'.$search.'%'));
         }));
+    }
+
+    /**
+     * SQL for the resident name saved when the request was submitted, for read models that join reservations as
+     * $alias. Legacy rows may have no snapshot, so malformed JSON is guarded before the name is extracted.
+     */
+    public static function snapshotResidentNameSql(string $alias): string
+    {
+        if (! preg_match('/\A[a-z_]+\z/', $alias)) {
+            throw new LogicException('Unsafe table alias.');
+        }
+        $value = "JSON_EXTRACT(CASE WHEN JSON_VALID($alias.resident_snapshot) THEN $alias.resident_snapshot ELSE '{}' END, '$.resident_name')";
+
+        return DB::getDriverName() === 'sqlite' ? $value : 'JSON_UNQUOTE('.$value.')';
+    }
+
+    /**
+     * Top-bar search: request number ("#12"), QR ticket number, resident name or service name. Typed % and _
+     * match themselves (SearchTerm escapes them).
+     */
+    public function scopeMatchingSearch(Builder $query, string $term): Builder
+    {
+        return $query->where(function (Builder $query) use ($term) {
+            if (($number = SearchTerm::requestNumber($term)) !== null) {
+                $query->orWhere('reservations.id', $number);
+            }
+            $query->orWhereHas('qrTicket', fn (Builder $ticket) => SearchTerm::whereContains($ticket, ['qr_tickets.ticket_code'], $term))
+                ->orWhereHas('user', fn (Builder $user) => SearchTerm::whereContains($user, ['users.name'], $term))
+                ->orWhereHas('service', fn (Builder $service) => SearchTerm::whereContains($service, ['services.name'], $term));
+        });
     }
 
     /** Resident search: service name, or a request number such as "#12". */

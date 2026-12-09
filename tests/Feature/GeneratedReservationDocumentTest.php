@@ -186,6 +186,9 @@ class GeneratedReservationDocumentTest extends TestCase
         $this->get(route('admin.reservations.show', $reservation))->assertSee('Preview Generated Document')->assertSee('Template Version')->assertDontSee('Generate Certificate');
         $this->get(route('admin.reservations.generated.show', $reservation))->assertOk()->assertDontSee($document->stored_path, false);
         $this->get(route('admin.reservations.generated.download', $reservation))->assertOk()->assertHeader('Content-Disposition', 'attachment; filename="Certificate.pdf"');
+        // 06G: the download is in the Activity log (who and which request); viewing the PDF inline is not.
+        $download = DB::table('audit_logs')->where('action', 'certificate_downloaded')->sole();
+        $this->assertSame([auth()->id(), $reservation->id, 'certificates'], [(int) $download->user_id, (int) $download->target_id, $download->category]);
         // Residents, including the owner, never receive the finalized PDF online.
         foreach ([$resident, User::factory()->create(['role' => UserRole::Resident, 'is_active' => true])] as $user) {
             $this->actingAs($user);

@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
 use App\Models\Reservation;
+use App\Services\ActivityRecorder;
 use App\Services\GeneratedReservationDocuments;
+use App\Support\ActivityEvents;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -52,10 +54,11 @@ class GeneratedReservationDocumentController extends Controller
         ]);
     }
 
-    public function download(Request $request, string $reservation, GeneratedReservationDocuments $documents): Response
+    public function download(Request $request, string $reservation, GeneratedReservationDocuments $documents, ActivityRecorder $activity): Response
     {
         $response = $this->pdf($request, $reservation, $documents);
         $response->headers->set('Content-Disposition', 'attachment; filename="Certificate.pdf"');
+        $activity->record(ActivityEvents::CERTIFICATE_DOWNLOADED, $request->user()->id, (int) $reservation, [], ['reservation' => (int) $reservation]);
 
         return $response;
     }

@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Enums\UserRole;
-use App\Models\AuditLog;
 use App\Models\OfficeHour;
 use App\Models\Schedule;
 use App\Models\User;
@@ -248,9 +247,7 @@ class OfficeHoursSessions
     /** One summary audit entry per admin-triggered run (audit_logs needs an admin; the daily command only reports its counts). */
     private function recordRun(User $admin, array $counts): void
     {
-        $log = new AuditLog;
-        $log->forceFill(['user_id' => $admin->id, 'action' => self::AUDIT_ACTION, 'target_id' => 0,
-            'old_values' => [], 'new_values' => $counts, 'created_at' => now('UTC')])->save();
+        app(ActivityRecorder::class)->record(self::AUDIT_ACTION, $admin->id, 0, [], $counts);
     }
 
     private function previousDay(int $day): int

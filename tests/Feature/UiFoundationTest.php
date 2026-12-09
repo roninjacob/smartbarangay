@@ -58,7 +58,7 @@ class UiFoundationTest extends TestCase
         foreach ([
             'admin.home', 'admin.reservations.index', 'admin.schedules.calendar', 'admin.users.index',
             'admin.services.index', 'admin.sitios.index', 'admin.reports.reservations', 'admin.reports.collections',
-            'admin.reports.checkins', 'admin.reports.documents', 'admin.reservation-logs.index',
+            'admin.reports.checkins', 'admin.reports.documents', 'admin.activity-log.index',
             'admin.qr-verification.index', 'admin.iot-dashboard.index',
         ] as $routeName) {
             $this->assertStringContainsString('href="'.route($routeName).'"', $nav, $routeName);

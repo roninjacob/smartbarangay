@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\SpreadsheetCell;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,8 @@ class ReportCsvExports
         $started = hrtime(true);
         $file = app(ReportCsvFile::class);
         try {
-            $size = DB::transaction(function () use ($kind, $filters, $period, $file, $started) {
+            $written = 0;
+            $size = DB::transaction(function () use ($kind, $filters, $period, $file, $started, &$written) {
                 $this->checkLimits($file, $started);
                 $parts = $this->queries->build($kind, $period);
                 if ($kind === 'reservations') {
@@ -39,7 +41,6 @@ class ReportCsvExports
                 }
                 $this->writeRow($file, $this->headers($kind), $started);
                 $details = $this->queries->details($kind, $query);
-                $written = 0;
                 $amount = BigDecimal::zero();
                 $lastTime = null;
                 $lastId = null;
@@ -104,7 +105,7 @@ class ReportCsvExports
                 }
             }, $name, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Length' => (string) $size,
                 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
-                'X-Report-Scope' => 'All recorded requests are included.']);
+                'X-Report-Scope' => 'All recorded requests are included.', 'X-Report-Rows' => (string) $written]);
         } catch (Throwable $exception) {
             $file->close();
             throw $exception;
@@ -164,11 +165,7 @@ class ReportCsvExports
 
     private function text(?string $value): string
     {
-        $value ??= '';
-
-        // Whitespace/control characters may conceal a spreadsheet formula starter.
-        return preg_match('/\A[\s\p{Z}\p{C}]*[=+\-@\x{FF1D}\x{FF0B}\x{FF0D}\x{FF20}]/u', $value)
-            || preg_match('/\A[\t\r\n]/', $value) ? "'".$value : $value;
+        return SpreadsheetCell::text($value);
     }
 
     private function date(mixed $value): string
