@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Requests\Auth\LoginRequest;
 use App\View\Composers\AttentionComposer;
+use Illuminate\Auth\Events\Lockout;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,6 +29,7 @@ class AuthenticatedSessionController extends Controller
         $key = 'login:'.Str::transliterate($credentials['email']).'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
+            event(new Lockout($request));
             throw ValidationException::withMessages([
                 'email' => 'Too many sign-in attempts. Please try again in '.RateLimiter::availableIn($key).' seconds.',
             ]);

@@ -38,7 +38,7 @@ return [
                 ['label' => 'Recorded Check-ins', 'route' => 'admin.reports.checkins'],
                 ['label' => 'Finalized PDFs', 'route' => 'admin.reports.documents'],
             ]],
-            ['label' => 'Activity log', 'icon' => 'history', 'route' => 'admin.reservation-logs.index', 'active' => 'admin.reservation-logs.*'],
+            ['label' => 'Activity log', 'icon' => 'history', 'route' => 'admin.activity-log.index', 'active' => 'admin.activity-log.*'],
         ],
         'System' => [
             ['label' => 'QR Verification', 'icon' => 'qr', 'route' => 'admin.qr-verification.index', 'active' => 'admin.qr-verification.*'],

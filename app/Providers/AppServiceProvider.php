@@ -48,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer('partials.resident-identity-fields', ResidentAccountComposer::class.'@identityFields');
         RateLimiter::for('verification-email', fn (Request $request) => Limit::perMinute(1)->by('verification:'.$request->user()->id));
         RateLimiter::for('verification-status', fn (Request $request) => Limit::perMinute(12)->by('verification-status:'.$request->user()->id));
+        RateLimiter::for('search-suggest', fn (Request $request) => Limit::perMinute(60)->by('search-suggest:'.$request->user()->id));
         RateLimiter::for('residency-review', fn (Request $request) => Limit::perMinute(20)->by('residency-review:'.$request->user()->id));
         RateLimiter::for('password-email', fn (Request $request) => [
             Limit::perMinute(5)->by('password-ip:'.$request->ip()),

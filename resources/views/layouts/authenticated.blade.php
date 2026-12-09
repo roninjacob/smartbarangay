@@ -39,11 +39,34 @@
             </div>
             <div class="app-header-actions">
                 @if($shellIsAdmin)
-                    <form class="app-search" method="GET" action="{{ route('admin.reservations.index') }}" role="search">
-                        <label class="visually-hidden" for="app-search-input">Search requests or residents</label>
-                        <x-app-icon name="search"/>
-                        <input id="app-search-input" name="search" type="search" maxlength="255" placeholder="Search requests or residents" autocomplete="off">
-                    </form>
+                    {{-- Smart search (06G): live grouped suggestions (global-search.js); without JavaScript the form
+                         opens the full results page. On phones the icon button opens it as a full-width sheet. --}}
+                    <button type="button" class="app-icon-button gs-open" data-gs-open aria-controls="app-search" aria-expanded="false" aria-label="Search"><x-app-icon name="search"/></button>
+                    <div class="gs" id="app-search" data-global-search data-suggest-url="{{ route('admin.search.suggest') }}">
+                        <form class="app-search" method="GET" action="{{ route('admin.search.index') }}" role="search">
+                            <label class="visually-hidden" for="app-search-input">Search requests, residents or pages</label>
+                            <x-app-icon name="search"/>
+                            <input id="app-search-input" name="q" type="search" maxlength="100" placeholder="Search requests or residents" autocomplete="off"
+                                   role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="gs-listbox" aria-describedby="gs-hint">
+                            <span class="gs-spinner" data-gs-spinner hidden></span>
+                            <kbd class="gs-kbd" aria-hidden="true">Ctrl K</kbd>
+                            <button type="button" class="gs-close" data-gs-close aria-label="Close search"><x-app-icon name="close"/></button>
+                        </form>
+                        <span class="visually-hidden" id="gs-hint">Type at least 2 characters. Use the up and down arrows to choose a suggestion and Enter to open it.</span>
+                        <div class="gs-popover" data-gs-popover hidden>
+                            <div class="gs-listbox" id="gs-listbox" role="listbox" aria-label="Search suggestions" data-gs-listbox></div>
+                            <div class="gs-message" data-gs-message hidden></div>
+                            <div class="gs-footer" data-gs-footer></div>
+                        </div>
+                        <span class="visually-hidden" role="status" aria-live="polite" data-gs-status></span>
+                        <div hidden data-gs-quick>
+                            <a href="{{ route('admin.reservations.index') }}">Requests</a>
+                            <a href="{{ route('admin.users.index') }}">Residents</a>
+                            <a href="{{ route('admin.schedules.calendar') }}">Schedules</a>
+                            <a href="{{ route('admin.activity-log.index') }}">Activity log</a>
+                        </div>
+                        @foreach(['document', 'users', 'arrow', 'history'] as $gsIcon)<template data-gs-icon="{{ $gsIcon }}"><x-app-icon :name="$gsIcon"/></template>@endforeach
+                    </div>
                 @endif
                 <x-theme-toggle/>
                 @include('partials.notification-bell')

@@ -3,15 +3,15 @@
 namespace App\Services;
 
 use App\Enums\ReservationStatus;
+use App\Models\Reservation;
 use App\Support\ServiceFee;
 use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-/** Read model only: no business records or materialized activity rows are written. */
+/** One request's history on its detail page. Read model only: nothing is written. The Activity log uses ActivityFeed. */
 class ReservationActivityTimeline
 {
     public const TYPES = [
@@ -31,45 +31,8 @@ class ReservationActivityTimeline
         return $this->ordered($this->query($reservationId), 'asc')->get()->map($this->normalize(...));
     }
 
-    /**
-     * Newest first, 15 per page. $period (from/until in UTC, end exclusive) narrows by activity time, status by the
-     * status a change moved to, actor by the account that recorded it; links keep every filter.
-     */
-    public function paginate(array $filters = [], ?array $period = null): LengthAwarePaginator
+    private function query(int $reservationId): Builder
     {
-        $query = $this->query(null, $filters['type'] ?? null);
-        if ($period !== null) {
-            $query->where('activity.occurred_at', '>=', $period['from'])->where('activity.occurred_at', '<', $period['until']);
-        }
-        if (($filters['status'] ?? null) !== null) {
-            $query->where('activity.to_status', $filters['status']);
-        }
-        if (($filters['actor'] ?? null) !== null) {
-            $query->where('activity.actor_id', (int) $filters['actor']);
-        }
-        $search = trim($filters['search'] ?? '');
-        if ($search !== '') {
-            $query->where(function (Builder $query) use ($search) {
-                $query->where('resident.name', 'like', '%'.$search.'%')
-                    ->orWhere('service.name', 'like', '%'.$search.'%')
-                    ->orWhereRaw($this->historicalResidentName().' LIKE ?', ['%'.$search.'%']);
-                $number = preg_replace('/^(?:request\s*)?#\s*|^request\s+/i', '', $search);
-                if (ctype_digit($number)) {
-                    $query->orWhere('r.id', $number);
-                }
-            });
-        }
-        $page = $this->ordered($query, 'desc')->paginate(15)->appends($filters);
-        $page->setCollection($page->getCollection()->map($this->normalize(...)));
-
-        return $page;
-    }
-
-    private function query(?int $reservationId, ?string $type = null): Builder
-    {
-        if ($type && ! array_key_exists($type, self::TYPES)) {
-            throw new \InvalidArgumentException('Unknown reservation activity type.');
-        }
         // Every branch has the same explicit, safe projection; credentials and file paths never enter the read model.
         $completionMatches = "h.to_status = 'completed' AND q.used_at = h.changed_at AND q.used_by = h.changed_by";
         $branches = [
@@ -84,14 +47,9 @@ class ReservationActivityTimeline
         ];
         $union = null;
         foreach ($branches as $eventType => $branch) {
-            if ($type && $eventType !== $type) {
-                continue;
-            }
-            if ($reservationId !== null) {
-                $alias = ['submitted' => 's.id', 'status_changed' => 'h.reservation_id', 'qr_issued' => 'q.reservation_id',
-                    'document_finalized' => 'd.reservation_id', 'checked_in' => 'c.reservation_id', 'payment_recorded' => 'p.reservation_id'][$eventType];
-                $branch->where($alias, $reservationId);
-            }
+            $alias = ['submitted' => 's.id', 'status_changed' => 'h.reservation_id', 'qr_issued' => 'q.reservation_id',
+                'document_finalized' => 'd.reservation_id', 'checked_in' => 'c.reservation_id', 'payment_recorded' => 'p.reservation_id'][$eventType];
+            $branch->where($alias, $reservationId);
             $union = $union ? $union->unionAll($branch) : $branch;
         }
 
@@ -102,15 +60,7 @@ class ReservationActivityTimeline
             ->leftJoin('users as actor', 'actor.id', '=', 'activity.actor_id')
             ->whereNotNull('activity.occurred_at')
             ->select('activity.*', 'service.name as service_name', 'actor.name as actor_name')
-            ->selectRaw('COALESCE('.$this->historicalResidentName().', resident.name) AS resident_name');
-    }
-
-    private function historicalResidentName(): string
-    {
-        // Legacy rows may have no snapshot. Guard malformed JSON before extracting the historical name.
-        $value = "JSON_EXTRACT(CASE WHEN JSON_VALID(r.resident_snapshot) THEN r.resident_snapshot ELSE '{}' END, '$.resident_name')";
-
-        return DB::getDriverName() === 'sqlite' ? $value : 'JSON_UNQUOTE('.$value.')';
+            ->selectRaw('COALESCE('.Reservation::snapshotResidentNameSql('r').', resident.name) AS resident_name');
     }
 
     private function ordered(Builder $query, string $direction): Builder

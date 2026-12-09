@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\ResidencyProfileChanges;
+use App\Support\ActivityEvents;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,6 +29,16 @@ class AuditLog extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Failed and blocked sign-ins in a period (from/until in UTC, end exclusive; null for all time), in one query. */
+    public static function signInProblemCounts(?array $period): array
+    {
+        $counts = static::query()->whereIn('action', [ActivityEvents::LOGIN_FAILED, ActivityEvents::LOGIN_THROTTLED])
+            ->when($period !== null, fn (Builder $query) => $query->where('created_at', '>=', $period['from'])->where('created_at', '<', $period['until']))
+            ->groupBy('action')->selectRaw('action, COUNT(*) AS total')->pluck('total', 'action');
+
+        return ['failed' => (int) ($counts[ActivityEvents::LOGIN_FAILED] ?? 0), 'throttled' => (int) ($counts[ActivityEvents::LOGIN_THROTTLED] ?? 0)];
     }
 
     /** Identity / address changes a resident made, newest first. */

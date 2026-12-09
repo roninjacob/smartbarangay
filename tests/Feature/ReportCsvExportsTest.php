@@ -184,7 +184,9 @@ class ReportCsvExportsTest extends TestCase
         $this->assertSame(array_merge(array_map(fn ($id) => 'Request #'.$id, array_reverse($ids)), ['Request #'.$old->id]), array_column(array_slice($rows, 1), 0));
         $batches = array_filter($queries, fn ($q) => str_contains($q['query'], 'limit 7'));
         $this->assertCount(5, $batches);
-        foreach ($queries as $query) {
+        // The export itself is recorded once in the Activity log (06G); every other query only reads.
+        $this->assertCount(1, array_filter($queries, fn ($q) => str_starts_with($q['query'], 'insert into "audit_logs"')));
+        foreach (array_filter($queries, fn ($q) => ! str_starts_with($q['query'], 'insert into "audit_logs"')) as $query) {
             $this->assertMatchesRegularExpression('/^select /i', $query['query']);
             $this->assertStringNotContainsString('offset', strtolower($query['query']));
         }

@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Enums\UserRole;
-use App\Models\AuditLog;
 use App\Models\BarangaySetting;
 use App\Models\DocumentTemplate;
 use App\Models\OfficeHour;
@@ -97,8 +96,6 @@ class ConfigurationAudit
         if ($operation === 'updated' && $old === $new) {
             return;
         }
-        $log = new AuditLog;
-        $log->forceFill(['user_id' => $admin->id, 'action' => $operation.'_'.$kind, 'target_id' => $target->getKey(),
-            'old_values' => $old, 'new_values' => $new, 'created_at' => now('UTC')])->save();
+        app(ActivityRecorder::class)->record($operation.'_'.$kind, $admin->id, $target->getKey(), $old, $new);
     }
 }

@@ -1,0 +1,78 @@
+/* ---------- Admin smart search (06G): suggestions popover, phone sheet and the full results page (gs-*) ---------- */
+.gs { position: relative; }
+.gs-open { display: none; }
+.gs-spinner { width: 16px; height: 16px; flex: 0 0 16px; border: 2px solid var(--ds-border); border-top-color: var(--ds-primary); border-radius: 50%; animation: gs-spin .7s linear infinite; }
+.gs-spinner[hidden] { display: none; }
+@keyframes gs-spin { to { transform: rotate(360deg); } }
+.gs-kbd { padding: 1px 6px; border: 1px solid var(--ds-border); border-radius: 6px; background: var(--ds-surface); color: var(--ds-muted); font: 600 11px/1.5 inherit; white-space: nowrap; }
+.gs.is-loading .gs-kbd, .app-search:focus-within .gs-kbd { display: none; }
+.gs-close { display: none; }
+.gs-popover { position: absolute; top: calc(100% + 8px); right: 0; z-index: 1040; display: grid; width: min(440px, calc(100vw - 32px)); max-height: min(70vh, 560px); overflow: auto; overscroll-behavior: contain; border: 1px solid var(--ds-border); border-radius: var(--ds-radius); background: var(--ds-surface); box-shadow: var(--ds-shadow-lift); animation: gs-in var(--ds-dur-fast) var(--ds-ease); }
+.gs-popover[hidden] { display: none; }
+@keyframes gs-in { from { opacity: 0; transform: translateY(-6px); } }
+.gs-listbox { padding: 6px; }
+.gs-listbox[hidden] { display: none; }
+.gs-group + .gs-group { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--ds-border); }
+.gs-group-label { display: flex; align-items: center; gap: 6px; padding: 8px 10px 4px; color: var(--ds-muted); font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.gs-group-label .app-icon { width: 13px; height: 13px; }
+.gs-option { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--ds-radius-xs); color: var(--ds-ink); text-decoration: none; }
+.gs-option:hover, .gs-option[aria-selected="true"] { background: var(--ds-tint); color: var(--ds-ink); }
+.gs-option[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--ds-primary); }
+.gs-option-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--ds-soft); color: var(--ds-primary); }
+.gs-option-icon .app-icon { width: 15px; height: 15px; }
+.gs-option-text { display: grid; min-width: 0; }
+.gs-option-title { overflow: hidden; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.gs-option-meta { overflow: hidden; color: var(--ds-muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.gs-option mark { padding: 0 1px; border-radius: 3px; background: color-mix(in srgb, var(--ds-accent) 32%, transparent); color: inherit; }
+.gs-option-badge { font-size: 11.5px; white-space: nowrap; }
+.gs-message { display: grid; gap: 4px; padding: 22px 18px; text-align: center; }
+.gs-message[hidden] { display: none; }
+.gs-message b { color: var(--ds-ink); }
+.gs-message span { color: var(--ds-muted); font-size: 13px; }
+.gs-footer:empty { display: none; }
+.gs-footer { padding: 6px; border-top: 1px solid var(--ds-border); }
+.gs-see-all, .gs-clear { display: block; width: 100%; padding: 9px 10px; border: 0; border-radius: var(--ds-radius-xs); background: transparent; color: var(--ds-primary); font-size: 13.5px; font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
+.gs-see-all:hover, .gs-clear:hover { background: var(--ds-tint); }
+
+/* Tablets and phones: the icon button opens a full-width sheet under the top bar. */
+@media (max-width: 991.98px) {
+    .gs-open { display: inline-grid; }
+    .gs { position: fixed; inset: 0 0 auto; z-index: 1045; display: none; padding: 10px 12px 12px; border-bottom: 1px solid var(--ds-border); background: var(--ds-surface); box-shadow: var(--ds-shadow-lift); }
+    .gs.is-open { display: block; animation: gs-sheet var(--ds-dur-fast) var(--ds-ease); }
+    .gs.is-open .app-search { display: flex; width: 100%; }
+    .gs-close { display: inline-grid; place-items: center; width: 32px; height: 32px; flex: 0 0 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ds-muted); }
+    .gs-kbd { display: none; }
+    .gs-popover { position: static; width: 100%; max-height: calc(100dvh - 90px); margin-top: 10px; box-shadow: none; }
+}
+@keyframes gs-sheet { from { opacity: 0; transform: translateY(-12px); } }
+@media (pointer: coarse) { .gs-option { padding-block: 11px; } }
+@media (prefers-reduced-motion: reduce) {
+    .gs-popover, .gs.is-open { animation: none; }
+    .gs-spinner { animation-duration: 2s; }
+}
+
+/* Full results page. */
+.gs-page-form { display: grid; gap: 6px; padding: 18px 20px; }
+.gs-page-row { display: flex; gap: 10px; }
+.gs-page-row .form-control { flex: 1; min-width: 0; }
+.gs-page-row .btn { display: inline-flex; align-items: center; gap: 6px; }
+.gs-results { display: grid; gap: 20px; }
+.gs-list { margin: 0; padding: 6px; list-style: none; }
+.gs-result { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--ds-radius-xs); color: var(--ds-ink); text-decoration: none; }
+.gs-result:hover { background: var(--ds-tint); color: var(--ds-ink); }
+.gs-result-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--ds-soft); color: var(--ds-primary); }
+.gs-result-icon .app-icon { width: 17px; height: 17px; }
+.gs-result-text { display: grid; min-width: 0; }
+.gs-result-text b { overflow-wrap: anywhere; }
+.gs-result-text span { color: var(--ds-muted); font-size: 13px; overflow-wrap: anywhere; }
+.gs-none { margin: 0; padding: 18px 22px; color: var(--ds-muted); }
+.gs-quick { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.gs-quick a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-pill); font-weight: 700; text-decoration: none; }
+.gs-quick a:hover { border-color: var(--ds-primary); background: var(--ds-tint); }
+.gs-quick .app-icon { width: 16px; height: 16px; }
+@media (max-width: 575.98px) {
+    .gs-result { grid-template-columns: 36px minmax(0, 1fr); }
+    .gs-result > .ui-badge { grid-column: 2; justify-self: start; }
+    .gs-option { grid-template-columns: 30px minmax(0, 1fr); row-gap: 4px; }
+    .gs-option-badge { grid-column: 2; justify-self: start; }
+}

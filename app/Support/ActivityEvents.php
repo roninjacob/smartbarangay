@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Support;
+
+use App\Enums\ActivityCategory;
+
+/**
+ * Every Activity log event name in one place: the ones written to audit_logs and the ones read from the
+ * request, payment, check-in, certificate and residency tables. Labels are plain English for the page and CSV.
+ */
+final class ActivityEvents
+{
+    public const LOGIN_SUCCEEDED = 'login_succeeded';
+
+    public const LOGOUT = 'logout';
+
+    public const LOGIN_FAILED = 'login_failed';
+
+    public const LOGIN_THROTTLED = 'login_throttled';
+
+    public const PASSWORD_RESET_REQUESTED = 'password_reset_requested';
+
+    public const PASSWORD_RESET_COMPLETED = 'password_reset_completed';
+
+    public const EMAIL_VERIFIED = 'email_verified';
+
+    public const CSV_EXPORTED = 'csv_exported';
+
+    public const CERTIFICATE_DOWNLOADED = 'certificate_downloaded';
+
+    public const OFFICE_HOURS_SYNCED = 'synced_office_hours_sessions';
+
+    public const RESIDENCY_PROFILE_CHANGED = 'residency_profile_changed';
+
+    /** Read from other tables; never written to audit_logs. */
+    public const REQUEST_SUBMITTED = 'request_submitted';
+
+    public const STATUS_CHANGED = 'status_changed';
+
+    public const QR_ISSUED = 'qr_issued';
+
+    public const CHECKED_IN = 'checked_in';
+
+    public const PAYMENT_RECORDED = 'payment_recorded';
+
+    public const CERTIFICATE_GENERATED = 'certificate_generated';
+
+    public const RESIDENCY_REVIEWED = 'residency_reviewed';
+
+    /** ConfigurationAudit writes "<created|updated|deleted>_<kind>". */
+    public const SETTING_KINDS = [
+        'service' => 'Service', 'schedule' => 'Schedule', 'requirement' => 'Requirement',
+        'document_configuration' => 'Document layout', 'official_template' => 'Certificate template file',
+        'sitio' => 'Sitio', 'schedule_closure' => 'Closed dates', 'schedule_open_day' => 'Extra open day',
+        'office_hour' => 'Office hours', 'barangay_setting' => 'Barangay officials',
+    ];
+
+    public const SECURITY = [self::LOGIN_SUCCEEDED, self::LOGOUT, self::LOGIN_FAILED, self::LOGIN_THROTTLED,
+        self::PASSWORD_RESET_REQUESTED, self::PASSWORD_RESET_COMPLETED, self::EMAIL_VERIFIED];
+
+    private const LABELS = [
+        self::LOGIN_SUCCEEDED => 'Signed in', self::LOGOUT => 'Signed out', self::LOGIN_FAILED => 'Failed sign-in',
+        self::LOGIN_THROTTLED => 'Sign-in blocked (too many attempts)', self::PASSWORD_RESET_REQUESTED => 'Password reset requested',
+        self::PASSWORD_RESET_COMPLETED => 'Password reset completed', self::EMAIL_VERIFIED => 'Email verified',
+        self::CSV_EXPORTED => 'CSV downloaded', self::CERTIFICATE_DOWNLOADED => 'Certificate downloaded',
+        self::OFFICE_HOURS_SYNCED => 'Office hours sessions updated', self::RESIDENCY_PROFILE_CHANGED => 'Resident changed profile details',
+        self::REQUEST_SUBMITTED => 'Request submitted', self::STATUS_CHANGED => 'Status changed', self::QR_ISSUED => 'QR ticket issued',
+        self::CHECKED_IN => 'Resident checked in', self::PAYMENT_RECORDED => 'Payment recorded',
+        self::CERTIFICATE_GENERATED => 'Certificate generated', self::RESIDENCY_REVIEWED => 'Residency reviewed',
+    ];
+
+    public static function category(string $event): ActivityCategory
+    {
+        return match (true) {
+            in_array($event, self::SECURITY, true) => ActivityCategory::Security,
+            $event === self::CSV_EXPORTED => ActivityCategory::Exports,
+            in_array($event, [self::CERTIFICATE_DOWNLOADED, self::CERTIFICATE_GENERATED], true) => ActivityCategory::Certificates,
+            in_array($event, [self::REQUEST_SUBMITTED, self::STATUS_CHANGED], true) => ActivityCategory::Requests,
+            in_array($event, [self::QR_ISSUED, self::CHECKED_IN], true) => ActivityCategory::Pickup,
+            $event === self::PAYMENT_RECORDED => ActivityCategory::Payments,
+            in_array($event, [self::RESIDENCY_PROFILE_CHANGED, self::RESIDENCY_REVIEWED], true),
+            (bool) preg_match('/\A(created|updated|deleted)_resident_account\z/', $event) => ActivityCategory::Accounts,
+            $event === self::OFFICE_HOURS_SYNCED, self::settingKind($event) !== null => ActivityCategory::Settings,
+            default => ActivityCategory::System,
+        };
+    }
+
+    public static function label(string $event): string
+    {
+        if (isset(self::LABELS[$event])) {
+            return self::LABELS[$event];
+        }
+        if (preg_match('/\A(created|updated|deleted)_resident_account\z/', $event, $match)) {
+            return 'Resident account '.$match[1];
+        }
+        if (($kind = self::settingKind($event)) !== null) {
+            $operation = ['created' => 'added', 'updated' => 'changed', 'deleted' => 'removed'][strtok($event, '_')];
+
+            return self::SETTING_KINDS[$kind].' '.$operation;
+        }
+
+        return ucfirst(str_replace('_', ' ', $event));
+    }
+
+    /** The setting kind of a configuration event, such as "service" for "updated_service"; null otherwise. */
+    public static function settingKind(string $event): ?string
+    {
+        if (! preg_match('/\A(created|updated|deleted)_([a-z_]+)\z/', $event, $match)) {
+            return null;
+        }
+
+        return array_key_exists($match[2], self::SETTING_KINDS) ? $match[2] : null;
+    }
+
+    /** Sign-in and password events, which keep the IP address and browser. */
+    public static function isSecurity(string $event): bool
+    {
+        return in_array($event, self::SECURITY, true);
+    }
+}

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Prompt 06F: the shared Reports layout, period presets, KPIs, takeaway titles, print and the Activity log. */
+/** Prompt 06F: the shared Reports layout, period presets, KPIs, takeaway titles and print (the Activity log moved to ActivityLogTest in 06G). */
 class ReportsLayoutTest extends TestCase
 {
     private User $admin;
@@ -228,72 +228,5 @@ class ReportsLayoutTest extends TestCase
 
         $this->assertSame($small, $count());
         $this->assertLessThanOrEqual(['reservations' => 14, 'collections' => 18, 'checkins' => 15, 'documents' => 15][$kind], $small);
-    }
-
-    public function test_activity_log_is_admin_only(): void
-    {
-        $this->get(route('admin.reservation-logs.index'))->assertRedirect(route('login'));
-        $this->actingAs($this->resident)->get(route('admin.reservation-logs.index'))->assertForbidden();
-        $this->actingAs($this->admin)->get(route('admin.reservation-logs.index'))->assertOk()->assertSee('All time');
-    }
-
-    public function test_activity_log_filters_by_date_status_and_admin(): void
-    {
-        $other = User::factory()->create(['role' => UserRole::Admin, 'is_active' => true, 'name' => 'Admin Ben']);
-        $old = $this->reservation('approved', '2026-11-10 01:00:00');
-        $old->statusHistories()->create(['from_status' => 'pending', 'to_status' => 'approved', 'changed_at' => '2026-11-11 01:00:00', 'changed_by' => $other->id]);
-        $new = $this->reservation('under_review', '2026-12-07 01:00:00');
-        $new->statusHistories()->create(['from_status' => 'pending', 'to_status' => 'under_review', 'changed_at' => '2026-12-07 02:00:00', 'changed_by' => $this->admin->id, 'notes' => 'Checking ID']);
-        $types = fn ($response) => collect($response->viewData('activities')->items())->map(fn ($a) => $a['type'].'#'.$a['reservation_id'])->all();
-
-        $all = $this->actingAs($this->admin)->get(route('admin.reservation-logs.index'))->assertOk();
-        $this->assertCount(4, $all->viewData('activities')->items());
-
-        $month = $this->actingAs($this->admin)->get(route('admin.reservation-logs.index', ['period' => 'month']))->assertOk()
-            ->assertSee('December 1–31, 2026')->assertSee('Date: This month');
-        $this->assertSame(['status_changed#'.$new->id, 'submitted#'.$new->id], $types($month));
-
-        $lastMonth = $this->actingAs($this->admin)->get(route('admin.reservation-logs.index', ['period' => 'last_month', 'status' => 'approved']))->assertOk()
-            ->assertSee('Changed to: Approved');
-        $this->assertSame(['status_changed#'.$old->id], $types($lastMonth));
-
-        $byAdmin = $this->actingAs($this->admin)->get(route('admin.reservation-logs.index', ['actor' => $this->admin->id]))->assertOk()
-            ->assertSee('By: Admin Rosa')->assertSee('Checking ID')->assertSee(route('admin.reservations.show', $new), false)->assertSee('Under Review');
-        $this->assertSame(['status_changed#'.$new->id], $types($byAdmin));
-        $this->assertStringContainsString('actor='.$this->admin->id, $byAdmin->viewData('activities')->url(2));
-
-        $custom = $this->actingAs($this->admin)->get(route('admin.reservation-logs.index', ['period' => 'custom', 'start' => '2026-11-11', 'end' => '2026-11-11']));
-        $this->assertSame(['status_changed#'.$old->id], $types($custom->assertOk()->assertSee('November 11, 2026')));
-
-        $this->actingAs($this->admin)->get(route('admin.reservation-logs.index', ['period' => 'year', 'status' => 'completed']))->assertOk()->assertSee('No matching activities');
-    }
-
-    public function test_activity_log_rejects_bad_filters(): void
-    {
-        foreach ([['actor' => $this->resident->id], ['actor' => 'abc'], ['status' => 'archived'], ['period' => 'forever'],
-            ['period' => 'custom', 'start' => '2026-12-08', 'end' => '2026-12-01']] as $filters) {
-            $this->actingAs($this->admin)->get(route('admin.reservation-logs.index', $filters))
-                ->assertRedirect(route('admin.reservation-logs.index'))->assertSessionHasErrors();
-        }
-    }
-
-    public function test_activity_log_query_budget_is_fixed(): void
-    {
-        $count = function () {
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            $this->actingAs($this->admin)->get(route('admin.reservation-logs.index', ['period' => 'month', 'actor' => $this->admin->id]))->assertOk();
-            $queries = count(DB::getQueryLog());
-            DB::disableQueryLog();
-
-            return $queries;
-        };
-        $this->payment();
-        $small = $count();
-        for ($i = 0; $i < 8; $i++) {
-            $this->payment();
-        }
-
-        $this->assertSame($small, $count());
     }
 }

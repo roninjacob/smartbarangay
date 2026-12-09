@@ -114,7 +114,7 @@
 .app-breadcrumbs a:hover { color: var(--ds-primary); text-decoration: underline; }
 .app-header-actions { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
 
-/* Search pill (.search): a GET form to the request list, the same search as its filter. */
+/* Search pill (.search): the admin smart search box; its suggestions popover and phone sheet are in search.css. */
 .app-search { display: flex; align-items: center; gap: 8px; width: 300px; padding: 0 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-pill); background: var(--ds-soft); color: var(--ds-muted); }
 .app-search .app-icon { width: 16px; height: 16px; flex: 0 0 16px; }
 .app-search input { flex: 1; min-width: 0; height: 38px; padding: 0; border: 0; background: transparent; color: var(--ds-ink); font-size: 14px; }

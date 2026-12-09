@@ -110,7 +110,9 @@ and change nothing; the controller builds them and passes them to the view.
 | `ReportChartPresenter` | `admin/reports/*` | chart geometry and a takeaway title from the report services' data (columns, service bars, status donut, collections line), axis titles and the "View data" table rows |
 
 | `ReportPagePresenter` | `admin/reports/*` (shared header, filter bar, KPIs) | report name and explanation, preset links, the Custom range values, the range in words, removable chips, the CSV URL, the printed-on time, three or four KPI cards and the page's charts |
-| `ReservationLogPagePresenter` | `admin/reservation-logs/index` | All time / date preset links, Custom range values, the range in words, activity, status and admin options, hidden fields that keep the other filters, removable chips |
+| `ActivityLogPagePresenter` | `admin/activity-log/index` | All time / date preset links, Custom range values, the range in words, category and admin options, hidden fields that keep the other filters, removable chips, the sign-in problems link, the CSV URL |
+| `ActivityEntryPresenter` | `admin/activity-log/index` (one entry) | event label and category, Manila exact and relative time, actor, target link, summary, before/after rows, note, IP and device |
+| `SearchResultsPresenter` | search suggestions (JSON) and `admin/search/index` | grouped rows with title, meta, badge and URL; masked contact details |
 | `ServiceSetupPresenter` | `admin/services/setup` and its four steps | step list with done/current/todo states and links, Back/Continue links, readiness label, the activation warning text, the review checklist |
 | `DocumentDesignerPresenter` | `admin/document-builder/designer` | the designer's JSON (fields with sample values, placements, version, PDF URL, typography) and the field groups for the side panel |
 | `ReservationWizardPresenter` | `resident/reservations/wizard` and steps 1–4 | the four steps with done/current/todo states and back links, step label, whether step 1 shows the search, one service card (fee in words, what to bring, why it cannot be chosen), the reviewed fee |
@@ -237,10 +239,38 @@ forbids unofficial downloads.
 - **Print** (`reports.css`, `report-print.js`): a named A4 page (`@page report`), so certificate printing is not
   affected; the sidebar, topbar, filters, buttons and pagination are hidden; before printing every chart is
   drawn and every "View data" table opened, and closed again afterwards.
-- **Activity log** (`admin/reservation-logs/index`): `FilterReservationLogsRequest` adds `period` (presets or
-  Custom `start`/`end`; none means all time), `status` (the status a change moved to) and `actor` (an admin
-  account). `ReservationActivityTimeline::paginate($filters, $period)` applies them to the read model;
-  the admin options come from `User::admins()` in the controller.
+- The 06F Activity log page was replaced in 06G (next section).
+
+### Activity log and smart search (06G)
+
+- **Writing**: `ActivityRecorder` is the only writer of `audit_logs` (append-only; the model still blocks update
+  and delete). It sets `category` from `App\Support\ActivityEvents` (event names, categories, labels in one
+  place) and, for sign-in events only, the IP address and user agent. `ConfigurationAudit`,
+  `OfficeHoursSessions` and `ResidencyProfileChanges` write through it. Sign-in events come from Laravel's auth
+  events through `App\Listeners\RecordSecurityActivity` (Login, Logout, Failed, Lockout, PasswordReset,
+  Verified); the reset-link request, CSV exports and certificate downloads are recorded by their controllers.
+  Never stored: passwords, hashes, tokens, session ids, QR payloads, IoT keys. Typed emails are masked
+  (`App\Support\Mask`).
+- **Reading**: `ActivityFeed` builds one `UNION ALL` timeline from reservations, status histories, QR tickets,
+  generated documents, check-ins, payments, residency reviews and `audit_logs`, ordered by time, priority, source
+  and id, then joins the actor, resident and service once. Period, category, admin, resident and free-text
+  filters are applied in SQL, so pagination is exact. `ReservationActivityTimeline` still serves the per-request
+  timeline on the request page. `Reservation::snapshotResidentNameSql()` gives both read models the resident
+  name saved at submission.
+- **Page** (`admin.activity-log.index`, `admin/activity-log/index`): `FilterActivityLogRequest` (presets Today,
+  Last 7 days, Last 30 days, This month, Custom; none means all time), `ActivityLogPagePresenter` (presets,
+  chips, options, range), `ActivityEntryPresenter` (one entry: labels, Manila times, actor, target link,
+  summary, before/after rows, IP and device for sign-ins). The sign-in problems card uses
+  `AuditLog::signInProblemCounts()`. `activity-log.js` shows the loading state.
+- **CSV** (`admin.activity-log.export`): `ActivityLogCsv` streams the filtered feed in chunks of 500 with a UTF-8
+  BOM, Manila times and `SpreadsheetCell::text()` formula protection, and records `csv_exported`.
+- **Search**: `admin.search.suggest` (JSON, at most 5 per group, throttled 60 per minute per admin, never
+  recorded) and `admin.search.index` (the "See all results" page). `GlobalSearch` uses
+  `Reservation::scopeMatchingSearch()` and `User::scopeMatchingSearch()` with escaped `LIKE` patterns
+  (`App\Support\SearchTerm`, 100 characters at most) plus a fixed list of pages; `SearchResultsPresenter`
+  shapes rows and masks contact details. `global-search.js` is the combobox (debounce, abort, keyboard,
+  recent searches in `localStorage`, Ctrl+K and `/`, phone sheet); its pure parts are in
+  `global-search-helpers.js`.
 
 ### Navigation
 
@@ -397,7 +427,8 @@ stylesheets (`landing.css`, `auth.css`, `qr-verification.css`) still read; the a
 | `requests.css` | Admin request list and details (screen 2) and the shared `rv-*` pieces (chips, option cards, action bar, back link, files, wizard card) |
 | `resident.css` | resident pages from 06D (`rr-*`): wizard header and steps, My Requests cards, request details, QR ticket list and page, the bottom-bar Account tab |
 | `calendar.css` | Admin schedules calendar and the resident schedule step (screen 4) |
-| `reports.css` | report filters, chart cards and tables (screen 3) |
+| `reports.css` | report filters, chart cards and tables (screen 3), the Activity log (`al-*`) |
+| `search.css` | top-bar smart search (`gs-*`) and the search results page |
 | `admin.css` | residents, activity log and the admin rules still shared by other pages (services and sitios moved to `setup.css` in 06C) |
 | `account.css` | profile (`pf-*`), settings (`sg-*`), residency notice |
 | `notifications.css` | bell menu, notifications page and the live update banner (`nf-*`) |
@@ -412,7 +443,7 @@ theme cross-fade and reduced-motion rules (`motion.css`), which must win over ev
 
 - Sidebar from `config/navigation.php`, rendered by `x-app-navigation` (groups, `aria-current`, badges from
   `AttentionComposer`). Full sidebar at 1200px and wider, an icon rail from 992px, an off-canvas drawer below.
-- Topbar: page title, the Admin request search (a GET form to the request list, `search` field), theme switch,
+- Topbar: page title, the Admin smart search (06G combobox; it falls back to a GET form to `admin.search.index`), theme switch,
   bell and the avatar. Residents also get the bottom bar on phones and tablets.
 - Account menu (`x-account-menu`, 06B-3): the topbar avatar and the sidebar user card open the same dropdown
   with Profile / Account Settings, Settings, Public website and Logout. On phones the resident bottom bar's

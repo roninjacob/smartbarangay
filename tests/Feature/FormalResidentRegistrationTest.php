@@ -140,12 +140,13 @@ class FormalResidentRegistrationTest extends TestCase
         $user->forceFill(['email_verified_at' => now(), 'residency_status' => 'approved'])->save();
         $this->actingAs($user)->put(route('resident.profile.update'), $this->identity(['contact_number' => '09181234567']))->assertSessionHasNoErrors();
         $this->assertSame(ResidencyStatus::Approved, $user->fresh()->residency_status);
-        $this->assertDatabaseCount('audit_logs', 0);
+        // Registration signs the resident in, which is a security event (06G); no profile change is recorded yet.
+        $this->assertSame(0, AuditLog::where('category', '!=', 'security')->count());
         $this->put(route('resident.profile.update'), $this->identity(['house_unit_number' => '14']))->assertSessionHasNoErrors();
         $user->refresh();
         $this->assertSame(ResidencyStatus::Pending, $user->residency_status);
         $this->assertStringStartsWith('14, ', $user->address);
-        $this->assertSame('14', AuditLog::sole()->new_values['fields']['house_unit_number']);
+        $this->assertSame('14', AuditLog::where('category', 'accounts')->sole()->new_values['fields']['house_unit_number']);
         $this->put(route('resident.profile.update'), ['name' => 'Bypass', 'address' => 'Bypass'])->assertSessionHasErrors('first_name');
         $this->put(route('resident.profile.demographics.update'), ['birthdate' => null, 'address_street' => null,
             'civil_status' => null, 'occupation' => null, 'emergency_contact_name' => null, 'emergency_contact_number' => null])
