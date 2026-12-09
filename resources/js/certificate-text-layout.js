@@ -1,5 +1,5 @@
 // How one certificate field's text fits its box. This mirrors App\Support\CertificateTextLayout (the PDF side)
-// step for step; tests/fixtures/certificate-text-layout.json is checked against both, so they cannot drift.
+// step for step; tests/Fixtures/certificate-text-layout.json is checked against both, so they cannot drift.
 // measure(text, size) returns the width in PDF points; typography comes from CertificateTypography::forBrowser().
 
 const SPACE = /[\t\n\v\f\r ]+/gu;
