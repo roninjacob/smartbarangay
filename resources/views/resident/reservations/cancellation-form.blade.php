@@ -3,7 +3,7 @@
 @if($reservation->status->canBeCancelledByResident())
 <x-ui.card title="Cancel this request" heading-id="cancellation-heading" id="cancel-request" class="rr-cancel-card">
     <p class="app-note">You can cancel while your request is Pending. Cancellation stops processing and keeps your request history.</p>
-    <form method="POST" action="{{ route('resident.reservations.cancel', $reservation) }}" data-service-submit
+    <form method="POST" action="{{ route('resident.reservations.cancel', $reservation) }}"
         data-confirm="Cancel this request?" data-confirm-detail="This Pending request will stop processing. Your request and cancellation reason will remain in its history."
         data-confirm-action="Cancel request">
         @csrf

@@ -36,7 +36,8 @@ class ShellConsistencyTest extends TestCase
 
     private function resident(array $attributes = []): User
     {
-        return User::factory()->residencyApproved()->create(['role' => UserRole::Resident, 'is_active' => true, ...$attributes]);
+        // A fixed name: a random one can contain an apostrophe, which the page escapes (06H flaky-test fix).
+        return User::factory()->residencyApproved()->create(['role' => UserRole::Resident, 'is_active' => true, 'name' => 'Liza Mendoza', ...$attributes]);
     }
 
     /** Every sidebar link that opens its own page, as [label, route name]. */

@@ -144,6 +144,12 @@ if (root) {
             const tip = document.createElement('span');
             tip.textContent = emptyMessage.tip;
             message.append(title, tip);
+            if (emptyMessage.retry) {
+                // A failed lookup can be tried again without retyping (06H).
+                const retry = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-primary gs-retry', textContent: 'Try again' });
+                retry.addEventListener('click', () => { input.focus(); emptyMessage.retry(); });
+                message.append(retry);
+            }
         }
         listbox.hidden = options.length === 0;
         setActive(-1);
@@ -202,7 +208,7 @@ if (root) {
             status.textContent = countLabel(total);
         } catch (error) {
             if (error?.name === 'AbortError' || !request.isCurrent()) return;
-            render([], term, { title: 'Search did not load', tip: error?.message ?? 'Try again.' });
+            render([], term, { title: 'Search did not load', tip: error?.message ?? 'Check your connection.', retry: () => suggest(term) });
             footer.replaceChildren();
             status.textContent = 'Search did not load';
         } finally {

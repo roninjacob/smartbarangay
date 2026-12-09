@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\View\Composers\AttentionComposer;
+use App\View\Composers\ErrorPageComposer;
 use App\View\Composers\ReservationFollowupsComposer;
 use App\View\Composers\ResidentAccountComposer;
 use App\View\Presenters\NotificationFeedPresenter;
@@ -14,6 +15,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -41,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
                 ->with('notificationMenu', $feed->items($user->notificationHistory()->limit(NotificationFeedPresenter::MENU_LIMIT)->get()));
         });
         View::composer('reservations.followups', ReservationFollowupsComposer::class);
+        View::composer('errors::*', ErrorPageComposer::class);
         View::composer('components.app-navigation', AttentionComposer::class.'@navigation');
         View::composer('partials.admin-attention-popup', AttentionComposer::class.'@popup');
         View::composer('partials.residency-status', ResidentAccountComposer::class.'@residencyStatus');
@@ -48,6 +51,9 @@ class AppServiceProvider extends ServiceProvider
         View::composer('partials.resident-identity-fields', ResidentAccountComposer::class.'@identityFields');
         RateLimiter::for('verification-email', fn (Request $request) => Limit::perMinute(1)->by('verification:'.$request->user()->id));
         RateLimiter::for('verification-status', fn (Request $request) => Limit::perMinute(12)->by('verification-status:'.$request->user()->id));
+        // One password rule for registration, reset and change password.
+        Password::defaults(fn () => Password::min(8)->letters()->numbers());
+        RateLimiter::for('password-change', fn (Request $request) => Limit::perMinute(5)->by('password-change:'.$request->user()->id));
         RateLimiter::for('search-suggest', fn (Request $request) => Limit::perMinute(60)->by('search-suggest:'.$request->user()->id));
         RateLimiter::for('residency-review', fn (Request $request) => Limit::perMinute(20)->by('residency-review:'.$request->user()->id));
         RateLimiter::for('password-email', fn (Request $request) => [

@@ -329,11 +329,11 @@ class BookingSafetyTest extends TestCase
         $evidence = fn () => [CheckInReservations::SESSION_KEY => app(CheckInReservations::class)->evidence($r->qrTicket, $this->admin)];
         $this->actingAs($this->admin)->withSession($evidence())->get(route('admin.reservations.show', $r))->assertOk()
             ->assertSee('This is an early visit. The appointment is on October 30, 2026, 9:00 AM. Confirm that the office is accepting this arrival before recording check-in.')
-            ->assertSee('Confirm Check-In');
+            ->assertSee('Confirm Check-in');
 
         $this->travelTo(CarbonImmutable::parse('2026-10-30 09:30:00', 'Asia/Manila'));
         $this->withSession($evidence())->get(route('admin.reservations.show', $r))->assertOk()
-            ->assertDontSee('This is an early visit.')->assertDontSee('This is a late visit.')->assertSee('Confirm Check-In');
+            ->assertDontSee('This is an early visit.')->assertDontSee('This is a late visit.')->assertSee('Confirm Check-in');
     }
 
     // 5. Schedule deactivation warning

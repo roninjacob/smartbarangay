@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { baseline, clean, fitText, lineOffset, mmToPoints, pointsToMm } from '../../resources/js/certificate-text-layout.js';
 
 // The same fixture is checked against App\Support\CertificateTextLayout in CertificateTypographyTest.
-const fixture = JSON.parse(readFileSync(new URL('../fixtures/certificate-text-layout.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(readFileSync(new URL('../Fixtures/certificate-text-layout.json', import.meta.url), 'utf8'));
 const typography = { line_height: 1.2, min_size: 4, max_size: 72, shrink_step: 0.25, mm_per_point: 25.4 / 72 };
 const measure = (text, size) => Array.from(text).length * size * 0.5;
 

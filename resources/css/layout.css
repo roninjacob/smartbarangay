@@ -171,7 +171,7 @@
 .sb-app .page-item a.page-link:hover { border-color: var(--ds-primary); color: var(--ds-primary); }
 .sb-app .page-item .page-link:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 2px; box-shadow: none; }
 .sb-app .page-item.active .page-link { border-color: var(--ds-solid); background: var(--ds-solid); color: var(--ds-on-solid); }
-.sb-app .page-item.disabled .page-link { background: transparent; color: var(--ds-muted); opacity: .55; }
+.sb-app .page-item.disabled .page-link { background: transparent; color: var(--ds-disabled-fg); opacity: 1; }
 
 @media print {
     :is(.app-sidebar, .resident-mobile-nav, .app-footer, .app-header-actions, .app-menu-button, .app-rail-toggle, .ui-toasts) { display: none; }

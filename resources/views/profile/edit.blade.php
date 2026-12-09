@@ -41,7 +41,7 @@
 
 <div class="pf-layout">
     <x-ui.card class="pf-photo" id="profile-photo" title="Profile photo" heading-id="picture-heading" subtitle="Optional. You can use your account without one.">
-        <form method="POST" action="{{ route($profileRoutePrefix.'.picture.update') }}" enctype="multipart/form-data" data-profile-picture-form data-service-submit>
+        <form method="POST" action="{{ route($profileRoutePrefix.'.picture.update') }}" enctype="multipart/form-data" data-profile-picture-form>
             @csrf
             <div class="pf-photo-stage">
                 @if($hasPicture)
@@ -88,7 +88,7 @@
 
         @if($profile->combined())
             <x-ui.card title="Personal information and address" heading-id="address-heading" subtitle="Enter your separate name and address fields.">
-                <form method="POST" action="{{ route($profileRoutePrefix.'.update') }}" data-service-submit>
+                <form method="POST" action="{{ route($profileRoutePrefix.'.update') }}">
                     @csrf @method('PUT')
                     <div class="pf-note"><span class="pf-note-icon" aria-hidden="true"><x-app-icon name="info"/></span><div><strong>Complete your personal information</strong><p>Your existing name is {{ $user->name }}. Your recorded address is {{ $user->address ?: 'Not provided' }}. Enter the separate name and address fields below when you are ready. Saving identity or address changes requires Admin review.</p></div></div>
                     @include('partials.resident-identity-fields', ['identityUser' => $user, 'identityProfile' => $residentProfile])
@@ -99,7 +99,7 @@
             @foreach($profile->sections() as $section)
                 <x-ui.card :class="'pf-section is-'.$section['key']" :title="$section['title']" :heading-id="$section['key'].'-heading'" :subtitle="$section['description']">
                     <x-slot:actions><span class="pf-section-icon" aria-hidden="true"><x-app-icon :name="$section['icon']"/></span></x-slot:actions>
-                    <form method="POST" action="{{ route($profileRoutePrefix.'.update') }}" data-service-submit data-profile-section="{{ $section['key'] }}">
+                    <form method="POST" action="{{ route($profileRoutePrefix.'.update') }}" data-profile-section="{{ $section['key'] }}">
                         @csrf @method('PUT')
                         @foreach($section['hidden'] as $name => $value)<input type="hidden" name="{{ $name }}" value="{{ $value }}">@endforeach
                         <div class="pf-fields">
@@ -141,6 +141,8 @@
             </div>
             <p class="form-text mb-0">Email changes are unavailable here.</p>
         </x-ui.card>
+
+        @include('profile.password')
 
         @if($profile->isResident())
             @include('profile.demographics')

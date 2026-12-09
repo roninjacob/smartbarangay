@@ -1,7 +1,7 @@
 {{-- Admin "Cancel by office": cancels an Approved or Ready for Pickup request with a reason the resident sees.
      Shown in the details page's "More actions" area only when the action is available. The shared confirm dialog
      gives the required confirm_office_cancel; without JavaScript the checkbox below asks for it instead. --}}
-<form method="POST" action="{{ route('admin.reservations.office-cancel.store', $reservation) }}" data-service-submit
+<form method="POST" action="{{ route('admin.reservations.office-cancel.store', $reservation) }}"
       data-confirm="Cancel request #{{ $reservation->id }} by office?" data-confirm-detail="I confirmed this request should be cancelled. The slot is freed and the resident receives your reason." data-confirm-action="Cancel by office">
     @csrf
     <input type="hidden" name="expected_status" value="{{ $reservation->status->value }}">

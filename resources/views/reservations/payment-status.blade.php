@@ -11,7 +11,7 @@
     @if($paymentStatus === \App\Enums\PaymentStatus::IntegrityIssue)
         <p class="alert alert-danger mt-3 mb-0" role="alert">Payment data does not match the recorded fee. Contact the administrator. No additional payment can be recorded.</p>
     @elseif($admin && $paymentStatus === \App\Enums\PaymentStatus::Unpaid && $reservation->status === \App\Enums\ReservationStatus::ReadyForPickup)
-        <form method="POST" action="{{ route('admin.reservations.payment.store', $reservation) }}" class="mt-3" data-service-submit>
+        <form method="POST" action="{{ route('admin.reservations.payment.store', $reservation) }}" class="mt-3">
             @csrf
             <p>Record an on-site payment collected for <strong>{{ $reservation->resident_snapshot['resident_name'] ?? $reservation->user->name }}</strong>, Request #{{ $reservation->id }} — {{ $reservation->service->name }}.</p>
             <p><strong>Amount Due:</strong> {{ \App\Support\ServiceFee::format($reservation->fee_snapshot) }}</p>

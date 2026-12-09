@@ -165,6 +165,7 @@ class ActivityEntryPresenter
             ActivityEvents::LOGIN_THROTTLED => 'Too many sign-in attempts for '.$identifier.'. Sign-in was paused for a short time.',
             ActivityEvents::PASSWORD_RESET_REQUESTED => 'A password reset link was requested for '.$identifier.'.',
             ActivityEvents::PASSWORD_RESET_COMPLETED => $actor.' set a new password with a reset link.',
+            ActivityEvents::PASSWORD_CHANGED => $actor.' changed their password'.(($new['other_devices_signed_out'] ?? false) ? ' and was signed out on other devices.' : '.'),
             ActivityEvents::EMAIL_VERIFIED => $actor.' verified their email address.',
             ActivityEvents::CSV_EXPORTED => 'Downloaded the '.(self::REPORTS[$new['report'] ?? ''] ?? 'report').' CSV ('.number_format((int) ($new['rows'] ?? 0)).' '.((int) ($new['rows'] ?? 0) === 1 ? 'row' : 'rows').').',
             ActivityEvents::CERTIFICATE_DOWNLOADED => 'Downloaded the final certificate PDF for '.$request.'.',

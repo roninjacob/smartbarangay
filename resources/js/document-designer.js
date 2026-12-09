@@ -2,6 +2,7 @@ import { clampPlacement, pagePoint, overlappingPlacements } from './document-lay
 import { DocumentBuilderError, officialPdfBytes, saveDocumentLayout } from './document-builder-requests';
 import { drawCertificateText, loadCertificateFont } from './certificate-canvas';
 import { mmToPoints, pointsToMm } from './certificate-text-layout';
+import { registerUnsavedSource } from './forms';
 
 // Layout designer (Service setup, step 3). Positions are kept and saved in PDF points; the panel shows millimetres.
 // Text is drawn with the PDF's own font and fit rule (certificate-canvas.js), so the page shows what prints.
@@ -351,7 +352,8 @@ async function initialize(root) {
             settings.disabled = !selection();
         }
     });
-    window.addEventListener('beforeunload', (event) => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
+    // Same warning as the other long admin forms: closing the tab or following a link (forms.js).
+    registerUnsavedSource(() => dirty);
 
     try {
         let pdfjs, worker;

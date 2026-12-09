@@ -49,7 +49,7 @@
         @if($officials !== null)
             <x-ui.card class="sg-card" id="barangay-officials" title="Barangay officials" heading-id="officials-heading" subtitle="Certificates print these names wherever a template uses the Punong Barangay or Barangay Secretary field. Finalized certificates keep the names they were printed with.">
                 <x-slot:actions><span class="pf-section-icon" aria-hidden="true"><x-app-icon name="users"/></span></x-slot:actions>
-                <form method="POST" action="{{ route('admin.settings.officials.update') }}">
+                <form method="POST" action="{{ route('admin.settings.officials.update') }}" data-unsaved-warning>
                     @csrf
                     @method('PUT')
                     <div class="pf-fields">

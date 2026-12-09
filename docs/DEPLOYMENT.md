@@ -153,6 +153,37 @@ sessions for the next 60 days; no extra cron entry is needed. After deploying
 04b, run the migration (adds `office_hours` and `schedules.source`), then save
 the office hours once on the Schedules page.
 
+## Real visitor IP behind a proxy (06H)
+
+The Activity log stores the IP address of sign-in events. If Hostinger's CDN or proxy sits in front of the site,
+every visitor can look like the same proxy address. Laravel only reads the forwarded `X-Forwarded-For` header from
+proxies you list; by default it trusts none, so a visitor cannot fake an address.
+
+1. **Check first.** On your phone, switch off Wi-Fi, open a "what is my IP" site and note the address. Then
+   sign in to SmartBarangay on that phone with a wrong password once. On the laptop, open
+   **Activity log**, choose the category **Sign-in & security**, open the **Failed sign-in** entry and read
+   **IP address**.
+   - Same address as the phone: nothing to do. Leave `TRUSTED_PROXIES` empty.
+   - A different address (often the same one for every visitor): that is the proxy. Go on to step 2.
+2. **Add the proxy to the server `.env`** (hPanel > File Manager, or SSH, in
+   `~/domains/smartbarangay.site/smartbarangay/app/.env`). Edit it yourself; it is never in Git:
+
+   ```dotenv
+   TRUSTED_PROXIES=203.0.113.10
+   ```
+
+   Use the address from step 1 (several are separated by commas; CIDR ranges such as `203.0.113.0/24` also
+   work). If the proxy address changes between visits, ask Hostinger support for the CDN's IP ranges and list
+   those. Never use `*`: the setting ignores it on purpose.
+3. **Reload the configuration** on the server:
+
+   ```bash
+   cd ~/domains/smartbarangay.site/smartbarangay/app && php artisan optimize:clear && php artisan optimize
+   ```
+
+4. **Verify:** repeat step 1. The Failed sign-in entry now shows the phone's address. A forwarded header from
+   any address that is not listed is still ignored (tested in `TrustedProxyActivityTest`).
+
 ## Not part of a web deploy
 
 - ESP32 firmware is flashed over USB from `firmware/` (see `firmware/README.md`);

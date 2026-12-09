@@ -66,7 +66,7 @@
 .sb-app .btn-outline-danger:hover { background: var(--ds-st-rejected-bg); border-color: var(--ds-danger-text); color: var(--ds-danger-text); }
 .sb-app .btn-ghost { padding-inline: 8px; }
 .sb-app .btn-link { min-height: 0; padding: 0; border: 0; background: none; color: var(--ds-primary); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.sb-app .btn:disabled, .sb-app .btn.disabled { opacity: .5; }
+.sb-app .btn:disabled, .sb-app .btn.disabled { border-color: var(--ds-disabled-border); background: var(--ds-disabled-bg); color: var(--ds-disabled-fg); opacity: 1; }
 .civic-ui .btn-icon { width: 42px; min-width: 42px; padding: 0; border-radius: 50%; }
 .civic-ui .btn-icon.btn-sm { width: 34px; min-width: 34px; }
 .civic-ui .btn .ui-spinner { width: 16px; height: 16px; flex: 0 0 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ds-spin .7s linear infinite; }
@@ -316,3 +316,12 @@
 .sb-attention-foot .app-icon { width: 16px; height: 16px; }
 @media (max-width: 575.98px) { .sb-attention-foot .btn { flex: 1 1 100%; justify-content: center; } .sb-attention-foot .btn-primary { order: -1; } }
 @media (prefers-reduced-motion: reduce) { .sb-attention-hero-icon, .sb-attention-list > li { animation: none; } }
+
+/* Shared form behaviour (06H, forms.js): busy button and the error summary at the top of long forms. */
+.btn[aria-disabled="true"], .btn:disabled { cursor: not-allowed; }
+.btn .spinner-border-sm { width: 1em; height: 1em; border-width: .16em; vertical-align: -.15em; }
+.form-error-summary { margin: 0 0 18px; padding: 14px 16px; border: 1px solid var(--ds-st-rejected-fg); border-left-width: 4px; border-radius: 12px; background: var(--ds-st-rejected-bg); color: var(--ds-ink); }
+.form-error-summary:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 2px; }
+.form-error-summary-title { margin: 0 0 6px; font-weight: 800; }
+.form-error-summary ul { margin: 0; padding-left: 1.2rem; }
+.form-error-summary a { color: var(--ds-st-rejected-fg); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }

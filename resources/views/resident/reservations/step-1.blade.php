@@ -4,7 +4,7 @@
     <x-ui.empty-state title="No services available" icon="services"><p>There are no active services at the moment. Please contact the barangay office for assistance.</p></x-ui.empty-state>
     <x-ui.action-bar><a class="btn btn-secondary" href="{{ route('resident.home') }}">Back to Home</a></x-ui.action-bar>
 @else
-    <form method="POST" action="{{ route('resident.reservations.service') }}" data-service-submit>
+    <form method="POST" action="{{ route('resident.reservations.service') }}">
         @csrf
         @if($services->count() >= \App\View\Presenters\ReservationWizardPresenter::SEARCH_FROM)
             <div class="rr-service-search" role="search">

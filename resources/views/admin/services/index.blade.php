@@ -75,7 +75,7 @@
                                     <li><a class="dropdown-item" href="{{ route('admin.services.template.download', $service) }}">Download Blank PDF</a></li>
                                 @endif
                                 <li><hr class="dropdown-divider"></li>
-                                <li><form method="POST" action="{{ route('admin.services.status', $service) }}" data-service-submit
+                                <li><form method="POST" action="{{ route('admin.services.status', $service) }}"
                                     @if($service->is_active) data-confirm="Deactivate {{ $service->name }}?" data-confirm-detail="Residents can no longer request it. Existing requests and records are kept." data-confirm-action="Deactivate"
                                     @elseif($setup->activationWarning()) data-confirm="Activate {{ $service->name }}?" data-confirm-detail="{{ $setup->activationWarning() }}" data-confirm-action="Activate anyway" data-confirm-tone="primary" @endif>
                                     @csrf @method('PATCH')

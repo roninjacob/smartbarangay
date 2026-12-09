@@ -24,10 +24,10 @@
         @endif
         <p>QR verified. Confirm that this Resident has physically arrived for this reservation.</p>
         <p class="app-note">Check-in records arrival only. Payment and completion remain separate actions.</p>
-        <form method="POST" action="{{ route('admin.reservations.check-in.store', $reservation) }}" data-service-submit>
+        <form method="POST" action="{{ route('admin.reservations.check-in.store', $reservation) }}">
             @csrf
             <div class="form-check mb-3"><input class="form-check-input" id="confirm-checkin" type="checkbox" name="confirm_checkin" value="1" required><label class="form-check-label" for="confirm-checkin">I confirm this Resident has arrived.</label></div>
-            <button class="btn btn-primary w-100" type="submit">Confirm Check-In</button>
+            <button class="btn btn-primary w-100" type="submit">Confirm Check-in</button>
         </form>
     @else
         <p class="mb-3">Not checked in. Scan and verify this QR ticket before confirming arrival.</p>

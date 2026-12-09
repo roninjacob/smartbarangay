@@ -82,11 +82,11 @@ class ReservationCheckInTest extends TestCase
             'original_filename' => 'Saved.pdf', 'stored_path' => $path, 'mime_type' => 'application/pdf',
             'content_hash' => hash('sha256', $bytes), 'file_size' => strlen($bytes), 'generated_at' => now(), 'generated_by' => $admin->id]);
         $original = [$r->fresh()->getAttributes(), $r->qrTicket->getAttributes(), ReservationPayment::all()->toArray(), $document->fresh()->getAttributes(), app(PaymentCollections::class)->summary()];
-        $this->get(route('admin.reservations.show', $r))->assertDontSee('Confirm Check-In');
+        $this->get(route('admin.reservations.show', $r))->assertDontSee('Confirm Check-in');
         $evidence = $this->verify($r);
         $this->assertSame($admin->id, $evidence['admin_id']);
         $this->assertDatabaseCount('checkin_logs', 0);
-        $this->get(route('admin.reservations.show', $r))->assertSee('Confirm Check-In');
+        $this->get(route('admin.reservations.show', $r))->assertSee('Confirm Check-in');
         $this->checkin($r)->assertSessionHasNoErrors()->assertRedirect(route('admin.reservations.show', $r));
         $log = CheckinLog::sole();
         $this->assertSame($r->id, $log->reservation->id);
@@ -98,7 +98,7 @@ class ReservationCheckInTest extends TestCase
         $this->assertSame($bytes, Storage::disk('local')->get($path));
         $this->assertDatabaseCount('reservation_status_histories', 0);
         $this->verify($r);
-        $this->get(route('admin.reservations.show', $r))->assertSee('Already checked in')->assertSee('October 16, 2026, 10:00 AM')->assertDontSee('Confirm Check-In');
+        $this->get(route('admin.reservations.show', $r))->assertSee('Already checked in')->assertSee('October 16, 2026, 10:00 AM')->assertDontSee('Confirm Check-in');
     }
 
     public function test_repeats_by_another_admin_preserve_original_time_actor_and_database_uniqueness(): void

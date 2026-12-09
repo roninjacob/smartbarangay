@@ -14,7 +14,7 @@ class CertificateTypographyTest extends TestCase
 {
     public function test_the_php_layout_matches_the_shared_fixture_the_javascript_layout_also_uses(): void
     {
-        $fixture = json_decode(file_get_contents(base_path('tests/fixtures/certificate-text-layout.json')), true, flags: JSON_THROW_ON_ERROR);
+        $fixture = json_decode(file_get_contents(base_path('tests/Fixtures/certificate-text-layout.json')), true, flags: JSON_THROW_ON_ERROR);
         $measure = fn (string $text, float $size): float => mb_strlen($text) * $size * 0.5;
         foreach ($fixture['cases'] as $case) {
             $result = CertificateTextLayout::fit(CertificateTextLayout::clean($case['text']), $case['width'], $case['height'], $case['size'], $case['behavior'], $measure);

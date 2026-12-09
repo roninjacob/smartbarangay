@@ -4,11 +4,35 @@
 // The same form is submitted to the same server route after confirming; nothing is sent when the user goes back.
 // Without JavaScript (or without <dialog> support) the form submits as before, and the server rules still apply.
 const dialog = document.querySelector('[data-confirm-dialog]');
+let answer = null;
+
+/**
+ * Ask in the same dialog from script (06H: unsaved changes before leaving a page). Resolves true or false;
+ * without the dialog it falls back to the browser's own confirm box.
+ */
+export function askConfirm({ title: question, detail = '', action = 'Confirm', tone = 'danger' } = {}) {
+    if (!dialog || typeof dialog.showModal !== 'function' || dialog.open) {
+        return Promise.resolve(window.confirm(detail ? `${question}\n\n${detail}` : question));
+    }
+    return new Promise((resolve) => {
+        answer = resolve;
+        show(question, detail, action, tone !== 'primary');
+    });
+}
+
+function show(question, detail, action, danger) {
+    dialog.querySelector('[data-confirm-title]').textContent = question;
+    dialog.querySelector('[data-confirm-text]').textContent = detail || 'Please confirm this action.';
+    const accept = dialog.querySelector('[data-confirm-accept]');
+    accept.textContent = action || 'Confirm';
+    dialog.classList.toggle('is-danger', danger);
+    accept.classList.toggle('btn-danger', danger);
+    accept.classList.toggle('btn-primary', !danger);
+    dialog.showModal();
+    dialog.querySelector('[data-confirm-cancel]').focus();
+}
 
 if (dialog && typeof dialog.showModal === 'function') {
-    const title = dialog.querySelector('[data-confirm-title]');
-    const text = dialog.querySelector('[data-confirm-text]');
-    const accept = dialog.querySelector('[data-confirm-accept]');
     let pending = null;
     let opener = null;
 
@@ -21,15 +45,7 @@ if (dialog && typeof dialog.showModal === 'function') {
         event.stopPropagation();
         pending = { form, submitter: event.submitter ?? null };
         opener = event.submitter ?? document.activeElement;
-        title.textContent = form.dataset.confirm;
-        text.textContent = form.dataset.confirmDetail || 'Please confirm this action.';
-        accept.textContent = form.dataset.confirmAction || 'Confirm';
-        const danger = form.dataset.confirmTone !== 'primary';
-        dialog.classList.toggle('is-danger', danger);
-        accept.classList.toggle('btn-danger', danger);
-        accept.classList.toggle('btn-primary', !danger);
-        dialog.showModal();
-        dialog.querySelector('[data-confirm-cancel]').focus();
+        show(form.dataset.confirm, form.dataset.confirmDetail, form.dataset.confirmAction, form.dataset.confirmTone !== 'primary');
     }, true);
 
     dialog.addEventListener('close', () => {
@@ -37,6 +53,12 @@ if (dialog && typeof dialog.showModal === 'function') {
         const request = pending;
         pending = null;
         dialog.returnValue = '';
+        if (answer) {
+            const resolve = answer;
+            answer = null;
+            resolve(chosen);
+            return;
+        }
         if (chosen && request) {
             // A confirmation the server requires (for example confirm_deactivate) is given here, in the dialog.
             request.form.querySelectorAll('[data-confirm-value]').forEach((field) => { field.value = field.dataset.confirmValue; });

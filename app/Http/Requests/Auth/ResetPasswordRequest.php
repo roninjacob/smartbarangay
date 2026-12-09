@@ -11,7 +11,7 @@ class ResetPasswordRequest extends PasswordResetLinkRequest
         return [
             ...parent::rules(),
             'token' => ['required', 'string', 'max:255'],
-            'password' => ['required', 'string', 'max:72', 'confirmed', Password::min(8)->letters()->numbers()],
+            'password' => ['required', 'string', 'max:72', 'confirmed', Password::defaults()],
         ];
     }
 }

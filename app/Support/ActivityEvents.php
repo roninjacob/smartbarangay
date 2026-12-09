@@ -22,6 +22,8 @@ final class ActivityEvents
 
     public const PASSWORD_RESET_COMPLETED = 'password_reset_completed';
 
+    public const PASSWORD_CHANGED = 'password_changed';
+
     public const EMAIL_VERIFIED = 'email_verified';
 
     public const CSV_EXPORTED = 'csv_exported';
@@ -56,12 +58,12 @@ final class ActivityEvents
     ];
 
     public const SECURITY = [self::LOGIN_SUCCEEDED, self::LOGOUT, self::LOGIN_FAILED, self::LOGIN_THROTTLED,
-        self::PASSWORD_RESET_REQUESTED, self::PASSWORD_RESET_COMPLETED, self::EMAIL_VERIFIED];
+        self::PASSWORD_RESET_REQUESTED, self::PASSWORD_RESET_COMPLETED, self::PASSWORD_CHANGED, self::EMAIL_VERIFIED];
 
     private const LABELS = [
         self::LOGIN_SUCCEEDED => 'Signed in', self::LOGOUT => 'Signed out', self::LOGIN_FAILED => 'Failed sign-in',
         self::LOGIN_THROTTLED => 'Sign-in blocked (too many attempts)', self::PASSWORD_RESET_REQUESTED => 'Password reset requested',
-        self::PASSWORD_RESET_COMPLETED => 'Password reset completed', self::EMAIL_VERIFIED => 'Email verified',
+        self::PASSWORD_RESET_COMPLETED => 'Password reset completed', self::PASSWORD_CHANGED => 'Password changed', self::EMAIL_VERIFIED => 'Email verified',
         self::CSV_EXPORTED => 'CSV downloaded', self::CERTIFICATE_DOWNLOADED => 'Certificate downloaded',
         self::OFFICE_HOURS_SYNCED => 'Office hours sessions updated', self::RESIDENCY_PROFILE_CHANGED => 'Resident changed profile details',
         self::REQUEST_SUBMITTED => 'Request submitted', self::STATUS_CHANGED => 'Status changed', self::QR_ISSUED => 'QR ticket issued',
