@@ -23,6 +23,7 @@ class Reservation extends Model
         'cancellation' => 'Cancellation requests',
         'past_appointment' => 'Past appointment / no arrival',
         'past_not_reviewed' => 'Past appointment, not reviewed',
+        'past_not_ready' => 'Past appointment, not ready',
         'pickup_unfinished' => 'Checked in, pickup not finished',
         'prepare' => 'Prepare document (today or tomorrow)',
         'payment_check' => 'Payment needs checking',
@@ -143,6 +144,22 @@ class Reservation extends Model
         return $this->hasOne(CheckinLog::class)->where('verification_result', CheckinLog::ARRIVAL);
     }
 
+    /** The resident's name as submitted with the request; legacy requests without a snapshot use the account name. */
+    public function getSubmittedNameAttribute(): string
+    {
+        $name = $this->resident_snapshot['resident_name'] ?? null;
+
+        return is_string($name) && trim($name) !== '' ? $name : ($this->user?->name ?? 'Former account');
+    }
+
+    /** The account's present name, only when it differs from the submitted one (shown to admins as "Now: ..."). */
+    public function getRenamedToAttribute(): ?string
+    {
+        $current = $this->user?->name;
+
+        return $current !== null && $current !== $this->submitted_name ? $current : null;
+    }
+
     /** Appointment start in Philippine time, from the preserved snapshot; null for legacy requests. */
     public function getAppointmentStartsAtAttribute(): ?CarbonImmutable
     {
@@ -178,15 +195,52 @@ class Reservation extends Model
         return $this->statusHistories()->where('to_status', $status)->orderByDesc('changed_at')->orderByDesc('id')->first($columns);
     }
 
+    /** True when the document was recorded Ready for Pickup before the appointment ended; only then can a visit be "missed". */
+    public function wasReadyByAppointmentEnd(): bool
+    {
+        $end = $this->appointment_ends_at;
+        $readyAt = $this->firstReadyAt();
+
+        return $end !== null && $readyAt !== null && $readyAt->lessThanOrEqualTo($end);
+    }
+
+    /** True when history shows the document became Ready for Pickup only after the appointment ended. */
+    public function becameReadyAfterAppointment(): bool
+    {
+        $end = $this->appointment_ends_at;
+
+        return $this->status === ReservationStatus::ReadyForPickup && $end !== null && (bool) $this->firstReadyAt()?->greaterThan($end);
+    }
+
+    private function firstReadyAt(): ?CarbonImmutable
+    {
+        $readyAt = $this->statusHistories()->where('to_status', ReservationStatus::ReadyForPickup)->min('changed_at');
+
+        return $readyAt === null ? null : CarbonImmutable::parse($readyAt, 'UTC');
+    }
+
+    /** The history row of "Close without release", or null when this request was not closed that way. */
+    public function releaseClosure(): ?ReservationStatusHistory
+    {
+        return $this->status === ReservationStatus::Cancelled
+            ? $this->statusHistories()->releaseClosures()->orderByDesc('id')->first() : null;
+    }
+
+    /** Adds closed_without_release (bool) to each row for lists and reports. */
+    public function scopeWithReleaseClosure(Builder $query): Builder
+    {
+        return $query->withExists(['statusHistories as closed_without_release' => fn (Builder $history) => $history->releaseClosures()]);
+    }
+
     /**
      * Status history for the resident: notes stay admin-only except the resident's own cancellation reason.
-     * office_cancelled flags a "Cancel by office" row without exposing its notes.
+     * office_cancelled flags a "Cancel by office" or "Close without release" row without exposing its notes.
      */
     public function residentVisibleHistories(User $resident): HasMany
     {
         return $this->statusHistories()->select(['id', 'reservation_id', 'from_status', 'to_status', 'changed_at', 'resident_message'])
             ->selectRaw('CASE WHEN to_status = ? AND changed_by = ? THEN notes ELSE NULL END AS cancellation_reason', [ReservationStatus::Cancelled->value, $resident->id])
-            ->selectRaw('CASE WHEN to_status = ? AND notes = ? THEN 1 ELSE 0 END AS office_cancelled', [ReservationStatus::Cancelled->value, ReservationFollowups::OFFICE_CANCELLED])
+            ->selectRaw('CASE WHEN to_status = ? AND notes IN (?, ?) THEN 1 ELSE 0 END AS office_cancelled', [ReservationStatus::Cancelled->value, ReservationFollowups::OFFICE_CANCELLED, ReservationFollowups::CLOSED_WITHOUT_RELEASE])
             ->orderBy('changed_at')->orderBy('id');
     }
 
@@ -231,6 +285,12 @@ class Reservation extends Model
             ->where(fn (Builder $schedule) => $schedule->where('is_active', false)->orWhere(fn (Builder $closed) => $closed->onDates($closedDates))));
     }
 
+    /** Active requests booked on these sessions, with what a schedule-change notice needs. */
+    public function scopeOnSchedules(Builder $query, array $scheduleIds): Builder
+    {
+        return $query->occupyingSlot()->whereIn('schedule_id', $scheduleIds)->with(['schedule', 'service:id,name', 'user:id,name'])->orderBy('id');
+    }
+
     public function scopeOccupyingSlot(Builder $query): Builder
     {
         return $query->whereIn('status', array_map(fn ($status) => $status->value, ReservationStatus::occupyingStatuses()));
@@ -271,12 +331,19 @@ class Reservation extends Model
         return $query->orderBy('id');
     }
 
-    /** Admin search: resident name or service name. */
+    /** Matches the resident name saved with the request, ignoring case on every database. */
+    public function scopeOrSubmittedNameContains(Builder $query, string $term): Builder
+    {
+        return $query->orWhereRaw('LOWER('.self::snapshotResidentNameSql('reservations').") LIKE ? ESCAPE '!'", [SearchTerm::pattern(mb_strtolower($term))]);
+    }
+
+    /** Admin search: resident name (as submitted or current) or service name. */
     public function scopeSearchResidentOrService(Builder $query, string $search): Builder
     {
         return $query->when($search !== '', fn (Builder $query) => $query->where(function (Builder $query) use ($search) {
             $query->whereHas('user', fn (Builder $user) => $user->where('name', 'like', '%'.$search.'%'))
-                ->orWhereHas('service', fn (Builder $service) => $service->where('name', 'like', '%'.$search.'%'));
+                ->orWhereHas('service', fn (Builder $service) => $service->where('name', 'like', '%'.$search.'%'))
+                ->orSubmittedNameContains($search);
         }));
     }
 
@@ -295,7 +362,7 @@ class Reservation extends Model
     }
 
     /**
-     * Top-bar search: request number ("#12"), QR ticket number, resident name or service name. Typed % and _
+     * Top-bar search: request number ("#12"), QR ticket number, resident name (as submitted or current) or service name. Typed % and _
      * match themselves (SearchTerm escapes them).
      */
     public function scopeMatchingSearch(Builder $query, string $term): Builder
@@ -306,7 +373,8 @@ class Reservation extends Model
             }
             $query->orWhereHas('qrTicket', fn (Builder $ticket) => SearchTerm::whereContains($ticket, ['qr_tickets.ticket_code'], $term))
                 ->orWhereHas('user', fn (Builder $user) => SearchTerm::whereContains($user, ['users.name'], $term))
-                ->orWhereHas('service', fn (Builder $service) => SearchTerm::whereContains($service, ['services.name'], $term));
+                ->orWhereHas('service', fn (Builder $service) => SearchTerm::whereContains($service, ['services.name'], $term))
+                ->orSubmittedNameContains($term);
         });
     }
 
@@ -366,6 +434,7 @@ class Reservation extends Model
             'cancellation' => $query->withPendingCancellation(),
             'missed' => $query->whereHas('attendanceReview'),
             'past_not_reviewed' => $query->pastNotReviewed($now),
+            'past_not_ready' => $query->pastNotReady($now),
             'past_appointment' => $query->pastAppointmentWithoutArrival($now),
             'pickup_unfinished' => $query->pickupNotFinished(),
             'prepare' => $query->toPrepare($now),
@@ -405,9 +474,10 @@ class Reservation extends Model
         return $query->whereIn('status', [ReservationStatus::Pending, ReservationStatus::UnderReview]);
     }
 
+    /** Only open requests: a closed one has nothing left to decide, even if an older record still says pending. */
     public function scopeWithPendingCancellation(Builder $query): Builder
     {
-        return $query->whereHas('cancellationRequests', fn (Builder $q) => $q->where('status', 'pending'));
+        return $query->occupyingSlot()->whereHas('cancellationRequests', fn (Builder $q) => $q->where('status', 'pending'));
     }
 
     /** Checked in but not Completed yet: payment, printing or the final status change is still open. */
@@ -450,6 +520,12 @@ class Reservation extends Model
             ->whereNotNull('appointment_date')->whereDate('appointment_date', '<', $day->toDateString());
     }
 
+    /** Adds ready_at (UTC): when the request became Ready for Pickup, or null when that was not recorded. */
+    public function scopeWithReadyAt(Builder $query): Builder
+    {
+        return $query->withMin(['statusHistories as ready_at' => fn (Builder $history) => $history->where('to_status', ReservationStatus::ReadyForPickup->value)], 'changed_at');
+    }
+
     /** The resident's next Approved or Ready for Pickup appointment that has not started yet. */
     public function scopeNextAppointment(Builder $query, CarbonInterface $now): Builder
     {
@@ -465,6 +541,12 @@ class Reservation extends Model
     public function scopePastNotReviewed(Builder $query, CarbonInterface $now): Builder
     {
         return $this->whereAppointmentEnded($query->whereIn('status', [ReservationStatus::Pending, ReservationStatus::UnderReview]), $now);
+    }
+
+    /** Under Review / Approved requests whose preserved appointment has ended before the document was ready. */
+    public function scopePastNotReady(Builder $query, CarbonInterface $now): Builder
+    {
+        return $this->whereAppointmentEnded($query->whereIn('status', [ReservationStatus::UnderReview, ReservationStatus::Approved]), $now);
     }
 
     /** Ready for Pickup requests whose preserved appointment has ended without a recorded arrival. */

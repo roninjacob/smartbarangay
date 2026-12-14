@@ -8,15 +8,20 @@ use App\Models\Reservation;
 use App\Models\ReservationAttendanceReview;
 use App\Models\ReservationCancellationRequest;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 class ReservationFollowups
 {
     public const MISSED = 'Missed appointment';
 
     public const OFFICE_CANCELLED = 'Cancelled by office';
+
+    public const CLOSED_WITHOUT_RELEASE = 'Closed without release';
+
+    /** A cancellation request that ended because its reservation did, without an office decision. */
+    public const REQUEST_CLOSED = 'closed';
 
     public function cancellationBlock(Reservation $reservation): ?string
     {
@@ -66,6 +71,9 @@ class ReservationFollowups
             if ($request->status !== 'pending') {
                 $this->reject('This cancellation request has already been reviewed. Reload the reservation.');
             }
+            if (! in_array($reservation->status, ReservationStatus::occupyingStatuses(), true)) {
+                $this->reject('This reservation is already closed, so there is nothing left to decide.');
+            }
             if (! in_array($decision, ['approved', 'declined'], true)) {
                 $this->reject('Choose a valid cancellation decision.');
             }
@@ -95,8 +103,7 @@ class ReservationFollowups
         if ($reservation->status !== ReservationStatus::ReadyForPickup) {
             return 'Only a Ready for Pickup reservation can be reviewed for missed pickup attendance.';
         }
-        $readyAt = $reservation->statusHistories()->where('to_status', ReservationStatus::ReadyForPickup)->min('changed_at');
-        if (! $readyAt || CarbonImmutable::parse($readyAt, 'UTC')->greaterThan($end->utc())) {
+        if (! $reservation->wasReadyByAppointmentEnd()) {
             return 'The document was not recorded as ready by the appointment end. Do not attribute the missed visit to the Resident.';
         }
         if ($reservation->arrival()->exists()) {
@@ -138,8 +145,7 @@ class ReservationFollowups
         if ($end->greaterThanOrEqualTo(now('Asia/Manila'))) {
             return 'Available after the appointment ends.';
         }
-        $readyAt = $reservation->statusHistories()->where('to_status', ReservationStatus::ReadyForPickup)->min('changed_at');
-        if (! $readyAt || CarbonImmutable::parse($readyAt, 'UTC')->greaterThan($end->utc())) {
+        if (! $reservation->wasReadyByAppointmentEnd()) {
             return 'It was not ready before the appointment ended.';
         }
         if ($reservation->payment()->exists()) {
@@ -167,6 +173,7 @@ class ReservationFollowups
             if (! $reservation->attendanceReview()->exists()) {
                 $reservation->attendanceReview()->create(['recorded_by' => $admin->id, 'notes' => self::MISSED, 'recorded_at' => now('UTC')]);
             }
+            $this->closePendingCancellation($reservation, $admin, 'the appointment was recorded as missed');
             $this->cancel($admin, $reservation, self::MISSED, self::MISSED);
         });
     }
@@ -207,6 +214,54 @@ class ReservationFollowups
             }
             $this->cancel($admin, $reservation, self::OFFICE_CANCELLED, $reason);
         });
+    }
+
+    /** Why "Close without release" is unavailable, or null for an abandoned request that is already paid or checked in. */
+    public function closeWithoutReleaseBlock(Reservation $reservation): ?string
+    {
+        if ($reservation->status !== ReservationStatus::ReadyForPickup) {
+            return 'Available only for a Ready for Pickup request.';
+        }
+        if (! $reservation->payment()->exists() && ! $reservation->document()->exists()
+            && ! app(GeneratedReservationDocuments::class)->checkedIn($reservation)) {
+            return 'Only for a request that is already paid or checked in. Use Mark as missed or Cancel by office instead.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Ends an abandoned request that is paid or checked in. The payment, arrival and any saved certificate stay exactly
+     * as recorded; the Cancelled status frees the slot, denies the QR ticket and blocks printing.
+     */
+    public function closeWithoutRelease(User $admin, int $reservationId, string $reason, string $expectedStatus): void
+    {
+        DB::transaction(function () use ($admin, $reservationId, $reason, $expectedStatus) {
+            app(AccountEligibility::class)->lock($admin, UserRole::Admin);
+            $reservation = Reservation::lockForUpdate()->findOrFail($reservationId);
+            if ($reservation->status->value !== $expectedStatus) {
+                $this->reject('The request status changed. Reload the request.');
+            }
+            if ($block = $this->closeWithoutReleaseBlock($reservation)) {
+                $this->reject($block);
+            }
+            $this->closePendingCancellation($reservation, $admin, 'the office closed the request without releasing the document');
+            $this->cancel($admin, $reservation, self::CLOSED_WITHOUT_RELEASE, $reason);
+        });
+    }
+
+    /**
+     * Ends the resident's open cancellation request together with the reservation, inside the caller's transaction, so
+     * neither side keeps waiting for a decision that can no longer be made.
+     */
+    public function closePendingCancellation(Reservation $reservation, User $actor, string $because): void
+    {
+        if (DB::transactionLevel() < 1) {
+            throw new LogicException('A cancellation request closes in the same transaction as its reservation.');
+        }
+        $reservation->cancellationRequests()->pending()->lockForUpdate()->get()
+            ->each(fn (ReservationCancellationRequest $request) => $request->update(['status' => self::REQUEST_CLOSED, 'open_reservation_id' => null,
+                'reviewed_by' => $actor->id, 'decision_message' => 'No decision was needed because '.$because.'.', 'reviewed_at' => now('UTC')]));
     }
 
     // Shared cancellation step: status, history and the existing "cancelled" notification, inside the caller's locked transaction.

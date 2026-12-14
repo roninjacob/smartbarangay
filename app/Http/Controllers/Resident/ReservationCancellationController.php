@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Resident\CancelReservationRequest;
 use App\Services\AccountEligibility;
+use App\Services\ReservationFollowups;
 use App\Services\ReservationNotifications;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,7 @@ class ReservationCancellationController extends Controller
             $history = $owned->statusHistories()->create(['from_status' => ReservationStatus::Pending,
                 'to_status' => ReservationStatus::Cancelled, 'changed_by' => $request->user()->id,
                 'notes' => $request->validated('reason'), 'changed_at' => now()]);
+            app(ReservationFollowups::class)->closePendingCancellation($owned, $request->user(), 'the request was cancelled');
             app(ReservationNotifications::class)->record('cancelled', $owned, $history);
         });
 

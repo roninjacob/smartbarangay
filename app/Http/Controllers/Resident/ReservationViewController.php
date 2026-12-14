@@ -8,6 +8,7 @@ use App\Http\Requests\Resident\FilterReservationsRequest;
 use App\Models\Reservation;
 use App\Services\ReservationFollowups;
 use App\Services\ReservationPayments;
+use App\Services\ScheduleChangeNotices;
 use App\View\Presenters\ResidentRequestListPresenter;
 use App\View\Presenters\ResidentRequestPresenter;
 use Illuminate\Http\Request;
@@ -43,20 +44,22 @@ class ReservationViewController extends Controller
 
         return view('resident.reservations.show', [
             ...$this->shellData('Request #'.$ownedReservation->id), 'reservation' => $ownedReservation,
+            'scheduleNotice' => app(ScheduleChangeNotices::class)->notice($ownedReservation),
             'residentMessage' => $this->officeMessage($ownedReservation),
             'paymentStatus' => $paymentStatus, 'histories' => $histories,
-            'details' => new ResidentRequestPresenter($ownedReservation, $histories, $paymentStatus),
+            'details' => new ResidentRequestPresenter($ownedReservation, $histories, $paymentStatus,
+                $ownedReservation->becameReadyAfterAppointment()),
         ]);
     }
 
-    /** Office message for Rejected, and for Cancelled only when the office cancelled it ("Cancel by office"). */
+    /** Office message for Rejected, and for Cancelled only when the office cancelled or closed it. */
     private function officeMessage(Reservation $reservation): ?string
     {
         if (! in_array($reservation->status, [ReservationStatus::Rejected, ReservationStatus::Cancelled], true)) {
             return null;
         }
         $latest = $reservation->latestHistoryTo($reservation->status, ['notes', 'resident_message']);
-        if ($reservation->status === ReservationStatus::Cancelled && $latest?->notes !== ReservationFollowups::OFFICE_CANCELLED) {
+        if ($reservation->status === ReservationStatus::Cancelled && ! in_array($latest?->notes, [ReservationFollowups::OFFICE_CANCELLED, ReservationFollowups::CLOSED_WITHOUT_RELEASE], true)) {
             return null;
         }
 

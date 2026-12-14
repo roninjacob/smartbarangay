@@ -2,6 +2,9 @@
 // complete and the native file inputs (which cover each upload tile) still accept a tap or a dropped file.
 import { formatFileSize, matchesServiceSearch } from './resident-request-helpers';
 
+// QR ticket page: the Print button opens the browser print dialog; the print styles are in resident.css.
+document.querySelector('[data-ticket-print]')?.addEventListener('click', () => window.print());
+
 // Step 1: filter the service cards as the resident types.
 document.querySelectorAll('[data-service-filter]').forEach((input) => {
     const list = document.getElementById(input.dataset.serviceFilter);

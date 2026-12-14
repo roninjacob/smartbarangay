@@ -11,6 +11,8 @@
 @endphp
 <a href="{{ route('resident.reservations.index') }}" class="rv-back" aria-label="Back to My Requests"><x-app-icon name="chevron-left"/>My Requests</a>
 
+@if($scheduleNotice)<div class="alert alert-warning" role="alert" data-schedule-notice><strong>Your appointment needs attention.</strong> {{ $scheduleNotice }}</div>@endif
+
 <section class="rr-hero tone-{{ $status->value }}" aria-labelledby="request-heading" data-reveal>
     <div class="rr-hero-top">
         <div class="min-w-0">
@@ -30,7 +32,7 @@
         <span class="rr-hero-icon" aria-hidden="true"><x-app-icon name="bell"/></span>
         <div class="min-w-0">
             <strong>What this means</strong>
-            <p>{{ $status->residentMessage() }}</p>
+            <p>{{ $details->meaning() }}</p>
             @if($residentMessage)<p class="rr-office-message"><strong>Message from the office:</strong> {{ $residentMessage }}</p>@endif
             @if($status === \App\Enums\ReservationStatus::ReadyForPickup)<p>Review the payment details below before visiting. Follow the office collection instructions.</p>@endif
         </div>
@@ -74,7 +76,7 @@
         <x-ui.card title="Files and requirements" heading-id="requirements-heading" class="rr-files-card" data-reveal>
             @include('resident.reservations.historical-requirements')
             @include('resident.reservations.attachments', ['attachmentRoute' => 'resident.reservations.attachments.download'])
-            @if($reservation->document_template_snapshot)<a class="btn btn-secondary mt-3" href="{{ route('resident.reservations.document-preview.show', $reservation) }}"><x-app-icon name="eye"/>Preview Document</a>@endif
+            @if($details->canPreviewDocument())<a class="btn btn-secondary mt-3" href="{{ route('resident.reservations.document-preview.show', $reservation) }}"><x-app-icon name="eye"/>Preview Document</a>@endif
         </x-ui.card>
 
         @if($reservation->resident_snapshot || $reservation->documentAnswers->isNotEmpty())

@@ -35,7 +35,7 @@ class SearchResultsPresenter
         $date = $reservation->created_at?->timezone('Asia/Manila')->format('M j, Y');
 
         return ['id' => 'request-'.$reservation->id, 'title' => '#'.$reservation->id.' · '.($reservation->service?->name ?? 'Unavailable service'),
-            'meta' => implode(' · ', array_filter([$reservation->user?->name ?? 'Former account', $reservation->qrTicket?->ticket_code, $date])),
+            'meta' => implode(' · ', array_filter([$reservation->submitted_name, $reservation->qrTicket?->ticket_code, $date])),
             'badge' => ['label' => $reservation->status->label(), 'tone' => 'status-'.$reservation->status->value],
             'url' => route('admin.reservations.show', $reservation)];
     }

@@ -6,6 +6,8 @@ use App\Enums\ReservationStatus;
 use App\Enums\UserRole;
 use App\Models\CheckinLog;
 use App\Models\QrTicket;
+use App\Models\Reservation;
+use Illuminate\Support\Facades\Storage;
 
 class QrTicketVerifier
 {
@@ -43,8 +45,14 @@ class QrTicketVerifier
             return ['valid' => false, 'outcome' => self::DENIED, 'reason' => 'not_eligible',
                 'message' => 'This reservation is not eligible for QR verification.'];
         }
-        if (! $reservation->user->is_active || ! $reservation->user->hasVerifiedEmail()) {
-            return $invalid;
+        // The reason is for the Admin window only; the scanner still receives the same "denied" outcome.
+        if (! $reservation->user->is_active) {
+            return ['valid' => false, 'outcome' => self::DENIED, 'reason' => 'account_deactivated',
+                'message' => 'Account deactivated — confirm with the office.'];
+        }
+        if (! $reservation->user->hasVerifiedEmail()) {
+            return ['valid' => false, 'outcome' => self::DENIED, 'reason' => 'account_unverified',
+                'message' => 'Account email is not verified — confirm with the office.'];
         }
 
         $onVerified?->__invoke($ticket);
@@ -59,12 +67,24 @@ class QrTicketVerifier
             'check_in_url' => $outcome === self::CHECK_IN_AUTHORIZED ? route('admin.reservations.check-in.store', $reservation) : null,
             'reservation' => [
                 'reference' => '#'.$reservation->id,
-                'resident' => $reservation->user->name,
+                'resident' => $reservation->submitted_name,
                 'service' => $reservation->service->name,
                 'schedule' => $reservation->appointment->date->format('F j, Y').' · '.
                     substr($reservation->appointment->start_time, 0, 5).'–'.substr($reservation->appointment->end_time, 0, 5),
                 'status' => $reservation->status->label(),
                 'checked_in_at' => $arrival?->verified_at?->timezone('Asia/Manila')->format('F j, Y, g:i A'),
+                ...$this->identity($reservation),
             ]];
+    }
+
+    /** Extra help to recognise the resident, only when there is something to show: the photo (admin-only route) and a changed name. */
+    private function identity(Reservation $reservation): array
+    {
+        $path = $reservation->user->ownedProfilePicturePath();
+
+        return array_filter([
+            'photo_url' => $path !== null && Storage::disk('local')->exists($path) ? route('admin.users.picture', $reservation->user) : null,
+            'resident_now' => $reservation->renamed_to,
+        ]);
     }
 }

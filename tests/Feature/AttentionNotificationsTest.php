@@ -249,7 +249,8 @@ class AttentionNotificationsTest extends TestCase
         $this->assertSame($small, $measure());
         // Prompt 06B: the redesigned dashboard reads this month's requests, today's sessions and today's agenda
         // (with its resident, service, slot and arrival) instead of the recent list and resident total (30 -> 31).
-        $this->assertLessThanOrEqual(31, $small);
+        // Prompt 08B: one more attention count, "Past appointment, not ready" (31 -> 32).
+        $this->assertLessThanOrEqual(32, $small);
     }
 
     // 3. Login popup
@@ -465,7 +466,9 @@ class AttentionNotificationsTest extends TestCase
         $ready = $this->reservation(ReservationStatus::ReadyForPickup, '2026-12-11', '14:30:00', '15:30:00', $owner);
         $this->reservation(ReservationStatus::Pending, '2026-12-11', '11:00:00', '12:00:00', $owner);
         $this->reservation(ReservationStatus::Cancelled, '2026-12-11', '13:00:00', '14:00:00', $owner);
-        $uncollected = $this->reservation(ReservationStatus::ReadyForPickup, '2026-12-09', '09:00:00', '10:00:00', $owner);
+        // No recorded Ready time: the appointment day counts instead. Day 3 is due, one day later is not.
+        $uncollected = $this->reservation(ReservationStatus::ReadyForPickup, '2026-12-07', '09:00:00', '10:00:00', $owner);
+        $this->reservation(ReservationStatus::ReadyForPickup, '2026-12-09', '09:00:00', '10:00:00', $owner);
         $this->arrive($this->reservation(ReservationStatus::ReadyForPickup, '2026-12-08', '09:00:00', '10:00:00', $owner));
         $this->reservation(ReservationStatus::ReadyForPickup, '2026-12-10', '08:00:00', '09:00:00', $owner);
         $this->reservation(ReservationStatus::Cancelled, '2026-12-07', '09:00:00', '10:00:00', $owner);
@@ -474,10 +477,10 @@ class AttentionNotificationsTest extends TestCase
             ->expectsOutput('Pickup reminders created: 1')->assertSuccessful();
         $messages = $owner->notifications()->get()->mapWithKeys(fn ($n) => [$n->data['reservation_id'] => [$n->type, $n->data['message']]]);
         $this->assertSame([ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER,
-            'Reminder: your Report Service appointment is tomorrow, December 11, 2026 at 9:00 AM. Bring your QR ticket.'], $messages[$approved->id]);
+            'Reminder: your Report Service appointment is tomorrow, December 11, 2026 at 9:00 AM. Your document is still being prepared. You will be notified when it is ready for pickup.'], $messages[$approved->id]);
         $this->assertSame('Reminder: your Report Service appointment is tomorrow, December 11, 2026 at 2:30 PM. Bring your QR ticket.', $messages[$ready->id][1]);
         $this->assertSame([ScheduledNotifications::RESIDENT_PICKUP_REMINDER,
-            'Your Report Service document is waiting at the Barangay Calayo hall. Please collect it soon, or it may be cancelled as a missed appointment.'], $messages[$uncollected->id]);
+            'Your Report Service document is waiting at the Barangay Calayo hall. Please collect it during office hours. Bring your QR ticket and a valid ID.'], $messages[$uncollected->id]);
         $this->assertCount(3, $messages);
         $this->assertSame(0, $this->admin->notifications()->count());
 

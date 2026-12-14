@@ -37,6 +37,8 @@ final class ReservationDetailPresenter
         private readonly bool $canGenerateCertificate,
         private readonly ?string $markMissedBlock,
         private readonly ?string $officeCancelBlock,
+        private readonly ?string $closeBlock,
+        private readonly bool $closedWithoutRelease,
     ) {}
 
     public function status(): ReservationStatus
@@ -46,7 +48,18 @@ final class ReservationDetailPresenter
 
     public function residentName(): string
     {
-        return $this->reservation->resident_snapshot ? $this->reservation->resident_snapshot['resident_name'] : $this->reservation->user->name;
+        return $this->reservation->submitted_name;
+    }
+
+    /** The account name now, when the resident changed it after submitting. */
+    public function renamedTo(): ?string
+    {
+        return $this->reservation->renamed_to;
+    }
+
+    public function residentDeactivated(): bool
+    {
+        return ! $this->reservation->user->is_active;
     }
 
     public function contact(): ?string
@@ -73,6 +86,10 @@ final class ReservationDetailPresenter
             ReservationStatus::UnderReview => 'Check the recorded information and supporting files before approving or rejecting.',
             ReservationStatus::Approved => 'Mark Ready for Pickup when the resident can collect. The certificate is finalized after check-in.',
             ReservationStatus::ReadyForPickup => 'At the hall, follow these steps in order.',
+            ReservationStatus::Cancelled => $this->closedWithoutRelease
+                ? 'This request was closed without release. Its QR ticket and certificate cannot be used.'
+                    .($this->reservation->payment ? ' The payment record is kept; the barangay office handles any refund manually.' : '')
+                : 'This request is closed. Its recorded information remains available.',
             default => 'This request is closed. Its recorded information remains available.',
         };
     }
@@ -128,10 +145,20 @@ final class ReservationDetailPresenter
             ? $this->officeCancelBlock : null;
     }
 
+    public function canCloseWithoutRelease(): bool
+    {
+        return $this->closeBlock === null;
+    }
+
+    public function closedWithoutRelease(): bool
+    {
+        return $this->closedWithoutRelease;
+    }
+
     public function hasMoreActions(): bool
     {
         return $this->canReject() || $this->canMarkMissed() || $this->markMissedNote() !== null
-            || $this->canOfficeCancel() || $this->officeCancelNote() !== null;
+            || $this->canOfficeCancel() || $this->officeCancelNote() !== null || $this->canCloseWithoutRelease();
     }
 
     public function paymentLabel(): string

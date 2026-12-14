@@ -70,7 +70,7 @@
                 <li class="sv-row">
                     <span class="sv-row-icon" aria-hidden="true"><x-app-icon name="document"/></span>
                     <div class="sv-row-main">
-                        <p class="sv-row-title">{{ $reservation->user->name }}</p>
+                        <p class="sv-row-title">{{ $reservation->submitted_name }}</p>
                         <p class="sv-row-text">Request #{{ $reservation->id }} · {{ $reservation->appointment->date->format('M j, Y') }}</p>
                         @if(! $certificateStates[$reservation->id]['available'])<p class="sv-row-text">{{ $certificateStates[$reservation->id]['message'] }}</p>@endif
                         @if($certificateStates[$reservation->id]['print_block'] ?? null)<p class="sv-row-text">Print: {{ $certificateStates[$reservation->id]['print_block'] }}</p>@endif

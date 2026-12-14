@@ -161,7 +161,7 @@ final class AdminDashboardPresenter
                 default => ['Needs review first', 'attention'],
             };
 
-            return ['reservation' => $reservation, 'name' => $reservation->user->name, 'service' => $reservation->service->name,
+            return ['reservation' => $reservation, 'name' => $reservation->submitted_name, 'service' => $reservation->service->name,
                 'checkin' => $checkin, 'tone' => $tone];
         })->values()->all();
     }

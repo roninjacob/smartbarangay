@@ -148,6 +148,7 @@ class ReservationNotificationsTest extends TestCase
     {
         $r = $this->fixture('ready_for_pickup', '50.00');
         $admin = $this->user(UserRole::Admin);
+        $this->recordCheckIn($r, $admin->id);
         $this->actingAs($admin)->post(route('admin.reservations.payment.store', $r), ['confirm_payment' => 1])->assertSessionHasNoErrors();
         $notification = $r->user->notifications()->sole();
         $this->assertSame('resident.payment_recorded', $notification->type);
@@ -189,7 +190,7 @@ class ReservationNotificationsTest extends TestCase
             $r->forceFill(['fee_snapshot' => '50.00'])->save();
         }
         $admin = $this->user(UserRole::Admin);
-        if ($event === 'completion') {
+        if (in_array($event, ['completion', 'payment'], true)) {
             $this->recordCheckIn($r, $admin->id);
         }
         $before = $r->fresh()->getRawOriginal();

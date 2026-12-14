@@ -349,8 +349,10 @@ class AdminDailyWorkTest extends TestCase
         $this->assertSame($small, $measure());
         [$dashboard, $list, $details] = $small;
         // Every query of the request (session user, navigation badges, attention items, notifications included).
-        $this->assertLessThanOrEqual(30, $dashboard);
+        // Prompt 08B: one more attention count, "Past appointment, not ready" (30 -> 31).
+        $this->assertLessThanOrEqual(31, $dashboard);
         $this->assertLessThanOrEqual(13, $list);
-        $this->assertLessThanOrEqual(32, $details);
+        // Prompt 08B: "Close without release" checks payment, certificate and arrival; the ready time is read once more (32 -> 36).
+        $this->assertLessThanOrEqual(36, $details);
     }
 }

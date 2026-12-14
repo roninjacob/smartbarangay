@@ -31,7 +31,7 @@ class ActivityEntryPresenter
         'reason' => 'Reason', 'weekday' => 'Weekday', 'session' => 'Session', 'key' => 'Setting', 'value' => 'Value',
         'residency_status' => 'Residency', 'fields' => 'Layout fields', 'identifier' => 'Email typed', 'remembered' => 'Remembered device',
         'report' => 'Report', 'rows' => 'Rows', 'filters' => 'Filters', 'reservation' => 'Request',
-        'created' => 'Sessions created', 'updated' => 'Sessions updated', 'deactivated' => 'Sessions turned off', 'skipped' => 'Sessions skipped'];
+        'created' => 'Sessions created', 'updated' => 'Sessions updated', 'deactivated' => 'Sessions turned off', 'skipped' => 'Sessions skipped', 'turned_off' => 'Booked sessions turned off', 'residents_notified' => 'Residents notified'];
 
     public static function make(object $row): array
     {
@@ -177,7 +177,7 @@ class ActivityEntryPresenter
             ActivityEvents::PAYMENT_RECORDED => 'On-site payment of '.ServiceFee::format($row->amount === null ? null : (string) $row->amount).' recorded for '.$request.'.',
             ActivityEvents::RESIDENCY_REVIEWED => 'Residency of '.($row->subject_name ?? 'a resident').': '.$this->residencyStatus($row->from_status).' → '.$this->residencyStatus($row->to_status).'.',
             ActivityEvents::RESIDENCY_PROFILE_CHANGED => ($row->subject_name ?? 'A resident').' changed '.$this->profileFields($old, $new).'.',
-            ActivityEvents::OFFICE_HOURS_SYNCED => 'Office hours sessions updated: '.(int) ($new['created'] ?? 0).' created, '.(int) ($new['updated'] ?? 0).' changed.',
+            ActivityEvents::OFFICE_HOURS_SYNCED => 'Office hours sessions updated: '.(int) ($new['created'] ?? 0).' created, '.(int) ($new['updated'] ?? 0).' changed.'.$this->notified($new),
             default => $this->settingSummary($row, $event, $old, $new),
         };
     }
@@ -186,9 +186,17 @@ class ActivityEntryPresenter
     {
         $label = $this->label($event, $old, $new);
         $target = $this->target($row, $event, $old, $new)['label'] ?? null;
-        $changed = count($this->diff($old, $new));
+        $changed = count(array_diff($this->diff($old, $new), ['residents_notified']));
 
-        return $label.($target ? ' ('.$target.')' : '').($changed > 0 && str_starts_with($event, 'updated_') ? ': '.$changed.' '.($changed === 1 ? 'value' : 'values').' changed.' : '.');
+        return $label.($target ? ' ('.$target.')' : '').($changed > 0 && str_starts_with($event, 'updated_') ? ': '.$changed.' '.($changed === 1 ? 'value' : 'values').' changed.' : '.').$this->notified($new);
+    }
+
+    /** " 3 residents notified." when a schedule change told booked residents. */
+    private function notified(array $new): string
+    {
+        $count = (int) ($new['residents_notified'] ?? 0);
+
+        return $count > 0 ? ' '.$count.' '.($count === 1 ? 'resident' : 'residents').' notified.' : '';
     }
 
     /** @return list<array{field: string, old: ?string, new: ?string}> */
@@ -266,6 +274,10 @@ class ActivityEntryPresenter
 
     private function reservationStatus(?string $status, string $fallback): string
     {
+        if ($status === 'closed_without_release') {
+            return 'Closed without release';
+        }
+
         return $status === null ? $fallback : (ReservationStatus::tryFrom($status)?->label() ?? $fallback);
     }
 

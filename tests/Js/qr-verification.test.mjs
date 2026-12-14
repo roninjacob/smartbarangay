@@ -255,3 +255,30 @@ test('unknown outcomes are not shown as verified', async () => {
     await h.start(); h.scan(); await flush();
     assert.equal(h.heading.textContent, 'Verification unavailable');
 });
+
+test('a valid ticket shows the ID prompt with the photo or a placeholder', () => {
+    const h = harness();
+    h.mode('iot');
+    const base = authorized().reservation;
+    h.remote(authorized({ event_id: EVENT, reservation: { ...base, photo_url: 'http://localhost/admin/users/5/picture', resident_now: 'New Name' } }));
+    assert.equal(h.node('modal-identity').hidden, false);
+    assert.equal(h.node('modal-photo').hidden, false);
+    assert.equal(h.node('modal-photo').src, 'http://localhost/admin/users/5/picture');
+    assert.equal(h.node('modal-no-photo').hidden, true);
+    assert.equal(h.node('modal-resident-now').textContent, 'Now: New Name');
+    h.done();
+    h.remote(authorized({ event_id: '1b7d1e8a-6f1c-4c2a-9f3e-2d4b5a6c7d8e', reservation: { ...base, photo_url: 'https://evil.example/admin/users/5/picture' } }));
+    assert.equal(h.node('modal-photo').hidden, true, 'A photo from another site is never loaded.');
+    assert.equal(h.node('modal-photo').src, undefined);
+    assert.equal(h.node('modal-no-photo').hidden, false);
+    assert.equal(h.node('modal-resident-now').hidden, true);
+});
+
+test('a denied ticket explains the reason to the Admin and shows no identity', () => {
+    const h = harness();
+    h.mode('iot');
+    h.remote({ valid: false, outcome: 'denied', event_id: EVENT, reason: 'account_deactivated', message: 'Account deactivated — confirm with the office.' });
+    assert.equal(h.node('modal-identity').hidden, true);
+    assert.match(h.node('modal-lead').textContent, /^Account deactivated — confirm with the office\./);
+    assert.match(h.node('modal-note').textContent, /account was deactivated/);
+});

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ReservationStatus;
 use App\Models\Reservation;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
@@ -10,6 +11,14 @@ use Illuminate\Validation\ValidationException;
 class ReservationDocumentPreview
 {
     public const UNAVAILABLE = 'A historical document preview is unavailable for this request. The original PDF or saved layout snapshot may be missing.';
+
+    public const CLOSED = 'This request is closed, so its document preview is no longer available. You may submit a new request if you still need the document.';
+
+    /** Why a resident cannot preview this request's document: it was rejected, cancelled, missed or closed by the office. */
+    public function residentBlock(Reservation $reservation): ?string
+    {
+        return in_array($reservation->status, [ReservationStatus::Rejected, ReservationStatus::Cancelled], true) ? self::CLOSED : null;
+    }
 
     /** $preparer is the user the preview or certificate is made for; an Admin's name fills "Prepared by". */
     public function data(Reservation $reservation, ?string $issueDate = null, ?User $preparer = null): ?array

@@ -30,6 +30,15 @@ if (root) {
             lead: 'No transaction was recorded. Ask the resident to approach the barangay staff.' },
     };
 
+    // Why a ticket was denied, for the Admin only. The scanner itself just shows "denied".
+    const DENIAL_HELP = {
+        unknown: 'No request matches this code. It may be fake, damaged or from another system.',
+        not_eligible: 'The request is closed (rejected, cancelled or closed without release) or is not approved yet. Search for the resident in Requests to see which.',
+        completed: 'The document was already released with this ticket.',
+        account_deactivated: 'The ticket is real, but the resident\'s account was deactivated. Do not release the document until the office confirms.',
+        account_unverified: 'The ticket is real, but the resident\'s email is not verified. Confirm with the office.',
+    };
+
     const status = (message) => { element('status').textContent = message; };
     const sameOriginPath = (value, pattern) => {
         if (typeof value !== 'string') return undefined;
@@ -42,9 +51,28 @@ if (root) {
         element('reservation-status').textContent = values.status ?? '';
         ['resident', 'reference', 'service', 'schedule', 'status'].forEach((name) => { element(`modal-${name}`).textContent = values[name] ?? ''; });
     };
+    // Photo (admin-only route) or a neutral placeholder; the ID prompt is always shown with a valid ticket.
+    const showIdentity = (reservation) => {
+        const photo = element('modal-photo');
+        const photoUrl = sameOriginPath(reservation?.photo_url, /^\/admin\/users\/[1-9]\d*\/picture$/);
+        element('modal-identity').hidden = ! reservation;
+        element('id-check').hidden = ! reservation;
+        photo.hidden = ! photoUrl;
+        element('modal-no-photo').hidden = Boolean(photoUrl);
+        if (photoUrl) { photo.src = photoUrl.href; photo.alt = `Photo of ${reservation.resident}`; }
+        else { photo.removeAttribute('src'); photo.alt = ''; }
+        const now = element('modal-resident-now');
+        now.hidden = ! reservation?.resident_now;
+        now.textContent = reservation?.resident_now ? `Now: ${reservation.resident_now}` : '';
+    };
+    element('modal-photo').addEventListener('error', () => {
+        element('modal-photo').hidden = true;
+        element('modal-no-photo').hidden = false;
+    });
     const resetModal = () => {
         review = undefined;
         fillDetails();
+        showIdentity();
         ['title', 'lead', 'note', 'verified'].forEach((name) => { element(`modal-${name}`).textContent = ''; });
         element('modal-checkin').hidden = true;
         element('modal-checkin').removeAttribute('action');
@@ -144,7 +172,7 @@ if (root) {
         element('result-message').textContent = result.valid ? copy.lead : result.message;
         element('details').hidden = ! result.valid;
         element('success-icon').hidden = ! result.valid;
-        if (result.valid) fillDetails(result.reservation);
+        if (result.valid) { fillDetails(result.reservation); showIdentity(result.reservation); }
 
         element('modal-content').classList.toggle('is-denied', ! result.valid);
         element('modal-icon-success').hidden = ! result.valid;
@@ -153,6 +181,7 @@ if (root) {
         element('modal-lead').textContent = result.valid ? copy.lead : `${result.message} ${copy.lead}`;
         element('modal-details').hidden = ! result.valid;
         element('modal-verified').textContent = new Date().toLocaleString();
+        if (! result.valid) element('modal-note').textContent = DENIAL_HELP[result.reason] ?? '';
         if (outcome === 'checked_in' && result.reservation.checked_in_at) {
             element('modal-note').textContent = `Arrival recorded ${result.reservation.checked_in_at} (Philippine time).`;
         }

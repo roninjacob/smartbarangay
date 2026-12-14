@@ -15,6 +15,8 @@ use Illuminate\Validation\ValidationException;
 
 class ReservationPayments
 {
+    public const CHECKIN_REQUIRED = 'Check in the resident first. Payment is recorded after arrival.';
+
     /** Payment eligibility only; transitions must check this on a fresh, locked reservation. */
     public function completionBlockReason(Reservation $reservation): ?string
     {
@@ -55,6 +57,9 @@ class ReservationPayments
                 }
                 if ($locked->status !== ReservationStatus::ReadyForPickup || $status !== PaymentStatus::Unpaid) {
                     throw ValidationException::withMessages(['payment' => 'Payment can only be recorded for a Ready for Pickup reservation with a known positive fee.']);
+                }
+                if (! app(GeneratedReservationDocuments::class)->checkedIn($locked)) {
+                    throw ValidationException::withMessages(['payment' => self::CHECKIN_REQUIRED]);
                 }
                 $payment = new ReservationPayment;
                 $payment->forceFill(['reservation_id' => $locked->id, 'amount' => $locked->fee_snapshot,

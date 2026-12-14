@@ -40,6 +40,7 @@
             </div>
             <dl class="rr-kv">
                 <dt>Request</dt><dd>#{{ $reservation->id }}</dd>
+                <dt class="rr-print-only">Where</dt><dd class="rr-print-only">Barangay Calayo hall, Nasugbu, Batangas</dd>
                 <dt>Issued</dt><dd>{{ $ticket->generated_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }}</dd>
             </dl>
             @if($state['active'])
@@ -52,6 +53,7 @@
         </div>
     </article>
     <div class="rr-ticket-actions">
+        @if($state['active'])<button type="button" class="btn btn-primary" data-ticket-print><x-app-icon name="print"/>Print ticket</button>@endif
         <a href="{{ route('resident.reservations.show', $reservation) }}" class="btn btn-secondary">View request details</a>
     </div>
 </div>

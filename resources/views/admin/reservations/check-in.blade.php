@@ -22,6 +22,8 @@
         @elseif($reservation->appointment_starts_at?->isFuture())
             <div class="alert alert-info">This is an early visit. The appointment is on {{ $reservation->appointment_starts_at->format('F j, Y, g:i A') }}. Confirm that the office is accepting this arrival before recording check-in.</div>
         @endif
+        <div class="rv-person mb-3"><x-resident-avatar :user="$reservation->user" :initials="true" :large="true"/><div><span class="rv-person-name">{{ $reservation->submitted_name }}</span>@if($reservation->renamed_to)<span class="reservation-reference">Now: {{ $reservation->renamed_to }}</span>@endif</div></div>
+        <p class="alert alert-warning" data-id-check><strong>Check a valid ID before releasing.</strong></p>
         <p>QR verified. Confirm that this Resident has physically arrived for this reservation.</p>
         <p class="app-note">Check-in records arrival only. Payment and completion remain separate actions.</p>
         <form method="POST" action="{{ route('admin.reservations.check-in.store', $reservation) }}">

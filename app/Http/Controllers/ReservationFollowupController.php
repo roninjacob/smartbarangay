@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Admin\CloseWithoutReleaseRequest;
 use App\Http\Requests\Admin\OfficeCancelRequest;
 use App\Http\Requests\Admin\ReviewCancellationRequest;
 use App\Models\Reservation;
@@ -50,5 +51,14 @@ class ReservationFollowupController extends Controller
         $followups->officeCancel($request->user(), $reservation->id, trim($data['reason']), $data['expected_status']);
 
         return to_route('admin.reservations.show', $reservation)->with('status', 'Request cancelled by the office. The slot is free and the resident was notified.');
+    }
+
+    public function closeWithoutRelease(CloseWithoutReleaseRequest $request, Reservation $reservation, ReservationFollowups $followups): RedirectResponse
+    {
+        $data = $request->validated();
+        $followups->closeWithoutRelease($request->user(), $reservation->id, $data['close_reason'], $data['expected_status']);
+
+        return to_route('admin.reservations.show', $reservation)
+            ->with('status', 'Request closed without release. The slot is free, the resident was notified and any payment record is unchanged.');
     }
 }

@@ -35,7 +35,7 @@ class ReservationController extends Controller
         $filters = $request->validated();
         $today = now('Asia/Manila')->startOfDay();
         $overview = Reservation::adminOverview($today->copy()->utc(), $today->copy()->addDay()->utc());
-        $reservations = Reservation::with(['user', 'service', 'schedule'])
+        $reservations = Reservation::with(['user', 'service', 'schedule'])->withReleaseClosure()
             ->adminFilters($filters)
             ->withStatus($filters['status'] ?? null)
             ->newestFirst()->paginate(10)->appends($filters);
@@ -72,11 +72,13 @@ class ReservationController extends Controller
         $canGenerateCertificate = $finalizeBlock === null && $previewAvailable && is_int($snapshot['version'] ?? null) && $snapshot['version'] > 0;
         $markMissedBlock = $followups->markMissedBlock($reservation);
         $officeCancelBlock = $followups->officeCancelBlock($reservation);
+        $closeBlock = $followups->closeWithoutReleaseBlock($reservation);
+        $closure = $reservation->releaseClosure();
 
         return view('admin.reservations.show', [
             ...$this->shellData('Request #'.$reservation->id), 'reservation' => $reservation,
             'residentExplanation' => $reservation->status === ReservationStatus::Rejected
-                ? $reservation->latestHistoryTo(ReservationStatus::Rejected, ['resident_message'])?->resident_message : null,
+                ? $reservation->latestHistoryTo(ReservationStatus::Rejected, ['resident_message'])?->resident_message : $closure?->resident_message,
             'checkin' => $checkin,
             'checkinVerified' => $checkinVerified,
             'paymentStatus' => $paymentStatus,
@@ -90,7 +92,7 @@ class ReservationController extends Controller
             'markMissedBlock' => $markMissedBlock,
             'activities' => app(ReservationActivityTimeline::class)->forReservation($reservation->id),
             'detail' => new ReservationDetailPresenter($reservation, $checkin, $checkinVerified, $paymentStatus, $paymentBlockReason,
-                $completionBlockReason, $certificateState, $finalizeBlock, $canGenerateCertificate, $markMissedBlock, $officeCancelBlock),
+                $completionBlockReason, $certificateState, $finalizeBlock, $canGenerateCertificate, $markMissedBlock, $officeCancelBlock, $closeBlock, $closure !== null),
         ]);
     }
 
@@ -133,6 +135,10 @@ class ReservationController extends Controller
                 'from_status' => $previous, 'to_status' => $next, 'changed_by' => $request->user()->id,
                 'notes' => $data['notes'] ?? null, 'resident_message' => $next === ReservationStatus::Rejected ? $data['resident_message'] : null, 'changed_at' => $changedAt,
             ]);
+            if (in_array($next, [ReservationStatus::Completed, ReservationStatus::Rejected], true)) {
+                app(ReservationFollowups::class)->closePendingCancellation($locked, $request->user(),
+                    $next === ReservationStatus::Completed ? 'the request was completed' : 'the request was rejected');
+            }
             app(ReservationNotifications::class)->record($next->value, $locked, $history);
         });
 

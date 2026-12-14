@@ -73,7 +73,7 @@ class ScheduleCalendarController extends Controller
         return $this->back($request)->with('status', 'Office hours saved. '.$counts['open'].' '.($counts['open'] === 1 ? 'session is' : 'sessions are')
             .' open for the next '.config('scheduling.max_days_ahead', 60).' days.'
             .($counts['turned_off'] > 0 ? ' '.$counts['turned_off'].' booked '.($counts['turned_off'] === 1 ? 'session was' : 'sessions were').' turned off and kept; see Needs action.' : '')
-            .($counts['old_times'] > 0 ? ' '.$counts['old_times'].' booked '.($counts['old_times'] === 1 ? 'session keeps its' : 'sessions keep their').' old times.' : ''));
+            .($counts['old_times'] > 0 ? ' '.$counts['old_times'].' booked '.($counts['old_times'] === 1 ? 'session keeps its' : 'sessions keep their').' old times.' : '').self::notifiedText($counts['notified']));
     }
 
     public function updateDayCapacity(UpdateDayCapacityRequest $request, string $date): RedirectResponse
@@ -92,10 +92,10 @@ class ScheduleCalendarController extends Controller
 
     public function storeClosure(SaveScheduleClosureRequest $request): RedirectResponse
     {
-        ['closure' => $closure, 'bookings' => $bookings] = $this->changes->addClosure($request->user(), $request->closureData());
+        ['closure' => $closure, 'bookings' => $bookings, 'notified' => $notified] = $this->changes->addClosure($request->user(), $request->closureData());
 
         return $this->back($request)->with('status', 'Closure saved: '.$closure->label().'.'
-            .($bookings > 0 ? ' '.$bookings.' active '.($bookings === 1 ? 'request is' : 'requests are').' booked on these dates and kept as they are. Review them and contact the residents if needed.' : ''));
+            .($bookings > 0 ? ' '.$bookings.' active '.($bookings === 1 ? 'request is' : 'requests are').' booked on these dates and kept as they are. Review them and contact the residents if needed.' : '').self::notifiedText($notified));
     }
 
     public function destroyClosure(Request $request, ScheduleClosure $closure): RedirectResponse
@@ -120,6 +120,11 @@ class ScheduleCalendarController extends Controller
         $this->changes->removeOpenDay($request->user(), $openDay);
 
         return $this->back($request)->with('status', 'Open day removed.');
+    }
+
+    private static function notifiedText(int $notified): string
+    {
+        return $notified > 0 ? ' '.$notified.' '.($notified === 1 ? 'resident was' : 'residents were').' notified.' : '';
     }
 
     private function toDay(CarbonImmutable $date): RedirectResponse

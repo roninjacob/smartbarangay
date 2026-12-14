@@ -53,10 +53,10 @@
             <thead><tr><th scope="col">Resident / request</th><th scope="col">Service</th><th scope="col">Appointment</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
             <tbody>@foreach($reservations as $reservation)
                 <tr data-request-row>
-                    <th scope="row"><div class="rv-person"><x-resident-avatar :user="$reservation->user" :initials="true"/><div><span class="rv-person-name">{{ $reservation->user->name }}</span><span class="reservation-reference">Request #{{ $reservation->id }} · Submitted <time datetime="{{ $reservation->created_at->toIso8601String() }}">{{ $reservation->created_at->timezone('Asia/Manila')->format('M j, Y') }}</time></span></div></div></th>
+                    <th scope="row"><div class="rv-person"><x-resident-avatar :user="$reservation->user" :initials="true"/><div><span class="rv-person-name">{{ $reservation->submitted_name }}</span>@if($reservation->renamed_to)<span class="reservation-reference">Now: {{ $reservation->renamed_to }}</span>@endif<span class="reservation-reference">Request #{{ $reservation->id }} · Submitted <time datetime="{{ $reservation->created_at->toIso8601String() }}">{{ $reservation->created_at->timezone('Asia/Manila')->format('M j, Y') }}</time></span></div></div></th>
                     <td class="rv-cell-service" data-label="Service"><span class="reservation-service">{{ $reservation->service->name }}</span></td>
                     <td data-label="Appointment"><time class="rv-time" datetime="{{ $reservation->appointment->date->toDateString() }}">{{ $reservation->appointment->date->format('M j, Y') }}</time><span class="reservation-reference">{{ $reservation->appointment_time_range }}</span></td>
-                    <td data-label="Status"><x-ui.status-badge :status="$reservation->status"/></td>
+                    <td data-label="Status"><x-ui.status-badge :status="$reservation->status"/>@if($reservation->closed_without_release)<span class="reservation-reference">Closed without release</span>@endif</td>
                     <td class="rv-row-action">
                         @if(array_key_exists($reservation->id, $markMissed))
                             @if($markMissed[$reservation->id] === null)

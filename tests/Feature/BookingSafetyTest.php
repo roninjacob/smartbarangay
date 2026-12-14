@@ -350,7 +350,7 @@ class BookingSafetyTest extends TestCase
         $this->assertTrue($schedule->fresh()->is_active);
 
         $this->patch(route('admin.schedules.status', $schedule), ['is_active' => '0', 'confirm_deactivate' => '1'])
-            ->assertSessionHasNoErrors()->assertSessionHas('status', 'Schedule deactivated. 2 existing booking(s) are kept; contact those residents if needed.');
+            ->assertSessionHasNoErrors()->assertSessionHas('status', 'Schedule deactivated. 2 existing booking(s) are kept; contact those residents if needed. 2 residents were notified.');
         $this->assertFalse($schedule->fresh()->is_active);
         $this->assertSame(ReservationStatus::Approved, $booked->fresh()->status);
         $this->assertSame(2, $schedule->reservations()->count());

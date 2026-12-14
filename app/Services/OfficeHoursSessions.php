@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\UserRole;
 use App\Models\OfficeHour;
+use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -23,13 +24,15 @@ class OfficeHoursSessions
 {
     public const AUDIT_ACTION = 'synced_office_hours_sessions';
 
-    public function __construct(private readonly ScheduleAvailability $availability, private readonly ConfigurationAudit $audit) {}
+    public function __construct(
+        private readonly ScheduleAvailability $availability, private readonly ConfigurationAudit $audit,
+        private readonly ScheduleChangeNotices $notices) {}
 
     /**
      * Saves the weekly office hours (one audit entry per changed row), then updates future sessions to match.
      *
      * @param  list<array{weekday: int, session: string, start_time: string, end_time: string, capacity: int}>  $rows
-     * @return array{created: int, updated: int, removed: int, kept: int, turned_off: int, old_times: int, open: int}
+     * @return array{created: int, updated: int, removed: int, kept: int, turned_off: int, old_times: int, notified: int, open: int}
      */
     public function save(User $admin, array $rows, ?CarbonInterface $now = null): array
     {
@@ -57,10 +60,12 @@ class OfficeHoursSessions
                     $this->audit->record($admin, $hour, 'deleted', $old, []);
                 }
             }
-            $counts = $this->sync($this->availability->now($now), true);
-            $this->recordRun($admin, $counts);
+            $turnedOff = [];
+            $counts = $this->sync($this->availability->now($now), true, $turnedOff);
+            $notified = $turnedOff === [] ? 0 : $this->notices->notify(Reservation::onSchedules($turnedOff)->get(), false);
+            $this->recordRun($admin, [...$counts, ...ScheduleCalendarChanges::notifiedValue($notified)]);
 
-            return [...$counts, 'open' => $this->openSessionCount($now)];
+            return [...$counts, 'notified' => $notified, 'open' => $this->openSessionCount($now)];
         }));
     }
 
@@ -162,9 +167,10 @@ class OfficeHoursSessions
      * or removed to match; booked ones keep their times and their capacity never drops below active bookings,
      * and a booked one the office no longer offers is turned off (kept, no new bookings).
      *
+     * @param  list<int>  $turnedOff  ids of the booked sessions this run turned off
      * @return array{created: int, updated: int, removed: int, kept: int, turned_off: int, old_times: int}
      */
-    private function sync(CarbonImmutable $now, bool $reconcile): array
+    private function sync(CarbonImmutable $now, bool $reconcile, array &$turnedOff = []): array
     {
         $today = $this->availability->today($now);
         $last = $this->availability->lastBookableDate($now);
@@ -183,14 +189,14 @@ class OfficeHoursSessions
             $sessions = $slots->keyBy(fn (Schedule $slot) => OfficeHour::sessionOf($slot->start_time));
             $wanted = ($hours[$date->dayOfWeek] ?? collect())->keyBy('session');
             foreach (array_keys(OfficeHour::SESSIONS) as $session) {
-                $this->syncSession($key, $sessions[$session] ?? null, $wanted[$session] ?? null, $now, $reconcile, $counts);
+                $this->syncSession($key, $sessions[$session] ?? null, $wanted[$session] ?? null, $now, $reconcile, $counts, $turnedOff);
             }
         }
 
         return $counts;
     }
 
-    private function syncSession(string $date, ?Schedule $slot, ?OfficeHour $hour, CarbonImmutable $now, bool $reconcile, array &$counts): void
+    private function syncSession(string $date, ?Schedule $slot, ?OfficeHour $hour, CarbonImmutable $now, bool $reconcile, array &$counts, array &$turnedOff): void
     {
         if ($slot === null) {
             if ($hour === null) {
@@ -214,6 +220,7 @@ class OfficeHoursSessions
                 if ($slot->is_active) {
                     $slot->forceFill(['is_active' => false])->save();
                     $counts['turned_off']++;
+                    $turnedOff[] = $slot->id;
                 }
 
                 return;
