@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
+use App\Models\CheckinLog;
 use App\Models\DocumentField;
 use App\Models\Reservation;
 use App\Models\Schedule;
@@ -247,7 +248,8 @@ class EndToEndWorkflowIntegrityTest extends TestCase
         $record = $resident->reservations()->create(['service_id' => $service->id, 'schedule_id' => $this->schedule()->id, 'status' => 'ready_for_pickup']);
         $record->forceFill(['fee_snapshot' => '42.00'])->save();
         $before = $record->fresh()->getAttributes();
-        $this->asUser($this->admin());
+        $this->asUser($admin = $this->admin());
+        $record->checkinLogs()->create(['verification_result' => CheckinLog::ARRIVAL, 'verified_at' => now('UTC'), 'verified_by' => $admin->id]);
         $this->failAfterNotification();
         try {
             $this->post(route('admin.reservations.payment.store', $record), ['confirm_payment' => 1]);

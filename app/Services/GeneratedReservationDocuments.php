@@ -22,6 +22,8 @@ class GeneratedReservationDocuments
 
     public const INVALID = 'The saved certificate is unavailable or invalid. Review this request with the administrator. Existing files will not be replaced automatically.';
 
+    public const CLOSED = 'This request was closed without release. Its certificate cannot be printed or downloaded.';
+
     public const CHECKIN_REQUIRED = 'Record check-in first.';
 
     public const READY_REQUIRED = 'Available only when the reservation is Ready for Pickup.';

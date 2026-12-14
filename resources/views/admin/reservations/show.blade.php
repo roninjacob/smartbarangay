@@ -4,11 +4,14 @@
 <a href="{{ route('admin.reservations.index') }}" class="rv-back"><x-app-icon name="chevron-left"/>Back to requests</a>
 @if($errors->any())<div class="alert alert-danger" role="alert"><strong>Please check your request.</strong><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 
+@if($detail->residentDeactivated())<div class="alert alert-warning" role="alert" data-resident-deactivated><strong>This resident's account is deactivated.</strong> Their QR ticket is denied at the scanner. Confirm with the office before you release anything.</div>@endif
+
 <section class="rq-head" aria-labelledby="admin-request-heading" data-request-header data-reveal>
     <div class="rq-head-text">
         <h2 id="admin-request-heading">{{ $reservation->service->name }}</h2>
         <div class="rq-head-meta">
             <x-ui.status-badge :status="$detail->status()"/>
+            @if($detail->closedWithoutRelease())<x-ui.badge tone="danger" icon="ban">Closed without release</x-ui.badge>@endif
             <span>{{ $detail->headerMeta() }}</span>
             <span aria-hidden="true">·</span>
             <span>Fee {{ $detail->fee() }} · {{ $detail->paymentLabel() }}</span>
@@ -100,7 +103,7 @@
         <x-ui.card title="Resident" heading-id="resident-card-heading" class="rq-card" data-reveal>
             <div class="rv-person"><x-resident-avatar :user="$reservation->user" :initials="true"/><div><span class="rv-person-name">{{ $detail->residentName() }}</span><span class="reservation-reference">{{ $reservation->user->email }}</span></div></div>
             <dl class="rv-facts mt-3">
-                <div><dt>Resident</dt><dd>{{ $detail->residentName() }}</dd></div>
+                <div><dt>Resident</dt><dd>{{ $detail->residentName() }}@if($detail->renamedTo())<small class="d-block app-note">Now: {{ $detail->renamedTo() }}</small>@endif</dd></div>
                 <div><dt>Email</dt><dd>{{ $reservation->user->email }}</dd></div>
                 @if($detail->contact())<div><dt>Contact</dt><dd>{{ $detail->contact() }}</dd></div>@endif
             </dl>
@@ -184,6 +187,12 @@
                 </div>
             @elseif($detail->officeCancelNote())
                 <div class="rq-more-item" data-more-action="office-cancel"><h3>Cancel by office</h3><p class="app-note mb-0">Cancel by office: {{ $detail->officeCancelNote() }}</p></div>
+            @endif
+            @if($detail->canCloseWithoutRelease())
+                <div class="rq-more-item" data-more-action="close-without-release">
+                    <h3>Close without release</h3>
+                    @include('admin.reservations.close-without-release')
+                </div>
             @endif
         </div>
     </section>

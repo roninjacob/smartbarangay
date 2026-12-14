@@ -3,12 +3,14 @@
 namespace App\Services;
 
 use App\Enums\UserRole;
+use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\ScheduleClosure;
 use App\Models\ScheduleOpenDay;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -20,9 +22,11 @@ use Illuminate\Validation\ValidationException;
  */
 class ScheduleCalendarChanges
 {
-    public function __construct(private readonly ScheduleAvailability $availability, private readonly ConfigurationAudit $audit) {}
+    public function __construct(
+        private readonly ScheduleAvailability $availability, private readonly ConfigurationAudit $audit,
+        private readonly ScheduleChangeNotices $notices) {}
 
-    /** @return array{closure: ScheduleClosure, bookings: int} bookings = active requests on dates it now closes */
+    /** @return array{closure: ScheduleClosure, bookings: int, notified: int} bookings = active requests on dates it now closes */
     public function addClosure(User $admin, array $data): array
     {
         return DB::transaction(function () use ($admin, $data): array {
@@ -31,9 +35,11 @@ class ScheduleCalendarChanges
             $this->lockBookableSlots($start, isset($data['end_date']) ? CarbonImmutable::parse($data['end_date'], 'Asia/Manila') : null);
             $closure = new ScheduleClosure;
             $closure->forceFill([...$data, 'created_by' => $admin->id])->save();
-            $this->audit->record($admin, $closure, 'created', [], $this->audit->values($closure));
+            $affected = $this->availability->bookingsAffectedBy($closure);
+            $notified = $this->notices->notify($this->closedNow($affected), true);
+            $this->audit->record($admin, $closure, 'created', [], [...$this->audit->values($closure), ...self::notifiedValue($notified)]);
 
-            return ['closure' => $closure, 'bookings' => $this->availability->bookingsAffectedBy($closure)->count()];
+            return ['closure' => $closure, 'bookings' => $affected->count(), 'notified' => $notified];
         });
     }
 
@@ -74,8 +80,28 @@ class ScheduleCalendarChanges
             $this->lockBookableSlots($date, $date);
             $old = $this->audit->values($locked);
             $locked->delete();
-            $this->audit->record($admin, $locked, 'deleted', $old, []);
+            $notified = $this->notices->notify($this->closedNow($this->availability->bookingsOn($date, $date)), true);
+            $this->audit->record($admin, $locked, 'deleted', $old, self::notifiedValue($notified));
         });
+    }
+
+    /** Audit detail, only when somebody was told. */
+    public static function notifiedValue(int $notified): array
+    {
+        return $notified > 0 ? ['residents_notified' => $notified] : [];
+    }
+
+    /** Upcoming bookings whose date is really closed (an open day can override a weekly closure). */
+    private function closedNow(Collection $bookings): Collection
+    {
+        $bookings = $bookings->filter(fn (Reservation $booking) => $booking->schedule->date->toDateString() >= $this->availability->today()->toDateString());
+        if ($bookings->isEmpty()) {
+            return $bookings;
+        }
+        $dates = $bookings->map(fn (Reservation $booking) => $this->availability->day($booking->schedule->date));
+        $closed = $this->availability->closedDates($dates->min(), $dates->max());
+
+        return $bookings->filter(fn (Reservation $booking) => isset($closed[$booking->schedule->date->toDateString()]));
     }
 
     /**

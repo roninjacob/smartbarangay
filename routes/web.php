@@ -202,6 +202,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/reservations/{reservation}/missed-appointment', [ReservationFollowupController::class, 'missed'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.missed.store');
         Route::post('/reservations/{reservation}/mark-missed', [ReservationFollowupController::class, 'markMissed'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.mark-missed.store');
         Route::post('/reservations/{reservation}/office-cancel', [ReservationFollowupController::class, 'officeCancel'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.office-cancel.store');
+        Route::post('/reservations/{reservation}/close-without-release', [ReservationFollowupController::class, 'closeWithoutRelease'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.close-without-release.store');
         Route::get('/reservations/{reservation}/certificate/print', [ReservationDocumentController::class, 'print'])->whereNumber('reservation')->name('reservations.document.print');
         Route::get('/certificates/print/{token}', [CertificatePrintController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->name('certificates.print.show');
         Route::get('/certificates/print/{token}/pdf', [CertificatePrintController::class, 'pdf'])->where('token', '[A-Za-z0-9]{40}')->name('certificates.print.pdf');

@@ -61,7 +61,7 @@ class GlobalSearch
     public function requests(string $term): Builder
     {
         return Reservation::query()->matchingSearch($term)
-            ->select(['reservations.id', 'reservations.user_id', 'reservations.service_id', 'reservations.status', 'reservations.created_at'])
+            ->select(['reservations.id', 'reservations.user_id', 'reservations.service_id', 'reservations.status', 'reservations.created_at', 'reservations.resident_snapshot'])
             ->with(['user:id,name', 'service:id,name', 'qrTicket:id,reservation_id,ticket_code'])
             ->newestFirst();
     }

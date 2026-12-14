@@ -10,10 +10,15 @@
     </dl>
     @if($paymentStatus === \App\Enums\PaymentStatus::IntegrityIssue)
         <p class="alert alert-danger mt-3 mb-0" role="alert">Payment data does not match the recorded fee. Contact the administrator. No additional payment can be recorded.</p>
+    @elseif($admin && $paymentStatus === \App\Enums\PaymentStatus::Unpaid && $reservation->status === \App\Enums\ReservationStatus::ReadyForPickup && ! $reservation->arrival)
+        <div class="mt-3">
+            <button class="btn btn-primary w-100" type="button" disabled aria-describedby="payment-locked">Record Payment</button>
+            <p class="form-text mb-0" id="payment-locked">{{ \App\Services\ReservationPayments::CHECKIN_REQUIRED }}</p>
+        </div>
     @elseif($admin && $paymentStatus === \App\Enums\PaymentStatus::Unpaid && $reservation->status === \App\Enums\ReservationStatus::ReadyForPickup)
         <form method="POST" action="{{ route('admin.reservations.payment.store', $reservation) }}" class="mt-3">
             @csrf
-            <p>Record an on-site payment collected for <strong>{{ $reservation->resident_snapshot['resident_name'] ?? $reservation->user->name }}</strong>, Request #{{ $reservation->id }} — {{ $reservation->service->name }}.</p>
+            <p>Record an on-site payment collected for <strong>{{ $reservation->submitted_name }}</strong>, Request #{{ $reservation->id }} — {{ $reservation->service->name }}.</p>
             <p><strong>Amount Due:</strong> {{ \App\Support\ServiceFee::format($reservation->fee_snapshot) }}</p>
             <div class="form-check mb-3">
                 <input class="form-check-input" type="checkbox" id="confirm-payment" name="confirm_payment" value="1" required>

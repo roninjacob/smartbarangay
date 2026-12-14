@@ -12,6 +12,9 @@ use App\Support\ServiceFee;
  */
 final class ResidentRequestCopy
 {
+    /** Ready for Pickup only after the appointment had ended: not a missed visit, so no warning about one. */
+    public const READY_AFTER_APPOINTMENT = 'Your request is ready. Visit the Barangay Calayo hall during office hours with your QR ticket to pay any fee and get your certificate. The certificate is printed when you arrive.';
+
     /** The normal flow, in order (the timeline and the progress bars). */
     public const FLOW = [
         ReservationStatus::Pending, ReservationStatus::UnderReview, ReservationStatus::Approved,

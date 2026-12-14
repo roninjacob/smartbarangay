@@ -28,7 +28,7 @@ class QrTicketController extends Controller
 
         return response()->view('resident.qr-tickets.show', [
             ...$this->shellData('QR ticket'), 'ticket' => $ticket, 'reservation' => $ticket->reservation,
-            'presenter' => new ResidentTicketPresenter,
+            'presenter' => new ResidentTicketPresenter($ticket->reservation->becameReadyAfterAppointment()),
         ])->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
     }
 

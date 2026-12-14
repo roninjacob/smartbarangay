@@ -280,3 +280,24 @@
     .reservation-wizard .rv-action-bar { flex-wrap: nowrap; gap: 8px; }
     .reservation-wizard .rv-action-bar .btn { padding-inline: 14px; }
 }
+
+/* ---------- Printed QR ticket: one A4 or Letter page, black on white, no navigation ---------- */
+.rr-print-only { display: none; }
+@media print {
+    @page ticket { size: auto; margin: 14mm; }
+    body:has(.rr-ticket-page) :is(.app-topbar, .app-page-head, .alert, .rv-back, .rr-ticket-state, .rr-ticket-actions, .rr-ticket-cut, figcaption) { display: none !important; }
+    body:has(.rr-ticket-page) :is(.app-workspace, .app-content, main) { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+    body:has(.rr-ticket-page) .app-footer { display: none !important; }
+    html:has(.rr-ticket-page), body:has(.rr-ticket-page), body:has(.rr-ticket-page) .app-shell { min-height: 0 !important; background: #fff !important; }
+    .rr-ticket-page { page: ticket; max-width: 150mm; padding-top: 1mm; color: #000; }
+    .rr-print-only { display: block; }
+    .rr-ticket { overflow: visible; border: 1.5pt solid #000; border-radius: 4mm; background: #fff; box-shadow: none; break-inside: avoid; }
+    .rr-ticket-head { border-bottom: 1.5pt solid #000; background: #fff; color: #000; }
+    .rr-ticket-head .sb-brand-mark { filter: grayscale(1) contrast(1.6); }
+    .rr-ticket-qr { padding: 2mm 0 0; }
+    .rr-ticket-qr-frame { width: 84mm; padding: 2mm; border-radius: 0; box-shadow: none; }
+    .rr-ticket-qr-frame img { width: 80mm; height: 80mm; }
+    .rr-ticket-body, .rr-ticket-body :is(b, h2, dt, dd, span, small, li, p, time) { color: #000 !important; }
+    .rr-ticket-body :is(.ui-badge, .rr-date-chip, .rr-bring, .rr-appt) { border: 1pt solid #000; background: #fff !important; }
+    .rr-ticket-body .app-icon { color: #000 !important; }
+}

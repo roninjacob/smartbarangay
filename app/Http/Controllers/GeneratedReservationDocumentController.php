@@ -56,6 +56,10 @@ class GeneratedReservationDocumentController extends Controller
 
     public function download(Request $request, string $reservation, GeneratedReservationDocuments $documents, ActivityRecorder $activity): Response
     {
+        $record = $this->reservation($request, $reservation);
+        if ($record->releaseClosure() !== null) {
+            return to_route('admin.reservations.show', $record)->withErrors(['document' => GeneratedReservationDocuments::CLOSED]);
+        }
         $response = $this->pdf($request, $reservation, $documents);
         $response->headers->set('Content-Disposition', 'attachment; filename="Certificate.pdf"');
         $activity->record(ActivityEvents::CERTIFICATE_DOWNLOADED, $request->user()->id, (int) $reservation, [], ['reservation' => (int) $reservation]);

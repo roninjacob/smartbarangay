@@ -91,11 +91,11 @@ class ReportQueries
     public function details(string $kind, Builder|QueryBuilder $query): Builder|QueryBuilder
     {
         if ($kind === 'reservations') {
-            return (clone $query)->select('reservations.id', 'reservations.user_id', 'reservations.service_id', 'reservations.created_at', 'reservations.status')->with(['user:id,name', 'service:id,name']);
+            return (clone $query)->select('reservations.id', 'reservations.user_id', 'reservations.service_id', 'reservations.created_at', 'reservations.status', 'reservations.resident_snapshot')->withReleaseClosure()->with(['user:id,name', 'service:id,name']);
         }
         if ($kind === 'collections') {
             return (clone $query)->select('reservation_payments.id', 'reservation_payments.reservation_id', 'reservation_payments.amount', 'reservation_payments.paid_at', 'reservation_payments.recorded_by')
-                ->with(['reservation:id,user_id,service_id', 'reservation.user:id,name', 'reservation.service:id,name', 'recorder:id,name']);
+                ->with(['reservation' => fn ($reservation) => $reservation->select(['id', 'user_id', 'service_id', 'resident_snapshot'])->withReleaseClosure(), 'reservation.user:id,name', 'reservation.service:id,name', 'recorder:id,name']);
         }
         [$time, $actor] = match ($kind) {
             'checkins' => ['verified_at', 'verified_by'], 'documents' => ['generated_at', 'generated_by'],
@@ -103,7 +103,9 @@ class ReportQueries
         };
 
         return (clone $query)->leftJoin('users as actor', 'actor.id', '=', 'event.'.$actor)
-            ->select('event.id', 'event.reservation_id', 'event.'.$time.' as occurred_at', 'resident.name as resident_name', 's.name as service_name', 'actor.name as actor_name');
+            ->select('event.id', 'event.reservation_id', 'event.'.$time.' as occurred_at',
+                // The name saved with the request, like every other place that shows it.
+                DB::raw('COALESCE('.Reservation::snapshotResidentNameSql('r').', resident.name) AS resident_name'), 's.name as service_name', 'actor.name as actor_name');
     }
 
     public function sumExpression(): string

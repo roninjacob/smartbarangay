@@ -7,6 +7,7 @@ use App\Models\Reservation;
 use App\Models\Service;
 use App\Models\User;
 use App\Support\CertificateTypography;
+use App\Support\PreviewOnlyPdf;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -34,6 +35,10 @@ class CanonicalDocumentPreview
             $data['source'], $data['placements']];
         if (isset($data['issue_date'])) {
             $values[] = $data['issue_date'];
+        }
+        // Residents get a marked copy. An unmarked copy prepared before this rule never matches.
+        if ($data['preview_only'] ?? false) {
+            $values[] = PreviewOnlyPdf::MARK;
         }
 
         return hash('sha256', json_encode($values, JSON_THROW_ON_ERROR));
@@ -80,6 +85,9 @@ class CanonicalDocumentPreview
             $fingerprint = $this->fingerprint($record, $data);
             $disk = Storage::disk('local');
             $bytes = app(FinalCertificatePdf::class)->render($disk->path($data['source']['path']), $data['placements']);
+            if ($data['preview_only'] ?? false) {
+                $bytes = PreviewOnlyPdf::mark($bytes);
+            }
             if (now()->timestamp >= $deadline || ! $lock->isOwnedByCurrentProcess()) {
                 throw new TooManyRequestsHttpException(2, 'PDF preparation took too long. Open the preview again.');
             }
@@ -143,12 +151,23 @@ class CanonicalDocumentPreview
         if ($record->document()->exists()) {
             throw ValidationException::withMessages(['document' => 'This certificate has already been finalized. Open the saved generated document.']);
         }
-        $data = app(ReservationDocumentPreview::class)->data($record, null, $actor);
+        if ($actor->role === UserRole::Resident && ($block = app(ReservationDocumentPreview::class)->residentBlock($record))) {
+            throw ValidationException::withMessages(['document' => $block]);
+        }
+        $data = $this->dataFor($record, $actor);
         if (! $data) {
             throw ValidationException::withMessages(['document' => ReservationDocumentPreview::UNAVAILABLE]);
         }
 
         return [$record, $data];
+    }
+
+    /** Everyone except an Admin gets the "PREVIEW ONLY" copy; the Admin's reviewed bytes become the final certificate. */
+    private function dataFor(Reservation $reservation, User $user, ?string $issueDate = null): ?array
+    {
+        $data = app(ReservationDocumentPreview::class)->data($reservation, $issueDate, $user);
+
+        return $data && $user->role !== UserRole::Admin ? [...$data, 'preview_only' => true] : $data;
     }
 
     private function budget(string $context, int $limit, int $seconds): void
@@ -189,7 +208,7 @@ class CanonicalDocumentPreview
             }
         }
         try {
-            $data = app(ReservationDocumentPreview::class)->data($reservation, $artifact['issue_date'] ?? null, $user);
+            $data = $this->dataFor($reservation, $user, $artifact['issue_date'] ?? null);
         } catch (\InvalidArgumentException) {
             $this->stale();
         }

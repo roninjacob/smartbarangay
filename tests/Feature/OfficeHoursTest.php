@@ -250,7 +250,7 @@ class OfficeHoursTest extends TestCase
         $this->assertTrue($booked->fresh()->is_active);
         $this->assertSame([], $this->sessionsOn('2026-12-25'));
         $this->assertSame($before, Reservation::orderBy('id')->get(['id', 'status', 'schedule_id', 'appointment_start_time'])->toArray());
-        $this->assertSame(['created' => 0, 'updated' => 67, 'removed' => 17, 'kept' => 2, 'turned_off' => 1, 'old_times' => 1],
+        $this->assertSame(['created' => 0, 'updated' => 67, 'removed' => 17, 'kept' => 2, 'turned_off' => 1, 'old_times' => 1, 'residents_notified' => 1],
             AuditLog::where('action', OfficeHoursSessions::AUDIT_ACTION)->latest('id')->first()->new_values);
     }
 
@@ -489,9 +489,9 @@ class OfficeHoursTest extends TestCase
         $odd = $this->booking($this->slot('2026-12-11', '09:30:00', '10:30:00', 5, Schedule::SOURCE_OFFICE_HOURS), ReservationStatus::Approved);
 
         app(ScheduledNotifications::class)->residentReminders(CarbonImmutable::now('Asia/Manila'));
-        $this->assertSame('Reminder: your Clearance appointment is tomorrow, December 11, 2026, Afternoon, 1:00 PM – 5:00 PM. Bring your QR ticket.',
+        $this->assertSame('Reminder: your Clearance appointment is tomorrow, December 11, 2026, Afternoon, 1:00 PM – 5:00 PM. Your document is still being prepared. You will be notified when it is ready for pickup.',
             $session->user->notifications()->sole()->data['message']);
-        $this->assertSame('Reminder: your Clearance appointment is tomorrow, December 11, 2026 at 9:30 AM. Bring your QR ticket.',
+        $this->assertSame('Reminder: your Clearance appointment is tomorrow, December 11, 2026 at 9:30 AM. Your document is still being prepared. You will be notified when it is ready for pickup.',
             $odd->user->notifications()->sole()->data['message']);
     }
 

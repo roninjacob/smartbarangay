@@ -1,7 +1,7 @@
 @extends('layouts.authenticated')
 @section('dashboard')
 <a class="rv-back" href="{{ $backUrl }}"><x-app-icon name="chevron-left"/>Back to reservation details</a>
-<x-ui.card class="builder-panel" :title="$reservation->service->name" subtitle="Review the personalized certificate. Finalizing saves this exact PDF without changing request status.">
+<x-ui.card class="builder-panel" :title="$reservation->service->name" :subtitle="$documentRole === 'admin' ? 'Review the personalized certificate. Finalizing saves this exact PDF without changing request status.' : 'Check your details. The barangay office prints and releases the certificate.'">
     <div class="builder-body">
         @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
         @if($previewNotice ?? null)
@@ -9,6 +9,7 @@
         @elseif(!$artifact)
             <p class="alert alert-warning" role="alert">{{ $previewError ?? \App\Services\ReservationDocumentPreview::UNAVAILABLE }}</p>
         @else
+            @if($documentRole === 'resident')<p class="alert alert-info" role="note"><strong>Preview only — not valid.</strong> Every page is marked. Get the official certificate at the barangay office.</p>@endif
             @if($artifact['issue_date'] ?? null)<p class="app-note">Document issue date for this preview · {{ $artifact['date_values']['document_date_full'] }}. Finalize on this Philippine date, or open and review a new preview. Age reflects the date the request was submitted.</p>@endif
             @include('admin.services.document-preview', ['preview' => ['kind' => 'pdf', 'url' => route($documentRole.'.reservations.document-preview.pdf', [$reservation, 'preview' => $artifact['token']])], 'previewHeading' => 'Personalized Certificate Preview'])
             @if($documentRole === 'admin' && ($finalizeBlock ?? null))

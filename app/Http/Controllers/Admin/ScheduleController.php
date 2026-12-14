@@ -7,10 +7,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\FilterSchedulesRequest;
 use App\Http\Requests\Admin\SaveScheduleRequest;
 use App\Http\Requests\Admin\UpdateScheduleStatusRequest;
+use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Services\AccountEligibility;
 use App\Services\ConfigurationAudit;
 use App\Services\ScheduleAvailability;
+use App\Services\ScheduleCalendarChanges;
+use App\Services\ScheduleChangeNotices;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -115,7 +118,7 @@ class ScheduleController extends Controller
     public function updateStatus(UpdateScheduleStatusRequest $request, Schedule $schedule): RedirectResponse
     {
         $context = $this->returnContext($request);
-        $kept = DB::transaction(function () use ($request, $schedule): int {
+        [$kept, $notified] = DB::transaction(function () use ($request, $schedule): array {
             app(AccountEligibility::class)->lock($request->user(), UserRole::Admin);
             $locked = Schedule::lockForUpdate()->findOrFail($schedule->id);
             if ($request->boolean('is_active') && ! $locked->startsInFuture()) {
@@ -130,13 +133,17 @@ class ScheduleController extends Controller
             $audit = app(ConfigurationAudit::class);
             $old = $audit->values($locked);
             $locked->update(['is_active' => $request->boolean('is_active')]);
-            $audit->record($request->user(), $locked, 'updated', $old, $audit->values($locked));
+            $availability = app(ScheduleAvailability::class);
+            $notified = $bookings > 0 && $locked->date->toDateString() >= $availability->today()->toDateString()
+                ? app(ScheduleChangeNotices::class)->notify(Reservation::onSchedules([$locked->id])->get(), $availability->closedDates($locked->date, $locked->date) !== []) : 0;
+            $audit->record($request->user(), $locked, 'updated', $old, [...$audit->values($locked), ...ScheduleCalendarChanges::notifiedValue($notified)]);
 
-            return $bookings;
+            return [$bookings, $notified];
         });
 
         return redirect()->to($this->backUrl($context))->with('status', $request->boolean('is_active') ? 'Schedule activated.'
-            : ($kept > 0 ? 'Schedule deactivated. '.$kept.' existing booking(s) are kept; contact those residents if needed.' : 'Schedule deactivated. Existing records are preserved.'));
+            : ($kept > 0 ? 'Schedule deactivated. '.$kept.' existing booking(s) are kept; contact those residents if needed.'
+                .($notified > 0 ? ' '.$notified.' '.($notified === 1 ? 'resident was' : 'residents were').' notified.' : '') : 'Schedule deactivated. Existing records are preserved.'));
     }
 
     public function destroy(Request $request, Schedule $schedule): RedirectResponse

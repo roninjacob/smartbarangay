@@ -28,15 +28,16 @@ class ReservationDocumentPreviewController extends Controller
         if ($finalized && $role === 'admin') {
             return redirect()->route('admin.reservations.generated.show', $record);
         }
-        if ($finalized) {
+        $closed = $role === 'resident' ? $preview->residentBlock($record) : null;
+        if ($closed !== null || $finalized) {
             // The finalized certificate is not shown online; tell the resident where to get it.
             return response()->view('reservations.document-preview', [
                 'roleLabel' => 'Resident', 'navigation' => config('navigation.resident'), 'dashboardDate' => now('Asia/Manila'),
                 'pageTitle' => 'Preview Document', 'pageHeading' => 'Preview Document', 'pageSection' => 'Reservation Details',
                 'reservation' => $record, 'artifact' => null, 'previewError' => null, 'documentRole' => $role,
-                'previewNotice' => 'Your certificate is ready. Collect it at the barangay office.',
+                'previewNotice' => $closed ?? 'Your certificate is ready. Collect it at the barangay office.',
                 'backUrl' => route('resident.reservations.show', $record),
-            ])->header('Cache-Control', 'private, no-store');
+            ], $closed !== null ? 403 : 200)->header('Cache-Control', 'private, no-store');
         }
         if ($request->isMethod('HEAD')) {
             return response('', 200, ['Cache-Control' => 'private, no-store']);
@@ -69,9 +70,11 @@ class ReservationDocumentPreviewController extends Controller
     public function pdf(Request $request, string $reservation, ReservationDocumentPreview $preview): Response
     {
         $record = $this->reservation($request, $reservation);
+        $closed = $request->user()->role !== UserRole::Admin ? $preview->residentBlock($record) : null;
+        abort_if($closed !== null, 403, $closed ?? '');
 
         abort_unless(is_string($request->query('preview')), 410, CanonicalDocumentPreview::STALE);
-        // A preview opened before finalization has the same bytes as the finalized certificate: residents lose it once finalized.
+        // Residents lose the preview once the certificate is finalized.
         abort_if($request->user()->role !== UserRole::Admin && $record->document()->exists(), 410, CanonicalDocumentPreview::STALE);
         try {
             // GET delivers the PDF for review; HEAD validates metadata without recording a review.

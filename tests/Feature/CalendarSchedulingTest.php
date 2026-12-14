@@ -211,7 +211,7 @@ class CalendarSchedulingTest extends TestCase
         $sunday = $this->booking($this->slot('2026-12-20'), ReservationStatus::Approved, User::factory()->residencyApproved()->create(['role' => UserRole::Resident]));
 
         $this->closeDates('2026-12-15', null, 'Barangay assembly')
-            ->assertSessionHas('status', 'Closure saved: Dec 15, 2026. 1 active request is booked on these dates and kept as they are. Review them and contact the residents if needed.');
+            ->assertSessionHas('status', 'Closure saved: Dec 15, 2026. 1 active request is booked on these dates and kept as they are. Review them and contact the residents if needed. 1 resident was notified.');
         $this->assertSame(ReservationStatus::Pending, $kept->fresh()->status);
         $this->assertTrue($slot->fresh()->is_active);
         $this->assertSame(3, Schedule::count());

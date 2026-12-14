@@ -19,6 +19,8 @@ class ReservationFollowupsComposer
         $isOffice = auth()->user()->role === UserRole::Admin;
         $cancellationBlock = $this->followups->cancellationBlock($reservation);
         $cancellationReviews = $reservation->cancellationRequests()->limit(10)->get();
+        $pending = $cancellationReviews->firstWhere('status', 'pending');
+        $isOpen = in_array($reservation->status, ReservationStatus::occupyingStatuses(), true);
         // Residents never receive the office note.
         $attendanceReview = $reservation->attendanceReview()
             ->when(! $isOffice, fn ($query) => $query->select(['id', 'reservation_id', 'recorded_at']))->first();
@@ -29,7 +31,10 @@ class ReservationFollowupsComposer
             'isOffice' => $isOffice,
             'cancellationBlock' => $cancellationBlock,
             'cancellationReviews' => $cancellationReviews,
-            'openCancellation' => $cancellationReviews->firstWhere('status', 'pending'),
+            'openCancellation' => $isOpen ? $pending : null,
+            // Records from before cancellation requests closed with their reservation.
+            'lapsedCancellation' => ! $isOpen && $pending !== null,
+            'readyLate' => $reservation->becameReadyAfterAppointment(),
             'attendanceReview' => $attendanceReview,
             'hasArrival' => $hasArrival,
             'pastAppointment' => $appointmentEnd && $appointmentEnd->isPast(),

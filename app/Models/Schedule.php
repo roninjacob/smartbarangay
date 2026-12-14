@@ -163,7 +163,7 @@ class Schedule extends Model
     /** Admin calendar day: every request on each slot (any status) with its resident and service, oldest first. */
     public function scopeWithCalendarBookings(Builder $query): Builder
     {
-        return $query->with(['reservations' => fn ($reservations) => $reservations->select(['id', 'schedule_id', 'user_id', 'service_id', 'status'])
+        return $query->with(['reservations' => fn ($reservations) => $reservations->select(['id', 'schedule_id', 'user_id', 'service_id', 'status', 'resident_snapshot'])
             ->orderBy('id')->with(['user:id,name', 'service:id,name'])]);
     }
 

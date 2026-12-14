@@ -8,7 +8,7 @@
     <ul class="admin-cal-action-list">
         @foreach($needsAction as $row)
             <li data-needs-action-item="{{ $row['reservation']->id }}">
-                <div class="min-w-0"><strong class="text-break">{{ $row['reservation']->user->name }}</strong><span class="d-block small text-break">{{ $row['reservation']->service->name }} &middot; Request #{{ $row['reservation']->id }}</span><span class="d-block small text-secondary">{{ $row['reservation']->schedule->date->format('D, M j, Y') }} &middot; {{ $cal->slotLabel($row['reservation']->schedule) }}</span></div>
+                <div class="min-w-0"><strong class="text-break">{{ $row['reservation']->submitted_name }}</strong><span class="d-block small text-break">{{ $row['reservation']->service->name }} &middot; Request #{{ $row['reservation']->id }}</span><span class="d-block small text-secondary">{{ $row['reservation']->schedule->date->format('D, M j, Y') }} &middot; {{ $cal->slotLabel($row['reservation']->schedule) }}</span></div>
                 <span class="admin-cal-flag">{{ $row['reason'] }}</span>
                 <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.reservations.show', $row['reservation']) }}" aria-label="Open request #{{ $row['reservation']->id }}">Open request</a>
             </li>
@@ -170,7 +170,7 @@
                         @if($row['booked']->isNotEmpty())
                             <ul class="admin-cal-bookings" aria-label="Booked residents">
                                 @foreach($row['booked'] as $reservation)
-                                    <li data-booking="{{ $reservation->id }}"><a href="{{ route('admin.reservations.show', $reservation) }}" class="text-break"><strong>{{ $reservation->user->name }}</strong></a><span class="small text-break">{{ $reservation->service->name }} &middot; #{{ $reservation->id }}</span><x-ui.status-badge :status="$reservation->status"/></li>
+                                    <li data-booking="{{ $reservation->id }}"><a href="{{ route('admin.reservations.show', $reservation) }}" class="text-break"><strong>{{ $reservation->submitted_name }}</strong></a><span class="small text-break">{{ $reservation->service->name }} &middot; #{{ $reservation->id }}</span><x-ui.status-badge :status="$reservation->status"/></li>
                                 @endforeach
                             </ul>
                         @else
@@ -178,7 +178,7 @@
                         @endif
                         @if($row['other']->isNotEmpty())
                             <details class="admin-cal-other" data-other-requests><summary>Other requests ({{ $row['other']->count() }})</summary>
-                                <ul class="list-unstyled mb-0 mt-1">@foreach($row['other'] as $reservation)<li class="small"><a href="{{ route('admin.reservations.show', $reservation) }}">#{{ $reservation->id }}</a> {{ $reservation->user->name }} &middot; {{ $reservation->status->label() }}</li>@endforeach</ul>
+                                <ul class="list-unstyled mb-0 mt-1">@foreach($row['other'] as $reservation)<li class="small"><a href="{{ route('admin.reservations.show', $reservation) }}">#{{ $reservation->id }}</a> {{ $reservation->submitted_name }} &middot; {{ $reservation->status->label() }}</li>@endforeach</ul>
                             </details>
                         @endif
                     </article>

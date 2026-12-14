@@ -1,7 +1,7 @@
 <section class="card dashboard-panel rv-section text-break" aria-labelledby="followup-heading">
     <div class="dashboard-panel-heading"><h2 id="followup-heading"><span class="panel-icon is-gold" aria-hidden="true"><x-app-icon name="calendar"/></span>Appointment &amp; cancellation follow-up</h2></div>
     <div class="rv-section-body">
-    @if($errors->has('followup') || $errors->has('decision_message') || $errors->has('confirm_review') || $errors->has('confirm_request') || $errors->has('confirm_missed') || $errors->has('confirm_mark_missed') || $errors->has('confirm_office_cancel'))
+    @if($errors->has('followup') || $errors->has('decision_message') || $errors->has('confirm_review') || $errors->has('confirm_request') || $errors->has('confirm_missed') || $errors->has('confirm_mark_missed') || $errors->has('confirm_office_cancel') || $errors->has('confirm_close_without_release'))
         <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
     @endif
     @if($attendanceReview)
@@ -14,6 +14,8 @@
             @endif
             @if($isOffice)<p class="mt-2 mb-0">Office note: {{ $attendanceReview->notes }}</p>@endif
         </div>
+    @elseif($pastAppointment && ! $hasArrival && $readyLate)
+        <div class="alert alert-info"><strong>Ready after the appointment.</strong><p class="mb-0">The document became Ready for Pickup after the appointment ended, so this is not a missed appointment. {{ $isOffice ? 'The resident can still collect it during office hours.' : 'You can collect it at the barangay hall during office hours.' }}</p></div>
     @elseif($pastAppointment && ! $hasArrival && ! in_array($reservation->status, [\App\Enums\ReservationStatus::Completed, \App\Enums\ReservationStatus::Cancelled, \App\Enums\ReservationStatus::Rejected], true))
         <div class="alert alert-info"><strong>Past appointment — no recorded arrival.</strong><p class="mb-0">This does not prove a no-show. {{ $reservation->status === \App\Enums\ReservationStatus::ReadyForPickup ? 'Contact the office before visiting late; your request remains Ready for Pickup.' : 'The document is still being processed. Wait for Ready for Pickup and contact the office for visit guidance.' }}</p></div>
     @elseif(! $reservation->hasAppointmentSnapshot())
@@ -56,6 +58,7 @@
     @elseif(! $isOffice && in_array($reservation->status, [\App\Enums\ReservationStatus::UnderReview, \App\Enums\ReservationStatus::Approved, \App\Enums\ReservationStatus::ReadyForPickup], true))
         <p class="app-note mt-3">{{ $cancellationBlock }}</p>
     @endif
+    @if($lapsedCancellation)<p class="app-note mt-3">The cancellation request was closed together with this request. No decision is needed.</p>@endif
     @if($cancellationReviews->where('status', '!=', 'pending')->isNotEmpty())
         <h3 class="rv-subheading">Recent cancellation decisions</h3>
         @foreach($cancellationReviews->where('status', '!=', 'pending') as $review)<div class="rv-note"><strong>{{ ucfirst($review->status) }}</strong> · {{ $review->reviewed_at->timezone('Asia/Manila')->format('M j, Y g:i A') }}<p class="mb-0 mt-2">{{ $review->decision_message }}</p></div>@endforeach

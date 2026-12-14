@@ -65,6 +65,7 @@
         <div class="dashboard-panel-heading"><div><h2 id="result-heading"><span class="qr-success-icon" data-qr-success-icon hidden><x-app-icon name="check"/></span><span data-qr-result-title>Verification result</span></h2><p class="panel-description" data-qr-result-message>No ticket scanned yet.</p></div></div>
         <div class="qr-result-body">
             <p class="qr-verification-note">Verification only. Scanning does not check in the Resident or change the reservation status.</p>
+            <p class="qr-id-check" data-qr-id-check hidden><x-app-icon name="account"/><strong>Check a valid ID before releasing.</strong></p>
             <dl class="qr-result-details" data-qr-details hidden>
                 <div><dt>Resident</dt><dd data-qr-resident></dd></div><div><dt>Service</dt><dd data-qr-service></dd></div><div><dt>Schedule</dt><dd data-qr-schedule></dd></div><div><dt>Reservation Status</dt><dd data-qr-reservation-status></dd></div>
             </dl>
@@ -86,8 +87,15 @@
                 </div>
                 <div class="modal-body">
                     <p class="qr-outcome-lead" id="qr-result-modal-lead" data-qr-modal-lead></p>
+                    <div class="qr-identity" data-qr-modal-identity hidden>
+                        <span class="qr-identity-photo">
+                            <img alt="" width="96" height="96" data-qr-modal-photo hidden>
+                            <span class="qr-identity-empty" data-qr-modal-no-photo><x-app-icon name="account"/><small>No photo</small></span>
+                        </span>
+                        <p class="qr-id-check"><x-app-icon name="account"/><span><strong>Check a valid ID before releasing.</strong> The name and face must match this ticket.</span></p>
+                    </div>
                     <dl class="qr-outcome-details" data-qr-modal-details>
-                        <div><dt>Resident</dt><dd data-qr-modal-resident></dd></div>
+                        <div><dt>Resident</dt><dd><span data-qr-modal-resident></span><small class="qr-identity-now" data-qr-modal-resident-now hidden></small></dd></div>
                         <div><dt>Reference</dt><dd data-qr-modal-reference></dd></div>
                         <div><dt>Service</dt><dd data-qr-modal-service></dd></div>
                         <div><dt>Schedule</dt><dd data-qr-modal-schedule></dd></div>

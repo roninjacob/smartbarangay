@@ -55,6 +55,7 @@ class ReservationPaymentsTest extends TestCase
         [$admin, $resident, $reservation] = $this->fixture();
         $this->travelTo(Carbon::parse('2026-10-16 02:00:00', 'UTC'));
         app(QrTicketIssuer::class)->issue($reservation);
+        $this->recordCheckIn($reservation, $admin->id);
         $before = $reservation->fresh()->getAttributes();
         $qr = $reservation->qrTicket()->first()->getAttributes();
         $url = route('admin.reservations.payment.store', $reservation);
@@ -67,9 +68,10 @@ class ReservationPaymentsTest extends TestCase
         $this->assertSame('2026-10-16 02:00:00', $payment->paid_at->format('Y-m-d H:i:s'));
         $this->assertSame($before, $reservation->fresh()->getAttributes());
         $this->assertSame($qr, $reservation->qrTicket()->first()->getAttributes());
-        foreach (['reservation_documents', 'checkin_logs', 'reservation_status_histories'] as $table) {
+        foreach (['reservation_documents', 'reservation_status_histories'] as $table) {
             $this->assertDatabaseCount($table, 0);
         }
+        $this->assertDatabaseCount('checkin_logs', 1);
         $this->assertSame([], Storage::disk('local')->allFiles());
         $reservation->service->update(['fee_amount' => '999.00']);
         $this->assertSame('50.00', $payment->fresh()->amount);
@@ -167,6 +169,7 @@ class ReservationPaymentsTest extends TestCase
     public function test_unique_constraint_immutable_model_and_financial_foreign_keys(): void
     {
         [$admin, , $reservation] = $this->fixture();
+        $this->recordCheckIn($reservation, $admin->id);
         $payment = app(ReservationPayments::class)->record($reservation, $admin);
         $this->assertFalse($payment->isFillable('amount'));
         try {

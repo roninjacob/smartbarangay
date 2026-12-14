@@ -26,11 +26,18 @@ final class ResidentRequestPresenter
         private readonly Reservation $reservation,
         private readonly LengthAwarePaginator $histories,
         private readonly PaymentStatus $paymentStatus,
+        private readonly bool $readyLate = false,
     ) {}
 
     public function status(): ReservationStatus
     {
         return $this->reservation->status;
+    }
+
+    /** "What this means". A document that became ready after the appointment is never described as a possible missed one. */
+    public function meaning(): string
+    {
+        return $this->readyLate ? ResidentRequestCopy::READY_AFTER_APPOINTMENT : $this->reservation->status->residentMessage();
     }
 
     public function nextStep(): string
@@ -57,6 +64,13 @@ final class ResidentRequestPresenter
         }
 
         return null;
+    }
+
+    /** A closed request (rejected, cancelled, missed) has no document preview; the server refuses it too. */
+    public function canPreviewDocument(): bool
+    {
+        return $this->reservation->document_template_snapshot
+            && ! in_array($this->reservation->status, [ReservationStatus::Rejected, ReservationStatus::Cancelled], true);
     }
 
     /** Steps done in the normal flow, for the header progress bar; null when the request left the flow. */

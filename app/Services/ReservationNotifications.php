@@ -33,7 +33,7 @@ class ReservationNotifications
         return $user->role === UserRole::Admin
             ? ['admin.new_reservation', 'admin.resident_cancelled', 'admin.cancellation_requested']
             : [...array_map(fn ($definition) => 'resident.'.$definition[0], array_values(self::TYPES)), 'resident.cancellation_review',
-                ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER, ScheduledNotifications::RESIDENT_PICKUP_REMINDER];
+                ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER, ScheduledNotifications::RESIDENT_PICKUP_REMINDER, ScheduleChangeNotices::TYPE];
     }
 
     public function record(string $event, Reservation $reservation, ?Model $source = null): void
@@ -55,7 +55,7 @@ class ReservationNotifications
         }
         $reservation->loadMissing(['user', 'service']);
         $service = $reservation->service->name;
-        $resident = $reservation->user->name;
+        $resident = $reservation->submitted_name;
         $request = $service.' request #'.$reservation->id;
         // Office "Mark as missed": identified only from the persisted history row (same type and key, different wording).
         $missed = $event === 'cancelled' && $source->notes === ReservationFollowups::MISSED
@@ -64,7 +64,11 @@ class ReservationNotifications
         $officeCancelled = $event === 'cancelled' && ! $missed && $source->notes === ReservationFollowups::OFFICE_CANCELLED
             && in_array($source->from_status, [ReservationStatus::Approved, ReservationStatus::ReadyForPickup], true)
             && is_string($source->resident_message) && ! $reservation->cancellationRequests()->pending()->exists();
-        $message = $missed ? 'Your '.$request.' was cancelled because the pickup appointment was missed. You can submit a new request if you still need it.'
+        $closed = $event === 'cancelled' && $source->notes === ReservationFollowups::CLOSED_WITHOUT_RELEASE
+            && $source->from_status === ReservationStatus::ReadyForPickup;
+        $message = $closed ? 'Your '.$request.' was closed by the barangay office and the document was not released. Reason: '.$source->resident_message
+                .($reservation->payment()->exists() ? ' Your payment record is kept; please ask the office about it.' : ' You can submit a new request if you still need it.')
+            : ($missed ? 'Your '.$request.' was cancelled because the pickup appointment was missed. You can submit a new request if you still need it.'
             : ($officeCancelled ? 'Your '.$request.' was cancelled by the barangay office. Reason: '.$source->resident_message.' You can submit a new request if you still need it.' : match ($event) {
                 'submitted' => 'Your '.$request.' was submitted successfully. You can track its progress from My Reservations.',
                 'under_review' => 'Your '.$request.' is now being reviewed.',
@@ -74,7 +78,7 @@ class ReservationNotifications
                 'completed' => 'Your '.$request.' has been completed.',
                 'rejected' => 'Your '.$request.' was not approved. Open your request for the available details.',
                 'cancelled' => 'Your '.$request.' was cancelled successfully.',
-            });
+            }));
         $key = match ($event) {
             'submitted' => 'submission:'.$reservation->id,
             'payment' => 'payment:'.$source->id,
@@ -86,14 +90,14 @@ class ReservationNotifications
         if (in_array($event, ['submitted', 'cancelled'], true)) {
             // Chunk eligible recipients; never load all notification histories or all accounts.
             User::notifiableAdmins()
-                ->chunkById(100, function ($admins) use ($event, $key, $context, $request, $resident, $missed, $officeCancelled) {
+                ->chunkById(100, function ($admins) use ($event, $key, $context, $request, $resident, $missed, $officeCancelled, $closed) {
                     foreach ($admins as $admin) {
                         $this->persist($admin, $key, $event === 'submitted' ? 'admin.new_reservation' : 'admin.resident_cancelled',
                             $event === 'submitted' ? 'action_required' : 'operational_update',
                             $event === 'submitted' ? 'New Reservation' : 'Reservation Cancelled',
                             $event === 'submitted' ? 'A new '.$request.' was submitted by '.$resident.' and is waiting for review.'
-                                : ($missed ? $request.' was cancelled as a missed appointment.'
-                                    : ($officeCancelled ? $request.' was cancelled by the office.' : $resident.' cancelled '.$request.'.')),
+                                : ($closed ? $request.' was closed without release.' : ($missed ? $request.' was cancelled as a missed appointment.'
+                                    : ($officeCancelled ? $request.' was cancelled by the office.' : $resident.' cancelled '.$request.'.'))),
                             [...$context, 'resident_label' => $resident]);
                     }
                 });

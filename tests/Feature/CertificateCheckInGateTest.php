@@ -255,7 +255,10 @@ class CertificateCheckInGateTest extends TestCase
     {
         $reservation = $this->fixture('ready_for_pickup', '50.00');
         $complete = fn () => $this->patch(route('admin.reservations.status', $reservation), ['expected_status' => 'ready_for_pickup', 'status' => 'completed']);
-        $this->post(route('admin.reservations.payment.store', $reservation), ['confirm_payment' => 1])->assertSessionHasNoErrors();
+        // Prompt 08B: payment waits for check-in. A payment recorded before that rule stays valid.
+        $this->post(route('admin.reservations.payment.store', $reservation), ['confirm_payment' => 1])
+            ->assertSessionHasErrors(['payment' => ReservationPayments::CHECKIN_REQUIRED]);
+        (new ReservationPayment)->forceFill(['reservation_id' => $reservation->id, 'amount' => '50.00', 'paid_at' => now('UTC'), 'recorded_by' => $this->admin->id])->save();
 
         // Paid but not checked in: the separate check-in reason.
         $this->get(route('admin.reservations.show', $reservation))->assertSee(ReservationController::COMPLETION_CHECKIN_REQUIRED)

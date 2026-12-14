@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ReservationStatus;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Support\AttentionItem;
@@ -20,6 +21,15 @@ class ScheduledNotifications
 
     public const RESIDENT_PICKUP_REMINDER = 'resident.pickup_reminder';
 
+    /** Days after the document became Ready for Pickup. */
+    public const PICKUP_REMINDER_DAYS = [3, 7];
+
+    public function __construct(
+        private readonly ScheduleAvailability $availability,
+        private readonly ScheduleChangeNotices $scheduleNotices,
+        private readonly ReservationFollowups $followups,
+    ) {}
+
     /** Summary wording per attention item, in display order (appointments first). */
     private const SUMMARY_PARTS = [
         'today' => ['appointment', 'appointments'],
@@ -27,6 +37,7 @@ class ScheduledNotifications
         'residents_review' => ['resident to review', 'residents to review'],
         'not_collected' => ['document not collected', 'documents not collected'],
         'past_not_reviewed' => ['past appointment not reviewed', 'past appointments not reviewed'],
+        'past_not_ready' => ['past appointment not ready', 'past appointments not ready'],
         'pickup_unfinished' => ['pickup not finished', 'pickups not finished'],
         'prepare' => ['document to prepare', 'documents to prepare'],
         'cancellations' => ['cancellation request', 'cancellation requests'],
@@ -72,28 +83,63 @@ class ScheduledNotifications
     }
 
     /**
-     * Appointment-tomorrow and document-not-collected reminders, once per reservation each.
+     * Appointment-tomorrow reminders (once per reservation) and document-not-collected reminders (day 3 and day 7).
      *
      * @return array{tomorrow: int, uncollected: int}
      */
     public function residentReminders(CarbonImmutable $now): array
     {
-        $created = ['tomorrow' => 0, 'uncollected' => 0];
-        Reservation::appointmentReminderDue($now->addDay())->with(['service:id,name', 'user'])->chunkById(100, function ($reservations) use (&$created) {
+        return ['tomorrow' => $this->appointmentReminders($now->addDay()), 'uncollected' => $this->pickupReminders($now)];
+    }
+
+    /** A closed date or a turned-off session gets the schedule-change notice instead of "your appointment is tomorrow". */
+    private function appointmentReminders(CarbonImmutable $tomorrow): int
+    {
+        $created = 0;
+        $closed = $this->availability->closedDates($tomorrow, $tomorrow) !== [];
+        Reservation::appointmentReminderDue($tomorrow)->with(['service:id,name', 'user', 'schedule'])->chunkById(100, function ($reservations) use ($closed, &$created) {
             foreach ($reservations as $reservation) {
+                if ($closed || ! $reservation->schedule->is_active) {
+                    $this->scheduleNotices->notify([$reservation], $closed);
+
+                    continue;
+                }
                 $start = $reservation->appointment_starts_at;
-                $created['tomorrow'] += (int) $this->persist($reservation->user, 'reminder:appointment:'.$reservation->id,
-                    self::RESIDENT_APPOINTMENT_REMINDER, 'action_required', 'Appointment Tomorrow',
+                $ready = $reservation->status === ReservationStatus::ReadyForPickup;
+                $created += (int) $this->persist($reservation->user, 'reminder:appointment:'.$reservation->id,
+                    self::RESIDENT_APPOINTMENT_REMINDER, $ready ? 'action_required' : 'status_update', 'Appointment Tomorrow',
                     'Reminder: your '.$reservation->service->name.' appointment is tomorrow, '.$start->format('F j, Y')
-                        .($reservation->appointment_session ? ', '.$reservation->appointment_time_range : ' at '.$start->format('g:i A')).'. Bring your QR ticket.',
+                        .($reservation->appointment_session ? ', '.$reservation->appointment_time_range : ' at '.$start->format('g:i A')).'. '
+                        .($ready ? 'Bring your QR ticket.' : 'Your document is still being prepared. You will be notified when it is ready for pickup.'),
                     ['reservation_id' => $reservation->id, 'service_label' => $reservation->service->name]);
             }
         });
-        Reservation::uncollectedBefore($now)->with(['service:id,name', 'user'])->chunkById(100, function ($reservations) use (&$created) {
+
+        return $created;
+    }
+
+    /**
+     * Counted in Philippine days from the day the document became Ready, and only once the appointment day has passed.
+     * A late or repeated run sends at most the newest reminder that is due, never two at once.
+     */
+    private function pickupReminders(CarbonImmutable $now): int
+    {
+        $created = 0;
+        Reservation::uncollectedBefore($now)->withReadyAt()->with(['service:id,name', 'user'])->chunkById(100, function ($reservations) use ($now, &$created) {
             foreach ($reservations as $reservation) {
-                $created['uncollected'] += (int) $this->persist($reservation->user, 'reminder:uncollected:'.$reservation->id,
+                $readyOn = $reservation->ready_at !== null ? CarbonImmutable::parse($reservation->ready_at, 'UTC')->setTimezone('Asia/Manila')
+                    : CarbonImmutable::parse($reservation->appointment_date->toDateString(), 'Asia/Manila');
+                $days = (int) $readyOn->startOfDay()->diffInDays($now->setTimezone('Asia/Manila')->startOfDay());
+                $due = collect(self::PICKUP_REMINDER_DAYS)->filter(fn (int $day) => $days >= $day)->max();
+                if ($due === null) {
+                    continue;
+                }
+                $created += (int) $this->persist($reservation->user, 'reminder:uncollected:'.$reservation->id.':day'.$due,
                     self::RESIDENT_PICKUP_REMINDER, 'action_required', 'Document Waiting for Pickup',
-                    'Your '.$reservation->service->name.' document is waiting at the Barangay Calayo hall. Please collect it soon, or it may be cancelled as a missed appointment.',
+                    'Your '.$reservation->service->name.' document is waiting at the Barangay Calayo hall. '
+                        .($this->followups->markMissedBlock($reservation) === null
+                            ? 'Please collect it soon, or it may be cancelled as a missed appointment.'
+                            : 'Please collect it during office hours. Bring your QR ticket and a valid ID.'),
                     ['reservation_id' => $reservation->id, 'service_label' => $reservation->service->name]);
             }
         });

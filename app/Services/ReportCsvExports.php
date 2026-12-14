@@ -176,13 +176,13 @@ class ReportCsvExports
     private function row(string $kind, mixed $row, bool $integrity): array
     {
         if ($kind === 'reservations') {
-            return ['Request #'.$row->id, $this->text($row->user?->name ?? 'Former account'), $this->text($row->service?->name ?? 'Unavailable service'),
-                $this->date($row->created_at), $row->status->label()];
+            return ['Request #'.$row->id, $this->text($row->submitted_name), $this->text($row->service?->name ?? 'Unavailable service'),
+                $this->date($row->created_at), $row->status->label().($row->closed_without_release ? ' (closed without release)' : '')];
         }
         if ($kind === 'collections') {
-            return ['Request #'.$row->reservation_id, $this->text($row->reservation?->user?->name ?? 'Former account'),
+            return ['Request #'.$row->reservation_id, $this->text($row->reservation?->submitted_name ?? 'Former account'),
                 $this->text($row->reservation?->service?->name ?? 'Unavailable service'), (string) BigDecimal::of($row->amount)->toScale(2),
-                $this->date($row->paid_at), $this->text($row->recorder?->name ?? 'Former account'), $integrity ? 'Payment integrity issue' : 'Paid'];
+                $this->date($row->paid_at), $this->text($row->recorder?->name ?? 'Former account'), ($integrity ? 'Payment integrity issue' : 'Paid').($row->reservation?->closed_without_release ? ' (request closed without release)' : '')];
         }
 
         return ['Request #'.$row->reservation_id, $this->text($row->resident_name), $this->text($row->service_name), $this->date($row->occurred_at), $this->text($row->actor_name ?? 'Former account')];
