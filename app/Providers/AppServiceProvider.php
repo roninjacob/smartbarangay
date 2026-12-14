@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Services\IdleSession;
 use App\View\Composers\AttentionComposer;
 use App\View\Composers\ErrorPageComposer;
 use App\View\Composers\ReservationFollowupsComposer;
@@ -42,6 +43,10 @@ class AppServiceProvider extends ServiceProvider
             $view->with('notificationUnreadCount', $user->unreadNotifications()->count())->with('notificationFeed', $feed)
                 ->with('notificationMenu', $feed->items($user->notificationHistory()->limit(NotificationFeedPresenter::MENU_LIMIT)->get()));
         });
+        View::composer('partials.idle-dialog', function ($view) {
+            $idle = app(IdleSession::class);
+            $view->with(['idleSecondsLeft' => $idle->timeout(), 'idleWarningSeconds' => $idle->warning()]);
+        });
         View::composer('reservations.followups', ReservationFollowupsComposer::class);
         View::composer('errors::*', ErrorPageComposer::class);
         View::composer('components.app-navigation', AttentionComposer::class.'@navigation');
@@ -51,6 +56,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer('partials.resident-identity-fields', ResidentAccountComposer::class.'@identityFields');
         RateLimiter::for('verification-email', fn (Request $request) => Limit::perMinute(1)->by('verification:'.$request->user()->id));
         RateLimiter::for('verification-status', fn (Request $request) => Limit::perMinute(12)->by('verification-status:'.$request->user()->id));
+        RateLimiter::for('session-activity', fn (Request $request) => Limit::perMinute(60)->by('session-activity:'.$request->user()->id));
         // One password rule for registration, reset and change password.
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
         RateLimiter::for('password-change', fn (Request $request) => Limit::perMinute(5)->by('password-change:'.$request->user()->id));

@@ -325,6 +325,8 @@ class BookingSafetyTest extends TestCase
 
     public function test_early_visit_warning_shows_only_before_the_appointment_starts(): void
     {
+        // This test moves the clock far ahead in one session; idle sign-out is covered by AccountSecurityTest.
+        config(['accounts.idle_minutes' => 100000]);
         $r = $this->reservation('ready_for_pickup', $this->schedule('2026-10-30', '09:00'));
         $evidence = fn () => [CheckInReservations::SESSION_KEY => app(CheckInReservations::class)->evidence($r->qrTicket, $this->admin)];
         $this->actingAs($this->admin)->withSession($evidence())->get(route('admin.reservations.show', $r))->assertOk()

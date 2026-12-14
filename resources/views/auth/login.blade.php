@@ -6,12 +6,7 @@
 @section('subtitle', 'For Barangay Calayo residents and barangay administrators.')
 
 @section('form')
-@if(session('status'))
-    <div class="au-alert au-alert-success" role="status"><span>{{ session('status') }}</span></div>
-@endif
-@if($errors->any())
-    <div class="au-alert au-alert-danger" role="alert"><span>Unable to sign in. Please check the message below.</span></div>
-@endif
+<x-auth-feedback :notice="$notice">Unable to sign in. Please check the message below.</x-auth-feedback>
 
 <form method="POST" action="{{ route('login.store') }}" class="au-form" data-auth-form>
     @csrf

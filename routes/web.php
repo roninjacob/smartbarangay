@@ -31,11 +31,13 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\SessionActivityController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GeneratedReservationDocumentController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\PrivacyNoticeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReservationAttachmentController;
 use App\Http\Controllers\ReservationDocumentPreviewController;
@@ -50,7 +52,7 @@ use App\Http\Middleware\EnsureResidencyApproved;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
-Route::view('/privacy', 'privacy')->name('privacy');
+Route::get('/privacy', PrivacyNoticeController::class)->name('privacy');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
@@ -78,6 +80,8 @@ Route::middleware('auth')->group(function () {
             });
     }
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->block(10, 10)->name('logout');
+    Route::get('/session/activity', SessionActivityController::class)->middleware('throttle:session-activity')->name('session.activity');
+    Route::post('/session/activity', SessionActivityController::class)->middleware('throttle:session-activity')->name('session.activity.extend');
     Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
     Route::get('/email/verification-status', [EmailVerificationController::class, 'status'])
         ->middleware('throttle:verification-status')->name('verification.status');

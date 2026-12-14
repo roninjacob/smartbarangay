@@ -229,8 +229,9 @@ class UnverifiedAccountCleanupTest extends TestCase
         $this->assertSame('0 2 * * *', $cleanup->expression);
         $this->assertSame('Asia/Manila', $cleanup->timezone);
         $this->assertTrue($cleanup->withoutOverlapping);
-        $this->assertStringContainsString('--dry-run', $cleanup->command);
-        $this->assertStringNotContainsString('--execute', $cleanup->command);
+        // Prompt 08C: the daily run really deletes, as the Privacy Notice says.
+        $this->assertStringContainsString('--execute', $cleanup->command);
+        $this->assertStringNotContainsString('--dry-run', $cleanup->command);
     }
 
     private function registerProfileOnly(): User
@@ -323,7 +324,8 @@ class UnverifiedAccountCleanupTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $audited->id]);
         $this->assertDatabaseHas('users', ['id' => $accountReviewed->id]);
         $this->assertDatabaseCount('residency_reviews', 1);
-        $this->assertDatabaseCount('audit_logs', 2);
+        // The two records above plus the run's own summary row.
+        $this->assertDatabaseCount('audit_logs', 3);
     }
 
     public function test_payment_document_and_qr_actor_attribution_survives_cleanup(): void

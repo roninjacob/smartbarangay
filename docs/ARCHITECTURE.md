@@ -282,6 +282,30 @@ dashboard and schedules links still land there. The certificate print page rende
 Role, active account, residency approval and IoT device authentication are
 enforced by middleware on the routes, plus ownership checks in queries.
 
+### Idle sign-out (08C)
+
+`SignOutWhenIdle` (web group) ends a session after `accounts.idle_minutes` (30) without real activity, records
+`signed_out_idle` and sends the person to the sign-in page; background and JSON requests get a 401 JSON answer.
+Page requests, form posts and search suggestions (sent only while someone types) are real activity. The routes in
+`BACKGROUND_ROUTES` are timers and never extend the session: notification summary, email verification status, IoT
+dashboard data, IoT scanner polling and the idle check itself. While an admin's own scanner lease is live
+(`IotScannerSessions::owns` and `live`, read only) the session is kept; when the lease ends the 30 minutes start.
+`idle-timeout.js` shows the warning two minutes before the end in every tab. It only asks the server
+(`GET /session/activity`) or extends (`POST`); the server decides. A new timer route must be added to `BACKGROUND_ROUTES`.
+
+### Sign-in limits
+
+Five attempts per minute per email and IP address, and 30 failed sign-ins per 10 minutes per IP address for any email
+(`SignInLimiter`, values in `config/accounts.php`). Only failures count, because the barangay hall may share one
+address, and a successful sign-in does not reset the count. A block answers 429 with `Retry-After` and is recorded
+once as `login_throttled`.
+
+## Operations: admin rescue and account cleanup (08C)
+
+`smartbarangay:admin-password` and `smartbarangay:admin-status` use `AdminAccountAccess` and run only from an
+interactive console. `smartbarangay:cleanup-unverified-users --execute` runs daily at 02:00 and adds one Activity log
+row with counts only. See `docs/DEPLOYMENT.md`.
+
 ## Operations: reporting check and address recompute
 
 The admin reports work without any setup and always include every recorded

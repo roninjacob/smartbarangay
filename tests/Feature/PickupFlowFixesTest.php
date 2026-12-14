@@ -190,6 +190,8 @@ class PickupFlowFixesTest extends TestCase
 
     public function test_closing_a_day_notifies_once_shows_a_banner_and_replaces_the_reminder(): void
     {
+        // This test moves the clock far ahead in one session; idle sign-out is covered by AccountSecurityTest.
+        config(['accounts.idle_minutes' => 100000]);
         $reservation = $this->request('ready_for_pickup', '2026-10-30');
         $closure = fn (string $reason) => $this->actingAs($this->admin)->post(route('admin.schedules.closures.store'),
             ['type' => 'dates', 'start_date' => '2026-10-30', 'reason' => $reason]);

@@ -1,3 +1,7 @@
+@props(['notice' => null])
+@if($notice)
+    <div class="au-alert au-alert-warning" role="alert" data-auth-notice><span>{{ $notice }}</span></div>
+@endif
 @if(session('status'))
     <div class="au-alert au-alert-success" role="status"><span>{{ session('status') }}</span></div>
 @endif

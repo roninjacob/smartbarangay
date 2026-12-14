@@ -254,6 +254,8 @@ class DocumentAutomationHardeningTest extends TestCase
 
     public function test_preview_tokens_are_owner_reservation_expiry_and_fingerprint_bound(): void
     {
+        // This test moves the clock far ahead in one session; idle sign-out is covered by AccountSecurityTest.
+        config(['accounts.idle_minutes' => 100000]);
         [$admin, , , , $reservation] = $this->fixture();
         [$artifact] = $this->review($reservation, $admin);
         $other = User::factory()->create(['role' => UserRole::Admin, 'is_active' => true]);

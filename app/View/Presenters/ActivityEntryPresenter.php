@@ -31,7 +31,8 @@ class ActivityEntryPresenter
         'reason' => 'Reason', 'weekday' => 'Weekday', 'session' => 'Session', 'key' => 'Setting', 'value' => 'Value',
         'residency_status' => 'Residency', 'fields' => 'Layout fields', 'identifier' => 'Email typed', 'remembered' => 'Remembered device',
         'report' => 'Report', 'rows' => 'Rows', 'filters' => 'Filters', 'reservation' => 'Request',
-        'created' => 'Sessions created', 'updated' => 'Sessions updated', 'deactivated' => 'Sessions turned off', 'skipped' => 'Sessions skipped', 'turned_off' => 'Booked sessions turned off', 'residents_notified' => 'Residents notified'];
+        'created' => 'Sessions created', 'updated' => 'Sessions updated', 'deactivated' => 'Sessions turned off', 'skipped' => 'Sessions skipped', 'turned_off' => 'Booked sessions turned off', 'residents_notified' => 'Residents notified',
+        'removed' => 'Accounts removed', 'kept' => 'Accounts kept', 'sessions_ended' => 'Signed out everywhere'];
 
     public static function make(object $row): array
     {
@@ -109,7 +110,11 @@ class ActivityEntryPresenter
         if ($row->actor_id === null) {
             $anonymous = in_array($event, [ActivityEvents::LOGIN_FAILED, ActivityEvents::LOGIN_THROTTLED, ActivityEvents::PASSWORD_RESET_REQUESTED], true);
 
-            return ['name' => $anonymous ? 'Unknown visitor' : 'System', 'role' => null];
+            return ['name' => match (true) {
+                $anonymous => 'Unknown visitor',
+                in_array($event, ActivityEvents::CONSOLE, true) => 'System (SSH)',
+                default => 'System',
+            }, 'role' => null];
         }
         if ($row->actor_name === null) {
             return ['name' => 'Former account', 'role' => null];
@@ -161,6 +166,11 @@ class ActivityEntryPresenter
         return match ($event) {
             ActivityEvents::LOGIN_SUCCEEDED => $actor.' signed in'.(($new['remembered'] ?? false) ? ' (remembered device).' : '.'),
             ActivityEvents::LOGOUT => $actor.' signed out.',
+            ActivityEvents::SIGNED_OUT_IDLE => $actor.' was signed out after a period without activity.',
+            ActivityEvents::ADMIN_PASSWORD_RESET => 'A new password was set for '.($row->subject_name ?? 'an admin').' from the server. They were signed out everywhere.',
+            ActivityEvents::ADMIN_ACTIVATED => ($row->subject_name ?? 'An admin').' can sign in again (set from the server).',
+            ActivityEvents::ADMIN_DEACTIVATED => ($row->subject_name ?? 'An admin').' was deactivated from the server and signed out everywhere.',
+            ActivityEvents::UNVERIFIED_CLEANUP => 'Daily cleanup removed '.number_format((int) ($new['removed'] ?? 0)).' '.((int) ($new['removed'] ?? 0) === 1 ? 'account' : 'accounts').' with an unverified email.',
             ActivityEvents::LOGIN_FAILED => 'Sign-in failed for '.$identifier.(isset($new['reason']) ? ': '.$this->text($new['reason']).'.' : '.'),
             ActivityEvents::LOGIN_THROTTLED => 'Too many sign-in attempts for '.$identifier.'. Sign-in was paused for a short time.',
             ActivityEvents::PASSWORD_RESET_REQUESTED => 'A password reset link was requested for '.$identifier.'.',

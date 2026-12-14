@@ -1,3 +1,4 @@
+import { leaveIfSignedOut } from './idle-timeout';
 import { closeToast, showToast, toastRegion } from './toast';
 import { badgeLabel, createPoller, matchesReservation, newItems, reservationIdFromPath, toastPlan, toastsToClose } from './notification-live-helpers';
 
@@ -86,6 +87,7 @@ if (root && root.dataset.summaryUrl) {
                 credentials: 'same-origin',
                 cache: 'no-store',
             });
+            leaveIfSignedOut(response);
             if (!response.ok) throw new Error(`Summary request failed (${response.status})`);
 
             return response.json();

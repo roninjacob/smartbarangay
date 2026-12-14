@@ -5,11 +5,15 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\SignOutWhenIdle;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Services\SignInLimiter;
 use App\View\Composers\AttentionComposer;
 use Illuminate\Auth\Events\Lockout;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -18,13 +22,16 @@ use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
 {
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('auth.login');
+        return view('auth.login', ['notice' => $request->query('signed_out') === 'idle' ? SignOutWhenIdle::message() : null]);
     }
 
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request, SignInLimiter $limiter): RedirectResponse|Response|JsonResponse
     {
+        if (($seconds = $limiter->blockedFor($request->ip())) !== null) {
+            return $this->tooManyFromAddress($request, $limiter, $seconds);
+        }
         $credentials = $request->validated();
         $key = 'login:'.Str::transliterate($credentials['email']).'|'.$request->ip();
 
@@ -37,6 +44,7 @@ class AuthenticatedSessionController extends Controller
 
         if (! Auth::attempt($credentials)) {
             RateLimiter::hit($key, 60);
+            $limiter->failed($request->ip());
             throw ValidationException::withMessages([
                 'email' => 'The provided credentials do not match our records.',
             ]);
@@ -47,6 +55,7 @@ class AuthenticatedSessionController extends Controller
             $request->session()->invalidate();
             $request->session()->regenerateToken();
             RateLimiter::hit($key, 60);
+            $limiter->failed($request->ip());
             throw ValidationException::withMessages(['email' => EnsureAccountIsActive::MESSAGE]);
         }
 
@@ -68,6 +77,19 @@ class AuthenticatedSessionController extends Controller
         }
 
         return redirect()->route($request->user()->entryRouteName());
+    }
+
+    private function tooManyFromAddress(Request $request, SignInLimiter $limiter, int $seconds): Response|JsonResponse
+    {
+        if ($limiter->firstBlock($request->ip(), $seconds)) {
+            event(new Lockout($request));
+        }
+        $minutes = (int) ceil($seconds / 60);
+        $message = 'Too many failed sign-ins from this internet connection. Try again in '.$minutes.' '.Str::plural('minute', $minutes).'.';
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message], 429, ['Retry-After' => $seconds])
+            : response()->view('auth.login', ['notice' => $message], 429, ['Retry-After' => $seconds]);
     }
 
     public function destroy(Request $request): RedirectResponse

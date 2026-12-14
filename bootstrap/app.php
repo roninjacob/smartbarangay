@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\LimitIotRequestBody;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SignOutWhenIdle;
 use App\Services\IotErrorReporting;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -33,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
 
         $middleware->appendToGroup('web', EnsureAccountIsActive::class);
+        $middleware->appendToGroup('web', SignOutWhenIdle::class);
         $middleware->appendToGroup('web', AuthenticateSession::class);
         $middleware->alias(['role' => EnsureUserHasRole::class]);
         $middleware->redirectGuestsTo(fn () => route('login'));

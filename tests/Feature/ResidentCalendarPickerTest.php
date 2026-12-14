@@ -344,6 +344,8 @@ class ResidentCalendarPickerTest extends TestCase
 
     public function test_months_and_today_follow_manila_time_with_a_utc_app_timezone(): void
     {
+        // This test moves the clock far ahead in one session; idle sign-out is covered by AccountSecurityTest.
+        config(['accounts.idle_minutes' => 100000]);
         config(['app.timezone' => 'UTC']);
         date_default_timezone_set('UTC');
         try {
