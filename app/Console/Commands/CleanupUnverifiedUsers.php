@@ -5,20 +5,23 @@ namespace App\Console\Commands;
 use App\Enums\ActivityCategory;
 use App\Enums\ResidencyStatus;
 use App\Models\User;
+use App\Services\ActivityRecorder;
+use App\Support\ActivityEvents;
 use Illuminate\Console\Command;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class CleanupUnverifiedUsers extends Command
 {
     protected $signature = 'smartbarangay:cleanup-unverified-users
         {--dry-run : Report eligible accounts without changing records (default)}
-        {--execute : Delete eligible accounts after owner approval}';
+        {--execute : Delete eligible accounts (the daily scheduled run)}';
 
     protected $description = 'Remove abandoned, unverified Residents after 7 days, preserving business records';
 
-    public function handle(): int
+    public function handle(ActivityRecorder $activity): int
     {
         if ($this->option('dry-run') && $this->option('execute')) {
             $this->error('Choose --dry-run or --execute, never both.');
@@ -32,8 +35,9 @@ class CleanupUnverifiedUsers extends Command
         User::abandonedResidents($cutoff)->select('id')->chunkById(200, function ($users) use ($cutoff, $dryRun, &$counts) {
             foreach ($users as $candidate) {
                 $counts['candidates']++;
+                $photo = null;
                 try {
-                    $result = DB::transaction(function () use ($candidate, $cutoff, $dryRun) {
+                    $result = DB::transaction(function () use ($candidate, $cutoff, $dryRun, &$photo) {
                         // Recheck under a row lock so verification cannot race a stale candidate list.
                         $user = User::abandonedResidents($cutoff)->whereKey($candidate->id)->lockForUpdate()->first();
                         if (! $user) {
@@ -51,6 +55,7 @@ class CleanupUnverifiedUsers extends Command
                         // Resolve email in SQL so a database error cannot expose it in bindings.
                         DB::table('password_reset_tokens')->whereIn('email', User::whereKey($user->id)->select('email'))->delete();
                         DB::table('sessions')->where('user_id', $user->id)->delete();
+                        $photo = $user->ownedProfilePicturePath();
                         $user->delete();
 
                         return 'removed';
@@ -61,6 +66,11 @@ class CleanupUnverifiedUsers extends Command
                     }
                     // Preserve the entire transaction if a foreign key blocks deletion.
                     $result = 'database_constraint';
+                }
+
+                // Only after the account is really gone, so a rolled-back deletion never loses a photo.
+                if ($result === 'removed' && $photo !== null) {
+                    Storage::disk('local')->delete($photo);
                 }
 
                 if (in_array($result, ['eligible', 'removed'], true)) {
@@ -77,6 +87,9 @@ class CleanupUnverifiedUsers extends Command
 
         if ($dryRun) {
             $this->info('Dry run: no database records were modified.');
+        } else {
+            // Counts only: nothing here identifies a removed person.
+            $activity->record(ActivityEvents::UNVERIFIED_CLEANUP, null, null, [], ['removed' => $counts['removed'], 'kept' => $counts['skipped']]);
         }
         $this->info("Candidates: {$counts['candidates']}; eligible: {$counts['eligible']}; removed: {$counts['removed']}; skipped: {$counts['skipped']}.");
         Log::info('Unverified Resident cleanup completed.', [...$counts, 'dry_run' => $dryRun]);
@@ -88,7 +101,7 @@ class CleanupUnverifiedUsers extends Command
     {
         if (! $user->is_active || $user->residency_status !== ResidencyStatus::Pending || $user->residency_revision !== 0
             || $user->residency_reviewed_by !== null || $user->residency_reviewed_at !== null
-            || $user->profile_picture !== null || $user->notifications()->exists()) {
+            || $user->notifications()->exists()) {
             return true;
         }
 

@@ -128,7 +128,7 @@ class ActivityFeed
     /** Event names whose plain-English label contains the search words, so "failed sign-in" finds them. */
     private function eventsLabelled(string $search): array
     {
-        $events = [...ActivityEvents::SECURITY, ActivityEvents::CSV_EXPORTED, ActivityEvents::CERTIFICATE_DOWNLOADED,
+        $events = [...ActivityEvents::SECURITY, ActivityEvents::UNVERIFIED_CLEANUP, ActivityEvents::CSV_EXPORTED, ActivityEvents::CERTIFICATE_DOWNLOADED,
             ActivityEvents::OFFICE_HOURS_SYNCED, ActivityEvents::RESIDENCY_PROFILE_CHANGED, ActivityEvents::REQUEST_SUBMITTED,
             ActivityEvents::STATUS_CHANGED, ActivityEvents::QR_ISSUED, ActivityEvents::CHECKED_IN, ActivityEvents::PAYMENT_RECORDED,
             ActivityEvents::CERTIFICATE_GENERATED, ActivityEvents::RESIDENCY_REVIEWED];

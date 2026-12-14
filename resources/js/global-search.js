@@ -2,6 +2,7 @@
 // cancels the previous request and asks /admin/search/suggest. Everything from the server is written with
 // textContent (never innerHTML), so names and services cannot inject markup. Ctrl+K or "/" focuses the box;
 // Up/Down move, Enter opens, Esc closes. On phones the search icon opens a full-width sheet.
+import { leaveIfSignedOut } from './idle-timeout';
 import {
     clearRecent, countLabel, createDebouncer, createRequestGate, flattenGroups, highlightParts, isSearchShortcut,
     nextIndex, normalizeTerm, readRecent, saveRecent, shouldSuggest,
@@ -197,6 +198,7 @@ if (root) {
             url.searchParams.set('q', term);
             const response = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, signal: request.signal, credentials: 'same-origin' });
             if (!request.isCurrent()) return;
+            leaveIfSignedOut(response);
             if (!response.ok) throw new Error(response.status === 429 ? 'Too many searches. Wait a moment.' : 'Search is unavailable right now.');
             const data = await response.json();
             if (!request.isCurrent() || normalizeTerm(input.value) !== term) return;

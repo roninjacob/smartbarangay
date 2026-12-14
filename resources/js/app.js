@@ -30,6 +30,7 @@ import './theme-toggle';
 import './app-shell';
 import './toast';
 import './confirm-dialog';
+import './idle-timeout';
 import './stepper';
 import './notification-live';
 import './attention-popup';

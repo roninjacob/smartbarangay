@@ -153,6 +153,48 @@ sessions for the next 60 days; no extra cron entry is needed. After deploying
 04b, run the migration (adds `office_hours` and `schedules.source`), then save
 the office hours once on the Schedules page.
 
+## Admin locked out, or an admin who left (08C)
+
+The website never manages admin accounts. Use SSH, in the app folder. No email is needed.
+
+```bash
+cd ~/domains/smartbarangay.site/smartbarangay/app
+php artisan smartbarangay:admin-password admin@example.com
+```
+
+1. Type the new password twice (nothing is shown while typing). It needs at least the normal sign-up strength and at
+   most 72 characters. Never put a password in the command itself; it would stay in the shell history.
+2. The admin is signed out everywhere. Sign in with the new password.
+3. If somebody else typed it, change it under Profile.
+
+It works only for an existing, active, verified admin. To block an admin or let them back in:
+
+```bash
+php artisan smartbarangay:admin-status admin@example.com --deactivate
+php artisan smartbarangay:admin-status admin@example.com --activate
+```
+
+Both ask for confirmation. Deactivation ends that admin's sessions at once and keeps their past records. The last
+active, verified admin can never be deactivated. Every change is in the Activity log as "System (SSH)".
+If `php` on the server is the wrong version, use `/opt/alt/php83/usr/bin/php artisan ...`.
+
+## Unverified account cleanup (08C)
+
+Every day at 02:00 (PHT) the scheduler now **really deletes** resident accounts whose email was not verified within
+7 days and that have no requests, uploads, payments, reviews or other office records. The profile photo is deleted too.
+**Before the first scheduled run**, back up the database and look at the counts; this changes nothing:
+
+```bash
+php artisan smartbarangay:cleanup-unverified-users --dry-run
+```
+
+To pause the deletion, change `--execute` back to `--dry-run` in `routes/console.php` and deploy.
+
+## Privacy Notice label (08C)
+
+The "Draft" label on `/privacy` stays until Barangay Calayo approves the text. Then set the default of
+`privacy_notice_draft` in `config/accounts.php` to `false` and deploy.
+
 ## Real visitor IP behind a proxy (06H)
 
 The Activity log stores the IP address of sign-in events. If Hostinger's CDN or proxy sits in front of the site,

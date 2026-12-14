@@ -82,6 +82,8 @@ class ReservationWorkflowHardeningTest extends TestCase
 
     public function test_confirm_and_final_submit_reject_a_previously_selected_slot_that_has_started(): void
     {
+        // This test moves the clock far ahead in one session; idle sign-out is covered by AccountSecurityTest.
+        config(['accounts.idle_minutes' => 100000]);
         $token = $this->prepare();
         Carbon::setTestNow(Carbon::parse('2026-11-01 09:00:00', 'Asia/Manila'));
         $this->get(route('resident.reservations.confirm'))->assertRedirect(route('resident.reservations.schedule'));

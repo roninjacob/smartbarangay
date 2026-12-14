@@ -193,7 +193,9 @@ class DashboardTest extends TestCase
         $this->assertSame(0, $xpath->query('//*[@aria-disabled="true"]//a')->length);
         // Prompt 06B-3: the topbar avatar and the sidebar user card each open the account menu with its Logout form.
         // Prompt 06D: residents also reach it from the Account tab of the bottom bar.
-        $this->assertSame($role === UserRole::Admin ? 2 : 3, $xpath->query('//form[@action="'.route('logout').'"][@method="POST"]')->length);
+        $this->assertSame($role === UserRole::Admin ? 2 : 3, $xpath->query('//form[@action="'.route('logout').'"][@method="POST"][not(@id="idle-sign-out")]')->length);
+        // Prompt 08C: the idle sign-out warning adds one more.
+        $this->assertSame(1, $xpath->query('//dialog//form[@id="idle-sign-out"]')->length);
     }
 
     public function test_long_names_and_service_text_are_escaped(): void
