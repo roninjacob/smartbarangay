@@ -148,7 +148,9 @@ class AccountSecurityTest extends TestCase
     {
         $page = $this->get(route('privacy'))->assertOk()->assertSee('data-privacy-draft', false);
         foreach (['civil status, occupation', 'on-site payments', 'internet (IP) address', 'Where it is kept', 'within 7 days is deleted automatically',
-            'cannot be edited or deleted', 'after 30 minutes', 'Your rights', 'Contact'] as $text) {
+            'cannot be edited or deleted', 'after 30 minutes', 'Your rights', 'Contact',
+            'Messages are stored as an official record', 'They cannot be edited or deleted', 'Only you and authorized Barangay Calayo administrators can read them',
+            'kept for as long as the request or resident record', 'Emails we send', 'Always sent:', 'account deactivated or active again', 'Optional:', 'under Email preferences'] as $text) {
             $page->assertSee($text);
         }
         config(['accounts.privacy_notice_draft' => false]);

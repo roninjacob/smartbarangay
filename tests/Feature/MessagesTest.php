@@ -8,7 +8,11 @@ use App\Models\AuditLog;
 use App\Models\Message;
 use App\Models\MessageThread;
 use App\Models\User;
+use App\Services\MessageThreads;
+use App\Support\ManilaDay;
 use App\Support\MessageText;
+use App\View\Presenters\MessageThreadPresenter;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use LogicException;
@@ -42,7 +46,9 @@ class MessagesTest extends InteractionTestCase
         $this->assertContains('New Message from a Resident', $this->titles($this->admin));
         $this->assertSame(1, $this->adminItem('messages'));
         $this->actingAs($this->admin)->get(route('admin.reservations.index'))->assertSee('data-unread-messages', false);
-        $this->get(route('admin.reservations.show', $reservation))->assertSee('Which ID?')->assertSee('Barangay Calayo Office · Office Admin')->assertSee('No reply needed');
+        $this->get(route('admin.reservations.show', $reservation))->assertSee('Which ID?')->assertSee('<b>You</b>', false)->assertSee('No reply needed');
+        $colleague = User::factory()->create(['role' => UserRole::Admin, 'is_active' => true]);
+        $this->actingAs($colleague)->get(route('admin.reservations.show', $reservation))->assertSee('Barangay Calayo Office · Office Admin');
         $this->assertSame(1, $this->adminItem('messages'), 'Read but still waiting for a reply.');
 
         $this->post(route('admin.messages.handled', MessageThread::sole()))->assertRedirect();
@@ -108,7 +114,9 @@ class MessagesTest extends InteractionTestCase
         foreach (range(1, 10) as $number) {
             $this->fromOffice('admin.reservations.messages.store', $reservation, 'Message '.$number)->assertSessionHasNoErrors();
         }
-        $this->fromOffice('admin.reservations.messages.store', $reservation)->assertSessionHasErrors('body');
+        $this->fromOffice('admin.reservations.messages.store', $reservation)->assertSessionHasErrors(['body' => MessageThreads::waitMessage(600)]);
+        $this->assertStringContainsString('Please wait about 10 minutes, then send this one again.', MessageThreads::waitMessage(600));
+        $this->assertStringContainsString('about 1 minute,', MessageThreads::waitMessage(5));
         $this->fromOffice('admin.users.messages.store', $this->resident)->assertSessionHasNoErrors();
         $this->travel(11)->minutes();
         $this->fromOffice('admin.reservations.messages.store', $reservation)->assertSessionHasNoErrors();
@@ -192,5 +200,77 @@ class MessagesTest extends InteractionTestCase
         Mail::assertQueued(BrandedEmail::class, 2);
         $this->actingAs($this->resident)->post(route('resident.reservations.messages.store', $reservation), ['body' => 'Thanks']);
         Mail::assertQueued(BrandedEmail::class, 2);
+    }
+
+    public function test_the_page_wide_sending_limit_also_says_how_long_to_wait(): void
+    {
+        foreach (range(1, 30) as $number) {
+            $this->fromOffice('admin.users.messages.store', $this->resident, '');
+        }
+        $this->fromOffice('admin.users.messages.store', $this->resident, 'Kept text')->assertRedirect()
+            ->assertSessionHasErrors(['body' => MessageThreads::waitMessage(60)])->assertSessionHasInput('body', 'Kept text');
+    }
+
+    public function test_messages_are_grouped_by_sender_time_and_philippine_day(): void
+    {
+        $reservation = $this->request('pending');
+        // 11:58 PM on October 28 in the Philippines; the third message is after midnight there (still October 28 in UTC).
+        $this->travelTo(CarbonImmutable::parse('2026-10-28 23:54:00', 'Asia/Manila'));
+        $send = fn (string $body, int $minutes) => [$this->fromOffice('admin.reservations.messages.store', $reservation, $body)->assertSessionHasNoErrors(), $this->travel($minutes)->minutes()];
+        $send('One', 4);
+        $send('Two', 3);
+        $send('Three', 5);
+        $send('Four', 1);
+        $send('Five', 0);
+        $this->actingAs($this->resident)->post(route('resident.reservations.messages.store', $reservation), ['body' => 'Six'])->assertSessionHasNoErrors();
+
+        $rows = (new MessageThreadPresenter($this->resident, $this->resident, $reservation, MessageThread::sole(), Message::with('sender')->oldest('id')->get(), true))->groupedRows();
+        $this->assertSame([true, false, true, false, true, true], array_column($rows, 'head'));
+        $this->assertSame(['Yesterday', null, 'Today', null, null, null], array_column($rows, 'dayLabel'));
+
+        $html = $this->get(route('resident.reservations.show', $reservation))->assertOk()->assertSeeInOrder(['<span>Yesterday</span>', 'One', 'Two', '<span>Today</span>', 'Three', 'Six'], false)
+            ->assertSee('data-message-jump hidden', false)->assertSee('data-message-count hidden', false)->getContent();
+        $this->assertSame(4, substr_count($html, 'class="msg-meta"'));
+        $this->travel(30)->days();
+        $this->assertSame('Oct 28, 2026', ManilaDay::label(Message::oldest('id')->first()->sent_at));
+    }
+
+    public function test_the_resident_page_lists_own_conversations_unread_first(): void
+    {
+        $read = $this->request('pending');
+        $unread = $this->request('pending', '2026-11-03');
+        $this->fromOffice('admin.reservations.messages.store', $unread, "<b>Bring</b>\nyour ID");
+        $this->fromOffice('admin.reservations.messages.store', $unread, '<b>Second</b> line');
+        $this->travel(1)->minutes();
+        $this->fromOffice('admin.users.messages.store', $this->resident, 'About your address');
+        $this->travel(1)->minutes();
+        $this->actingAs($this->resident)->post(route('resident.reservations.messages.store', $read), ['body' => 'Is it ready?']);
+        $read->forceFill(['status' => 'completed'])->save();
+        $other = User::factory()->residencyApproved()->create(['role' => UserRole::Resident, 'is_active' => true]);
+        $this->fromOffice('admin.users.messages.store', $other, 'For somebody else');
+
+        $html = $this->actingAs($this->resident)->get(route('resident.messages.index'))->assertOk()
+            ->assertSeeInOrder(['Residency review', 'Request #'.$unread->id.' · Clearance', 'Request #'.$read->id.' · Clearance', 'You: Is it ready?', 'Closed'])
+            ->assertSee('2 unread')->assertSee('&lt;b&gt;Second&lt;/b&gt; line', false)->assertDontSee('<b>Second</b>', false)->assertDontSee('For somebody else')
+            ->assertSee('href="'.route('resident.profile.edit').'#messages"', false)->assertSee('href="'.route('resident.reservations.show', $unread).'#messages"', false)->getContent();
+        $this->assertSame(3, substr_count($html, 'data-message-row='));
+        $this->assertSame(1, preg_match_all('#ui-badge[^>]*>.*?Closed</span>#s', $html));
+        $this->assertStringContainsString(', 2 with new messages</span>', $html);
+
+        // The menu number follows the 30 second update, and opening a conversation reads it.
+        $this->getJson(route('resident.notifications.summary'))->assertJsonPath('messages', ['count' => 2, 'label' => 'with new messages']);
+        $this->get(route('resident.reservations.show', $unread))->assertOk();
+        $this->getJson(route('resident.notifications.summary'))->assertJsonPath('messages.count', 1);
+        $this->actingAs($this->admin)->getJson(route('admin.notifications.summary'))->assertJsonPath('messages.count', 1);
+    }
+
+    public function test_the_resident_page_has_an_empty_state_and_is_for_residents_only(): void
+    {
+        $this->get(route('resident.messages.index'))->assertRedirect(route('login'));
+        $this->actingAs($this->resident)->get(route('resident.messages.index'))->assertOk()->assertSee('No messages yet')
+            ->assertSee('You can message the office from any of your requests or your residency review.')
+            ->assertSee('Go to My Requests')->assertSee(route('resident.profile.edit').'#messages', false)->assertDontSee('data-nav-badge', false);
+        $this->get(route('admin.messages.index'))->assertForbidden();
+        $this->actingAs($this->admin)->get(route('resident.messages.index'))->assertForbidden();
     }
 }

@@ -124,7 +124,7 @@ and change nothing; the controller builds them and passes them to the view.
 | `NotificationFeedPresenter` | bell menu (`partials/notification-bell`, via the bell composer) and `notifications/index` | one item (title, message, category and icon, relative and exact time, Open label, open/read URLs), Today / Yesterday / Earlier groups, read and category chips with counts from `User::notificationCounts()`, the empty state per filter, the page subtitle per role |
 | `ResidencyReviewPresenter` | `admin/users/show` and its residency partials | why the resident waits, the "What changed" rows, the always visible current status, the decisions with their confirm-dialog texts |
 | `ResidencyResubmitPresenter` | `profile/residency-resubmit` | wording of "Submit for review" and "Request review again" |
-| `MessageThreadPresenter`, `MessageInboxPresenter` | `messages/thread`, `admin/messages/index` | one conversation as one side sees it (also the JSON rows of the live update); filter chips and rows of the admin list |
+| `MessageThreadPresenter`, `MessageInboxPresenter`, `ResidentMessagesPresenter` | `messages/thread`, `admin/messages/index`, `resident/messages/index` | one conversation as one side sees it (also the JSON rows of the live update); filter chips and rows of the admin list; rows of the resident list |
 | `ProfilePresenter` | `profile/edit` | header card (initial, role and residency badges, email, contact, sitio), the Personal / Address / Contact sections with their fields and the other sections' stored values as hidden fields, sitio options, the residency reset note flag, the combined form for legacy residents |
 | `ResidentRequestCopy` | shared by the four above | plain resident wording: next step per status, session line ("Morning · 8:00 AM – 12:00 PM"), "Free" for a zero fee, flow progress |
 
@@ -307,12 +307,16 @@ table; the unique recipient and event key makes a repeated event harmless.
   request leaves the active statuses. Limit: 10 messages in 10 minutes per person and conversation.
   `message-thread.js` asks for newer messages every 30 seconds while the page is visible; the route is in
   `BACKGROUND_ROUTES`. Only links to this website become links (`MessageText`).
+  Messages of one sender within 5 minutes share one name and time, and days are separated in Philippine time:
+  `MessageThreadPresenter::groupedRows()` does it for the page and `message-thread-helpers.js` for live messages, so a
+  change of the rule belongs in both. Each role has a Messages page; its menu number comes from
+  `User::waitingConversations()` through the notification summary.
 - **Important notices**: `notifications.important` opens once as a pop-up on the resident's next page
   (`partials/resident-notices`) until `acknowledged_at` is set by closing it, opening it, or opening the page it is
   about. A newer notice about the same request or residency replaces an older one that was never seen.
 - **Emails** (`ResidentEmails`, `BrandedEmail`, `EmailContent`): queued in the `emails` database queue after the
   transaction commits and sent by the scheduler; a failure is logged and never breaks the action. Essential emails are
-  always sent. Reminders and office-message emails follow the resident's preferences, carry `List-Unsubscribe`, and
+  always sent, including account deactivated and active again. Reminders and office-message emails follow the resident's preferences, carry `List-Unsubscribe`, and
   are limited to one per conversation per 15 minutes and 5 per resident per 24 hours. The verification and password
   reset emails use the same layout and are sent immediately.
 

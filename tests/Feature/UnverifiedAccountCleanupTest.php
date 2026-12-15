@@ -6,9 +6,12 @@ use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Models\CheckinLog;
+use App\Models\Message;
+use App\Models\MessageThread;
 use App\Models\QrTicket;
 use App\Models\Reservation;
 use App\Models\ReservationStatusHistory;
+use App\Models\ResidencyResubmission;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
@@ -109,6 +112,21 @@ class UnverifiedAccountCleanupTest extends TestCase
         $this->assertDatabaseHas('qr_tickets', ['id' => $ticket->id]);
         $this->assertSame($verifier->id, $log->fresh()->verified_by);
         $this->assertSame($actor->id, $history->fresh()->changed_by);
+    }
+
+    public function test_accounts_with_messages_or_residency_resubmissions_are_skipped_and_the_job_never_fails(): void
+    {
+        [$owner, $writer, $resubmitted, $abandoned] = [$this->resident(), $this->resident(), $this->resident(), $this->resident()];
+        $thread = MessageThread::create(['thread_key' => 'residency:'.$owner->id, 'user_id' => $owner->id, 'last_message_id' => 0, 'last_from_office' => false,
+            'last_message_at' => now(), 'resident_read_id' => 0, 'office_read_id' => 0, 'office_handled_id' => 0]);
+        (new Message)->forceFill(['message_thread_id' => $thread->id, 'sender_id' => $writer->id, 'from_office' => false, 'body' => 'Hello', 'sent_at' => now()])->save();
+        (new ResidencyResubmission)->forceFill(['user_id' => $resubmitted->id, 'kind' => 'resubmitted', 'submitted_at' => now()])->save();
+
+        $this->artisan('smartbarangay:cleanup-unverified-users', ['--execute' => true])
+            ->expectsOutput('Candidates: 4; eligible: 1; removed: 1; skipped: 3.')->assertSuccessful();
+        $this->assertEqualsCanonicalizing([$owner->id, $writer->id, $resubmitted->id], User::pluck('id')->all());
+        $this->assertDatabaseMissing('users', ['id' => $abandoned->id]);
+        $this->assertDatabaseCount('messages', 1);
     }
 
     public function test_dry_run_reports_safe_accounts_without_modifying_users_or_authentication_artifacts(): void

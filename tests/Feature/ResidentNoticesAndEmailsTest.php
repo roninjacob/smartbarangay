@@ -19,6 +19,7 @@ use Illuminate\Contracts\Mail\Factory;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Support\InteractionTestCase;
@@ -156,6 +157,44 @@ class ResidentNoticesAndEmailsTest extends InteractionTestCase
         $this->move($reservation, 'rejected', 'No proof.');
         $this->assertSame('rejected', $reservation->refresh()->status->value);
         $this->assertSame(1, $this->resident->notifications()->count());
+    }
+
+    private function setActive(bool $active): TestResponse
+    {
+        return $this->actingAs($this->admin)->patch(route('admin.users.status', $this->resident), ['expected_is_active' => ! $active, 'is_active' => $active]);
+    }
+
+    public function test_account_status_changes_always_email_the_resident(): void
+    {
+        $this->resident->forceFill(['email_reminders' => false, 'email_office_messages' => false])->save();
+        $this->setActive(false)->assertSessionHasNoErrors();
+        $this->assertSame(['Your SmartBarangay account was deactivated'], $this->subjects());
+        $this->assertSame(0, $this->resident->notifications()->count());
+        $this->setActive(true)->assertSessionHasNoErrors();
+        $this->assertSame(['Your SmartBarangay account was deactivated', 'Your SmartBarangay account is active again'], $this->subjects());
+        $this->assertContains('Account Reactivated', $this->titles($this->resident));
+        foreach (['Your SmartBarangay account was deactivated. Please contact the Barangay Calayo office.', 'Your SmartBarangay account is active again.'] as $index => $text) {
+            $mail = Mail::queued(BrandedEmail::class)[$index];
+            $this->assertStringContainsString($text, $mail->render());
+            $this->assertFalse($mail->email->optional);
+        }
+        // Saving the status it already has is refused and sends nothing.
+        $this->actingAs($this->admin)->patch(route('admin.users.status', $this->resident), ['expected_is_active' => false, 'is_active' => true])->assertSessionHasErrors('is_active');
+        Mail::assertQueued(BrandedEmail::class, 2);
+    }
+
+    public function test_account_emails_wait_for_the_commit_and_never_block_the_status_change(): void
+    {
+        DB::beginTransaction();
+        app(AccountNotifications::class)->deactivated($this->resident);
+        Mail::assertNothingQueued();
+        DB::rollBack();
+        Mail::assertNothingQueued();
+
+        $this->mock(Factory::class, fn ($mock) => $mock->shouldReceive('to')->andThrow(new RuntimeException('Mail server is down.')));
+        Mail::clearResolvedInstances();
+        $this->setActive(false)->assertSessionHasNoErrors();
+        $this->assertFalse($this->resident->refresh()->is_active);
     }
 
     public function test_the_layout_has_the_logo_a_text_part_and_unsubscribe_only_when_optional(): void
