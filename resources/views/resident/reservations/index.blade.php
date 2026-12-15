@@ -58,6 +58,7 @@
                                 <span class="rr-date-chip" aria-hidden="true"><small>{{ $card['date']->format('M') }}</small>{{ $card['date']->format('j') }}</span>
                                 <span class="min-w-0"><b><time datetime="{{ $card['date']->toDateString() }}">{{ $card['date']->format('D, M j, Y') }}</time></b><span>{{ $card['session'] }}</span></span>
                             </span>
+                            @if($card['unread'] > 0)<span class="rr-unread" data-unread-messages><x-app-icon name="mail"/>{{ $card['unread'] }} new {{ $card['unread'] === 1 ? 'message' : 'messages' }} from the office</span>@endif
                             @if($card['progress'])
                                 <span class="rr-bar" aria-hidden="true">@for($i = 1; $i <= $list->flowLength(); $i++)<i @class(['is-on' => $i <= $card['progress']])></i>@endfor</span>
                             @endif

@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\DocumentLayoutController;
 use App\Http\Controllers\Admin\DocumentTemplateController;
 use App\Http\Controllers\Admin\IotDashboardController;
 use App\Http\Controllers\Admin\IotScannerController;
+use App\Http\Controllers\Admin\MessageController as AdminMessageController;
 use App\Http\Controllers\Admin\QrVerificationController;
 use App\Http\Controllers\Admin\RecordedEventReportController;
 use App\Http\Controllers\Admin\ReportExportController;
@@ -42,11 +43,14 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReservationAttachmentController;
 use App\Http\Controllers\ReservationDocumentPreviewController;
 use App\Http\Controllers\ReservationFollowupController;
+use App\Http\Controllers\Resident\EmailPreferencesController;
+use App\Http\Controllers\Resident\MessageController;
 use App\Http\Controllers\Resident\QrTicketController;
 use App\Http\Controllers\Resident\RequestStatusController;
 use App\Http\Controllers\Resident\ReservationCancellationController;
 use App\Http\Controllers\Resident\ReservationController;
 use App\Http\Controllers\Resident\ReservationViewController;
+use App\Http\Controllers\Resident\ResidencyReviewController;
 use App\Http\Controllers\UserPreferencesController;
 use App\Http\Middleware\EnsureResidencyApproved;
 use Illuminate\Support\Facades\Route;
@@ -79,6 +83,8 @@ Route::middleware('auth')->group(function () {
                 Route::post('/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('read');
             });
     }
+    Route::post('/resident/notifications/acknowledge', [NotificationController::class, 'acknowledge'])
+        ->middleware(['role:'.UserRole::Resident->value, 'verified'])->name('resident.notifications.acknowledge');
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->block(10, 10)->name('logout');
     Route::get('/session/activity', SessionActivityController::class)->middleware('throttle:session-activity')->name('session.activity');
     Route::post('/session/activity', SessionActivityController::class)->middleware('throttle:session-activity')->name('session.activity.extend');
@@ -107,9 +113,16 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [ProfileController::class, 'edit'])->name('edit');
             Route::put('/', [ProfileController::class, 'update'])->block(10, 10)->name('update');
             Route::put('/password', [PasswordController::class, 'update'])->middleware('throttle:password-change')->name('password.update');
+            Route::put('/email-preferences', [EmailPreferencesController::class, 'update'])->name('email-preferences.update');
             Route::get('/picture', [ProfileController::class, 'picture'])->name('picture');
             Route::post('/picture', [ProfileController::class, 'updatePicture'])->block(10, 10)->name('picture.update');
             Route::delete('/picture', [ProfileController::class, 'destroyPicture'])->block(10, 10)->name('picture.destroy');
+        });
+    Route::prefix('resident/residency')->name('resident.residency.')
+        ->middleware(['role:'.UserRole::Resident->value, 'verified'])->group(function () {
+            Route::post('/review', [ResidencyReviewController::class, 'store'])->middleware('throttle:6,1')->block(10, 10)->name('review.store');
+            Route::get('/messages', [MessageController::class, 'residency'])->middleware('throttle:message-updates')->name('messages.poll');
+            Route::post('/messages', [MessageController::class, 'storeForResidency'])->middleware('throttle:30,1')->block(10, 10)->name('messages.store');
         });
     Route::prefix('resident/reservations')->name('resident.reservations.')
         ->middleware(['role:'.UserRole::Resident->value, 'verified'])->group(function () {
@@ -132,6 +145,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/{reservation}/document-preview', [ReservationDocumentPreviewController::class, 'show'])->whereNumber('reservation')->name('document-preview.show');
             Route::get('/{reservation}/document-preview/pdf', [ReservationDocumentPreviewController::class, 'pdf'])->whereNumber('reservation')->name('document-preview.pdf');
             Route::get('/{reservation}', [ReservationViewController::class, 'show'])->whereNumber('reservation')->name('show');
+            Route::get('/{reservation}/messages', [MessageController::class, 'reservation'])->whereNumber('reservation')->middleware('throttle:message-updates')->name('messages.poll');
+            Route::post('/{reservation}/messages', [MessageController::class, 'storeForReservation'])->whereNumber('reservation')->middleware('throttle:30,1')->block(10, 10)->name('messages.store');
             Route::post('/{reservation}/cancel', ReservationCancellationController::class)->whereNumber('reservation')->block(10, 10)->name('cancel');
             Route::post('/{reservation}/cancellation-requests', [ReservationFollowupController::class, 'requestCancellation'])->whereNumber('reservation')->middleware('throttle:6,1')->block(10, 10)->name('cancellation-requests.store');
         });
@@ -195,6 +210,12 @@ Route::middleware('auth')->group(function () {
         Route::patch('/users/{user}/status', [AdminUserController::class, 'updateStatus'])->whereNumber('user')->name('users.status');
         Route::patch('/users/{user}/residency', [AdminUserController::class, 'reviewResidency'])
             ->whereNumber('user')->middleware('throttle:residency-review')->name('users.residency');
+        Route::get('/users/{user}/messages', [AdminMessageController::class, 'residency'])->whereNumber('user')->middleware('throttle:message-updates')->name('users.messages.poll');
+        Route::post('/users/{user}/messages', [AdminMessageController::class, 'storeForResidency'])->whereNumber('user')->middleware('throttle:30,1')->name('users.messages.store');
+        Route::get('/messages', [AdminMessageController::class, 'index'])->name('messages.index');
+        Route::post('/messages/{thread}/handled', [AdminMessageController::class, 'handled'])->whereNumber('thread')->name('messages.handled');
+        Route::get('/reservations/{reservation}/messages', [AdminMessageController::class, 'reservation'])->whereNumber('reservation')->middleware('throttle:message-updates')->name('reservations.messages.poll');
+        Route::post('/reservations/{reservation}/messages', [AdminMessageController::class, 'storeForReservation'])->whereNumber('reservation')->middleware('throttle:30,1')->name('reservations.messages.store');
         Route::get('/reservations', [AdminReservationController::class, 'index'])->name('reservations.index');
         Route::get('/activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');
         Route::get('/activity-log/export', [ActivityLogController::class, 'export'])->middleware('throttle:10,1')->name('activity-log.export');

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
+use App\Http\Controllers\Concerns\ShowsMessages;
 use App\Http\Requests\UpdateProfilePictureRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Requests\UpdateResidentDemographicsRequest;
@@ -10,9 +12,14 @@ use App\Models\Sitio;
 use App\Models\User;
 use App\Rules\ResidentIdentityRules;
 use App\Services\AccountNotifications;
+use App\Services\NotificationStore;
 use App\Services\ResidencyProfileChanges;
+use App\Services\ResidencyResubmissions;
 use App\Services\ResidentIdentity;
 use App\View\Presenters\ProfilePresenter;
+use App\View\Presenters\ResidencyResubmitPresenter;
+use Closure;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,19 +32,31 @@ use Throwable;
 
 class ProfileController extends Controller
 {
-    public function edit(Request $request): View
+    use ShowsMessages;
+
+    public function edit(Request $request, ResidencyResubmissions $resubmissions, ResidencyProfileChanges $changes, NotificationStore $notices): View
     {
         $role = $this->profileRole($request);
         $user = $request->user();
         $residentProfile = $role === UserRole::Resident ? $user->profile()->first() : null;
         $sitioMode = $role === UserRole::Resident && ResidentIdentityRules::sitioMode();
         $sitioName = $residentProfile?->sitioLabel();
+        $openReview = null;
+        if ($role === UserRole::Resident) {
+            $openReview = $resubmissions->openReview($user);
+            // This page shows the decision and the office message, so they do not open again as a pop-up.
+            $notices->acknowledge($user->unacknowledgedNotices()->whereIn('type', AccountNotifications::RESIDENT_TYPES));
+        }
 
         return view('profile.edit', [
             'residentProfile' => $residentProfile,
             'profile' => new ProfilePresenter($user, $residentProfile, $sitioMode,
                 $sitioMode ? Sitio::selectableFor($residentProfile?->sitio_id)->get(['id', 'name', 'is_active']) : collect(), $sitioName,
-                $residentProfile?->sitio_id && ResidentIdentity::streetDuplicatesSitio($residentProfile->address_street, $sitioName)),
+                $residentProfile?->sitio_id && ResidentIdentity::streetDuplicatesSitio($residentProfile->address_street, $sitioName),
+                $user->residency_status === ResidencyStatus::NeedsCorrection ? $openReview?->correctionFields() ?? [] : []),
+            'resubmit' => $role === UserRole::Resident && in_array($user->residency_status, [ResidencyStatus::NeedsCorrection, ResidencyStatus::Rejected], true)
+                ? new ResidencyResubmitPresenter($user->residency_status, array_keys($changes->sinceReview($user, $openReview)), $resubmissions->waitMessage($user)) : null,
+            'conversation' => $role === UserRole::Resident ? $this->conversation($user, $user, null) : null,
             'resumeReservation' => $role === UserRole::Resident && $request->user()->canSubmitReservations() && $request->session()->get('reservation_wizard.resident_id') === $request->user()->id
                 && $request->session()->has('reservation_wizard.service_id'),
             'user' => $request->user(), 'roleLabel' => $role === UserRole::Admin ? 'Admin' : 'Resident',
@@ -54,16 +73,10 @@ class ProfileController extends Controller
             if ($user->role === UserRole::Resident && $request->formalIdentity()) {
                 $profile = $user->profile()->lockForUpdate()->first() ?? $user->profile()->make();
                 app(ResidentIdentity::class)->fill($user, $profile, $request->validated());
-                $reset = app(ResidencyProfileChanges::class)->record($user, $profile);
-                $contactChanged = $user->isDirty('contact_number');
+                $saved = $this->recordChanges($user, $profile);
                 $profile->save();
                 $user->save();
-                if ($reset) {
-                    app(AccountNotifications::class)->profileReset($user);
-                }
-                if ($contactChanged) {
-                    app(AccountNotifications::class)->contactUpdated($user);
-                }
+                $saved();
 
                 return;
             }
@@ -71,15 +84,9 @@ class ProfileController extends Controller
                 throw ValidationException::withMessages(['first_name' => 'Reload your profile and update the structured personal information.']);
             }
             $user->fill($request->safe()->only(['name', 'contact_number', 'address']));
-            $reset = app(ResidencyProfileChanges::class)->record($user, $user);
-            $contactChanged = $user->role === UserRole::Resident && $user->isDirty('contact_number');
+            $saved = $this->recordChanges($user, $user);
             $user->save();
-            if ($reset) {
-                app(AccountNotifications::class)->profileReset($user);
-            }
-            if ($contactChanged) {
-                app(AccountNotifications::class)->contactUpdated($user);
-            }
+            $saved();
         });
 
         return to_route($this->profileRole($request)->value.'.profile.edit')->with('status', 'Your profile information has been updated.');
@@ -132,14 +139,12 @@ class ProfileController extends Controller
                 ])->validate();
                 $user->address = ResidentIdentity::address($profile);
             }
-            $reset = app(ResidencyProfileChanges::class)->record($user, $profile);
+            $saved = $this->recordChanges($user, $profile);
             $profile->save();
             if ($user->isDirty()) {
                 $user->save();
             }
-            if ($reset) {
-                app(AccountNotifications::class)->profileReset($user);
-            }
+            $saved();
         });
 
         return to_route('resident.profile.edit')->with('status', 'Your resident demographic profile has been updated. Existing requests remain unchanged.');
@@ -182,6 +187,29 @@ class ProfileController extends Controller
         return Storage::disk('local')->response($path, null, [
             'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /**
+     * Records identity and address changes before saving (an approved residency returns to review) and returns
+     * what to announce once the profile is saved.
+     */
+    private function recordChanges(User $user, Model $profile): Closure
+    {
+        $reset = app(ResidencyProfileChanges::class)->record($user, $profile);
+        $edited = $user->isDirty('residency_revision');
+        $contactChanged = $user->role === UserRole::Resident && $user->isDirty('contact_number');
+
+        return function () use ($user, $reset, $edited, $contactChanged): void {
+            $notifications = app(AccountNotifications::class);
+            if ($reset) {
+                $notifications->profileReset($user);
+            } elseif ($edited) {
+                $notifications->pendingProfileEdited($user);
+            }
+            if ($contactChanged) {
+                $notifications->contactUpdated($user);
+            }
+        };
     }
 
     private function lockedUser(Request $request): User

@@ -1,0 +1,1 @@
+@if($errors->hasAny(['residency_status', 'resident_message', 'fields_to_fix', 'fields_to_fix.*', 'expected_residency_revision']))<div class="alert alert-danger mt-3" role="alert">{{ $errors->first() }}</div>@endif

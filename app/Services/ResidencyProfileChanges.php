@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
+use App\Models\ResidencyReview;
 use App\Models\ResidentProfile;
 use App\Models\Sitio;
 use App\Models\User;
@@ -33,8 +34,62 @@ class ResidencyProfileChanges
         if (! $approval) {
             return ['changed' => false, 'fields' => []];
         }
+
+        return ['changed' => true, 'fields' => $this->auditedSince($resident, $approval->reviewed_at)];
+    }
+
+    /**
+     * What the office judges in a residency review, stored with each correction request and rejection.
+     *
+     * @return array<string, ?string>
+     */
+    public function snapshot(User $resident): array
+    {
+        $profile = $resident->profile()->with('sitio:id,name')->first();
+        $values = $resident->only(['name', 'first_name', 'middle_name', 'last_name', 'suffix', 'address', 'contact_number']);
+
+        return [...$values, 'birthdate' => $profile?->birthdate?->toDateString(), 'house_unit_number' => $profile?->house_unit_number,
+            'address_street' => $profile?->address_street, 'address_zone_purok' => $profile?->address_zone_purok, 'sitio_id' => $profile?->sitio?->name];
+    }
+
+    /**
+     * Every profile value that differs from the one the office decided on. Reviews from before snapshots existed
+     * use the profile change audit, which does not include the contact number.
+     *
+     * @return array<string, array{0: ?string, 1: ?string}>
+     */
+    public function sinceReview(User $resident, ?ResidencyReview $review): array
+    {
+        if ($review === null) {
+            return [];
+        }
+        if ($review->profile_snapshot === null) {
+            return $this->auditedSince($resident, $review->reviewed_at);
+        }
+        $old = $review->profile_snapshot;
+        $new = $this->snapshot($resident);
+        $changes = [];
+        foreach (self::LABELS + ['contact_number' => 'Contact number'] as $field => $label) {
+            if (($old[$field] ?? null) !== ($new[$field] ?? null)) {
+                $changes[$field] = [$label, [$old[$field] ?? null, $new[$field] ?? null]];
+            }
+        }
+        // The full name and the recorded address are built from their parts, which are listed already.
+        if (filled($old['first_name'] ?? null) && filled($new['first_name'])) {
+            unset($changes['name']);
+        }
+        if (array_intersect_key($changes, array_flip(['house_unit_number', 'address_street', 'address_zone_purok', 'sitio_id'])) !== []) {
+            unset($changes['address']);
+        }
+
+        return array_column($changes, 1, 0);
+    }
+
+    /** @return array<string, array{0: ?string, 1: ?string}> label => [value then, value now] */
+    private function auditedSince(User $resident, CarbonInterface $since): array
+    {
         $fields = [];
-        foreach (AuditLog::residencyChangesFor($resident)->where('created_at', '>=', $approval->reviewed_at)->reorder()->orderBy('id')->get() as $log) {
+        foreach (AuditLog::residencyChangesFor($resident)->where('created_at', '>=', $since)->reorder()->orderBy('id')->get() as $log) {
             foreach ($log->new_values['fields'] ?? [] as $field => $new) {
                 $old = array_key_exists($field, $fields) ? $fields[$field][0] : ($log->old_values['fields'][$field] ?? null);
                 $fields[$field] = [$old, $new];
@@ -47,7 +102,7 @@ class ResidencyProfileChanges
             }
         }
 
-        return ['changed' => true, 'fields' => $changes];
+        return $changes;
     }
 
     /**

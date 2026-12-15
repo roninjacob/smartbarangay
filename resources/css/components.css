@@ -232,6 +232,8 @@ a.ui-stat:hover { color: var(--ds-text); }
 .sb-notice-title { margin: 0; color: var(--ds-ink); font-size: 15px; font-weight: 800; line-height: 1.35; }
 .sb-notice-reason { margin: 0; color: var(--ds-muted); font-size: 13px; }
 .sb-notice-fields { margin: 0; padding-left: 18px; color: var(--ds-text); font-size: 13px; }
+.sb-office-message { margin: 0; padding: 10px 12px; border-left: 3px solid var(--ds-accent); border-radius: var(--ds-radius-sm); background: var(--ds-soft); color: var(--ds-text); font-size: 14px; overflow-wrap: anywhere; white-space: pre-line; }
+.sb-office-message strong { display: block; color: var(--ds-ink); font-size: 12.5px; }
 .sb-notice .sb-notice-action { align-self: flex-start; margin-top: auto; }
 .sb-notice.is-compact { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 12px 14px; border-radius: var(--ds-radius-sm); }
 .sb-notice.is-compact .sb-notice-top { grid-row: 1 / span 2; }
@@ -266,7 +268,7 @@ a.ui-stat:hover { color: var(--ds-text); }
 .ui-confirm.is-danger .ui-confirm-icon { background: var(--ds-st-rejected-bg); color: var(--ds-st-rejected-fg); }
 .ui-confirm-icon .app-icon { width: 22px; height: 22px; }
 .ui-confirm-title { margin: 2px 0 4px; color: var(--ds-ink); font-size: var(--ds-fs-h3); font-weight: 800; }
-.ui-confirm-detail { margin: 0; color: var(--ds-muted); font-size: 14px; }
+.ui-confirm-detail { margin: 0; color: var(--ds-muted); font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
 .ui-confirm-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 6px; }
 @media (max-width: 575.98px) { .ui-confirm-actions .btn { flex: 1 1 100%; } }
 

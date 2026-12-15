@@ -22,7 +22,11 @@ class ActivityFeed
 
     /** Stored events whose target_id is a user account. */
     private const USER_TARGET_EVENTS = [...ActivityEvents::SECURITY, ActivityEvents::RESIDENCY_PROFILE_CHANGED,
+        ActivityEvents::RESIDENCY_RESUBMITTED, ActivityEvents::RESIDENCY_MESSAGE_SENT,
         'created_resident_account', 'updated_resident_account', 'deleted_resident_account'];
+
+    /** Stored events whose target_id is a request. */
+    private const REQUEST_TARGET_EVENTS = [ActivityEvents::CERTIFICATE_DOWNLOADED, ActivityEvents::REQUEST_MESSAGE_SENT];
 
     /**
      * $filters: category, actor (user id), resident (user id), search. $period: from/until in UTC (end exclusive)
@@ -90,6 +94,7 @@ class ActivityFeed
         // "Close without release" is stored as Cancelled with a fixed note; the log names it and shows the admin's reason.
         $closure = "h.to_status = 'cancelled' AND h.from_status = 'ready_for_pickup' AND h.notes = '".ReservationFollowups::CLOSED_WITHOUT_RELEASE."'";
         $userTargets = $this->list(self::USER_TARGET_EVENTS);
+        $requestTargets = $this->list(self::REQUEST_TARGET_EVENTS);
         $none = 'NULL AS from_status, NULL AS to_status, NULL AS note, NULL AS amount, NULL AS ip_address, NULL AS user_agent, NULL AS old_values, NULL AS new_values';
         $branches = [
             [ActivityCategory::Requests, DB::table('reservations as s')->selectRaw("'request' AS source, s.id AS source_id, s.created_at AS occurred_at, 'requests' AS category, 'request_submitted' AS event, 10 AS priority, s.user_id AS actor_id, s.user_id AS subject_id, s.id AS reservation_id, s.id AS target_id, $none"), 's.created_at', 's.user_id'],
@@ -100,7 +105,7 @@ class ActivityFeed
                 ->selectRaw("'checkin' AS source, c.id AS source_id, c.verified_at AS occurred_at, 'pickup' AS category, 'checked_in' AS event, 70 AS priority, c.verified_by AS actor_id, NULL AS subject_id, c.reservation_id, c.reservation_id AS target_id, $none"), 'c.verified_at', 'c.verified_by'],
             [ActivityCategory::Payments, DB::table('reservation_payments as p')->selectRaw("'payment' AS source, p.id AS source_id, p.paid_at AS occurred_at, 'payments' AS category, 'payment_recorded' AS event, 80 AS priority, p.recorded_by AS actor_id, NULL AS subject_id, p.reservation_id, p.reservation_id AS target_id, NULL AS from_status, NULL AS to_status, NULL AS note, p.amount, NULL AS ip_address, NULL AS user_agent, NULL AS old_values, NULL AS new_values"), 'p.paid_at', 'p.recorded_by'],
             [ActivityCategory::Accounts, DB::table('residency_reviews as rr')->selectRaw("'residency' AS source, rr.id AS source_id, rr.reviewed_at AS occurred_at, 'accounts' AS category, 'residency_reviewed' AS event, 20 AS priority, rr.reviewed_by AS actor_id, rr.user_id AS subject_id, NULL AS reservation_id, rr.user_id AS target_id, rr.from_status, rr.to_status, rr.resident_message AS note, NULL AS amount, NULL AS ip_address, NULL AS user_agent, NULL AS old_values, NULL AS new_values"), 'rr.reviewed_at', 'rr.reviewed_by'],
-            [null, DB::table('audit_logs as a')->selectRaw("'audit' AS source, a.id AS source_id, a.created_at AS occurred_at, a.category, a.action AS event, 50 AS priority, a.user_id AS actor_id, CASE WHEN a.action IN ($userTargets) THEN a.target_id END AS subject_id, CASE WHEN a.action = 'certificate_downloaded' THEN a.target_id END AS reservation_id, a.target_id, NULL AS from_status, NULL AS to_status, NULL AS note, NULL AS amount, a.ip_address, a.user_agent, a.old_values, a.new_values"), 'a.created_at', 'a.user_id'],
+            [null, DB::table('audit_logs as a')->selectRaw("'audit' AS source, a.id AS source_id, a.created_at AS occurred_at, a.category, a.action AS event, 50 AS priority, a.user_id AS actor_id, CASE WHEN a.action IN ($userTargets) THEN a.target_id END AS subject_id, CASE WHEN a.action IN ($requestTargets) THEN a.target_id END AS reservation_id, a.target_id, NULL AS from_status, NULL AS to_status, NULL AS note, NULL AS amount, a.ip_address, a.user_agent, a.old_values, a.new_values"), 'a.created_at', 'a.user_id'],
         ];
 
         $kept = [];
@@ -131,7 +136,8 @@ class ActivityFeed
         $events = [...ActivityEvents::SECURITY, ActivityEvents::UNVERIFIED_CLEANUP, ActivityEvents::CSV_EXPORTED, ActivityEvents::CERTIFICATE_DOWNLOADED,
             ActivityEvents::OFFICE_HOURS_SYNCED, ActivityEvents::RESIDENCY_PROFILE_CHANGED, ActivityEvents::REQUEST_SUBMITTED,
             ActivityEvents::STATUS_CHANGED, ActivityEvents::QR_ISSUED, ActivityEvents::CHECKED_IN, ActivityEvents::PAYMENT_RECORDED,
-            ActivityEvents::CERTIFICATE_GENERATED, ActivityEvents::RESIDENCY_REVIEWED];
+            ActivityEvents::CERTIFICATE_GENERATED, ActivityEvents::RESIDENCY_REVIEWED,
+            ActivityEvents::RESIDENCY_RESUBMITTED, ActivityEvents::REQUEST_MESSAGE_SENT, ActivityEvents::RESIDENCY_MESSAGE_SENT];
         foreach (['created', 'updated', 'deleted'] as $operation) {
             $events[] = $operation.'_resident_account';
             foreach (array_keys(ActivityEvents::SETTING_KINDS) as $kind) {

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\MessageThread;
 use App\Models\OfficeHour;
 use App\Models\Reservation;
 use App\Models\Schedule;
@@ -31,6 +32,7 @@ class AdminAttention
         $reservations = fn (array $filter) => route('admin.reservations.index', $filter);
         $residents = $this->count('residents_review');
         $changed = $residents > 0 ? $this->count('residents_changed') : 0;
+        $resubmitted = $residents > 0 ? $this->count('residents_resubmitted') : 0;
         $setup = $this->count('setup_schedule');
         // Only looked up when nothing is open, so a normal page load costs no extra query.
         $noHours = $setup > 0 && $this->count('office_hours_saved') === 0;
@@ -47,8 +49,12 @@ class AdminAttention
                 'The recorded payment does not match the request\'s fee.', $reservations(['followup' => 'payment_check']), 'Review', 'cash'),
             new AttentionItem('schedule_action', 'Bookings on closed dates or inactive slots', $this->count('schedule_action'), AttentionItem::ACTION,
                 'Active requests whose date was closed or whose slot was deactivated. Contact these residents.', route('admin.schedules.calendar'), 'Open calendar', 'calendar'),
-            new AttentionItem('residents_review', 'Residents waiting for residency review', $residents, AttentionItem::ACTION,
-                self::residentReason($residents - $changed, $changed), route('admin.users.index', ['review' => 'waiting']), 'Review', 'users'),
+            new AttentionItem('messages', 'Messages from residents', $this->count('messages'), AttentionItem::ACTION,
+                'Conversations that are unread or waiting for an office reply.', route('admin.messages.index'), 'Open messages', 'mail'),
+            new AttentionItem('residents_resubmitted', 'Resubmitted after corrections', $resubmitted, AttentionItem::ACTION,
+                'Residents who corrected their profile or asked for another review. Compare what changed and decide.', route('admin.users.index', ['review' => 'resubmitted']), 'Review', 'refresh'),
+            new AttentionItem('residents_review', 'Residents waiting for residency review', $residents - $resubmitted, AttentionItem::ACTION,
+                self::residentReason($residents - $changed - $resubmitted, $changed), route('admin.users.index', ['review' => 'waiting']), 'Review', 'users'),
             new AttentionItem('requests_review', 'Requests waiting for review', $this->count('requests_review'), AttentionItem::ACTION,
                 'Pending and Under Review requests.', $reservations(['followup' => 'awaiting_review']), 'Open list', 'document'),
             new AttentionItem('past_not_reviewed', 'Past appointment, not reviewed', $this->count('past_not_reviewed'), AttentionItem::ACTION,
@@ -63,6 +69,10 @@ class AdminAttention
                 'Approved requests with an appointment today or tomorrow.', $reservations(['followup' => 'prepare']), 'Open list', 'document'),
             new AttentionItem('cancellations', 'Cancellation requests', $this->count('cancellations'), AttentionItem::ACTION,
                 'Residents asked to cancel. Review each request.', $reservations(['followup' => 'cancellation']), 'Review', 'status'),
+            new AttentionItem('rejected_residents', 'Active requests of rejected residents', $this->count('rejected_residents'), AttentionItem::ACTION,
+                'These requests stay open. Review each one before you release anything.', $reservations(['followup' => 'rejected_resident']), 'Open list', 'x-circle'),
+            new AttentionItem('deactivated_residents', 'Active requests of deactivated residents', $this->count('deactivated_residents'), AttentionItem::ACTION,
+                'The resident cannot sign in and their QR ticket is denied.', $reservations(['followup' => 'deactivated_resident']), 'Open list', 'ban'),
             new AttentionItem('today', 'Appointments today', $this->count('today', $now), AttentionItem::INFO,
                 'Active requests with an appointment today, Philippine time.', $reservations(['followup' => 'today']), 'Open list', 'calendar'),
         ]);
@@ -78,6 +88,12 @@ class AdminAttention
     public function residentsToReview(): int
     {
         return $this->count('residents_review');
+    }
+
+    /** Conversations that are unread or waiting for an office reply (Messages nav badge). */
+    public function messagesToAnswer(): int
+    {
+        return $this->count('messages');
     }
 
     public static function residentReason(int $new, int $changed): string
@@ -103,6 +119,10 @@ class AdminAttention
             'schedule_action' => app(ScheduleCalendar::class)->needsActionCount($now),
             'residents_review' => User::awaitingResidencyReview()->count(),
             'residents_changed' => User::awaitingResidencyReview('changed')->count(),
+            'residents_resubmitted' => User::awaitingResidencyReview('resubmitted')->count(),
+            'messages' => MessageThread::needsOffice()->count(),
+            'rejected_residents' => Reservation::ofRejectedResidents()->count(),
+            'deactivated_residents' => Reservation::ofDeactivatedResidents()->count(),
             'requests_review' => Reservation::awaitingReview()->count(),
             'past_not_reviewed' => Reservation::pastNotReviewed($now)->count(),
             'past_not_ready' => Reservation::pastNotReady($now)->count(),

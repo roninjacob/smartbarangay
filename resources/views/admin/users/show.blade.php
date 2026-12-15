@@ -3,21 +3,12 @@
 @section('dashboard')
 <div class="ra-page">
     <a href="{{ route('admin.users.index') }}" class="rv-back"><x-app-icon name="chevron-left"/>Back to residents</a>
-    @if($pendingReview !== null)
-        <x-ui.notice class="sb-review-box" severity="action" icon="users" title="Waiting for your review" :heading-level="2"
-            :reason="$pendingReview['changed'] ? 'Changed since last approval' : 'New account: this resident has not been reviewed before.'" data-residency-review-box>
-            @if($pendingReview['changed'])
-                @if($pendingReview['fields'] === [])
-                    <p class="sb-notice-reason">No field changes are recorded since the last approval.</p>
-                @else
-                    <ul class="sb-notice-fields" aria-label="Changed fields">
-                        @foreach($pendingReview['fields'] as $label => [$old, $new])
-                            <li><strong>{{ $label }}:</strong> {{ $old ?? 'Not provided' }} → {{ $new ?? 'Not provided' }}</li>
-                        @endforeach
-                    </ul>
-                @endif
-            @endif
-            @if($errors->any())<div class="alert alert-danger mt-3" role="alert">{{ $errors->first() }}</div>@endif
+    @include('messages.new-notice')
+    @if($residency->isWaiting())
+        <x-ui.notice class="sb-review-box" severity="action" icon="users" title="Waiting for your review" :heading-level="2" :reason="$residency->reasonText()" data-residency-review-box>
+            <div><x-ui.badge tone="pending" :icon="$residency->reason()->icon()" data-pending-reason="{{ $residency->reason()->value }}">{{ $residency->reason()->label() }}</x-ui.badge></div>
+            @include('admin.users.partials.residency-changes')
+            @include('admin.users.partials.residency-error')
             @include('admin.users.partials.residency-form')
         </x-ui.notice>
     @endif
@@ -39,6 +30,11 @@
                 <x-ui.badge :tone="$resident->hasVerifiedEmail() ? 'completed' : 'pending'" :icon="$resident->hasVerifiedEmail() ? 'check' : 'alert'">{{ $resident->hasVerifiedEmail() ? 'Email verified' : 'Email not verified' }}</x-ui.badge>
                 <x-ui.badge :tone="$resident->residency_status->tone()" :icon="$resident->residency_status->icon()" data-residency-badge>{{ $resident->residency_status->label() }}</x-ui.badge>
             </div>
+        </div>
+        {{-- Always the residency status of this moment, whatever the histories below show. --}}
+        <div class="ra-current tone-{{ $residency->current()['status']->tone() }}" data-current-residency="{{ $residency->current()['status']->value }}">
+            <span class="ra-current-icon" aria-hidden="true"><x-app-icon :name="$residency->current()['status']->icon()"/></span>
+            <p><small>Current residency status</small><strong>{{ $residency->current()['status']->label() }}</strong><span>{{ $residency->current()['text'] }}</span>@if($residency->current()['meta'])<span class="ra-current-meta">{{ $residency->current()['meta'] }}</span>@endif</p>
         </div>
     </header>
 
@@ -66,8 +62,9 @@
                     <div class="is-wide"><x-app-icon name="lock"/><dt>Privacy consent</dt><dd>{{ $resident->privacy_consented_at ? $resident->privacy_consented_at->timezone('Asia/Manila')->format('M j, Y g:i A').' PHT' : 'Not recorded (registered before consent was required)' }}</dd></div>
                 </dl>
                 <div class="mt-3">
-                    @if($pendingReview === null)
-                        @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
+                    @if(! $residency->isWaiting())
+                        @include('admin.users.partials.residency-changes')
+                        @include('admin.users.partials.residency-error')
                         @include('admin.users.partials.residency-form')
                     @else
                         <p class="app-note mb-0">The decision form is in the "Waiting for your review" box at the top of this page.</p>
@@ -81,39 +78,42 @@
                 @else
                     <ol class="rv-timeline" aria-label="Residency decision history">
                         @foreach($residencyReviews as $review)
-                            <li style="--tl-i: {{ $loop->index }}">
-                                <span class="rv-timeline-dot" aria-hidden="true"><x-app-icon name="history"/></span>
-                                <div class="rv-timeline-head"><h3>{{ $review->to_status->label() }}</h3><time datetime="{{ $review->reviewed_at->toIso8601String() }}">{{ $review->reviewed_at->timezone('Asia/Manila')->format('M j, Y g:i A') }}</time></div>
+                            <x-ui.timeline-item :title="$review->to_status->label()" :icon="$review->to_status->icon()" :tone="$review->to_status->tone()" :index="$loop->index"
+                                :current="$loop->first && $residencyReviews->onFirstPage()" :current-label="$residency->newestLabel()"
+                                :time="$review->reviewed_at->timezone('Asia/Manila')->format('M j, Y g:i A')" :datetime="$review->reviewed_at->toIso8601String()">
                                 <p class="rv-timeline-meta">From {{ $review->from_status->label() }} · {{ $review->reviewer?->name ?? 'Former account' }}</p>
+                                @if($review->correctionFields() !== [])<p class="rv-timeline-meta">Asked to correct: {{ implode(', ', array_map(fn ($field) => $field->label(), $review->correctionFields())) }}</p>@endif
                                 @if($review->resident_message)<p>{{ $review->resident_message }}</p>@endif
-                            </li>
+                            </x-ui.timeline-item>
                         @endforeach
                     </ol>
                     {{ $residencyReviews->links('pagination.civic') }}
                 @endif
             </x-ui.card>
 
-            <x-ui.card icon="edit" title="Identity and address change history" heading-id="residency-changes-heading" subtitle="Changes the resident made that sent the residency back for review" class="rq-card" data-reveal>
+            <x-ui.card icon="edit" title="Identity and address change history" heading-id="residency-changes-heading" subtitle="Changes the resident made to their reviewed details, newest first" class="rq-card" data-reveal>
                 @if($residencyChanges->isEmpty())
                     <x-ui.nothing icon="history">No material profile changes recorded.</x-ui.nothing>
                 @else
                     <ol class="rv-timeline" aria-label="Identity and address change history">
                         @foreach($residencyChanges as $change)
-                            <li style="--tl-i: {{ $loop->index }}">
-                                <span class="rv-timeline-dot" aria-hidden="true"><x-app-icon name="history"/></span>
-                                <div class="rv-timeline-head"><h3>{{ $change->user?->name ?? 'Former account' }}</h3><time datetime="{{ $change->created_at->toIso8601String() }}">{{ $change->created_at->timezone('Asia/Manila')->format('M j, Y g:i A') }}</time></div>
-                                <p class="rv-timeline-meta">{{ \App\Enums\ResidencyStatus::from($change->old_values['residency_status'])->label() }} → {{ \App\Enums\ResidencyStatus::from($change->new_values['residency_status'])->label() }}</p>
+                            <x-ui.timeline-item :title="$change->user?->name ?? 'Former account'" icon="edit" tone="approved" :index="$loop->index"
+                                :current="$loop->first && $residencyChanges->onFirstPage()" current-label="Latest"
+                                :time="$change->created_at->timezone('Asia/Manila')->format('M j, Y g:i A')" :datetime="$change->created_at->toIso8601String()">
+                                @if($change->old_values['residency_status'] !== $change->new_values['residency_status'])<p class="rv-timeline-meta">{{ \App\Enums\ResidencyStatus::from($change->old_values['residency_status'])->label() }} → {{ \App\Enums\ResidencyStatus::from($change->new_values['residency_status'])->label() }}</p>@endif
                                 <dl class="rv-facts">
                                     @foreach($change->new_values['fields'] as $field => $value)
                                         <div><dt>{{ \App\Services\ResidencyProfileChanges::LABELS[$field] }}</dt><dd>{{ $change->old_values['fields'][$field] ?? 'Not provided' }} → {{ $value ?? 'Not provided' }}</dd></div>
                                     @endforeach
                                 </dl>
-                            </li>
+                            </x-ui.timeline-item>
                         @endforeach
                     </ol>
                     {{ $residencyChanges->links('pagination.civic') }}
                 @endif
             </x-ui.card>
+
+            @include('messages.thread')
         </div>
 
         <aside class="rq-side" aria-label="Requests, account details and notices">
@@ -159,7 +159,7 @@
             <section @class(['ui-card rq-card ra-access', 'is-danger' => $resident->is_active]) aria-labelledby="account-access-heading" data-account-access>
                 <h3 id="account-access-heading" class="ui-card-title"><x-app-icon :name="$resident->is_active ? 'alert' : 'check-circle'"/>Account access</h3>
                 <p class="app-note">{{ $resident->is_active ? 'Deactivating prevents this Resident from signing in or continuing to use protected pages. Existing reservations and transaction records remain preserved.' : 'Activating allows this Resident to sign in again. Email verification is still required before accessing protected Resident pages.' }}</p>
-                @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
+                @if($errors->hasAny(['is_active', 'expected_is_active']))<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
                 <form method="POST" action="{{ route('admin.users.status', $resident) }}"
                     data-confirm="{{ $resident->is_active ? 'Deactivate '.$resident->name.'?' : 'Activate '.$resident->name.'?' }}"
                     data-confirm-detail="{{ $resident->is_active ? 'I confirm this Resident should be deactivated. They cannot sign in until an admin activates the account again; their requests and records stay.' : 'I confirm this Resident should be activated. They can sign in again; email verification is still required.' }}"

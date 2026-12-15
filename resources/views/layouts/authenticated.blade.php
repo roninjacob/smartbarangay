@@ -95,5 +95,7 @@
 @include('partials.idle-dialog')
 @if($shellIsAdmin)
     @include('partials.admin-attention-popup')
+@else
+    @include('partials.resident-notices')
 @endif
 @endsection

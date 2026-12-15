@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
+use App\Http\Controllers\Concerns\ShowsMessages;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\FilterUsersRequest;
 use App\Http\Requests\Admin\ReviewResidencyRequest;
@@ -16,6 +17,8 @@ use App\Services\AccountEligibility;
 use App\Services\AccountNotifications;
 use App\Services\ConfigurationAudit;
 use App\Services\ResidencyProfileChanges;
+use App\Services\ResidencyResubmissions;
+use App\View\Presenters\ResidencyReviewPresenter;
 use App\View\Presenters\ResidentDetailPresenter;
 use App\View\Presenters\ResidentListPresenter;
 use Illuminate\Http\RedirectResponse;
@@ -26,12 +29,14 @@ use Illuminate\View\View;
 
 class UserController extends Controller
 {
+    use ShowsMessages;
+
     public function index(FilterUsersRequest $request): View
     {
         $filters = $request->validated();
         $search = $filters['search'] ?? '';
         $users = User::residents()
-            ->select(['id', 'name', 'email', 'contact_number', 'profile_picture', 'is_active', 'email_verified_at', 'created_at', 'residency_status'])
+            ->select(['id', 'name', 'email', 'contact_number', 'profile_picture', 'is_active', 'email_verified_at', 'created_at', 'residency_status'])->withPendingReason()
             ->search($search)
             ->accountStatus($filters['status'] ?? null)
             ->verification($filters['verification'] ?? null)
@@ -47,25 +52,32 @@ class UserController extends Controller
             'overview' => User::residentOverview(), 'sitios' => $sitios, 'reviewQueues' => User::REVIEW_QUEUES, 'list' => new ResidentListPresenter($filters, $sitios)]);
     }
 
-    public function show(Request $request, User $user): View
+    public function show(Request $request, User $user, ResidencyProfileChanges $changes, ResidencyResubmissions $resubmissions): View
     {
         abort_unless($user->role === UserRole::Resident, 404);
         $user->load('profile.sitio');
+        $openReview = $resubmissions->openReview($user);
+        $pendingReason = $user->pendingReason();
 
         return view('admin.users.show', [...$this->shellData($user->name), 'resident' => $user,
             'profile' => new ResidentDetailPresenter($user),
             'requests' => $user->reservations()->with(['service', 'schedule'])->newestFirst()->limit(10)->get(),
             'requestCount' => $user->reservations()->count(),
             'changeNotices' => $request->user()->residentChangeNotices($user)->limit(5)->get(),
-            'pendingReview' => $user->residency_status === ResidencyStatus::Pending ? app(ResidencyProfileChanges::class)->sinceLastApproval($user) : null,
+            'residency' => new ResidencyReviewPresenter($user, $pendingReason, $openReview,
+                $openReview ? $changes->sinceReview($user, $openReview) : $changes->sinceLastApproval($user)['fields'],
+                $pendingReason?->isResubmission() ? $user->residencyResubmissions()->latest('id')->first() : null,
+                $user->latestResidencyReview()?->load('reviewer:id,name'),
+                $user->reservations()->occupyingSlot()->with('service:id,name')->oldestFirst()->get()),
+            'conversation' => $this->conversation($request->user(), $user, null),
             'residencyReviews' => $user->residencyReviewHistory()->with('reviewer:id,name')->paginate(10)->withQueryString(),
             'residencyChanges' => AuditLog::residencyChangesFor($user)->with('user:id,name')->paginate(10, ['*'], 'profile_changes_page')->withQueryString()]);
     }
 
-    public function reviewResidency(ReviewResidencyRequest $request, User $user): RedirectResponse
+    public function reviewResidency(ReviewResidencyRequest $request, User $user, ResidencyProfileChanges $changes): RedirectResponse
     {
         $data = $request->validated();
-        DB::transaction(function () use ($request, $user, $data) {
+        DB::transaction(function () use ($request, $user, $data, $changes) {
             $admin = app(AccountEligibility::class)->lock($request->user(), UserRole::Admin);
             $resident = User::residents()->lockForUpdate()->findOrFail($user->id);
             if ($resident->residency_revision !== (int) $data['expected_residency_revision']) {
@@ -78,7 +90,9 @@ class UserController extends Controller
             $review = new ResidencyReview;
             $review->forceFill(['user_id' => $resident->id, 'reviewed_by' => $admin->id,
                 'from_status' => $resident->residency_status, 'to_status' => $decision,
-                'resident_message' => $data['resident_message'] ?? null, 'reviewed_at' => now()])->save();
+                'resident_message' => $data['resident_message'] ?? null,
+                'fields_to_fix' => $decision === ResidencyStatus::NeedsCorrection ? $request->correctionFields() : null,
+                'profile_snapshot' => $decision === ResidencyStatus::Approved ? null : $changes->snapshot($resident), 'reviewed_at' => now()])->save();
             $resident->residency_status = $decision;
             $resident->residency_revision++;
             $resident->residency_reviewed_by = $admin->id;

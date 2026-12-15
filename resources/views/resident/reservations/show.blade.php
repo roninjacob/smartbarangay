@@ -12,6 +12,8 @@
 <a href="{{ route('resident.reservations.index') }}" class="rv-back" aria-label="Back to My Requests"><x-app-icon name="chevron-left"/>My Requests</a>
 
 @if($scheduleNotice)<div class="alert alert-warning" role="alert" data-schedule-notice><strong>Your appointment needs attention.</strong> {{ $scheduleNotice }}</div>@endif
+@if($residencyRejectedOn)<div class="alert alert-danger" role="alert" data-residency-rejected><strong>Your residency was not approved on {{ $residencyRejectedOn->timezone('Asia/Manila')->format('F j, Y') }}.</strong> This request stays open while the office decides. It can still continue, or the office can cancel it and tell you why. <a class="alert-link" href="{{ route('resident.profile.edit') }}#resubmit">Request review again</a></div>@endif
+@include('messages.new-notice')
 
 <section class="rr-hero tone-{{ $status->value }}" aria-labelledby="request-heading" data-reveal>
     <div class="rr-hero-top">
@@ -72,6 +74,8 @@
             @endif
             {{ $histories->links('pagination.civic', ['showSummary' => true]) }}
         </x-ui.card>
+
+        @include('messages.thread')
 
         <x-ui.card icon="upload" title="Files and requirements" heading-id="requirements-heading" class="rr-files-card" data-reveal>
             @include('resident.reservations.historical-requirements')

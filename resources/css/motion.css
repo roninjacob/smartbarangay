@@ -65,7 +65,7 @@
     html.js .is-revealed :is(.rv-timeline, .sb-tl) > li { --tl-wait: calc(min(var(--tl-i, 0), 10) * 130ms + 250ms); }
     html.js .is-revealed :is(.rv-timeline, .sb-tl) > li > :is(.rv-timeline-dot, .sb-tl-dot) { animation: ds-stamp .45s var(--ds-ease-reveal) var(--tl-wait) backwards; }
     html.js .is-revealed :is(.rv-timeline, .sb-tl) > li::before { transform-origin: top; animation: ds-draw .4s var(--ds-ease) calc(var(--tl-wait) + 120ms) backwards; }
-    .rv-timeline > li:last-child > .rv-timeline-dot::after, .sb-tl > .is-current:not(.is-stopped) > .sb-tl-dot::after { animation: ds-pulse 2.4s ease-out 1.6s infinite; }
+    .rv-timeline > .is-current > .rv-timeline-dot::after, .sb-tl > .is-current:not(.is-stopped) > .sb-tl-dot::after { animation: ds-pulse 2.4s ease-out 1.6s infinite; }
 
     /* Native dialogs and Bootstrap modals ease in. */
     .ui-confirm[open] { animation: ds-dialog-in var(--ds-dur-slow) var(--ds-ease-reveal) both; }

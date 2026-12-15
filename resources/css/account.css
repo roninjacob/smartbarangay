@@ -151,3 +151,14 @@ dl.sg-about + .btn .app-icon { width: 16px; height: 16px; }
     img.pf-photo-img[data-profile-preview] { animation: none; }
     .pf-avatar-edit:hover { transform: none; }
 }
+
+/* ---------- Residency corrections and email preferences (08D) ---------- */
+.residency-banner.is-rejected { border-color: color-mix(in srgb, var(--ds-st-rejected-fg) 40%, transparent); background: linear-gradient(120deg, var(--ds-st-rejected-bg), var(--ds-surface) 75%); }
+.residency-banner.is-rejected .residency-banner-icon { color: var(--ds-st-rejected-fg); }
+.pf-field.is-flagged { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--ds-accent) 60%, transparent); border-radius: var(--ds-radius-sm); background: var(--ds-accent-tint); }
+.pf-flag { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; color: var(--ds-accent-text); font-size: 13px; font-weight: 700; }
+.pf-flag .app-icon { width: 15px; height: 15px; flex: 0 0 15px; }
+.pf-switch { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; }
+.pf-switch .form-check-input { flex: 0 0 auto; width: 2.6em; height: 1.4em; margin: 2px 0 0; }
+.pf-switch b { display: block; color: var(--ds-ink); }
+.pf-switch small { color: var(--ds-muted); font-size: 13px; }

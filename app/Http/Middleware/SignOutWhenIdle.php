@@ -20,7 +20,7 @@ class SignOutWhenIdle
     public const MESSAGE = 'You were signed out after %d minutes of inactivity. Sign in again to continue.';
 
     /** Requests that pages send by themselves; they never keep a session alive. */
-    private const BACKGROUND_ROUTES = ['*.notifications.summary', 'verification.status', 'session.activity',
+    private const BACKGROUND_ROUTES = ['*.notifications.summary', '*.messages.poll', 'verification.status', 'session.activity',
         'admin.iot-dashboard.data', 'admin.iot-scanner.*'];
 
     public function __construct(private readonly IdleSession $idle, private readonly ActivityRecorder $activity) {}

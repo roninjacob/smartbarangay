@@ -4,6 +4,7 @@ namespace App\View\Presenters;
 
 use App\Enums\PaymentStatus;
 use App\Enums\ReservationStatus;
+use App\Enums\ResidencyStatus;
 use App\Http\Controllers\Admin\ReservationController;
 use App\Models\CheckinLog;
 use App\Models\Reservation;
@@ -55,6 +56,15 @@ final class ReservationDetailPresenter
     public function renamedTo(): ?string
     {
         return $this->reservation->renamed_to;
+    }
+
+    /** The date the resident's residency was rejected, while this request is still open; otherwise null. */
+    public function residencyRejectedOn(): ?string
+    {
+        $resident = $this->reservation->user;
+
+        return $resident->residency_status === ResidencyStatus::Rejected && in_array($this->reservation->status, ReservationStatus::occupyingStatuses(), true)
+            ? ($resident->residency_reviewed_at?->timezone('Asia/Manila')->format('F j, Y') ?? 'an earlier date') : null;
     }
 
     public function residentDeactivated(): bool

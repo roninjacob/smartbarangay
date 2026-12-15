@@ -7,7 +7,7 @@ use App\Services\AdminAttention;
 use App\Support\AttentionItem;
 use Illuminate\View\View;
 
-/** Admin nav badges and the once-per-session "Needs your attention" popup. Counts come from AdminAttention. */
+/** Nav badges (both roles) and the once-per-session "Needs your attention" popup. Counts come from AdminAttention. */
 class AttentionComposer
 {
     public const POPUP_SESSION_KEY = 'admin_attention_popup_pending';
@@ -20,14 +20,16 @@ class AttentionComposer
     public function navigation(View $view): void
     {
         $badges = [];
-        if (auth()->user()?->role === UserRole::Admin) {
-            foreach (['admin.reservations.index' => $this->attention->requestsToReview(), 'admin.users.index' => $this->attention->residentsToReview()] as $route => $count) {
-                if ($count > 0) {
-                    $badges[$route] = ['count' => $count, 'label' => $count.' waiting for review'];
-                }
-            }
+        $user = auth()->user();
+        if ($user?->role === UserRole::Admin) {
+            $badges = ['admin.reservations.index' => [$this->attention->requestsToReview(), 'waiting for review'],
+                'admin.users.index' => [$this->attention->residentsToReview(), 'waiting for review'],
+                'admin.messages.index' => [$this->attention->messagesToAnswer(), 'unread or waiting for a reply']];
+        } elseif ($user?->role === UserRole::Resident) {
+            $badges = ['resident.reservations.index' => [$user->messageThreads()->whereNotNull('reservation_id')->unreadBy(UserRole::Resident)->count(), 'with new messages']];
         }
-        $view->with('navBadges', $badges);
+        $view->with('navBadges', array_map(fn (array $badge) => ['count' => $badge[0], 'label' => $badge[0].' '.$badge[1]],
+            array_filter($badges, fn (array $badge) => $badge[0] > 0)));
     }
 
     /**

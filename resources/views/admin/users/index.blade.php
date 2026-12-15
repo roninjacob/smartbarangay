@@ -59,6 +59,7 @@
                         <td data-label="Verification"><div class="resident-badges">
                             <x-ui.badge :tone="$resident->hasVerifiedEmail() ? 'completed' : 'pending'" :icon="$resident->hasVerifiedEmail() ? 'check' : 'alert'">{{ $resident->hasVerifiedEmail() ? 'Email verified' : 'Email not verified' }}</x-ui.badge>
                             <x-ui.badge :tone="$resident->residency_status->tone()" :icon="$resident->residency_status->icon()" data-residency-badge>{{ $resident->residency_status->label() }}</x-ui.badge>
+                            @if($resident->pendingReason())<x-ui.badge tone="info" :icon="$resident->pendingReason()->icon()" data-pending-reason="{{ $resident->pendingReason()->value }}">{{ $resident->pendingReason()->label() }}</x-ui.badge>@endif
                         </div></td>
                         <td data-label="Registered"><time datetime="{{ $resident->created_at->toIso8601String() }}">{{ $resident->created_at->timezone('Asia/Manila')->format('M j, Y') }}</time></td>
                         <td class="text-end"><a href="{{ route('admin.users.show', $resident) }}" class="btn btn-sm btn-secondary" aria-label="View Resident account #{{ $resident->id }}">View<x-app-icon name="arrow"/></a></td>

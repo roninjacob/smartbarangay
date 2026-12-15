@@ -302,3 +302,5 @@
     .rr-ticket-body :is(.ui-badge, .rr-date-chip, .rr-bring, .rr-appt) { border: 1pt solid #000; background: #fff !important; }
     .rr-ticket-body .app-icon { color: #000 !important; }
 }
+.rr-unread { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 4px 10px; border-radius: var(--ds-radius-pill); background: var(--ds-accent-tint); color: var(--ds-accent-text); font-size: 13px; font-weight: 700; }
+.rr-unread .app-icon { width: 15px; height: 15px; }

@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\ReservationStatus;
+use App\Enums\UserRole;
+use App\Models\Message;
+use App\Models\MessageThread;
+use App\Models\Reservation;
+use App\Models\User;
+use App\Support\ActivityEvents;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Two-way messages about one request or one resident's residency. Any admin writes for the office; a resident
+ * writes only about their own request or residency. Messages are kept as they were sent.
+ */
+class MessageThreads
+{
+    /** Per person and conversation. */
+    public const MAX_MESSAGES = 10;
+
+    public const WINDOW_MINUTES = 10;
+
+    public const CLOSED = 'This conversation is closed because the request has ended. You can still read it.';
+
+    public function __construct(private readonly AccountEligibility $accounts, private readonly MessageNotifications $notifications,
+        private readonly ResidentEmails $emails, private readonly ActivityRecorder $activity) {}
+
+    public function aboutReservation(User $sender, int $reservationId, string $body): Message
+    {
+        return DB::transaction(function () use ($sender, $reservationId, $body) {
+            $sender = $this->accounts->lock($sender, $sender->role);
+            $reservation = Reservation::when($sender->role === UserRole::Resident, fn ($query) => $query->where('user_id', $sender->id))
+                ->lockForUpdate()->findOrFail($reservationId);
+            if (! in_array($reservation->status, ReservationStatus::occupyingStatuses(), true)) {
+                throw ValidationException::withMessages(['body' => self::CLOSED]);
+            }
+
+            return $this->append($sender, $reservation->user, $reservation, $body);
+        });
+    }
+
+    public function aboutResidency(User $sender, int $residentId, string $body): Message
+    {
+        return DB::transaction(function () use ($sender, $residentId, $body) {
+            $sender = $this->accounts->lock($sender, $sender->role);
+            $resident = User::residents()->when($sender->role === UserRole::Resident, fn ($query) => $query->whereKey($sender->id))->findOrFail($residentId);
+
+            return $this->append($sender, $resident, null, $body);
+        });
+    }
+
+    /** Marks everything up to the newest message as read by this viewer's side, with its notifications. */
+    public function markRead(?MessageThread $thread, User $viewer): void
+    {
+        if ($thread === null) {
+            return;
+        }
+        $column = MessageThread::readColumn($viewer->role);
+        if ($thread->{$column} < $thread->last_message_id) {
+            MessageThread::whereKey($thread->id)->where($column, '<', $thread->last_message_id)->update([$column => $thread->last_message_id]);
+            $this->notifications->clear($thread, $viewer->role === UserRole::Admin);
+        }
+    }
+
+    /** "No reply needed": the office has seen the last message and leaves it without an answer. */
+    public function markHandled(MessageThread $thread): void
+    {
+        $thread->update(['office_handled_id' => $thread->last_message_id, 'office_read_id' => $thread->last_message_id]);
+        $this->notifications->clear($thread, true);
+    }
+
+    private function append(User $sender, User $resident, ?Reservation $reservation, string $body): Message
+    {
+        $office = $sender->role === UserRole::Admin;
+        $thread = MessageThread::firstOrCreate(['thread_key' => MessageThread::keyFor($resident, $reservation)],
+            ['user_id' => $resident->id, 'reservation_id' => $reservation?->id]);
+        $thread = MessageThread::lockForUpdate()->findOrFail($thread->id);
+        $limit = 'messages:'.$sender->id.':'.$thread->id;
+        if (! RateLimiter::attempt($limit, self::MAX_MESSAGES, fn () => true, self::WINDOW_MINUTES * 60)) {
+            throw ValidationException::withMessages(['body' => 'You sent many messages in a short time. Please wait '
+                .max(1, (int) ceil(RateLimiter::availableIn($limit) / 60)).' minute(s) before sending another one.']);
+        }
+        $message = (new Message)->forceFill(['message_thread_id' => $thread->id, 'sender_id' => $sender->id,
+            'from_office' => $office, 'body' => $body, 'sent_at' => now('UTC')]);
+        $message->save();
+        $thread->update(['last_message_id' => $message->id, 'last_from_office' => $office, 'last_message_at' => $message->sent_at,
+            MessageThread::readColumn($sender->role) => $message->id, ...($office ? ['office_handled_id' => $message->id] : [])]);
+        $this->notifications->clear($thread, $office);
+        // Who wrote in which conversation; never what was written.
+        $this->activity->record($reservation ? ActivityEvents::REQUEST_MESSAGE_SENT : ActivityEvents::RESIDENCY_MESSAGE_SENT,
+            $sender->id, $reservation?->id ?? $resident->id);
+        $this->notifications->sent($thread, $message);
+        if ($office) {
+            $this->emails->officeMessage($thread);
+        }
+
+        return $message;
+    }
+}

@@ -5,6 +5,8 @@
 @if($errors->any())<div class="alert alert-danger" role="alert"><strong>Please check your request.</strong><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 
 @if($detail->residentDeactivated())<div class="alert alert-warning" role="alert" data-resident-deactivated><strong>This resident's account is deactivated.</strong> Their QR ticket is denied at the scanner. Confirm with the office before you release anything.</div>@endif
+@if($detail->residencyRejectedOn())<div class="alert alert-danger" role="alert" data-residency-rejected><strong>Resident's residency was rejected on {{ $detail->residencyRejectedOn() }}.</strong> Review before releasing. You can continue this request, or cancel it with a reason under More actions. <a class="alert-link" href="{{ route('admin.users.show', $reservation->user) }}">Open resident profile</a></div>@endif
+@include('messages.new-notice')
 
 <section class="rq-head" aria-labelledby="admin-request-heading" data-request-header data-reveal>
     <div class="rq-head-text">
@@ -84,6 +86,8 @@
                 @endif
             </div>
         </x-ui.card>
+
+        @include('messages.thread')
 
         @include('admin.reservations.document-preparation')
 

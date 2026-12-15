@@ -84,6 +84,7 @@ final class ResidentRequestListPresenter
             'session' => ResidentRequestCopy::session($reservation->appointment),
             'next' => ResidentRequestCopy::nextStep($reservation->status),
             'progress' => ResidentRequestCopy::progress($reservation->status),
+            'unread' => (int) ($reservation->messageThread?->unread_count ?? 0),
             'submitted' => $reservation->created_at,
             'url' => route('resident.reservations.show', $reservation),
         ];

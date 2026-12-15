@@ -3,6 +3,7 @@
     $identityProfile = $identityProfile ?? null;
     // Registration groups the same fields into two fieldsets; Profile keeps the single original fieldset.
     $identityGrouped = $identityGrouped ?? false;
+    $flaggedFields = $flaggedFields ?? [];
     $identityFields = [
         'first_name' => ['First name', true, 80, 'given-name'],
         'middle_name' => ['Middle name', false, 80, 'additional-name'],
@@ -37,7 +38,7 @@
                 $stored = $stored instanceof \Carbon\CarbonInterface ? $stored->toDateString() : $stored;
                 $inputValue = old($field, $stored);
             @endphp
-            <div class="col-md-6">
+            <div @class(['col-md-6', 'pf-field is-flagged' => in_array($field, $flaggedFields, true)])>
                 <label for="{{ $field }}" class="form-label">{{ $label }}@unless($required)<span class="text-secondary fw-normal"> (optional)</span>@endunless</label>
                 @if($field === 'sitio_id')
                     @php($selectedSitio = (string) old('sitio_id', $currentSitioId))
@@ -59,6 +60,7 @@
                 @error($field)<div class="invalid-feedback" id="{{ $field }}-error">{{ $message }}</div>@enderror
                 @if($field === 'address_street' && ($streetDuplicatesSitio ?? false))<p class="form-text mb-0" data-street-duplicates-sitio>Your sitio is already part of your address. You can leave Street / landmark blank.</p>@endif
                 @endif
+                @if(in_array($field, $flaggedFields, true))<p class="pf-flag" data-correction-field="{{ $field }}"><x-app-icon name="alert"/>The office asked you to correct this.</p>@endif
             </div>
         @endforeach
         @if(! $identityGrouped || $loop->last)

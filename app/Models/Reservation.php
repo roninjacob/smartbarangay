@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ReservationStatus;
+use App\Enums\ResidencyStatus;
 use App\Services\ReservationFollowups;
 use App\Support\SearchTerm;
 use Carbon\CarbonImmutable;
@@ -29,6 +30,8 @@ class Reservation extends Model
         'payment_check' => 'Payment needs checking',
         'today' => 'Appointments today',
         'missed' => 'Recorded missed appointments',
+        'rejected_resident' => 'Active requests of rejected residents',
+        'deactivated_resident' => 'Active requests of deactivated residents',
     ];
 
     protected $fillable = [
@@ -131,6 +134,11 @@ class Reservation extends Model
     public function checkinLogs(): HasMany
     {
         return $this->hasMany(CheckinLog::class);
+    }
+
+    public function messageThread(): HasOne
+    {
+        return $this->hasOne(MessageThread::class);
     }
 
     public function statusHistories(): HasMany
@@ -288,7 +296,7 @@ class Reservation extends Model
     /** Active requests booked on these sessions, with what a schedule-change notice needs. */
     public function scopeOnSchedules(Builder $query, array $scheduleIds): Builder
     {
-        return $query->occupyingSlot()->whereIn('schedule_id', $scheduleIds)->with(['schedule', 'service:id,name', 'user:id,name'])->orderBy('id');
+        return $query->occupyingSlot()->whereIn('schedule_id', $scheduleIds)->with(['schedule', 'service:id,name', 'user'])->orderBy('id');
     }
 
     public function scopeOccupyingSlot(Builder $query): Builder
@@ -440,8 +448,22 @@ class Reservation extends Model
             'prepare' => $query->toPrepare($now),
             'payment_check' => $query->paymentNeedsChecking(),
             'today' => $query->appointmentsOn($now),
+            'rejected_resident' => $query->ofRejectedResidents(),
+            'deactivated_resident' => $query->ofDeactivatedResidents(),
             default => $query,
         };
+    }
+
+    /** Active requests whose resident's residency was rejected after they were submitted. */
+    public function scopeOfRejectedResidents(Builder $query): Builder
+    {
+        return $query->occupyingSlot()->whereHas('user', fn (Builder $user) => $user->where('residency_status', ResidencyStatus::Rejected->value));
+    }
+
+    /** Active requests whose resident can no longer sign in. */
+    public function scopeOfDeactivatedResidents(Builder $query): Builder
+    {
+        return $query->occupyingSlot()->whereHas('user', fn (Builder $user) => $user->where('is_active', false));
     }
 
     /** Admin request list filters other than status: search, follow-up list, service and appointment date. */

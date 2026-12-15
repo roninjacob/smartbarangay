@@ -35,5 +35,7 @@ import './idle-timeout';
 import './stepper';
 import './notification-live';
 import './attention-popup';
+import './residency-review';
+import './message-thread';
 import './scrollbar-lock';
 

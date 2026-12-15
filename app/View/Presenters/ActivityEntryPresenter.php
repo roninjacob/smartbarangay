@@ -187,6 +187,9 @@ class ActivityEntryPresenter
             ActivityEvents::PAYMENT_RECORDED => 'On-site payment of '.ServiceFee::format($row->amount === null ? null : (string) $row->amount).' recorded for '.$request.'.',
             ActivityEvents::RESIDENCY_REVIEWED => 'Residency of '.($row->subject_name ?? 'a resident').': '.$this->residencyStatus($row->from_status).' → '.$this->residencyStatus($row->to_status).'.',
             ActivityEvents::RESIDENCY_PROFILE_CHANGED => ($row->subject_name ?? 'A resident').' changed '.$this->profileFields($old, $new).'.',
+            ActivityEvents::RESIDENCY_RESUBMITTED => ($row->subject_name ?? 'A resident').' submitted their profile for review again (it was '.$this->residencyStatus($old['residency_status'] ?? null).').',
+            ActivityEvents::REQUEST_MESSAGE_SENT => $actor.' sent a message about '.$request.'.',
+            ActivityEvents::RESIDENCY_MESSAGE_SENT => $actor.' sent a message about the residency of '.($row->subject_name ?? 'a resident').'.',
             ActivityEvents::OFFICE_HOURS_SYNCED => 'Office hours sessions updated: '.(int) ($new['created'] ?? 0).' created, '.(int) ($new['updated'] ?? 0).' changed.'.$this->notified($new),
             default => $this->settingSummary($row, $event, $old, $new),
         };

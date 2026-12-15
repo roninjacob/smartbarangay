@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\ReservationStatus;
 use App\Enums\UserRole;
+use App\Http\Controllers\Concerns\ShowsMessages;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\FilterReservationsRequest;
 use App\Http\Requests\Admin\UpdateReservationStatusRequest;
@@ -28,6 +29,8 @@ use Illuminate\View\View;
 
 class ReservationController extends Controller
 {
+    use ShowsMessages;
+
     public const COMPLETION_CHECKIN_REQUIRED = 'Record check-in before marking this request Completed.';
 
     public function index(FilterReservationsRequest $request): View
@@ -35,7 +38,7 @@ class ReservationController extends Controller
         $filters = $request->validated();
         $today = now('Asia/Manila')->startOfDay();
         $overview = Reservation::adminOverview($today->copy()->utc(), $today->copy()->addDay()->utc());
-        $reservations = Reservation::with(['user', 'service', 'schedule'])->withReleaseClosure()
+        $reservations = Reservation::with(['user', 'service', 'schedule', 'messageThread' => fn ($thread) => $thread->withUnreadCount(UserRole::Admin)])->withReleaseClosure()
             ->adminFilters($filters)
             ->withStatus($filters['status'] ?? null)
             ->newestFirst()->paginate(10)->appends($filters);
@@ -77,6 +80,7 @@ class ReservationController extends Controller
 
         return view('admin.reservations.show', [
             ...$this->shellData('Request #'.$reservation->id), 'reservation' => $reservation,
+            'conversation' => $this->conversation(request()->user(), $reservation->user, $reservation),
             'residentExplanation' => $reservation->status === ReservationStatus::Rejected
                 ? $reservation->latestHistoryTo(ReservationStatus::Rejected, ['resident_message'])?->resident_message : $closure?->resident_message,
             'checkin' => $checkin,

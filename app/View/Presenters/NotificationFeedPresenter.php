@@ -3,8 +3,10 @@
 namespace App\View\Presenters;
 
 use App\Enums\NotificationCategory;
+use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
 use App\Services\AccountNotifications;
+use App\Services\MessageNotifications;
 use App\Services\ScheduledNotifications;
 use Carbon\CarbonInterface;
 use Illuminate\Notifications\DatabaseNotification;
@@ -28,7 +30,7 @@ class NotificationFeedPresenter
 
     /**
      * @return array{id: string, title: string, message: string, category: ?NotificationCategory, icon: string,
-     *     unread: bool, time: CarbonInterface, when: string, exact: string, openLabel: string, openUrl: string, readUrl: string}
+     *     unread: bool, time: CarbonInterface, when: string, exact: string, openLabel: string, officeMessage: ?string, fields: list<string>, openUrl: string, readUrl: string}
      */
     public function item(DatabaseNotification $notification): array
     {
@@ -46,7 +48,9 @@ class NotificationFeedPresenter
             'time' => $time,
             'when' => $this->when($time),
             'exact' => $time->format('M j, Y · g:i A').' PHT',
-            'openLabel' => $this->openLabel($notification->type),
+            'openLabel' => $this->openLabel($notification->type, $data['decision'] ?? null),
+            'officeMessage' => filled($data['office_message'] ?? null) ? (string) $data['office_message'] : null,
+            'fields' => is_array($data['fields'] ?? null) ? $data['fields'] : [],
             'openUrl' => route($this->routes.'open', $notification->id),
             'readUrl' => route($this->routes.'read', $notification->id),
         ];
@@ -142,8 +146,14 @@ class NotificationFeedPresenter
         };
     }
 
-    private function openLabel(string $type): string
+    private function openLabel(string $type, ?string $decision): string
     {
+        if (in_array($type, MessageNotifications::TYPES, true)) {
+            return 'Read message';
+        }
+        if ($decision === ResidencyStatus::NeedsCorrection->value) {
+            return 'Correct my profile';
+        }
         if ($type === ScheduledNotifications::ADMIN_DAILY_SUMMARY) {
             return 'Open dashboard';
         }

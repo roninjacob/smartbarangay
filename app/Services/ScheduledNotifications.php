@@ -7,11 +7,10 @@ use App\Models\Reservation;
 use App\Models\User;
 use App\Support\AttentionItem;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Str;
 
 /**
  * Notifications created by the two daily commands. Each has a unique event_key per recipient, so a re-run
- * never adds a second copy. Never sends email; queries are chunked.
+ * never adds a second copy. Only the appointment-tomorrow reminder is also emailed; queries are chunked.
  */
 class ScheduledNotifications
 {
@@ -28,13 +27,19 @@ class ScheduledNotifications
         private readonly ScheduleAvailability $availability,
         private readonly ScheduleChangeNotices $scheduleNotices,
         private readonly ReservationFollowups $followups,
+        private readonly NotificationStore $store,
+        private readonly ResidentEmails $emails,
     ) {}
 
     /** Summary wording per attention item, in display order (appointments first). */
     private const SUMMARY_PARTS = [
         'today' => ['appointment', 'appointments'],
         'requests_review' => ['request to review', 'requests to review'],
+        'residents_resubmitted' => ['resubmitted residency', 'resubmitted residencies'],
         'residents_review' => ['resident to review', 'residents to review'],
+        'messages' => ['conversation waiting for the office', 'conversations waiting for the office'],
+        'rejected_residents' => ['active request of a rejected resident', 'active requests of rejected residents'],
+        'deactivated_residents' => ['active request of a deactivated resident', 'active requests of deactivated residents'],
         'not_collected' => ['document not collected', 'documents not collected'],
         'past_not_reviewed' => ['past appointment not reviewed', 'past appointments not reviewed'],
         'past_not_ready' => ['past appointment not ready', 'past appointments not ready'],
@@ -57,10 +62,8 @@ class ScheduledNotifications
         $message = self::summaryMessage($items);
         $key = 'system:daily-summary:'.$now->toDateString();
         $created = 0;
-        User::notifiableAdmins()->chunkById(100, function ($admins) use ($key, $message, &$created) {
-            foreach ($admins as $admin) {
-                $created += (int) $this->persist($admin, $key, self::ADMIN_DAILY_SUMMARY, 'operational_update', 'Daily Summary', $message, []);
-            }
+        $this->store->eachAdmin(function (User $admin) use ($key, $message, &$created): void {
+            $created += (int) $this->store->put($admin, $key, self::ADMIN_DAILY_SUMMARY, 'operational_update', 'Daily Summary', $message);
         });
 
         return $created;
@@ -106,12 +109,16 @@ class ScheduledNotifications
                 }
                 $start = $reservation->appointment_starts_at;
                 $ready = $reservation->status === ReservationStatus::ReadyForPickup;
-                $created += (int) $this->persist($reservation->user, 'reminder:appointment:'.$reservation->id,
+                $stored = $this->store->put($reservation->user, 'reminder:appointment:'.$reservation->id,
                     self::RESIDENT_APPOINTMENT_REMINDER, $ready ? 'action_required' : 'status_update', 'Appointment Tomorrow',
                     'Reminder: your '.$reservation->service->name.' appointment is tomorrow, '.$start->format('F j, Y')
                         .($reservation->appointment_session ? ', '.$reservation->appointment_time_range : ' at '.$start->format('g:i A')).'. '
                         .($ready ? 'Bring your QR ticket.' : 'Your document is still being prepared. You will be notified when it is ready for pickup.'),
                     ['reservation_id' => $reservation->id, 'service_label' => $reservation->service->name]);
+                if ($stored) {
+                    $created++;
+                    $this->emails->appointmentTomorrow($reservation, $ready);
+                }
             }
         });
 
@@ -134,7 +141,7 @@ class ScheduledNotifications
                 if ($due === null) {
                     continue;
                 }
-                $created += (int) $this->persist($reservation->user, 'reminder:uncollected:'.$reservation->id.':day'.$due,
+                $created += (int) $this->store->put($reservation->user, 'reminder:uncollected:'.$reservation->id.':day'.$due,
                     self::RESIDENT_PICKUP_REMINDER, 'action_required', 'Document Waiting for Pickup',
                     'Your '.$reservation->service->name.' document is waiting at the Barangay Calayo hall. '
                         .($this->followups->markMissedBlock($reservation) === null
@@ -145,15 +152,5 @@ class ScheduledNotifications
         });
 
         return $created;
-    }
-
-    /** True when a new notification was stored; false when this recipient already has this event. */
-    private function persist(User $recipient, string $key, string $type, string $category, string $title, string $message, array $context): bool
-    {
-        return $recipient->notifications()->firstOrCreate(['event_key' => $key], [
-            'id' => (string) Str::uuid(), 'type' => $type,
-            'data' => [...$context, 'category' => $category, 'title' => $title, 'message' => $message],
-            'read_at' => null,
-        ])->wasRecentlyCreated;
     }
 }

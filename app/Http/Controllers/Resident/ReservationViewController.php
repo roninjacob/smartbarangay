@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Resident;
 
 use App\Enums\ReservationStatus;
+use App\Enums\ResidencyStatus;
+use App\Enums\UserRole;
+use App\Http\Controllers\Concerns\ShowsMessages;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Resident\FilterReservationsRequest;
 use App\Models\Reservation;
+use App\Services\NotificationStore;
 use App\Services\ReservationFollowups;
 use App\Services\ReservationPayments;
 use App\Services\ScheduleChangeNotices;
@@ -17,12 +21,14 @@ use Illuminate\View\View;
 /** My Requests (06D): one list and one details page for every request of the signed-in Resident. */
 class ReservationViewController extends Controller
 {
+    use ShowsMessages;
+
     public function index(FilterReservationsRequest $request): View
     {
         $filters = $request->validated();
         $view = $filters['view'] ?? '';
         $search = trim($filters['search'] ?? '');
-        $reservations = $request->user()->reservations()->with(['service', 'schedule'])
+        $reservations = $request->user()->reservations()->with(['service', 'schedule', 'messageThread' => fn ($thread) => $thread->withUnreadCount(UserRole::Resident)])
             ->inResidentView($view)
             ->withStatus($filters['status'] ?? null)
             ->searchServiceOrNumber($search)
@@ -34,17 +40,22 @@ class ReservationViewController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $reservation): View
+    public function show(Request $request, string $reservation, NotificationStore $notices): View
     {
         // Scope the lookup before loading related information. Foreign and missing IDs both return 404.
         $ownedReservation = $request->user()->reservations()->whereKey($reservation)->firstOrFail();
         $ownedReservation->load(['service.serviceRequirements', 'schedule', 'attachments.requirementSnapshot', 'requirementSnapshots', 'documentAnswers', 'document.generator', 'payment', 'qrTicket']);
         $histories = $ownedReservation->residentVisibleHistories($request->user())->paginate(10);
+        // This page shows everything these notices say, so they do not open again as a pop-up.
+        $notices->acknowledge($request->user()->unacknowledgedNotices()->where('data->reservation_id', $ownedReservation->id));
         $paymentStatus = app(ReservationPayments::class)->status($ownedReservation);
 
         return view('resident.reservations.show', [
             ...$this->shellData('Request #'.$ownedReservation->id), 'reservation' => $ownedReservation,
             'scheduleNotice' => app(ScheduleChangeNotices::class)->notice($ownedReservation),
+            'residencyRejectedOn' => $request->user()->residency_status === ResidencyStatus::Rejected && in_array($ownedReservation->status, ReservationStatus::occupyingStatuses(), true)
+                ? $request->user()->residency_reviewed_at : null,
+            'conversation' => $this->conversation($request->user(), $request->user(), $ownedReservation),
             'residentMessage' => $this->officeMessage($ownedReservation),
             'paymentStatus' => $paymentStatus, 'histories' => $histories,
             'details' => new ResidentRequestPresenter($ownedReservation, $histories, $paymentStatus,

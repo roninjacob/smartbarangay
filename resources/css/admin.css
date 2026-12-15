@@ -247,3 +247,31 @@
 
 /* Sitios: the add field keeps a readable width; the table stacks on phones, so it needs no minimum width. */
 
+/* ---------- Residency decision (08D): current status, what changed, quick decisions ---------- */
+.ra-current { display: flex; flex: 1 1 100%; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--b-fg, var(--ds-primary)) 30%, transparent); border-radius: var(--ds-radius); background: var(--b-bg, var(--ds-tint)); }
+.ra-current-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; background: var(--ds-surface); color: var(--b-fg, var(--ds-primary)); }
+.ra-current-icon .app-icon { width: 21px; height: 21px; }
+.ra-current p { display: grid; min-width: 0; margin: 0; color: var(--ds-text); font-size: 14px; }
+.ra-current small { font-size: 12.5px; font-weight: 600; }
+.ra-current strong { color: var(--ds-ink); font-size: 18px; font-weight: 800; line-height: 1.3; }
+.ra-current-meta { font-size: 12.5px; }
+.rd-changes { margin: 12px 0 18px; padding: 14px 16px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius); background: var(--ds-soft); overflow-wrap: anywhere; }
+.rd-changes h3 { margin: 0 0 6px; color: var(--ds-ink); font-size: 15px; font-weight: 800; }
+.rd-asked { margin: 0 0 6px; font-size: 14px; }
+.rd-diff { font-size: 14px; }
+.rd-new { color: var(--ds-ink); }
+.rd-note { margin: 10px 0 0; padding: 10px 12px; border-left: 3px solid var(--ds-accent); border-radius: var(--ds-radius-sm); background: var(--ds-surface); font-size: 14px; white-space: pre-line; }
+.rd-note strong { display: block; color: var(--ds-ink); font-size: 12.5px; }
+.rd-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; margin: 14px 0; }
+.rd-quick[hidden], .rd-fields[hidden] { display: none; }
+.rd-choice { --rd: var(--ds-primary); display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 14px; border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-sm); background: var(--ds-surface); color: var(--ds-ink); font-weight: 700; }
+.rd-choice.is-approved { --rd: var(--ds-st-completed-fg); }
+.rd-choice.is-needs_correction { --rd: var(--ds-accent-text); }
+.rd-choice.is-rejected { --rd: var(--ds-st-rejected-fg); }
+.rd-choice .app-icon { width: 18px; height: 18px; color: var(--rd); }
+.rd-choice:hover { border-color: var(--rd); }
+.rd-choice[aria-pressed="true"] { border-color: var(--rd); background: color-mix(in srgb, var(--rd) 12%, var(--ds-surface)); box-shadow: inset 0 0 0 1px var(--rd); }
+.rd-choice:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 2px; }
+.rd-fields { padding: 14px 16px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius); background: var(--ds-soft); }
+.rd-fields legend { float: none; width: auto; margin: 0; padding: 0 4px; font-size: 14px; }
+.rd-fields .form-check { margin: 0; padding-block: 5px; }

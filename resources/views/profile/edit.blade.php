@@ -26,10 +26,12 @@
 </section>
 
 @if($profile->isResident())
+    @include('messages.new-notice')
     @include('partials.residency-status', ['resident' => $user])
+    @if($resubmit)@include('profile.residency-resubmit')@endif
     @include('partials.sitio-missing-note', ['resident' => $user])
 @endif
-@if($errors->any())
+@if($errors->any() && ! $errors->hasAny(['note', 'body']))
     <div class="pf-alert" role="alert">
         <span class="pf-alert-icon" aria-hidden="true"><x-app-icon name="alert"/></span>
         <div><strong>Your profile was not saved.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
@@ -91,7 +93,7 @@
                 <form method="POST" action="{{ route($profileRoutePrefix.'.update') }}">
                     @csrf @method('PUT')
                     <div class="pf-note"><span class="pf-note-icon" aria-hidden="true"><x-app-icon name="info"/></span><div><strong>Complete your personal information</strong><p>Your existing name is {{ $user->name }}. Your recorded address is {{ $user->address ?: 'Not provided' }}. Enter the separate name and address fields below when you are ready. Saving identity or address changes requires Admin review.</p></div></div>
-                    @include('partials.resident-identity-fields', ['identityUser' => $user, 'identityProfile' => $residentProfile])
+                    @include('partials.resident-identity-fields', ['identityUser' => $user, 'identityProfile' => $residentProfile, 'flaggedFields' => $profile->flaggedFields()])
                     <div class="pf-actions"><button type="submit" class="btn btn-primary" data-saving-label="Saving…"><x-app-icon name="check"/>Save changes</button></div>
                 </form>
             </x-ui.card>
@@ -104,7 +106,7 @@
                         <div class="pf-fields">
                             @foreach($section['fields'] as $field)
                                 @php($value = old($field['name'], $field['value']))
-                                <div @class(['pf-field', 'is-wide' => in_array($field['type'], ['textarea', 'tel'], true) && count($section['fields']) === 1])>
+                                <div @class(['pf-field', 'is-flagged' => $field['flagged'], 'is-wide' => in_array($field['type'], ['textarea', 'tel'], true) && count($section['fields']) === 1])>
                                     <label for="{{ $field['name'] }}" class="form-label">{{ $field['label'] }}@unless($field['required'])<span class="pf-optional"> (optional)</span>@endunless</label>
                                     @if($field['type'] === 'select')
                                         <select id="{{ $field['name'] }}" name="{{ $field['name'] }}" @class(['form-select', 'is-invalid' => $errors->has($field['name'])]) @required($field['required']) data-sitio-select @error($field['name']) aria-invalid="true" aria-describedby="{{ $field['name'] }}-error" @enderror>
@@ -121,6 +123,7 @@
                                             @if($field['type'] === 'date') max="{{ $profile->today() }}" @endif @error($field['name']) aria-invalid="true" aria-describedby="{{ $field['name'] }}-error" @enderror>
                                     @endif
                                     @error($field['name'])<div class="invalid-feedback" id="{{ $field['name'] }}-error">{{ $message }}</div>@enderror
+                                    @if($field['flagged'])<p class="pf-flag" data-correction-field="{{ $field['name'] }}"><x-app-icon name="alert"/>The office asked you to correct this.</p>@endif
                                     @if($field['hint'])<p class="form-text mb-0" data-street-duplicates-sitio>{{ $field['hint'] }}</p>@endif
                                 </div>
                             @endforeach
@@ -143,7 +146,9 @@
         @include('profile.password')
 
         @if($profile->isResident())
+            @include('profile.email-preferences')
             @include('profile.demographics')
+            @include('messages.thread')
         @endif
     </div>
 </div>

@@ -2,6 +2,7 @@
 
 namespace App\View\Presenters;
 
+use App\Enums\ResidencyCorrectionField;
 use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
 use App\Models\ResidentProfile;
@@ -20,6 +21,7 @@ class ProfilePresenter
 {
     /**
      * @param  Collection<int, Sitio>  $sitioOptions
+     * @param  list<ResidencyCorrectionField>  $corrections  what the office asked the resident to correct
      */
     public function __construct(
         private readonly User $user,
@@ -28,6 +30,7 @@ class ProfilePresenter
         private readonly Collection $sitioOptions,
         private readonly ?string $sitioName,
         private readonly bool $streetDuplicatesSitio = false,
+        private readonly array $corrections = [],
     ) {}
 
     public function isResident(): bool
@@ -56,8 +59,14 @@ class ProfilePresenter
                 ResidencyStatus::Approved => 'ok',
                 ResidencyStatus::Rejected => 'danger',
                 default => 'warn',
-            }, 'icon' => $status === ResidencyStatus::Approved ? 'check' : 'clock'] : null,
+            }, 'icon' => $status->icon()] : null,
         ];
+    }
+
+    /** @return list<string> Form fields to highlight while corrections are requested. */
+    public function flaggedFields(): array
+    {
+        return array_merge(...array_map(fn (ResidencyCorrectionField $field) => $field->inputs(), $this->corrections));
     }
 
     /** An approved resident is warned that identity or address changes send residency back for review. */
@@ -148,7 +157,8 @@ class ProfilePresenter
     {
         $value = $value instanceof CarbonInterface ? $value->toDateString() : $value;
 
-        return compact('name', 'label', 'required', 'length', 'autocomplete', 'type') + ['value' => $value === null ? '' : (string) $value, 'hint' => null];
+        return compact('name', 'label', 'required', 'length', 'autocomplete', 'type') + ['flagged' => in_array($name, $this->flaggedFields(), true),
+            'value' => $value === null ? '' : (string) $value, 'hint' => null];
     }
 
     private function filled(?string $value): ?string

@@ -45,6 +45,13 @@ final class ActivityEvents
 
     public const RESIDENCY_PROFILE_CHANGED = 'residency_profile_changed';
 
+    public const RESIDENCY_RESUBMITTED = 'residency_resubmitted';
+
+    /** Who wrote in which conversation; the message text is never logged. */
+    public const REQUEST_MESSAGE_SENT = 'request_message_sent';
+
+    public const RESIDENCY_MESSAGE_SENT = 'residency_message_sent';
+
     /** Read from other tables; never written to audit_logs. */
     public const REQUEST_SUBMITTED = 'request_submitted';
 
@@ -86,6 +93,8 @@ final class ActivityEvents
         self::REQUEST_SUBMITTED => 'Request submitted', self::STATUS_CHANGED => 'Status changed', self::QR_ISSUED => 'QR ticket issued',
         self::CHECKED_IN => 'Resident checked in', self::PAYMENT_RECORDED => 'Payment recorded',
         self::CERTIFICATE_GENERATED => 'Certificate generated', self::RESIDENCY_REVIEWED => 'Residency reviewed',
+        self::RESIDENCY_RESUBMITTED => 'Residency resubmitted', self::REQUEST_MESSAGE_SENT => 'Request message sent',
+        self::RESIDENCY_MESSAGE_SENT => 'Residency message sent',
     ];
 
     public static function category(string $event): ActivityCategory
@@ -94,10 +103,10 @@ final class ActivityEvents
             in_array($event, self::SECURITY, true) => ActivityCategory::Security,
             $event === self::CSV_EXPORTED => ActivityCategory::Exports,
             in_array($event, [self::CERTIFICATE_DOWNLOADED, self::CERTIFICATE_GENERATED], true) => ActivityCategory::Certificates,
-            in_array($event, [self::REQUEST_SUBMITTED, self::STATUS_CHANGED], true) => ActivityCategory::Requests,
+            in_array($event, [self::REQUEST_SUBMITTED, self::STATUS_CHANGED, self::REQUEST_MESSAGE_SENT], true) => ActivityCategory::Requests,
             in_array($event, [self::QR_ISSUED, self::CHECKED_IN], true) => ActivityCategory::Pickup,
             $event === self::PAYMENT_RECORDED => ActivityCategory::Payments,
-            in_array($event, [self::RESIDENCY_PROFILE_CHANGED, self::RESIDENCY_REVIEWED], true),
+            in_array($event, [self::RESIDENCY_PROFILE_CHANGED, self::RESIDENCY_REVIEWED, self::RESIDENCY_RESUBMITTED, self::RESIDENCY_MESSAGE_SENT], true),
             (bool) preg_match('/\A(created|updated|deleted)_resident_account\z/', $event) => ActivityCategory::Accounts,
             $event === self::OFFICE_HOURS_SYNCED, self::settingKind($event) !== null => ActivityCategory::Settings,
             default => ActivityCategory::System,

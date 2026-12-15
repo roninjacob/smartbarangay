@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ReservationStatus;
 use App\Enums\UserRole;
+use App\Models\CheckinLog;
 use App\Models\Reservation;
 use App\Models\ReservationCancellationRequest;
 use App\Models\ReservationPayment;
@@ -11,10 +12,9 @@ use App\Models\ReservationStatusHistory;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use LogicException;
 
-/** Explicit communication policy. Never called from model observers or read workflows. */
+/** Explicit communication policy for requests: in-app notifications, plus an email for the outcomes a resident must not miss. Never called from model observers or read workflows. */
 class ReservationNotifications
 {
     public const TYPES = [
@@ -28,11 +28,18 @@ class ReservationNotifications
         'cancelled' => ['request_cancelled', 'confirmation', 'Request Cancelled'],
     ];
 
+    public const RESIDENT_CHECKED_IN = 'resident.checked_in';
+
+    /** Resident notices about the progress of one request; a newer one replaces an older one that was never seen. */
+    private const PROGRESS = ['resident.ready_for_pickup', 'resident.request_rejected', 'resident.request_cancelled', 'resident.cancellation_review'];
+
+    public function __construct(private readonly NotificationStore $store, private readonly ResidentEmails $emails) {}
+
     public static function typesFor(User $user): array
     {
         return $user->role === UserRole::Admin
             ? ['admin.new_reservation', 'admin.resident_cancelled', 'admin.cancellation_requested']
-            : [...array_map(fn ($definition) => 'resident.'.$definition[0], array_values(self::TYPES)), 'resident.cancellation_review',
+            : [...array_map(fn ($definition) => 'resident.'.$definition[0], array_values(self::TYPES)), 'resident.cancellation_review', self::RESIDENT_CHECKED_IN,
                 ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER, ScheduledNotifications::RESIDENT_PICKUP_REMINDER, ScheduleChangeNotices::TYPE];
     }
 
@@ -76,7 +83,7 @@ class ReservationNotifications
                 'ready_for_pickup' => 'Your '.$request.' is ready. Visit the Barangay Calayo hall with your QR ticket to pay any fee and get your certificate.',
                 'payment' => 'Your payment of ₱'.$source->amount.' for request #'.$reservation->id.' has been recorded.',
                 'completed' => 'Your '.$request.' has been completed.',
-                'rejected' => 'Your '.$request.' was not approved. Open your request for the available details.',
+                'rejected' => 'Your '.$request.' was not approved.'.(filled($source->resident_message) ? ' Reason: '.$source->resident_message : ' Open your request for the available details.'),
                 'cancelled' => 'Your '.$request.' was cancelled successfully.',
             }));
         $key = match ($event) {
@@ -86,22 +93,47 @@ class ReservationNotifications
         };
         [$type, $category, $title] = self::TYPES[$event];
         $context = ['reservation_id' => $reservation->id, 'service_label' => $service];
-        $this->persist($reservation->user, $key, 'resident.'.$type, $category, $title, $message, $context);
-        if (in_array($event, ['submitted', 'cancelled'], true)) {
-            // Chunk eligible recipients; never load all notification histories or all accounts.
-            User::notifiableAdmins()
-                ->chunkById(100, function ($admins) use ($event, $key, $context, $request, $resident, $missed, $officeCancelled, $closed) {
-                    foreach ($admins as $admin) {
-                        $this->persist($admin, $key, $event === 'submitted' ? 'admin.new_reservation' : 'admin.resident_cancelled',
-                            $event === 'submitted' ? 'action_required' : 'operational_update',
-                            $event === 'submitted' ? 'New Reservation' : 'Reservation Cancelled',
-                            $event === 'submitted' ? 'A new '.$request.' was submitted by '.$resident.' and is waiting for review.'
-                                : ($closed ? $request.' was closed without release.' : ($missed ? $request.' was cancelled as a missed appointment.'
-                                    : ($officeCancelled ? $request.' was cancelled by the office.' : $resident.' cancelled '.$request.'.'))),
-                            [...$context, 'resident_label' => $resident]);
-                    }
-                });
+        // The office ended or finished something the resident waits for: it opens once as a pop-up. Their own cancellation does not.
+        $ended = $closed || $missed || $officeCancelled || $event === 'rejected';
+        $approvedCancellation = $event === 'cancelled' && ! $ended && $source->changed_by !== $reservation->user_id;
+        $created = $this->store->put($reservation->user, $key, 'resident.'.$type, $category, $title, $message, $context,
+            important: $ended || $approvedCancellation || $event === 'ready_for_pickup');
+        if ($created) {
+            // A finished request also needs no reminder that its day was closed.
+            $finished = in_array($event, ['completed', 'rejected', 'cancelled'], true);
+            $this->store->supersede($reservation->user, $finished ? [...self::PROGRESS, ScheduleChangeNotices::TYPE] : self::PROGRESS, $key, $reservation->id);
+            match (true) {
+                $event === 'ready_for_pickup' => $this->emails->readyForPickup($reservation),
+                $event === 'completed' => $this->emails->completed($reservation),
+                $event === 'rejected' => $this->emails->requestEnded($reservation, 'not approved', $source->resident_message),
+                $closed => $this->emails->requestEnded($reservation, 'closed without release', $source->resident_message),
+                $missed => $this->emails->requestEnded($reservation, 'cancelled as a missed appointment', null),
+                $officeCancelled => $this->emails->requestEnded($reservation, 'cancelled by the barangay office', $source->resident_message),
+                $approvedCancellation => $this->emails->requestEnded($reservation, 'cancelled as you asked', $source->resident_message),
+                default => null,
+            };
         }
+        if (in_array($event, ['submitted', 'cancelled'], true)) {
+            $this->store->eachAdmin(fn (User $admin) => $this->store->put($admin, $key, $event === 'submitted' ? 'admin.new_reservation' : 'admin.resident_cancelled',
+                $event === 'submitted' ? 'action_required' : 'operational_update',
+                $event === 'submitted' ? 'New Reservation' : 'Reservation Cancelled',
+                $event === 'submitted' ? 'A new '.$request.' was submitted by '.$resident.' and is waiting for review.'
+                    : ($closed ? $request.' was closed without release.' : ($missed ? $request.' was cancelled as a missed appointment.'
+                        : ($officeCancelled ? $request.' was cancelled by the office.' : $resident.' cancelled '.$request.'.'))),
+                [...$context, 'resident_label' => $resident]));
+        }
+    }
+
+    /** The office recorded the arrival. Confirms to the resident that the visit has started. */
+    public function checkedIn(Reservation $reservation, CheckinLog $arrival): void
+    {
+        if (DB::transactionLevel() < 1 || $arrival->reservation_id !== $reservation->id) {
+            throw new LogicException('Check-in notifications require their authoritative transaction.');
+        }
+        $this->store->put($reservation->user, 'checkin:'.$arrival->id, self::RESIDENT_CHECKED_IN, 'confirmation', 'You Are Checked In',
+            'Your arrival for '.$reservation->service->name.' request #'.$reservation->id.' was recorded at '
+                .$arrival->verified_at->timezone('Asia/Manila')->format('g:i A').'. Please wait for the office to finish your document.',
+            ['reservation_id' => $reservation->id, 'service_label' => $reservation->service->name]);
     }
 
     public function cancellationReview(Reservation $reservation, ReservationCancellationRequest $request): void
@@ -112,27 +144,12 @@ class ReservationNotifications
         $context = ['reservation_id' => $reservation->id, 'service_label' => $reservation->service->name];
         $key = 'cancellation:'.$request->id.':'.$request->status;
         if ($request->status === 'pending') {
-            User::notifiableAdmins()
-                ->chunkById(100, function ($admins) use ($key, $context, $reservation) {
-                    foreach ($admins as $admin) {
-                        $this->persist($admin, $key, 'admin.cancellation_requested', 'action_required', 'Cancellation Requested',
-                            'A Resident requested cancellation of request #'.$reservation->id.'. Review its current preparation, payment and arrival details.', $context);
-                    }
-                });
+            $this->store->eachAdmin(fn (User $admin) => $this->store->put($admin, $key, 'admin.cancellation_requested', 'action_required', 'Cancellation Requested',
+                'A Resident requested cancellation of request #'.$reservation->id.'. Review its current preparation, payment and arrival details.', $context));
         }
         $message = $request->status === 'pending' ? 'Your cancellation request is awaiting office review. The reservation is not cancelled yet.'
-            : 'The office '.$request->status.' your cancellation request. Open Reservation Details for the explanation.';
-        $this->persist($reservation->user, $key, 'resident.cancellation_review', 'status_update', 'Cancellation Review', $message, $context);
-    }
-
-    private function persist(User $recipient, string $key, string $type, string $category, string $title, string $message, array $context): void
-    {
-        // Laravel's native DatabaseNotification relation + unique recipient/event index.
-        // firstOrCreate preserves original text and read state on an event replay.
-        $recipient->notifications()->firstOrCreate(['event_key' => $key], [
-            'id' => (string) Str::uuid(), 'type' => $type,
-            'data' => [...$context, 'category' => $category, 'title' => $title, 'message' => $message],
-            'read_at' => null,
-        ]);
+            : 'The office '.$request->status.' your cancellation request.'.(filled($request->decision_message) ? ' Reason: '.$request->decision_message : ' Open Reservation Details for the explanation.');
+        $this->store->put($reservation->user, $key, 'resident.cancellation_review', 'status_update', 'Cancellation Review', $message, $context,
+            important: $request->status !== 'pending');
     }
 }

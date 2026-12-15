@@ -25,6 +25,7 @@ return [
             ['label' => 'Requests', 'icon' => 'document', 'route' => 'admin.reservations.index', 'active' => 'admin.reservations.*'],
             ['label' => 'Schedules', 'icon' => 'calendar', 'route' => 'admin.schedules.calendar', 'active' => 'admin.schedules.*'],
             ['label' => 'Residents', 'icon' => 'users', 'route' => 'admin.users.index', 'active' => 'admin.users.*'],
+            ['label' => 'Messages', 'icon' => 'mail', 'route' => 'admin.messages.index', 'active' => 'admin.messages.*'],
         ],
         'Settings' => [
             // The document builder is opened per service, so Services is its entry point.
