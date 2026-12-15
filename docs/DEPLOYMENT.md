@@ -153,6 +153,43 @@ sessions for the next 60 days; no extra cron entry is needed. After deploying
 04b, run the migration (adds `office_hours` and `schedules.source`), then save
 the office hours once on the Schedules page.
 
+Since 08D it also sends the waiting emails: `queue:work database --queue=emails --stop-when-empty --max-time=50`
+every minute, then it stops. Shared hosting does not allow a program that keeps running, and sending during the
+request would make an office action wait for Gmail. There is **no new cron entry and no new `.env` key**. The emails
+wait in the existing `jobs` table; after three failed tries an email moves to `failed_jobs` and is removed after 30
+days. To look at them: `php artisan queue:failed`; to send them again: `php artisan queue:retry all`.
+
+## Email that lands in the inbox (08D)
+
+The app sends through a Gmail account over SMTP.
+
+- `MAIL_FROM_ADDRESS` must be the same address as the Gmail `MAIL_USERNAME`. Gmail replaces or distrusts any other one.
+  The sender name is always "SmartBarangay – Barangay Calayo", whatever `MAIL_FROM_NAME` says.
+- `APP_URL` must be the public `https://` address. The logo and every link in an email are built from it.
+- A normal Gmail account may send to about 500 recipients per day. The app sends one email per event, at most one
+  office-message email per conversation per 15 minutes, and at most 5 optional emails per resident per 24 hours.
+- The App Password stops working when the Gmail password changes or 2-Step Verification is turned off. Create a new
+  one, put it in `.env` on the server and run `php artisan config:cache`. Agree in the team who keeps it; never put
+  it in a chat or in Git.
+- A new sender often lands in spam first. Ask residents to open the first email and choose **Not spam**.
+
+Test after every change of the mail settings:
+
+```bash
+php artisan smartbarangay:mail-test you@example.com
+```
+
+It sends one sample right away and shows only the mailer and the From address. For a score, open mail-tester.com, copy
+the address shown there, run the command with it, and read the result on that page.
+
+### Later, optional: a smartbarangay.site mailbox
+
+An address such as `no-reply@smartbarangay.site` is trusted more than a Gmail address. Create the mailbox in hPanel,
+then set `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` and `MAIL_FROM_ADDRESS` to the values hPanel shows.
+In the DNS zone add the records hPanel gives for that mailbox: **SPF** (one TXT record that names the mail server),
+**DKIM** (the public signing key) and **DMARC** (a TXT record at `_dmarc`; start with `v=DMARC1; p=none`). Keep only
+one SPF record. Test again with the command above.
+
 ## Admin locked out, or an admin who left (08C)
 
 The website never manages admin accounts. Use SSH, in the app folder. No email is needed.

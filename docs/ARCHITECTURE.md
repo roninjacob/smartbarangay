@@ -68,6 +68,8 @@ queries.
   sends the notification — all in one transaction.
 - `ReservationPayments`, `GeneratedReservationDocuments`, `ReservationNotifications`
   and `AccountNotifications` follow the same pattern.
+- `ResidencyResubmissions` and `MessageThreads` (08D) follow it too: one locked transaction writes the change, its
+  activity row and its notifications.
 - The reporting services (`ReportQueries`, `ReservationReports`, …) are query
   objects for the report pages and CSV exports.
 - `ServiceSetupStatus` (06C) reads, without changing anything, how far a service is
@@ -120,6 +122,9 @@ and change nothing; the controller builds them and passes them to the view.
 | `ResidentRequestPresenter` | `resident/reservations/show` | the one next action per status, the status timeline rows and their resident messages, progress, payment badge tone, session text |
 | `ResidentTicketPresenter` | `resident/qr-tickets/*` | ticket card lines and the ticket state (ready, historical, unavailable) with its wording |
 | `NotificationFeedPresenter` | bell menu (`partials/notification-bell`, via the bell composer) and `notifications/index` | one item (title, message, category and icon, relative and exact time, Open label, open/read URLs), Today / Yesterday / Earlier groups, read and category chips with counts from `User::notificationCounts()`, the empty state per filter, the page subtitle per role |
+| `ResidencyReviewPresenter` | `admin/users/show` and its residency partials | why the resident waits, the "What changed" rows, the always visible current status, the decisions with their confirm-dialog texts |
+| `ResidencyResubmitPresenter` | `profile/residency-resubmit` | wording of "Submit for review" and "Request review again" |
+| `MessageThreadPresenter`, `MessageInboxPresenter` | `messages/thread`, `admin/messages/index` | one conversation as one side sees it (also the JSON rows of the live update); filter chips and rows of the admin list |
 | `ProfilePresenter` | `profile/edit` | header card (initial, role and residency badges, email, contact, sitio), the Personal / Address / Contact sections with their fields and the other sections' stored values as hidden fields, sitio options, the residency reset note flag, the combined form for legacy residents |
 | `ResidentRequestCopy` | shared by the four above | plain resident wording: next step per status, session line ("Morning · 8:00 AM – 12:00 PM"), "Free" for a zero fee, flow progress |
 
@@ -282,12 +287,41 @@ dashboard and schedules links still land there. The certificate print page rende
 Role, active account, residency approval and IoT device authentication are
 enforced by middleware on the routes, plus ownership checks in queries.
 
+### Admin and resident interaction (08D)
+
+Every event has one place that tells the other side. `NotificationStore` is the only writer of the notifications
+table; the unique recipient and event key makes a repeated event harmless.
+
+- **Correction loop**: a "Profile corrections requested" or "Rejected" decision stores `fields_to_fix` and a
+  `profile_snapshot` on `residency_reviews`. The resident corrects the profile (the fields are highlighted) and submits
+  it (`ResidencyResubmissions::submit()`); the status returns to Pending with a `residency_resubmissions` row. The
+  reason a resident waits (`ResidencyPendingReason`: new, changed after approval, resubmitted, review requested) is
+  derived, never stored twice. `ResidencyProfileChanges::sinceReview()` compares the snapshot with the profile now.
+  A decision can be answered once; after a rejection the next request is possible 24 hours after the previous one.
+- **Rejection never cancels a request.** `Reservation::ofRejectedResidents()` feeds the Needs action item and the
+  Requests filter, both request pages show a banner, and `QrTicketVerifier` adds `residency_warning` for the admin
+  window only. The device outcome, its payload and its timing are unchanged.
+- **Messages**: `message_threads` has one row per request or per residency (`thread_key` is unique) with the newest
+  message id and the last id each side has read, so unread counts need no row per reader. `messages` is append-only.
+  The office is one side: one admin reading or answering clears it for all. A request's conversation closes when the
+  request leaves the active statuses. Limit: 10 messages in 10 minutes per person and conversation.
+  `message-thread.js` asks for newer messages every 30 seconds while the page is visible; the route is in
+  `BACKGROUND_ROUTES`. Only links to this website become links (`MessageText`).
+- **Important notices**: `notifications.important` opens once as a pop-up on the resident's next page
+  (`partials/resident-notices`) until `acknowledged_at` is set by closing it, opening it, or opening the page it is
+  about. A newer notice about the same request or residency replaces an older one that was never seen.
+- **Emails** (`ResidentEmails`, `BrandedEmail`, `EmailContent`): queued in the `emails` database queue after the
+  transaction commits and sent by the scheduler; a failure is logged and never breaks the action. Essential emails are
+  always sent. Reminders and office-message emails follow the resident's preferences, carry `List-Unsubscribe`, and
+  are limited to one per conversation per 15 minutes and 5 per resident per 24 hours. The verification and password
+  reset emails use the same layout and are sent immediately.
+
 ### Idle sign-out (08C)
 
 `SignOutWhenIdle` (web group) ends a session after `accounts.idle_minutes` (30) without real activity, records
 `signed_out_idle` and sends the person to the sign-in page; background and JSON requests get a 401 JSON answer.
 Page requests, form posts and search suggestions (sent only while someone types) are real activity. The routes in
-`BACKGROUND_ROUTES` are timers and never extend the session: notification summary, email verification status, IoT
+`BACKGROUND_ROUTES` are timers and never extend the session: notification summary, open conversations, email verification status, IoT
 dashboard data, IoT scanner polling and the idle check itself. While an admin's own scanner lease is live
 (`IotScannerSessions::owns` and `live`, read only) the session is kept; when the lease ends the 30 minutes start.
 `idle-timeout.js` shows the warning two minutes before the end in every tab. It only asks the server
@@ -328,13 +362,14 @@ only `users.address`, never residency, request snapshots or certificates.
 attention" panel, the login popup, the nav badges and the daily summary. Every
 count comes from a model scope; counts are computed once per request.
 Two scheduled commands (in `routes/console.php`, Asia/Manila time,
-`withoutOverlapping`) create in-app notifications only, never email, and never
+`withoutOverlapping`) create notifications and never
 change status, payment, check-in or QR use:
 
 - `smartbarangay:admin-daily-summary` at 07:00: one "Daily Summary" per admin
   per day, only when something needs action.
-- `smartbarangay:resident-reminders` at 18:00: "Appointment Tomorrow" and
-  "Document Waiting for Pickup" reminders, at most once per request.
+- `smartbarangay:resident-reminders` at 18:00: "Appointment Tomorrow" (also by
+  email, unless the resident turned reminders off) and "Document Waiting for
+  Pickup" (in-app only) reminders, at most once per request.
 
 Both rely on the existing `schedule:run` cron (every minute); no new cron
 entry is needed. Event keys make a repeated run safe.
@@ -465,7 +500,7 @@ stylesheets (`landing.css`, `auth.css`, `qr-verification.css`) still read; the a
 | `motion.css` | reveal and stagger, lift, press, chart draw-in, toast slide, theme cross-fade, reduced motion |
 | `utilities.css` | small layout helpers (`u-grid-2`, `u-stack`, `u-row`, `u-num`, `min-w-0`) |
 | `dashboard.css` | Admin dashboard (screen 1) and Resident Home (screen 4) |
-| `requests.css` | Admin request list and details (screen 2) and the shared `rv-*` pieces (chips, option cards, action bar, back link, files, wizard card) |
+| `requests.css` | Admin request list and details (screen 2), the shared `rv-*` pieces (chips, option cards, action bar, back link, files, wizard card, history timeline) and conversations (`msg-*`) |
 | `resident.css` | resident pages from 06D (`rr-*`): wizard header and steps, My Requests cards, request details, QR ticket list and page, the bottom-bar Account tab |
 | `calendar.css` | Admin schedules calendar and the resident schedule step (screen 4) |
 | `reports.css` | report filters, chart cards and tables (screen 3), the Activity log (`al-*`) |
@@ -504,6 +539,7 @@ theme cross-fade and reduced-motion rules (`motion.css`), which must win over ev
 | `x-ui.stat` | `label`, `value`, `icon`, `note`, `formatted`, `prefix`, `decimals`, `compact` | KPI card; the number counts up once in view; `compact` puts the icon in a tile beside the number |
 | `x-ui.status-badge`, `x-ui.availability-badge`, `x-ui.badge` | enum or `tone` + `icon` | label, icon and colour together, never colour alone |
 | `x-ui.notice` | `severity`, `icon`, `title`, `count`, `reason`, `href`, `action` | attention items |
+| `x-ui.timeline-item` | `title`, `icon`, `tone`, `index`, `current`, `currentLabel`, `time`, `datetime` | one row of a `.rv-timeline` history; only the row with `current` is emphasized, in either list order |
 | `x-ui.toast` | `message`, `title`, `tone` (success, error) | `role="status"` or `role="alert"`; errors stay until closed |
 | `x-ui.confirm-dialog` | – | one native `<dialog>`; a form opts in with `data-confirm` (`confirm-dialog.js`) |
 | `x-ui.chart-card`, `x-ui.chart-columns`, `x-ui.chart-bars`, `x-ui.chart-donut`, `x-ui.chart-line` | `title`, `subtitle` / `chart`, `label` | inline SVG charts from `ReportChartPresenter`; `role="img"` with every value in the label |
@@ -522,7 +558,7 @@ mockup's single-path icons). Components never query.
   they exist without JavaScript; `toast.js` slides them in and out (success hides after 4.2s, hover or focus
   pauses it). Live notifications use the same toast (`showToast()` from `notification-live.js`).
 - Confirm dialog: `confirm-dialog.js` stops a `data-confirm` form, opens the dialog, and submits the same form
-  on Confirm. A hidden field with `data-confirm-value` gets its value only on Confirm, so a confirmation the
+  on Confirm. `data-confirm-from="#select"` takes the texts from the chosen option (residency decisions). A hidden field with `data-confirm-value` gets its value only on Confirm, so a confirmation the
   server requires (`confirm_mark_missed`, `confirm_office_cancel`, `confirm_deactivate`) is given in the
   dialog; a `<noscript>` checkbox asks for it without JavaScript. Every destructive Admin action uses it:
   deactivate/reactivate account, close a day, turn off a session with bookings, reject, mark as missed and
