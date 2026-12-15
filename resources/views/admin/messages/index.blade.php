@@ -24,7 +24,7 @@
                         <p class="msg-thread-excerpt">{{ $row['excerpt'] }}</p>
                     </div>
                     <div class="msg-thread-state">
-                        <time datetime="{{ $row['time']->toIso8601String() }}">{{ $row['time']->format('M j, g:i A') }}</time>
+                        <time datetime="{{ $row['iso'] }}">{{ $row['time'] }}</time>
                         @if($row['unread'] > 0)<x-ui.badge tone="danger" icon="bell">{{ $row['unread'] }} unread</x-ui.badge>@endif
                         @if($row['awaiting'])
                             <x-ui.badge tone="warn" icon="clock">Awaiting reply</x-ui.badge>

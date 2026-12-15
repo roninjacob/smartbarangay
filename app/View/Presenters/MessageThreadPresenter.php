@@ -8,16 +8,21 @@ use App\Models\MessageThread;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Services\MessageThreads;
+use App\Support\ManilaDay;
 use App\Support\MessageText;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
  * One conversation as one side sees it. Residents see office messages as "Barangay Calayo Office"; only admins see
- * which admin wrote. The page and the live update (toArray rows) use the same values. Runs no queries.
+ * which admin wrote. The live update sends the same rows; message-thread.js continues the grouping. Runs no queries.
  */
 final class MessageThreadPresenter
 {
     public const OFFICE = 'Barangay Calayo Office';
+
+    /** Messages of one sender share a name and time when they are this close to the first of them. */
+    public const GROUP_MINUTES = 5;
 
     /** @param  Collection<int, Message>  $messages  oldest first, with their sender when an admin reads them */
     public function __construct(
@@ -106,7 +111,7 @@ final class MessageThreadPresenter
         return (int) ($this->messages->last()?->id ?? 0);
     }
 
-    /** @return list<array{id: int, mine: bool, new: bool, author: string, time: string, iso: string, parts: list<array{text: string, href: ?string}>}> */
+    /** @return list<array{id: int, mine: bool, new: bool, author: string, time: string, iso: string, day: string, parts: list<array{text: string, href: ?string}>}> */
     public function rows(): array
     {
         return $this->messages->map(fn (Message $message) => [
@@ -114,18 +119,43 @@ final class MessageThreadPresenter
             'mine' => $message->from_office === $this->isOffice(),
             'new' => $this->isNew($message),
             'author' => $this->author($message),
-            'time' => $message->sent_at->timezone('Asia/Manila')->format('M j, Y, g:i A'),
+            'time' => $message->sent_at->timezone('Asia/Manila')->format('g:i A'),
+            'day' => ManilaDay::key($message->sent_at),
             'iso' => $message->sent_at->toIso8601String(),
             'parts' => MessageText::parts($message->body),
         ])->values()->all();
     }
 
+    /**
+     * The rows as the page shows them: "day" starts a new day, "head" starts a group with its name and time, and
+     * "group" is when that group started.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function groupedRows(): array
+    {
+        $previous = null;
+
+        return array_map(function (array $row) use (&$previous) {
+            $sent = CarbonImmutable::parse($row['iso']);
+            $newDay = $previous === null || $previous['day'] !== $row['day'];
+            $head = $newDay || $previous['author'] !== $row['author']
+                || $sent->greaterThan(CarbonImmutable::parse($previous['group'])->addMinutes(self::GROUP_MINUTES));
+
+            return $previous = [...$row, 'head' => $head, 'group' => $head ? $row['iso'] : $previous['group'],
+                'dayLabel' => $newDay ? ManilaDay::label($sent) : null];
+        }, $this->rows());
+    }
+
     private function author(Message $message): string
     {
+        if ($message->sender_id === $this->viewer->id) {
+            return 'You';
+        }
         if ($message->from_office) {
             return $this->isOffice() ? self::OFFICE.' · '.($message->sender?->name ?? 'Former account') : self::OFFICE;
         }
 
-        return $this->isOffice() ? $this->resident->name : 'You';
+        return $this->resident->name;
     }
 }

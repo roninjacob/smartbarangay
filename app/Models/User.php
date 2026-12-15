@@ -96,6 +96,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(MessageThread::class);
     }
 
+    /** Conversations that wait for this person: the number on the Messages menu item. */
+    public function waitingConversations(): int
+    {
+        return $this->role === UserRole::Admin ? MessageThread::needsOffice()->count()
+            : $this->messageThreads()->unreadBy(UserRole::Resident)->count();
+    }
+
     /** The conversation about one of this resident's requests, or about their residency; null before the first message. */
     public function messageThread(?Reservation $reservation): ?MessageThread
     {

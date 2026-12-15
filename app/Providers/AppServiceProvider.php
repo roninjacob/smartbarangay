@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Mail\BrandedEmail;
 use App\Services\IdleSession;
+use App\Services\MessageThreads;
 use App\Support\DayPart;
 use App\Support\EmailContent;
 use App\View\Composers\AttentionComposer;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -66,6 +68,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('session-activity', fn (Request $request) => Limit::perMinute(60)->by('session-activity:'.$request->user()->id));
         // Open conversations ask for new messages every 30 seconds, in every open tab.
         RateLimiter::for('message-updates', fn (Request $request) => Limit::perMinute(60)->by('message-updates:'.$request->user()->id));
+        // All conversations together; each conversation also has its own limit (MessageThreads).
+        RateLimiter::for('message-send', fn (Request $request) => Limit::perMinute(30)->by('message-send:'.$request->user()->id)
+            ->response(fn (Request $request, array $headers) => throw ValidationException::withMessages(['body' => MessageThreads::waitMessage((int) ($headers['Retry-After'] ?? 60))])));
         // One password rule for registration, reset and change password.
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
         RateLimiter::for('password-change', fn (Request $request) => Limit::perMinute(5)->by('password-change:'.$request->user()->id));

@@ -53,6 +53,17 @@ class ResidentEmails
         }
     }
 
+    /** Essential: after a deactivation the resident cannot sign in, so this email is the only notice. */
+    public function accountStatus(User $resident, bool $active): void
+    {
+        $this->send($resident, $active
+            ? new EmailContent('Your SmartBarangay account is active again', $this->hello($resident),
+                ['Your SmartBarangay account is active again. You can sign in and use it as before.'], action: 'Sign in', url: route('login'))
+            : new EmailContent('Your SmartBarangay account was deactivated', $this->hello($resident),
+                ['Your SmartBarangay account was deactivated. Please contact the Barangay Calayo office.'],
+                closing: ['You cannot sign in while the account is deactivated. Your existing requests and records are kept.']));
+    }
+
     public function readyForPickup(Reservation $reservation): void
     {
         $this->send($reservation->user, new EmailContent('Your '.$reservation->service->name.' is ready for pickup', $this->hello($reservation->user),

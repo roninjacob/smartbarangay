@@ -116,12 +116,13 @@ class UserController extends Controller
             // Authorization fields stay guarded against mass assignment. Only this approved action may change active status.
             $audit = app(ConfigurationAudit::class);
             $old = $audit->values($resident);
-            $reactivated = ! $resident->is_active && (bool) $data['is_active'];
+            $changed = $resident->is_active !== (bool) $data['is_active'];
             $resident->is_active = (bool) $data['is_active'];
             $resident->save();
             $audit->record($request->user(), $resident, 'updated', $old, $audit->values($resident));
-            if ($reactivated) {
-                app(AccountNotifications::class)->reactivated($resident);
+            if ($changed) {
+                $notifications = app(AccountNotifications::class);
+                $resident->is_active ? $notifications->reactivated($resident) : $notifications->deactivated($resident);
             }
         });
 

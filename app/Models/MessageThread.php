@@ -57,6 +57,12 @@ class MessageThread extends Model
         return $side === UserRole::Admin ? 'office_read_id' : 'resident_read_id';
     }
 
+    /** The page where the resident reads and answers this conversation. */
+    public function residentUrl(): string
+    {
+        return ($this->reservation_id ? route('resident.reservations.show', $this->reservation_id) : route('resident.profile.edit')).'#messages';
+    }
+
     /** Request threads close with their request; the residency thread stays open. */
     public function isOpen(): bool
     {
@@ -110,6 +116,13 @@ class MessageThread extends Model
     public static function filterCounts(): array
     {
         return array_map(fn (string $filter) => self::query()->inboxFilter($filter)->count(), array_combine(array_keys(self::FILTERS), array_keys(self::FILTERS)));
+    }
+
+    /** The resident's Messages page: unread first, then the newest activity. */
+    public function scopeResidentOrder(Builder $query): Builder
+    {
+        return $query->orderByRaw('CASE WHEN last_from_office = 1 AND last_message_id > resident_read_id THEN 0 ELSE 1 END')
+            ->orderByDesc('last_message_id');
     }
 
     /** Unread first, then awaiting a reply, then the rest; newest message first inside each group. */

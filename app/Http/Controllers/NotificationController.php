@@ -12,6 +12,7 @@ use App\Services\MessageNotifications;
 use App\Services\NotificationStore;
 use App\Services\ReservationNotifications;
 use App\Services\ScheduledNotifications;
+use App\View\Composers\AttentionComposer;
 use App\View\Presenters\NotificationFeedPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -42,7 +43,7 @@ class NotificationController extends Controller
         ]);
     }
 
-    /** Live-update summary: unread count and the 5 newest unread items. No other personal data. */
+    /** Live-update summary: unread count, the 5 newest unread items and the Messages menu number. No other personal data. */
     public function summary(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -56,7 +57,8 @@ class NotificationController extends Controller
                 'reservation_id' => ! in_array($notification->type, MessageNotifications::TYPES, true) && is_int($notification->data['reservation_id'] ?? null) ? $notification->data['reservation_id'] : null,
             ])->values();
 
-        return response()->json(['unread' => $user->unreadNotifications()->count(), 'items' => $items])
+        return response()->json(['unread' => $user->unreadNotifications()->count(), 'items' => $items,
+            'messages' => ['count' => $user->waitingConversations(), 'label' => AttentionComposer::MESSAGES_LABEL[$user->role->value]]])
             ->header('Cache-Control', 'private, no-store');
     }
 

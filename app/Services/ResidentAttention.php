@@ -6,7 +6,6 @@ use App\Enums\ReservationStatus;
 use App\Enums\ResidencyCorrectionField;
 use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
-use App\Models\MessageThread;
 use App\Models\User;
 use App\Support\AttentionItem;
 use Carbon\CarbonImmutable;
@@ -87,11 +86,7 @@ class ResidentAttention
         $count = $threads->count();
 
         return [new AttentionItem('messages', $count > 1 ? 'New messages from the office' : 'New message from the office', $count, AttentionItem::ACTION,
-            'The barangay office wrote to you. Read it and reply if needed.', $this->threadUrl($threads->first()), 'Read message', 'mail', showCount: $count > 1)];
-    }
-
-    private function threadUrl(?MessageThread $thread): string
-    {
-        return ($thread?->reservation_id ? route('resident.reservations.show', $thread->reservation_id) : route('resident.profile.edit')).'#messages';
+            'The barangay office wrote to you. Read it and reply if needed.',
+            $count > 1 ? route('resident.messages.index') : (string) $threads->first()?->residentUrl(), $count > 1 ? 'Open messages' : 'Read message', 'mail', showCount: $count > 1)];
     }
 }

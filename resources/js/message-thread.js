@@ -1,51 +1,89 @@
 import { leaveIfSignedOut } from './idle-timeout';
-import { messagesToAdd, ownSiteLink, remainingText } from './message-thread-helpers';
+import { bodyState, dayLabel, isNearBottom, isSendShortcut, manilaDay, messagesToAdd, ownSiteLink, startsGroup } from './message-thread-helpers';
 import { createPoller } from './notification-live-helpers';
 
-// An open conversation: asks for newer messages every 30 seconds while the page is visible, and counts characters.
-// Message text is only ever written as text nodes.
+// An open conversation: asks for newer messages every 30 seconds while the page is visible, keeps the newest message in
+// view, and helps with the text box. Message text is only ever written as text nodes.
 const card = document.querySelector('[data-message-thread]');
 
 if (card) {
     const list = card.querySelector('[data-message-list]');
-    const body = card.querySelector('[data-message-body]');
-    const count = card.querySelector('[data-message-count]');
+    const jump = card.querySelector('[data-message-jump]');
     let lastId = Number(card.dataset.lastId) || 0;
 
-    const row = (message) => {
-        const item = document.createElement('li');
-        item.className = `msg${message.mine ? ' is-mine' : ' is-new'}`;
-        const meta = document.createElement('p');
-        meta.className = 'msg-meta';
-        const author = document.createElement('b');
-        author.textContent = message.author;
-        const time = document.createElement('time');
-        time.dateTime = message.iso;
-        time.textContent = message.time;
-        meta.append(author, ' ', time);
-        const text = document.createElement('p');
-        text.className = 'msg-body';
+    const element = (tag, className, text) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+
+        return node;
+    };
+
+    const toNewest = (smooth = false) => {
+        const calm = !smooth || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        list.scrollTo({ top: list.scrollHeight, behavior: calm ? 'auto' : 'smooth' });
+        jump.hidden = true;
+    };
+
+    const add = (message) => {
+        const previous = [...list.querySelectorAll('[data-message-id]')].pop()?.dataset;
+        if (previous?.day !== message.day) {
+            const day = element('li', 'msg-day');
+            day.dataset.messageDay = message.day;
+            day.append(element('span', '', dayLabel(message.day, manilaDay(new Date()))));
+            list.append(day);
+        }
+        const head = startsGroup(previous, message);
+        const item = element('li', `msg${message.mine ? ' is-mine' : ' is-new'}${head ? ' is-head' : ''}`);
+        item.title = message.time;
+        Object.assign(item.dataset, { messageId: message.id, author: message.author, group: head ? message.iso : previous.group, day: message.day });
+        if (head) {
+            const time = element('time', '', message.time);
+            time.dateTime = message.iso;
+            const meta = element('p', 'msg-meta');
+            meta.append(element('b', '', message.author), ' ', time);
+            item.append(meta);
+        }
+        const text = element('p', 'msg-body');
         message.parts.forEach((part) => {
             const href = part.href ? ownSiteLink(part.href, window.location.origin) : null;
             if (!href) {
                 text.append(String(part.text));
                 return;
             }
-            const link = document.createElement('a');
+            const link = element('a', '', part.text);
             link.href = href;
             link.rel = 'noopener';
-            link.textContent = part.text;
             text.append(link);
         });
-        item.append(meta, text);
-
-        return item;
+        item.append(text);
+        list.append(item);
     };
 
-    list.scrollTop = list.scrollHeight;
-    if (body && count) {
-        const update = () => { count.textContent = remainingText(body.value.length, body.maxLength); };
+    toNewest();
+    jump.addEventListener('click', () => { toNewest(true); list.focus({ preventScroll: true }); });
+    list.addEventListener('scroll', () => { if (isNearBottom(list)) jump.hidden = true; }, { passive: true });
+
+    const form = card.querySelector('[data-message-form]');
+    if (form) {
+        const body = form.querySelector('[data-message-body]');
+        const send = form.querySelector('[data-message-send]');
+        const count = form.querySelector('[data-message-count]');
+        const update = () => {
+            const state = bodyState(body.value, body.maxLength);
+            count.textContent = state.label;
+            count.classList.toggle('is-near', state.near);
+            // forms.js keeps the button disabled while the message is being sent.
+            if (form.dataset.busy !== '1') send.disabled = state.empty;
+        };
+        count.hidden = false;
         body.addEventListener('input', update);
+        window.addEventListener('pageshow', update);
+        body.addEventListener('keydown', (event) => {
+            if (!isSendShortcut(event)) return;
+            event.preventDefault();
+            if (!send.disabled) form.requestSubmit(send);
+        });
         update();
     }
 
@@ -63,13 +101,20 @@ if (card) {
             return response.json();
         },
         onSummary(update) {
-            messagesToAdd(update?.messages, lastId).forEach((message) => {
+            // A page left open past midnight: "Today" becomes "Yesterday".
+            const today = manilaDay(new Date());
+            list.querySelectorAll('[data-message-day]').forEach((day) => { day.firstElementChild.textContent = dayLabel(day.dataset.messageDay, today); });
+            const fresh = messagesToAdd(update?.messages, lastId);
+            if (fresh.length) {
+                const follow = list.hidden || isNearBottom(list);
                 list.hidden = false;
                 card.querySelector('[data-message-empty]').hidden = true;
-                list.append(row(message));
-                lastId = message.id;
-                list.scrollTop = list.scrollHeight;
-            });
+                fresh.forEach(add);
+                lastId = fresh[fresh.length - 1].id;
+                // Someone reading older messages is not pulled away from them.
+                if (follow) toNewest(true);
+                else jump.hidden = false;
+            }
             if (update?.open === false) {
                 card.querySelector('[data-message-form]')?.remove();
                 card.querySelector('[data-message-closed]').hidden = false;

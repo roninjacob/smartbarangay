@@ -74,6 +74,25 @@ function updateBell(count) {
     if (heading) heading.textContent = `${count} unread`;
 }
 
+/** The number on the Messages menu item, the same markup as components/app-navigation. */
+function updateMessagesBadge({ count, label } = {}) {
+    const link = document.querySelector('[data-nav-live="messages"]');
+    if (!link || !Number.isInteger(count)) return;
+    link.querySelector('[data-nav-badge]')?.remove();
+    if (count < 1) return;
+    const badge = document.createElement('span');
+    badge.className = 'app-nav-badge';
+    badge.dataset.navBadge = '';
+    const number = document.createElement('span');
+    number.setAttribute('aria-hidden', 'true');
+    number.textContent = badgeLabel(count);
+    const words = document.createElement('span');
+    words.className = 'visually-hidden';
+    words.textContent = `, ${count} ${label ?? ''}`;
+    badge.append(number, words);
+    link.append(badge);
+}
+
 if (root && root.dataset.summaryUrl) {
     let since = root.dataset.since;
     const seen = new Set();
@@ -95,6 +114,7 @@ if (root && root.dataset.summaryUrl) {
         onSummary(summary) {
             const count = Number.isInteger(summary?.unread) ? summary.unread : 0;
             updateBell(count);
+            updateMessagesBadge(summary?.messages);
             const fresh = newItems(summary?.items, since, seen);
             fresh.forEach((item) => seen.add(item.id));
             toastPlan(fresh).forEach(queueToast);

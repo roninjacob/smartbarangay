@@ -53,6 +53,14 @@ class MessageThreads
         });
     }
 
+    public static function waitMessage(int $seconds): string
+    {
+        $minutes = max(1, (int) ceil($seconds / 60));
+
+        return 'You sent many messages in a short time. Please wait about '.$minutes.' '.($minutes === 1 ? 'minute' : 'minutes')
+            .', then send this one again. Your text is still in the box.';
+    }
+
     /** Marks everything up to the newest message as read by this viewer's side, with its notifications. */
     public function markRead(?MessageThread $thread, User $viewer): void
     {
@@ -81,8 +89,7 @@ class MessageThreads
         $thread = MessageThread::lockForUpdate()->findOrFail($thread->id);
         $limit = 'messages:'.$sender->id.':'.$thread->id;
         if (! RateLimiter::attempt($limit, self::MAX_MESSAGES, fn () => true, self::WINDOW_MINUTES * 60)) {
-            throw ValidationException::withMessages(['body' => 'You sent many messages in a short time. Please wait '
-                .max(1, (int) ceil(RateLimiter::availableIn($limit) / 60)).' minute(s) before sending another one.']);
+            throw ValidationException::withMessages(['body' => self::waitMessage(RateLimiter::availableIn($limit))]);
         }
         $message = (new Message)->forceFill(['message_thread_id' => $thread->id, 'sender_id' => $sender->id,
             'from_office' => $office, 'body' => $body, 'sent_at' => now('UTC')]);

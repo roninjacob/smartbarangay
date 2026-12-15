@@ -14,7 +14,7 @@ use LogicException;
 
 /**
  * Account and residency notifications, stored by NotificationStore inside the business transaction. Residency
- * decisions also go out by email (ResidentEmails, after the transaction commits).
+ * decisions and account status changes also go out by email (ResidentEmails, after the transaction commits).
  */
 class AccountNotifications
 {
@@ -110,12 +110,20 @@ class AccountNotifications
             $resident->name.($again ? ' asks the office to review their rejected residency again.' : ' corrected their profile and submitted it for review.'));
     }
 
-    /** An admin reactivated a resident account. Deactivation sends nothing (the resident cannot sign in). */
+    /** An admin deactivated a resident account. Email only: the resident cannot sign in to see an in-app notice. */
+    public function deactivated(User $resident): void
+    {
+        $this->guard($resident);
+        $this->emails->accountStatus($resident, false);
+    }
+
+    /** An admin reactivated a resident account. */
     public function reactivated(User $resident): void
     {
         $this->guard($resident);
         $this->store->put($resident, 'account:reactivated:'.$resident->id.':'.now('UTC')->format('YmdHisu'), self::RESIDENT_ACCOUNT_REACTIVATED,
             'success', 'Account Reactivated', 'Your account was reactivated. You can sign in and use SmartBarangay again.');
+        $this->emails->accountStatus($resident, true);
     }
 
     /** A resident changed their contact number. Informational: no approval, and the number itself is not included. */

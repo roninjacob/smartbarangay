@@ -760,16 +760,30 @@ tr:hover .recent-open .app-icon {
 }
 
 /* ---------- Messages (08D): one conversation, its card on a page, and the admin list of conversations ---------- */
-.msg-list { display: grid; gap: 12px; max-height: 420px; margin: 0 0 16px; padding: 4px; overflow-y: auto; list-style: none; }
-.msg { justify-self: start; max-width: min(88%, 560px); padding: 10px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius) var(--ds-radius) var(--ds-radius) 4px; background: var(--ds-soft); }
-.msg.is-mine { justify-self: end; border-color: var(--ds-tint-border); border-radius: var(--ds-radius) var(--ds-radius) 4px; background: var(--ds-tint); }
-.msg.is-new { border-color: color-mix(in srgb, var(--ds-accent) 55%, transparent); background: var(--ds-accent-tint); }
+.msg-scroll { position: relative; margin: 0 0 16px; }
+.msg-list { display: grid; gap: 4px; max-height: 420px; margin: 0; padding: 4px; overflow-y: auto; list-style: none; }
+.msg-day { display: flex; align-items: center; gap: 12px; margin: 12px 0 2px; color: var(--ds-muted); font-size: 12.5px; font-weight: 700; }
+.msg-day:first-child { margin-top: 0; }
+.msg-day::before, .msg-day::after { content: ""; flex: 1; height: 1px; background: var(--ds-border); }
+.msg { justify-self: start; max-width: min(88%, 560px); padding: 8px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius); background: var(--ds-soft); }
+.msg.is-head { margin-top: 8px; border-top-left-radius: 4px; }
+.msg.is-new { border-color: color-mix(in srgb, var(--ds-accent) 65%, transparent); box-shadow: inset 3px 0 0 var(--ds-accent); }
 .msg-meta { margin: 0 0 2px; color: var(--ds-muted); font-size: 12.5px; }
 .msg-meta b { color: var(--ds-ink); font-weight: 700; }
 .msg-body { margin: 0; color: var(--ds-text); font-size: 14.5px; overflow-wrap: anywhere; white-space: pre-line; }
+.msg.is-mine { justify-self: end; border-color: transparent; background: var(--ds-solid); }
+.msg.is-mine.is-head { border-top-left-radius: var(--ds-radius); border-top-right-radius: 4px; }
+.msg.is-mine .msg-meta, .msg.is-mine .msg-meta b, .msg.is-mine .msg-body, .msg.is-mine .msg-body a { color: var(--ds-on-solid); }
+.msg-jump { position: absolute; bottom: 10px; left: 50%; min-height: 44px; padding: 0 18px; transform: translateX(-50%); border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-pill); background: var(--ds-surface); box-shadow: var(--ds-shadow-md, 0 8px 20px rgb(20 33 61 / .18)); color: var(--ds-primary); font-size: 14px; font-weight: 700; }
+.msg-jump:hover { background: var(--ds-tint); }
+.msg-jump:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 2px; }
+.msg-jump[hidden] { display: none; }
 .msg-form { padding-top: 14px; border-top: 1px dashed var(--ds-border); }
 .msg-form-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-top: 10px; }
-.msg-form-foot .form-text { margin: 0; }
+.msg-form-foot .form-text { flex: 1 1 200px; margin: 0; }
+.msg-count { color: var(--ds-muted); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.msg-count.is-near { color: var(--ds-danger-text); }
+@media (hover: none) { .msg-keys { display: none; } }
 .msg-form-foot .btn, .msg-handled .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .msg-card .btn .app-icon { width: 16px; height: 16px; }
 .msg-handled { margin-top: 8px; }
@@ -792,6 +806,10 @@ tr:hover .recent-open .app-icon {
 .msg-thread-about { display: flex; align-items: center; gap: 6px; margin: 2px 0; color: var(--ds-muted); font-size: 13px; font-weight: 600; }
 .msg-thread-about .app-icon { width: 15px; height: 15px; flex: 0 0 15px; }
 .msg-thread-excerpt { margin: 0; color: var(--ds-text); font-size: 14px; }
+.msg-thread-excerpt.is-one-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg-thread-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ds-tint); color: var(--ds-primary); }
+.msg-thread-icon .app-icon { width: 20px; height: 20px; }
+.msg-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .msg-thread.is-unread .msg-thread-excerpt { color: var(--ds-ink); font-weight: 600; }
 .msg-thread-state { display: grid; justify-items: end; gap: 6px; }
 .msg-thread-state time { color: var(--ds-muted); font-size: 12.5px; }
