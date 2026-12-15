@@ -12,7 +12,9 @@ use App\Models\Service;
 use App\Models\User;
 use App\Services\DocumentTemplateConfiguration;
 use App\Services\GeneratedReservationDocuments;
+use App\Services\NotificationStore;
 use App\Services\ReservationNotifications;
+use App\Services\ResidentEmails;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -210,7 +212,7 @@ class EndToEndWorkflowIntegrityTest extends TestCase
 
     private function failAfterNotification(): void
     {
-        $this->app->bind(ReservationNotifications::class, fn () => new class extends ReservationNotifications
+        $this->app->bind(ReservationNotifications::class, fn ($app) => new class($app->make(NotificationStore::class), $app->make(ResidentEmails::class)) extends ReservationNotifications
         {
             public function record(string $event, Reservation $reservation, ?Model $source = null): void
             {

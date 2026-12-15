@@ -82,9 +82,10 @@ class ResidentRequestStatusTest extends TestCase
             ->assertSee('Nov 1, 2026')->assertSee('9:00 AM – 10:00 AM')
             ->assertHeader('Cache-Control', 'no-store, private');
         $selects = array_filter(DB::getQueryLog(), fn ($query) => str_starts_with(strtolower($query['query']), 'select'));
-        $this->assertCount(2, array_filter($selects, fn ($query) => str_contains($query['query'], '"notifications"')));
+        $this->assertCount(3, array_filter($selects, fn ($query) => str_contains($query['query'], '"notifications"')));
         // Same bound as the My Requests list: page, total, status counts for the chips, services, schedules, office hours.
-        $this->assertLessThanOrEqual(6, count($selects) - 2);
+        // Prompt 08D: the important updates pop-up, the My Requests badge and unread messages per request (6 -> 8).
+        $this->assertLessThanOrEqual(8, count($selects) - 3);
         DB::disableQueryLog();
         $this->get('/resident/reservations?page=2')->assertSee('My Service 01')->assertDontSee('My Service 11');
         $this->get('/resident/reservations?page=99')->assertSee('No requests on this page');

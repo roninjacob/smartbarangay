@@ -117,7 +117,7 @@ class AccountsNoticesTest extends TestCase
     {
         return [
             'approved' => ['approved', null, 'Your Barangay Calayo residency is approved. You can now submit document requests.'],
-            'needs correction' => ['needs_correction', 'Please fix your street.', 'The barangay office asked you to correct your profile. Open your profile to see the message.'],
+            'needs correction' => ['needs_correction', 'Please fix your street.', 'The barangay office asked you to correct your profile. Open your profile, correct it, then choose "Submit for review".'],
             'rejected' => ['rejected', 'Not in our records.', 'Your residency in Barangay Calayo was not approved. Open your profile to see the message from the office.'],
         ];
     }
@@ -156,11 +156,12 @@ class AccountsNoticesTest extends TestCase
         $this->assertSame('Maria Changed changed their profile and is waiting for residency review.',
             $this->admin->notifications()->where('type', AccountNotifications::ADMIN_RESIDENT_REVIEW)->sole()->data['message']);
 
-        // Pending now: no note, and further edits do not notify again.
+        // Pending now: no note. Prompt 08D: further edits tell the admins once more per review round, and never the resident.
         $this->get(route('resident.profile.edit'))->assertOk()->assertDontSee('data-residency-reset-note', false);
         $this->put(route('resident.profile.update'), $this->identity(['last_name' => 'Again']))->assertSessionHasNoErrors();
+        $this->put(route('resident.profile.update'), $this->identity(['last_name' => 'Third']))->assertSessionHasNoErrors();
         $this->assertSame(1, $resident->notifications()->count());
-        $this->assertSame(1, $this->admin->notifications()->count());
+        $this->assertSame(['Profile Updated While in Review', 'Residency Review Needed'], $this->admin->notifications()->get()->pluck('data.title')->sort()->values()->all());
     }
 
     public function test_non_identity_edit_does_not_reset_or_notify(): void
@@ -181,8 +182,8 @@ class AccountsNoticesTest extends TestCase
         return [
             'approved' => [ResidencyStatus::Approved, 'You can submit new barangay document requests.'],
             'pending' => [ResidencyStatus::Pending, 'Waiting for the barangay office to review your residency. You can update your profile and track your requests.'],
-            'needs correction' => [ResidencyStatus::NeedsCorrection, 'The office asked you to correct your profile. Update it, and it will be reviewed again.'],
-            'rejected' => [ResidencyStatus::Rejected, 'Your residency was not approved. Contact the Barangay Calayo office if you think this is a mistake.'],
+            'needs correction' => [ResidencyStatus::NeedsCorrection, 'The office asked you to correct your profile. Update it, then choose "Submit for review".'],
+            'rejected' => [ResidencyStatus::Rejected, 'Your residency was not approved, so you cannot submit new requests. You can ask the office to review it again.'],
         ];
     }
 

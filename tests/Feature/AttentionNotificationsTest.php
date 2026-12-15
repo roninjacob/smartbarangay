@@ -16,6 +16,7 @@ use App\Models\Sitio;
 use App\Models\User;
 use App\Services\AccountNotifications;
 use App\Services\AdminAttention;
+use App\Services\MessageNotifications;
 use App\Services\ReservationNotifications;
 use App\Services\ScheduledNotifications;
 use App\Support\AttentionItem;
@@ -250,7 +251,8 @@ class AttentionNotificationsTest extends TestCase
         // Prompt 06B: the redesigned dashboard reads this month's requests, today's sessions and today's agenda
         // (with its resident, service, slot and arrival) instead of the recent list and resident total (30 -> 31).
         // Prompt 08B: one more attention count, "Past appointment, not ready" (31 -> 32).
-        $this->assertLessThanOrEqual(32, $small);
+        // Prompt 08D: four more counts (messages, resubmitted, requests of rejected and of deactivated residents) (32 -> 36).
+        $this->assertLessThanOrEqual(36, $small);
     }
 
     // 3. Login popup
@@ -348,7 +350,7 @@ class AttentionNotificationsTest extends TestCase
     public function test_every_notification_type_has_exactly_one_category(): void
     {
         $types = [...ReservationNotifications::typesFor($this->admin), ...ReservationNotifications::typesFor($this->resident()),
-            ...AccountNotifications::RESIDENT_TYPES, ...AccountNotifications::ADMIN_TYPES,
+            ...AccountNotifications::RESIDENT_TYPES, ...AccountNotifications::ADMIN_TYPES, ...MessageNotifications::TYPES,
             ScheduledNotifications::ADMIN_DAILY_SUMMARY, ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER, ScheduledNotifications::RESIDENT_PICKUP_REMINDER];
         foreach (array_unique($types) as $type) {
             $matches = array_filter(NotificationCategory::cases(), fn ($category) => in_array($type, $category->types(), true));
@@ -356,7 +358,7 @@ class AttentionNotificationsTest extends TestCase
         }
         $this->assertSame(NotificationCategory::Followups, NotificationCategory::forType('admin.cancellation_requested'));
         $this->assertSame(NotificationCategory::System, NotificationCategory::forType(ScheduledNotifications::ADMIN_DAILY_SUMMARY));
-        $this->assertSame(['Reservations', 'Accounts', 'Follow-ups', 'System'], array_map(fn ($c) => $c->label(), NotificationCategory::cases()));
+        $this->assertSame(['Reservations', 'Accounts', 'Messages', 'Follow-ups', 'System'], array_map(fn ($c) => $c->label(), NotificationCategory::cases()));
     }
 
     public function test_notifications_page_filters_by_category_and_keeps_all_and_unread(): void
@@ -524,7 +526,7 @@ class AttentionNotificationsTest extends TestCase
         $review->forceFill(['user_id' => $correction->id, 'reviewed_by' => $this->admin->id, 'from_status' => ResidencyStatus::Pending,
             'to_status' => ResidencyStatus::NeedsCorrection, 'resident_message' => 'Please add your house number.', 'reviewed_at' => now('UTC')])->save();
         $this->signIn($correction)->get(route('resident.home'))->assertOk()->assertSee('Profile corrections requested')
-            ->assertSee('Please add your house number.')->assertSee('Update profile')->assertSee('Choose your sitio')
+            ->assertSee('Please add your house number.')->assertSee('Correct my profile')->assertSee('Choose your sitio')
             ->assertSee('Choose your sitio in your profile so your address is complete.')->assertDontSee('Pending residency review');
 
         $pending = $this->resident(['residency_status' => ResidencyStatus::Pending]);

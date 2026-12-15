@@ -280,17 +280,20 @@ class ReservationNotificationsTest extends TestCase
         $this->assertDatabaseCount('reservation_status_histories', 0);
     }
 
-    public function test_qr_verification_and_checkin_are_silent_and_do_not_consume_qr(): void
+    public function test_qr_verification_is_silent_and_checkin_tells_the_resident_without_consuming_the_qr(): void
     {
         $r = $this->fixture('ready_for_pickup');
         $admin = $this->user(UserRole::Admin);
         $ticket = app(QrTicketIssuer::class)->issue($r);
         $this->actingAs($admin)->postJson('/admin/qr-verification', ['payload' => $ticket->encodedPayload()])->assertJsonPath('valid', true);
         $this->postJson('/admin/qr-verification', ['payload' => 'invalid'])->assertJsonPath('valid', false);
+        $this->assertDatabaseCount('notifications', 0);
         app(CheckInReservations::class)->record($r, $admin, app(CheckInReservations::class)->evidence($ticket, $admin));
         $this->get(route('admin.reservations.show', $r))->assertOk();
         $this->get(route('admin.activity-log.index'))->assertOk();
-        $this->assertDatabaseCount('notifications', 0);
+        // Prompt 08D: check-in is no longer silent; the resident gets one in-app notice.
+        $this->assertSame(ReservationNotifications::RESIDENT_CHECKED_IN, $r->user->notifications()->sole()->type);
+        $this->assertDatabaseCount('notifications', 1);
         $this->assertDatabaseCount('checkin_logs', 1);
         $this->assertNull($ticket->fresh()->used_at);
         $this->assertSame('ready_for_pickup', $r->fresh()->status->value);

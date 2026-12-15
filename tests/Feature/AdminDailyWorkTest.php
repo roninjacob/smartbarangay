@@ -350,9 +350,12 @@ class AdminDailyWorkTest extends TestCase
         [$dashboard, $list, $details] = $small;
         // Every query of the request (session user, navigation badges, attention items, notifications included).
         // Prompt 08B: one more attention count, "Past appointment, not ready" (30 -> 31).
-        $this->assertLessThanOrEqual(31, $dashboard);
-        $this->assertLessThanOrEqual(13, $list);
+        // Prompt 08D: messages, resubmitted, and requests of rejected and of deactivated residents (31 -> 35).
+        $this->assertLessThanOrEqual(35, $dashboard);
+        // Prompt 08D: the Messages badge and unread messages per listed request (13 -> 15).
+        $this->assertLessThanOrEqual(15, $list);
         // Prompt 08B: "Close without release" checks payment, certificate and arrival; the ready time is read once more (32 -> 36).
-        $this->assertLessThanOrEqual(36, $details);
+        // Prompt 08D: the Messages badge and the conversation of this request (36 -> 38).
+        $this->assertLessThanOrEqual(38, $details);
     }
 }

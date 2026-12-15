@@ -9,7 +9,9 @@ use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\ConfigurationAudit;
+use App\Services\NotificationStore;
 use App\Services\ReservationNotifications;
+use App\Services\ResidentEmails;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -122,7 +124,7 @@ class ReservationCapacityIntegrityTest extends TestCase
         $slot = $this->slot(1);
         $service = Service::create(['name' => 'Synthetic rollback', 'fee_amount' => '0.00']);
         $token = $this->prepare(User::factory()->residencyApproved()->create(['role' => UserRole::Resident, 'is_active' => true]), $service, $slot);
-        $this->app->bind(ReservationNotifications::class, fn () => new class extends ReservationNotifications
+        $this->app->bind(ReservationNotifications::class, fn ($app) => new class($app->make(NotificationStore::class), $app->make(ResidentEmails::class)) extends ReservationNotifications
         {
             public function record(string $event, Reservation $reservation, ?Model $source = null): void
             {
