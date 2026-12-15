@@ -44,26 +44,26 @@
 
     <div class="rq-grid">
         <div class="rq-main">
-            <x-ui.card title="Profile and residency" heading-id="residency-review-heading" class="rq-card" data-reveal>
+            <x-ui.card icon="account" title="Profile and residency" heading-id="residency-review-heading" class="rq-card" data-reveal>
                 <p class="app-note">{{ $resident->residency_status->label() }}. Review the resident's information and supporting evidence through your office procedure.</p>
-                <dl class="rv-facts">
-                    <div><dt>Birthdate</dt><dd>{{ $resident->profile?->birthdate?->format('F j, Y') ?: 'Not provided' }}</dd></div>
+                <dl class="rv-facts is-tiles">
                     @if($resident->hasStructuredName())
-                        <div><dt>First name</dt><dd>{{ $resident->first_name }}</dd></div>
-                        <div><dt>Middle name</dt><dd>{{ $resident->middle_name ?: 'Not provided' }}</dd></div>
-                        <div><dt>Last name</dt><dd>{{ $resident->last_name }}</dd></div>
-                        <div><dt>Suffix</dt><dd>{{ $resident->suffix ?: 'Not provided' }}</dd></div>
+                        <div><x-app-icon name="account"/><dt>First name</dt><dd @class(['is-blank' => blank($resident->first_name)])>{{ $resident->first_name ?: 'Not provided' }}</dd></div>
+                        <div><x-app-icon name="account"/><dt>Middle name</dt><dd @class(['is-blank' => blank($resident->middle_name)])>{{ $resident->middle_name ?: 'Not provided' }}</dd></div>
+                        <div><x-app-icon name="account"/><dt>Last name</dt><dd @class(['is-blank' => blank($resident->last_name)])>{{ $resident->last_name ?: 'Not provided' }}</dd></div>
+                        <div><x-app-icon name="account"/><dt>Suffix</dt><dd @class(['is-blank' => blank($resident->suffix)])>{{ $resident->suffix ?: 'Not provided' }}</dd></div>
                     @else
-                        <div><dt>Personal information</dt><dd>Legacy full name retained. Resident can complete separate name fields in Profile / Account Settings.</dd></div>
+                        <div class="is-wide"><x-app-icon name="account"/><dt>Personal information</dt><dd>Legacy full name retained. Resident can complete separate name fields in Profile / Account Settings.</dd></div>
                     @endif
-                    <div><dt>Address</dt><dd data-resident-address>{{ $resident->address ?: 'Not provided' }}</dd></div>
-                    <div><dt>Sitio</dt><dd data-resident-sitio>{{ $profile->sitio() }}</dd></div>
-                    <div><dt>House / unit number</dt><dd>{{ $resident->profile?->house_unit_number ?: 'Not provided' }}</dd></div>
-                    <div><dt>Street / landmark</dt><dd>{{ $resident->profile?->address_street ?: 'Not provided' }}</dd></div>
+                    <div class="is-wide"><x-app-icon name="pin"/><dt>Address</dt><dd @class(['is-blank' => blank($resident->address)]) data-resident-address>{{ $resident->address ?: 'Not provided' }}</dd></div>
+                    <div><x-app-icon name="pin"/><dt>Sitio</dt><dd data-resident-sitio>{{ $profile->sitio() }}</dd></div>
+                    <div><x-app-icon name="dashboard"/><dt>House / unit number</dt><dd @class(['is-blank' => blank($resident->profile?->house_unit_number)])>{{ $resident->profile?->house_unit_number ?: 'Not provided' }}</dd></div>
+                    <div><x-app-icon name="pin"/><dt>Street / landmark</dt><dd @class(['is-blank' => blank($resident->profile?->address_street)])>{{ $resident->profile?->address_street ?: 'Not provided' }}</dd></div>
+                    <div><x-app-icon name="calendar"/><dt>Birthdate</dt><dd @class(['is-blank' => blank($resident->profile?->birthdate?->format('F j, Y'))])>{{ $resident->profile?->birthdate?->format('F j, Y') ?: 'Not provided' }}</dd></div>
                     @if(! $resident->profile?->sitio_id && $resident->profile?->address_zone_purok)
-                        <div><dt>Zone / Purok (typed before sitios)</dt><dd>{{ $resident->profile->address_zone_purok }}</dd></div>
+                        <div class="is-wide"><x-app-icon name="pin"/><dt>Zone / Purok (typed before sitios)</dt><dd>{{ $resident->profile->address_zone_purok }}</dd></div>
                     @endif
-                    <div><dt>Privacy consent</dt><dd>{{ $resident->privacy_consented_at ? $resident->privacy_consented_at->timezone('Asia/Manila')->format('M j, Y g:i A').' PHT' : 'Not recorded (registered before consent was required)' }}</dd></div>
+                    <div class="is-wide"><x-app-icon name="lock"/><dt>Privacy consent</dt><dd>{{ $resident->privacy_consented_at ? $resident->privacy_consented_at->timezone('Asia/Manila')->format('M j, Y g:i A').' PHT' : 'Not recorded (registered before consent was required)' }}</dd></div>
                 </dl>
                 <div class="mt-3">
                     @if($pendingReview === null)
@@ -75,14 +75,14 @@
                 </div>
             </x-ui.card>
 
-            <x-ui.card title="Residency decision history" heading-id="residency-history-heading" subtitle="Newest first · Philippine time" class="rq-card" data-reveal>
+            <x-ui.card icon="history" title="Residency decision history" heading-id="residency-history-heading" subtitle="Newest first · Philippine time" class="rq-card" data-reveal>
                 @if($residencyReviews->isEmpty())
-                    <p class="app-note mb-0">No residency decisions recorded.</p>
+                    <x-ui.nothing icon="history">No residency decisions recorded.</x-ui.nothing>
                 @else
                     <ol class="rv-timeline" aria-label="Residency decision history">
                         @foreach($residencyReviews as $review)
-                            <li>
-                                <span class="rv-timeline-dot" aria-hidden="true"></span>
+                            <li style="--tl-i: {{ $loop->index }}">
+                                <span class="rv-timeline-dot" aria-hidden="true"><x-app-icon name="history"/></span>
                                 <div class="rv-timeline-head"><h3>{{ $review->to_status->label() }}</h3><time datetime="{{ $review->reviewed_at->toIso8601String() }}">{{ $review->reviewed_at->timezone('Asia/Manila')->format('M j, Y g:i A') }}</time></div>
                                 <p class="rv-timeline-meta">From {{ $review->from_status->label() }} · {{ $review->reviewer?->name ?? 'Former account' }}</p>
                                 @if($review->resident_message)<p>{{ $review->resident_message }}</p>@endif
@@ -93,14 +93,14 @@
                 @endif
             </x-ui.card>
 
-            <x-ui.card title="Identity and address change history" heading-id="residency-changes-heading" subtitle="Changes the resident made that sent the residency back for review" class="rq-card" data-reveal>
+            <x-ui.card icon="edit" title="Identity and address change history" heading-id="residency-changes-heading" subtitle="Changes the resident made that sent the residency back for review" class="rq-card" data-reveal>
                 @if($residencyChanges->isEmpty())
-                    <p class="app-note mb-0">No material profile changes recorded.</p>
+                    <x-ui.nothing icon="history">No material profile changes recorded.</x-ui.nothing>
                 @else
                     <ol class="rv-timeline" aria-label="Identity and address change history">
                         @foreach($residencyChanges as $change)
-                            <li>
-                                <span class="rv-timeline-dot" aria-hidden="true"></span>
+                            <li style="--tl-i: {{ $loop->index }}">
+                                <span class="rv-timeline-dot" aria-hidden="true"><x-app-icon name="history"/></span>
                                 <div class="rv-timeline-head"><h3>{{ $change->user?->name ?? 'Former account' }}</h3><time datetime="{{ $change->created_at->toIso8601String() }}">{{ $change->created_at->timezone('Asia/Manila')->format('M j, Y g:i A') }}</time></div>
                                 <p class="rv-timeline-meta">{{ \App\Enums\ResidencyStatus::from($change->old_values['residency_status'])->label() }} → {{ \App\Enums\ResidencyStatus::from($change->new_values['residency_status'])->label() }}</p>
                                 <dl class="rv-facts">
@@ -117,7 +117,7 @@
         </div>
 
         <aside class="rq-side" aria-label="Requests, account details and notices">
-            <x-ui.card title="Requests" heading-id="resident-requests-heading" :subtitle="$requestCount > count($requests) ? 'Latest '.count($requests).' of '.$requestCount : null" class="rq-card" data-reveal>
+            <x-ui.card icon="document" title="Requests" heading-id="resident-requests-heading" :subtitle="$requestCount > count($requests) ? 'Latest '.count($requests).' of '.$requestCount : null" class="rq-card" data-reveal>
                 @if($requests->isEmpty())
                     <x-ui.empty-state title="No requests yet" icon="document"><p>Requests this resident submits will show up here.</p></x-ui.empty-state>
                 @else
@@ -135,7 +135,7 @@
                 @endif
             </x-ui.card>
 
-            <x-ui.card title="Account" heading-id="resident-account-heading" class="rq-card" data-reveal>
+            <x-ui.card icon="lock" title="Account" heading-id="resident-account-heading" class="rq-card" data-reveal>
                 <dl class="rv-facts">
                     <div><dt>Email</dt><dd>{{ $resident->email }}</dd></div>
                     <div><dt>Contact number</dt><dd>{{ $profile->contact() }}</dd></div>
@@ -145,12 +145,12 @@
                 <p class="app-note mt-3 mb-0">Registered with SmartBarangay · Barangay Calayo, Nasugbu, Batangas</p>
             </x-ui.card>
 
-            <x-ui.card title="Contact and photo changes" heading-id="resident-notices-heading" subtitle="Informational. These changes need no approval." class="rq-card" data-reveal>
+            <x-ui.card icon="bell" title="Contact and photo changes" heading-id="resident-notices-heading" subtitle="Informational. These changes need no approval." class="rq-card" data-reveal>
                 @forelse($changeNotices as $notice)
                     <x-ui.notice class="is-compact mb-2" severity="info" :icon="$notice->type === \App\Services\AccountNotifications::ADMIN_PHOTO_UPDATED ? 'account' : 'support'" :title="$notice->data['title'] ?? 'Account updated'"
                         :reason="$notice->created_at->timezone('Asia/Manila')->format('M j, Y g:i A')" data-change-notice/>
                 @empty
-                    <p class="app-note mb-0">No contact or photo changes recorded.</p>
+                    <x-ui.nothing icon="history">No contact or photo changes recorded.</x-ui.nothing>
                 @endforelse
             </x-ui.card>
 

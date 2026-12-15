@@ -234,6 +234,18 @@ class User extends Authenticatable implements MustVerifyEmail
             ->when($kind === 'new', fn (Builder $query) => $query->whereDoesntHave('residencyReviews', $approved));
     }
 
+    /** Resident totals for the Residents page, in one query; "awaiting_review" follows scopeAwaitingResidencyReview(). */
+    public static function residentOverview(): self
+    {
+        return self::query()->residents()->selectRaw(
+            'COUNT(*) AS total,
+             COALESCE(SUM(CASE WHEN residency_status = ? AND is_active = ? AND email_verified_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS awaiting_review,
+             COALESCE(SUM(CASE WHEN residency_status = ? THEN 1 ELSE 0 END), 0) AS approved,
+             COALESCE(SUM(CASE WHEN email_verified_at IS NULL THEN 1 ELSE 0 END), 0) AS unverified',
+            [ResidencyStatus::Pending->value, true, ResidencyStatus::Approved->value]
+        )->firstOrFail();
+    }
+
     /** Residents list filter: "waiting" (all), "new" or "changed"; null leaves the list unfiltered. */
     public function scopeReviewQueue(Builder $query, ?string $filter): Builder
     {

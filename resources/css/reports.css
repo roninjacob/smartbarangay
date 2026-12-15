@@ -7,19 +7,7 @@
 .pf-alert.rp-alert-danger { border-color: var(--ds-danger-solid); }
 .pf-alert a { color: var(--ds-primary); font-weight: 700; }
 
-/* ---------- Header (rp-hero) ---------- */
-.rp-hero { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 24px; padding: 26px 28px; overflow: hidden; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: radial-gradient(70% 160% at 100% 0%, var(--ds-accent-tint), transparent 62%), radial-gradient(60% 140% at 0% 100%, var(--ds-tint), transparent 70%), var(--ds-surface); box-shadow: var(--ds-shadow); }
-.rp-hero::before { content: ""; position: absolute; right: 28px; bottom: -2px; width: 180px; height: 70px; background: linear-gradient(to top, color-mix(in srgb, var(--ds-c1) 16%, transparent), transparent); -webkit-mask: repeating-linear-gradient(to right, #000 0 16px, transparent 16px 26px); mask: repeating-linear-gradient(to right, #000 0 16px, transparent 16px 26px); clip-path: polygon(0 70%, 14% 45%, 28% 60%, 42% 25%, 56% 40%, 70% 10%, 84% 30%, 100% 0, 100% 100%, 0 100%); pointer-events: none; }
-.rp-hero::after { content: ""; position: absolute; top: -70px; right: -50px; width: 230px; height: 230px; border: 26px solid color-mix(in srgb, var(--ds-accent) 14%, transparent); border-radius: 50%; pointer-events: none; }
-.rp-hero-text { position: relative; z-index: 1; display: grid; gap: 8px; min-width: 0; max-width: 760px; }
-.rp-eyebrow { display: inline-flex; align-items: center; gap: 7px; margin: 0; color: var(--ds-brand-gold-text); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.rp-eyebrow .app-icon { width: 15px; height: 15px; flex: 0 0 15px; }
-.rp-title { margin: 0; color: var(--ds-ink); font-size: clamp(1.45rem, 1.15rem + 1.1vw, 1.95rem); font-weight: 800; letter-spacing: -.015em; line-height: 1.2; }
-.rp-explain { margin: 0; color: var(--ds-text); font-size: 14.5px; line-height: 1.55; }
-.rp-range-pill { display: inline-flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin: 4px 0 0; padding: 7px 14px; border: 1px solid var(--ds-tint-border); border-radius: var(--ds-radius-pill); background: color-mix(in srgb, var(--ds-tint) 80%, var(--ds-surface)); color: var(--ds-primary-strong); font-size: 14px; font-weight: 800; }
-.rp-range-pill .app-icon { width: 16px; height: 16px; flex: 0 0 16px; }
-.rp-hero-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px; }
-.rp-hero-actions .btn { display: inline-flex; align-items: center; gap: 8px; }
+/* The header is x-ui.page-hero (components.css). */
 .rp-print-head { display: none; }
 
 /* ---------- Filter bar (rp-filters) ---------- */
@@ -49,7 +37,6 @@
 
 /* ---------- KPI cards (tones colour the icon and a top stripe; the words carry the meaning) ---------- */
 .rp-kpis .ui-stat { position: relative; overflow: hidden; --rp-tone: var(--ds-primary); --rp-tone-bg: var(--ds-tint); }
-.rp-kpis .ui-stat::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, var(--rp-tone), color-mix(in srgb, var(--rp-tone) 30%, transparent)); }
 .rp-kpis .ui-stat-label .app-icon { width: 30px; height: 30px; flex: 0 0 30px; padding: 7px; border-radius: 10px; background: var(--rp-tone-bg); color: var(--rp-tone); }
 .rp-kpis .tone-ok { --rp-tone: var(--ds-st-completed-fg); --rp-tone-bg: var(--ds-st-completed-bg); }
 .rp-kpis .tone-warn { --rp-tone: var(--ds-brand-gold-text); --rp-tone-bg: var(--ds-st-pending-bg); }
@@ -187,11 +174,6 @@
     .rp-log-search, .rp-log-form .btn { grid-column: 1 / -1; }
 }
 @media (max-width: 767.98px) {
-    .rp-hero { padding: 20px; }
-    .rp-hero::before { display: none; }
-    .rp-hero::after { width: 150px; height: 150px; }
-    .rp-hero-actions { width: 100%; }
-    .rp-hero-actions .btn { flex: 1 1 auto; justify-content: center; }
     .rp-filters { padding: 14px; }
     .rp-custom { width: 100%; }
     .rp-custom-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

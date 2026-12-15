@@ -38,6 +38,24 @@ class ResidentListPresenter
         return count($this->activeFilters());
     }
 
+    /**
+     * The four numbers above the list; each one opens the list it counts.
+     *
+     * @param  User  $overview  the totals of User::residentOverview()
+     * @return list<array{label: string, value: int, icon: string, tone: string, note: string, href: string}>
+     */
+    public function stats(User $overview): array
+    {
+        $list = fn (array $filter = []) => route('admin.users.index', $filter);
+
+        return [
+            ['label' => 'All residents', 'value' => (int) $overview->total, 'icon' => 'users', 'tone' => 'approved', 'note' => 'Registered accounts', 'href' => $list()],
+            ['label' => 'For review', 'value' => (int) $overview->awaiting_review, 'icon' => 'clock', 'tone' => 'pending', 'note' => 'Waiting for residency approval', 'href' => $list(['review' => 'waiting'])],
+            ['label' => 'Approved', 'value' => (int) $overview->approved, 'icon' => 'check-circle', 'tone' => 'completed', 'note' => 'Can request documents', 'href' => $list(['residency' => ResidencyStatus::Approved->value])],
+            ['label' => 'Email not verified', 'value' => (int) $overview->unverified, 'icon' => 'alert', 'tone' => 'rejected', 'note' => 'Still to confirm their email', 'href' => $list(['verification' => 'unverified'])],
+        ];
+    }
+
     private function label(string $key, string $value): string
     {
         return match ($key) {

@@ -2,7 +2,7 @@
 @section('setup')
 @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
 
-<x-ui.card title="Review" :subtitle="$setup->ready() ? 'Everything residents need is set up.' : 'Some parts are still missing. You can publish anyway.'" heading-id="review-heading">
+<x-ui.card icon="check-circle" title="Review" :subtitle="$setup->ready() ? 'Everything residents need is set up.' : 'Some parts are still missing. You can publish anyway.'" heading-id="review-heading">
     <x-slot:actions><x-ui.badge :tone="$setup->ready() ? 'ok' : 'warn'" :icon="$setup->ready() ? 'check' : 'alert'">{{ $setup->readinessLabel() }}</x-ui.badge></x-slot:actions>
     @if($setup->officialsWarning())
         <p class="sv-callout is-warn" role="status" data-officials-warning>{{ $setup->officialsWarning() }} <a href="{{ $setup->officialsUrl() }}">Open Barangay officials</a></p>
@@ -15,7 +15,7 @@
     </dl>
 </x-ui.card>
 
-<x-ui.card title="Publish" heading-id="publish-heading" class="sv-publish">
+<x-ui.card icon="globe" title="Publish" heading-id="publish-heading" class="sv-publish">
     <div class="sv-publish-row">
         <span @class(['sv-publish-state', 'is-on' => $service->is_active]) aria-hidden="true"><x-app-icon :name="$service->is_active ? 'check' : 'minus'"/></span>
         <div class="min-w-0">
@@ -33,7 +33,7 @@
     </div>
 </x-ui.card>
 
-<x-ui.card title="Official Certificate PDF" :subtitle="$service->documentTemplate ? $service->documentTemplate->original_filename : 'No certificate PDF yet'" heading-id="certificate-preview-heading" class="sv-preview-card">
+<x-ui.card icon="document" title="Official Certificate PDF" :subtitle="$service->documentTemplate ? $service->documentTemplate->original_filename : 'No certificate PDF yet'" heading-id="certificate-preview-heading" class="sv-preview-card">
     @if($sampleData)
         <section class="sv-sample" data-certificate-sample aria-labelledby="sample-preview-heading">
             <script type="application/json" data-sample-data>{!! json_encode($sampleData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
@@ -61,7 +61,7 @@
     <p class="sv-sample-note">Printing a blank copy does not change any request.</p>
 </x-ui.card>
 
-<x-ui.card title="Approved requests" subtitle="Certificates waiting to be prepared for this service." heading-id="approved-heading" :padded="false" class="sv-list-card">
+<x-ui.card icon="check" title="Approved requests" subtitle="Certificates waiting to be prepared for this service." heading-id="approved-heading" :padded="false" class="sv-list-card">
     @if($reservations->isEmpty())
         <x-ui.empty-state icon="inbox" title="No approved requests"><p>Approved requests for this service appear here.</p></x-ui.empty-state>
     @else

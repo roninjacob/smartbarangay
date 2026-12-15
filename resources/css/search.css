@@ -66,7 +66,6 @@
 .gs-result-text { display: grid; min-width: 0; }
 .gs-result-text b { overflow-wrap: anywhere; }
 .gs-result-text span { color: var(--ds-muted); font-size: 13px; overflow-wrap: anywhere; }
-.gs-none { margin: 0; padding: 18px 22px; color: var(--ds-muted); }
 .gs-quick { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .gs-quick a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-pill); font-weight: 700; text-decoration: none; }
 .gs-quick a:hover { border-color: var(--ds-primary); background: var(--ds-tint); }

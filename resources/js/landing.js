@@ -67,16 +67,5 @@ if (root) {
         cycleStatusChip(chip, readStatuses(chip, 'lpStatusCycle'), (index) => {
             steps.forEach((step, i) => step.classList.toggle('is-done', i <= index));
         });
-
-        // Cursor spotlight on service cards, for precise pointers only.
-        if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-            root.querySelectorAll('[data-lp-spotlight]').forEach((card) => {
-                card.addEventListener('pointermove', (event) => {
-                    const rect = card.getBoundingClientRect();
-                    card.style.setProperty('--lp-mx', `${event.clientX - rect.left}px`);
-                    card.style.setProperty('--lp-my', `${event.clientY - rect.top}px`);
-                });
-            });
-        }
     }
 }

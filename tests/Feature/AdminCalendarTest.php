@@ -194,6 +194,9 @@ class AdminCalendarTest extends TestCase
         $this->assertSame('Past', $days['2026-12-09']['label']);
         $this->assertSame('No sessions', $days['2026-12-18']['label']);
         $this->assertSame(0, $days['2026-12-14']['needsAction']);
+        $totals = collect($days);
+        $this->assertSame([$totals->sum('bookings'), $totals->whereNotNull('reason')->count()],
+            [$response->viewData('cal')->monthStats()[0]['value'], $response->viewData('cal')->monthStats()[3]['value']]);
         $response->assertSee('7/20 booked')->assertSee('1 session')->assertSee('Closed · Christmas Eve')->assertSee('2 need action')->assertSee('1 need action')
             ->assertSee('aria-label="Monday, December 14, 2026: Available, 7 of 20 places booked, 1 session"', false)
             ->assertSee('aria-label="Thursday, December 24, 2026: Closed · Christmas Eve, 2 of 10 places booked, 1 session, 2 need action"', false)

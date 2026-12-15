@@ -1,7 +1,7 @@
 @extends('layouts.authenticated')
 @section('dashboard')
 {{-- QR tickets (06D): one card per ticket with the request, appointment and status. Data: ResidentTicketPresenter. --}}
-<x-ui.page-header subtitle="Tickets are issued after approval. Keep them private."/>
+<x-ui.page-hero heading-id="tickets-heading" eyebrow="QR tickets" icon="qr" title="Show your ticket, claim your document" text="Tickets are issued after approval. Keep them private." art="greeting"/>
 
 @if($tickets->total() === 0)
     <x-ui.card class="rr-empty-card">
@@ -19,7 +19,7 @@
         @foreach($tickets as $ticket)
             @php($card = $presenter->card($ticket))
             <li>
-                <article @class(['rr-ticket-card', 'is-historical' => $card['historical']]) aria-labelledby="ticket-{{ $card['id'] }}" data-reveal>
+                <article @class(['rr-ticket-card', 'u-spot', 'is-historical' => $card['historical']]) aria-labelledby="ticket-{{ $card['id'] }}" data-reveal>
                     <span class="rr-ticket-card-qr" aria-hidden="true"><x-app-icon name="qr"/></span>
                     <div class="rr-ticket-card-body">
                         <div class="rr-card-top">

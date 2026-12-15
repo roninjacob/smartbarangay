@@ -1,7 +1,6 @@
 {{-- Change password (06H). Passwords are never refilled after an error; errors use the passwordChange bag. --}}
 @php($passwordErrors = $errors->passwordChange)
-<x-ui.card class="pf-section is-password" title="Change password" heading-id="password-heading" subtitle="You stay signed in here. Other phones and computers are signed out.">
-    <x-slot:actions><span class="pf-section-icon" aria-hidden="true"><x-app-icon name="lock"/></span></x-slot:actions>
+<x-ui.card class="pf-section is-password" icon="lock" title="Change password" heading-id="password-heading" subtitle="You stay signed in here. Other phones and computers are signed out.">
     <form method="POST" action="{{ route($profileRoutePrefix.'.password.update') }}" class="pf-password" data-password-change>
         @csrf
         @method('PUT')

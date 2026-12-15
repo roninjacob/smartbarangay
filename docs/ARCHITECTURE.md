@@ -100,10 +100,10 @@ and change nothing; the controller builds them and passes them to the view.
 | Presenter | Page | What it prepares |
 | --- | --- | --- |
 | `AdminDashboardPresenter` | `dashboards/admin` | greeting, office line, the four stats, collections line, today's appointments grouped by session, quick actions |
-| `AdminRequestListPresenter` | `admin/reservations/index` | status chips with counts (keeping the other filters), empty-state title |
-| `ResidentListPresenter` | `admin/users/index` | active filter count and removable filter chips (each chip links to the list without that filter) |
-| `ReservationDetailPresenter` | `admin/reservations/show` | header meta, the one main action per status or pickup step, pickup checklist steps, which "More actions" are shown |
-| `ScheduleCalendarPresenter` | `admin/schedules/calendar` | day links, status text, places left, fill bar, phone agenda |
+| `AdminRequestListPresenter` | `admin/reservations/index` | status chips with counts (keeping the other filters), the status spread bar, the review and pickup links, empty-state title |
+| `ResidentListPresenter` | `admin/users/index` | active filter count and removable filter chips (each chip links to the list without that filter), the four totals above the list |
+| `ReservationDetailPresenter` | `admin/reservations/show` | header meta, the one main action per status or pickup step, pickup checklist steps, icon and colour of each activity entry, which "More actions" are shown |
+| `ScheduleCalendarPresenter` | `admin/schedules/calendar` | day links, status text, places left, fill bar, the four month totals, phone agenda |
 | `OfficeHoursFormPresenter` | `admin/schedules/partials/office-hours` | form values after a failed save (old input first) |
 | `ResidentDetailPresenter` | `admin/users/show` | sitio and contact lines with their fallbacks |
 | `ResidentHomePresenter` | `dashboards/resident` | Filipino greeting, newest request progress, next appointment, whether a new request is allowed |
@@ -424,12 +424,29 @@ components, popups, motion and the smooth light/dark change. The earlier stylesh
 primary blue with "Barangay" in gold. Dark mode is `html[data-bs-theme="dark"]` (the account preference, or
 `localStorage` for guests).
 
+### Spotlight and page banners
+
+- `surfaces.css`: the glossy surface of every card, in one list (`--ds-gloss` for cards, `--ds-gloss-tile` for
+  small boxes inside them). A new card class is added to that list instead of getting its own background.
+- Day and night: `App\Support\DayPart` (6 AM to 6 PM, Philippine time) sets `html[data-daypart]`. `x-ui.sky-light`
+  draws the sun or the moon with it, and `.scene-sky` gives the words on a night sky the dark palette.
+- `x-ui.nothing`: one calm line for an empty part of a card; a whole empty list uses `x-ui.empty-state`.
+- `spotlight.css` + `spotlight.js`: the soft gold light that follows the mouse. Add `u-spot` to a card
+  (`x-ui.card`, `x-ui.stat` and `x-ui.notice` have it already) or `data-ambient` to a banner; dashboard table rows
+  get it on their own. `--spot-wash` gives a card a fixed tint, `--spot-size` the size of the light. Big content cards light
+  up only at the edge near the mouse, never behind the text. It follows
+  only a mouse, never touch, and nothing moves under `prefers-reduced-motion`.
+- `x-ui.card` has a soft blue and gold top edge and takes `icon="…"` for the tile beside its heading;
+  `rv-facts is-tiles` shows label and value pairs as small tiles in a wide card.
+- `partials/auth-scene`: the animated Calayo shore on the blue panel of every account page.
+- `x-ui.page-hero`: the banner on top of a page (label, title, one line, optional pill, actions and drawing).
+
 ### Tokens (`resources/css/tokens.css`)
 
 Every colour, radius, shadow, space, type size and motion value is a `--ds-*` custom property copied from the
 mockup's `:root` and dark blocks (the mockup name is in the comment where it differs). Groups: surfaces and
-text, primary / accent / danger, wordmark (`--ds-brand-blue-text`, `--ds-brand-gold-text`, and
-`--ds-brand-gold-on-brand` for the blue sign-in panel), sidebar (`--ds-side-*`), request status
+text, primary / accent / danger, wordmark (`--ds-brand-blue-text`, `--ds-brand-gold-text`), glossy surfaces
+(`--ds-gloss`, `--ds-gloss-tile`, `--ds-shine`, `--ds-sheen`, `--ds-stars`), sidebar (`--ds-side-*`), request status
 (`--ds-st-*-{fg,bg}`), availability (`--ds-av-*-{fg,bg}`), charts (`--ds-chart-grid`, `--ds-c1`…`--ds-c7`), logo,
 radius (`xs` 10, `sm` 14, default 16, `lg` 22, `input` 14, `pill`), shadows, spacing, type and motion
 (`--ds-ease`, `--ds-ease-spring`, `--ds-ease-reveal`, `--ds-dur-*`, `--ds-stagger`, `--ds-lift`, `--ds-rise`).

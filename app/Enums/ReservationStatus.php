@@ -36,6 +36,19 @@ enum ReservationStatus: string
         };
     }
 
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Pending => 'clock',
+            self::UnderReview => 'search',
+            self::Approved => 'check',
+            self::ReadyForPickup => 'bag',
+            self::Completed => 'check-circle',
+            self::Rejected => 'close',
+            self::Cancelled => 'ban',
+        };
+    }
+
     public function residentMessage(): string
     {
         return match ($this) {

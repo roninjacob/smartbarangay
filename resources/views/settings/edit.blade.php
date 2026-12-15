@@ -5,8 +5,7 @@
      officials card and System controls. Each card saves on its own; the result shows as a toast. --}}
 <x-ui.page-header subtitle="Your appearance preference follows your account when you sign in again."/>
 <div class="sg-layout">
-    <x-ui.card class="sg-card sg-appearance" title="Appearance" heading-id="appearance-heading" subtitle="Choose a light or dark interface. Document previews and printed certificates keep their original appearance.">
-        <x-slot:actions><span class="pf-section-icon" aria-hidden="true"><x-app-icon name="moon"/></span></x-slot:actions>
+    <x-ui.card class="sg-card sg-appearance" icon="moon" title="Appearance" heading-id="appearance-heading" subtitle="Choose a light or dark interface. Document previews and printed certificates keep their original appearance.">
         @if($errors->any())
             <div class="pf-alert" role="alert"><span class="pf-alert-icon" aria-hidden="true"><x-app-icon name="alert"/></span><div><strong>Your preference was not saved.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div></div>
         @endif
@@ -37,8 +36,7 @@
     </x-ui.card>
 
     <div class="sg-stack">
-        <x-ui.card class="sg-card sg-about" title="About SmartBarangay" heading-id="about-settings-heading" subtitle="A web-based barangay document reservation system for Barangay Calayo, Nasugbu, Batangas.">
-            <x-slot:actions><span class="pf-section-icon" aria-hidden="true"><x-app-icon name="globe"/></span></x-slot:actions>
+        <x-ui.card class="sg-card sg-about" icon="info" title="About SmartBarangay" heading-id="about-settings-heading" subtitle="A web-based barangay document reservation system for Barangay Calayo, Nasugbu, Batangas.">
             <dl class="sg-about">
                 <div><dt>What you can do</dt><dd>Request document services, follow reservation updates, and present your QR ticket for authorized verification.</dd></div>
                 <div><dt>Account roles</dt><dd>Resident and Admin</dd></div>
@@ -47,8 +45,7 @@
         </x-ui.card>
 
         @if($officials !== null)
-            <x-ui.card class="sg-card" id="barangay-officials" title="Barangay officials" heading-id="officials-heading" subtitle="Certificates print these names wherever a template uses the Punong Barangay or Barangay Secretary field. Finalized certificates keep the names they were printed with.">
-                <x-slot:actions><span class="pf-section-icon" aria-hidden="true"><x-app-icon name="users"/></span></x-slot:actions>
+            <x-ui.card class="sg-card" id="barangay-officials" icon="users" title="Barangay officials" heading-id="officials-heading" subtitle="Certificates print these names wherever a template uses the Punong Barangay or Barangay Secretary field. Finalized certificates keep the names they were printed with.">
                 <form method="POST" action="{{ route('admin.settings.officials.update') }}" data-unsaved-warning>
                     @csrf
                     @method('PUT')
@@ -70,8 +67,7 @@
         @endif
 
         @if($isAdmin)
-            <x-ui.card class="sg-card" title="System controls" heading-id="system-controls-heading">
-                <x-slot:actions><span class="pf-section-icon" aria-hidden="true"><x-app-icon name="services"/></span></x-slot:actions>
+            <x-ui.card class="sg-card" icon="chip" title="System controls" heading-id="system-controls-heading">
                 <div class="sg-empty"><x-app-icon name="lock"/><p>Reserved for future approved system controls. No operational switches are available in this phase.</p></div>
             </x-ui.card>
         @endif

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="{{ auth()->user()?->preferredTheme() ?? 'light' }}">
+<html lang="en" data-bs-theme="{{ auth()->user()?->preferredTheme() ?? 'light' }}" data-daypart="{{ $dayPart }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

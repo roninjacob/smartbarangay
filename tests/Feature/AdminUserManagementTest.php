@@ -74,6 +74,21 @@ class AdminUserManagementTest extends TestCase
         $this->assertFalse($bob->fresh()->is_active);
     }
 
+    public function test_totals_above_the_list_count_residents_only_and_open_the_matching_list(): void
+    {
+        $this->user(UserRole::Resident, ['residency_status' => 'approved']);
+        $this->user(UserRole::Resident, ['residency_status' => 'pending']);
+        $this->user(UserRole::Resident, ['residency_status' => 'pending', 'is_active' => false]);
+        $this->user(UserRole::Resident, ['residency_status' => 'pending', 'email_verified_at' => null]);
+
+        $response = $this->actingAs($this->user(UserRole::Admin))->get('/admin/users?search=nobody')->assertOk()->assertSee('Review residency');
+        $stats = $response->viewData('list')->stats($response->viewData('overview'));
+        $this->assertSame(['All residents' => 4, 'For review' => 1, 'Approved' => 1, 'Email not verified' => 1], array_column($stats, 'value', 'label'));
+        foreach ($stats as $stat) {
+            $this->get($stat['href'])->assertViewHas('users', fn ($users) => $users->total() === $stat['value']);
+        }
+    }
+
     public function test_pagination_preserves_filters_without_relationship_queries_or_credentials(): void
     {
         $this->actingAs($this->user(UserRole::Admin));
@@ -89,7 +104,8 @@ class AdminUserManagementTest extends TestCase
         $this->assertCount(2, array_filter($selects, fn ($query) => str_contains($query['query'], '"notifications"')));
         // Prompt 03c: one fixed query loads the Sitio filter options; the sitio column needs no extra query.
         // Prompt 03g: the admin nav badges add two fixed COUNT queries (requests and residents waiting for review).
-        $this->assertLessThanOrEqual(5, count($selects) - 2);
+        // Design polish: one fixed aggregate query fills the four totals above the list.
+        $this->assertLessThanOrEqual(6, count($selects) - 2);
         $this->assertStringNotContainsString('password', implode(' ', array_column($selects, 'query')));
         DB::disableQueryLog();
         $this->get('/admin/users?search=Resident&status=active&verification=verified&page=2')->assertSee('Resident 01')->assertDontSee('Resident 11');

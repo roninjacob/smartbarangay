@@ -1,0 +1,40 @@
+/* Spotlight: a soft gold light and a lit edge that follow the mouse across a card (.u-spot), a table row or
+   a page banner ([data-ambient]). spotlight.js writes --spot-x and --spot-y; the colours are the --ds-spot-* tokens.
+   Loaded last, and written with a doubled class, so it adds a layer on top of any card's own background colour.
+   A card keeps a fixed tint of its own under the light with --spot-wash. Touch screens never show the light. */
+@property --spot-a { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+.civic-ui .u-spot.u-spot, .sb-app .dashboard-table > tbody > tr {
+    --spot-light: radial-gradient(var(--spot-size, 360px) circle at var(--spot-x, 50%) var(--spot-y, 0%), color-mix(in srgb, var(--ds-spot-core) calc(var(--spot-a) * var(--ds-spot-core-strength)), transparent), transparent 72%);
+}
+/* Only a fallback, so a card that is sticky keeps its own position. */
+:where(.u-spot) { position: relative; }
+.civic-ui .u-spot.u-spot {
+    background-image: var(--spot-light), var(--spot-wash, linear-gradient(transparent, transparent));
+    background-repeat: no-repeat;
+    transition: --spot-a .35s var(--ds-ease), opacity var(--ds-dur-reveal) var(--ds-ease), transform var(--ds-dur) var(--ds-ease), box-shadow var(--ds-dur) var(--ds-ease), border-color var(--ds-dur) var(--ds-ease), background-color var(--ds-dur) var(--ds-ease);
+}
+.civic-ui .u-spot.u-spot::after {
+    content: ""; position: absolute; inset: -1px; padding: 1.5px; border-radius: inherit; opacity: 0; pointer-events: none;
+    background: radial-gradient(280px circle at var(--spot-x, 50%) var(--spot-y, 0%), var(--ds-spot-core), var(--ds-spot-edge) 52%, transparent 82%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    transition: opacity .35s var(--ds-ease);
+}
+/* Content cards are big: a light inside them would sit on top of the text, so only the edge near the mouse lights up. */
+.civic-ui .ui-card.u-spot:not(.ui-stat) { --spot-light: linear-gradient(transparent, transparent); }
+@media (hover: hover) and (pointer: fine) {
+    .civic-ui .u-spot.u-spot:hover { --spot-a: 1; }
+    .civic-ui .u-spot.u-spot:hover::after { opacity: 1; }
+}
+
+/* Table rows: the light runs along the row; a gold marker and a gold avatar ring show which row it is. */
+.sb-app .dashboard-table > tbody > tr { --spot-size: 420px; background-image: var(--spot-light); background-repeat: no-repeat; transition: --spot-a .25s var(--ds-ease), background-color var(--ds-dur) var(--ds-ease); }
+.sb-app .dashboard-table > tbody > tr:is(:hover, :focus-within) { --spot-a: 1; background-color: var(--ds-hover); }
+.sb-app .dashboard-table > tbody > tr:is(:hover, :focus-within) > :first-child { box-shadow: inset 3px 0 0 var(--ds-accent); }
+.sb-app .dashboard-table > tbody > tr:is(:hover, :focus-within) .resident-avatar { box-shadow: 0 0 0 2px var(--ds-surface), 0 0 0 4px var(--ds-accent); }
+
+@media print {
+    .civic-ui .u-spot.u-spot, .sb-app .dashboard-table > tbody > tr { background-image: none; }
+    .civic-ui .u-spot.u-spot::after { display: none; }
+}

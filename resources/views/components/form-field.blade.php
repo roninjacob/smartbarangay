@@ -12,7 +12,8 @@
     @else
         <label for="{{ $name }}" class="form-label">{{ $label }}</label>
     @endif
-    <div @class(['password-field' => $type === 'password'])>
+    <div @class(['au-input', 'password-field' => $type === 'password'])>
+        <x-app-icon :name="['password' => 'lock', 'email' => 'mail'][$type] ?? 'text'"/>
         <input
             id="{{ $name }}" name="{{ $name }}" type="{{ $type }}"
             @class(['form-control', 'is-invalid' => $errors->has($name)])

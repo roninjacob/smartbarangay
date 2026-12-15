@@ -1,11 +1,17 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-<x-ui.page-header subtitle="Review resident requests, process their status and follow up on appointments."/>
+<x-ui.page-hero heading-id="requests-heading" eyebrow="Daily work" icon="inbox" title="Every document request, from submitted to released" art="requests"
+    text="Review resident requests, process their status and follow up on appointments.">
+    <x-slot:actions>
+        <a class="btn btn-secondary" href="{{ route('admin.qr-verification.index') }}"><x-app-icon name="qr"/>Scan QR ticket</a>
+        <a class="btn btn-primary" href="{{ $list->reviewUrl() }}">Start reviewing<x-app-icon name="arrow"/></a>
+    </x-slot:actions>
+</x-ui.page-hero>
 
 <section class="ui-stats is-3" aria-label="All requests overview" data-reveal-group>
-    <x-ui.stat compact label="Needs review" :value="$overview->needs_review" icon="status" note="Pending and Under Review" data-reveal/>
-    <x-ui.stat compact label="Ready for pickup" :value="$overview->ready_for_pickup" icon="inbox" note="Waiting for the resident to collect" data-reveal/>
-    <x-ui.stat compact label="Completed today" :value="$overview->completed_today" icon="check" note="Released today, Philippine time" data-reveal/>
+    <x-ui.stat compact label="Needs review" :value="$overview->needs_review" icon="status" note="Pending and Under Review" class="tone-pending" :href="$list->reviewUrl()" data-reveal/>
+    <x-ui.stat compact label="Ready for pickup" :value="$overview->ready_for_pickup" icon="bag" note="Waiting for the resident to collect" class="tone-ready_for_pickup" :href="$list->readyUrl()" data-reveal/>
+    <x-ui.stat compact label="Completed today" :value="$overview->completed_today" icon="check" note="Released today, Philippine time" class="tone-completed" data-reveal/>
 </section>
 
 <section class="dashboard-panel rv-worklist" aria-labelledby="admin-reservations-heading">
@@ -18,6 +24,9 @@
             <a href="{{ $tab['href'] }}" class="rv-chip tone-{{ $tab['tone'] }}" @if($tab['current']) aria-current="page" @endif data-status-tab="{{ $tab['tone'] }}"><span class="rv-chip-dot" aria-hidden="true"></span>{{ $tab['label'] }} <span class="rv-status-tab-count">{{ number_format($tab['count']) }}</span></a>
         @endforeach
     </nav>
+    @if($list->spread() !== [])
+        <div class="rv-flow" aria-hidden="true">@foreach($list->spread() as $part)<span class="tone-{{ $part['tone'] }}" style="--count: {{ $part['count'] }}"></span>@endforeach</div>
+    @endif
     <div class="rv-toolbar">
         @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
         <form method="GET" action="{{ route('admin.reservations.index') }}" class="rv-filter rv-request-search" data-worklist-filters>
@@ -55,7 +64,7 @@
                 <tr data-request-row>
                     <th scope="row"><div class="rv-person"><x-resident-avatar :user="$reservation->user" :initials="true"/><div><span class="rv-person-name">{{ $reservation->submitted_name }}</span>@if($reservation->renamed_to)<span class="reservation-reference">Now: {{ $reservation->renamed_to }}</span>@endif<span class="reservation-reference">Request #{{ $reservation->id }} · Submitted <time datetime="{{ $reservation->created_at->toIso8601String() }}">{{ $reservation->created_at->timezone('Asia/Manila')->format('M j, Y') }}</time></span></div></div></th>
                     <td class="rv-cell-service" data-label="Service"><span class="reservation-service">{{ $reservation->service->name }}</span></td>
-                    <td data-label="Appointment"><time class="rv-time" datetime="{{ $reservation->appointment->date->toDateString() }}">{{ $reservation->appointment->date->format('M j, Y') }}</time><span class="reservation-reference">{{ $reservation->appointment_time_range }}</span></td>
+                    <td data-label="Appointment"><div class="rv-appt"><span class="rr-date-chip" aria-hidden="true"><small>{{ $reservation->appointment->date->format('M') }}</small>{{ $reservation->appointment->date->format('j') }}</span><div><time class="rv-time" datetime="{{ $reservation->appointment->date->toDateString() }}">{{ $reservation->appointment->date->format('M j, Y') }}</time><span class="reservation-reference">{{ $reservation->appointment_time_range }}</span></div></div></td>
                     <td data-label="Status"><x-ui.status-badge :status="$reservation->status"/>@if($reservation->closed_without_release)<span class="reservation-reference">Closed without release</span>@endif</td>
                     <td class="rv-row-action">
                         @if(array_key_exists($reservation->id, $markMissed))

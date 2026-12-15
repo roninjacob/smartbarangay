@@ -4,7 +4,7 @@
     @csrf
     @if($requirement->exists) @method('PUT') @endif
     @if($errors->any())<div class="alert alert-danger" role="alert">Please correct the highlighted fields.</div>@endif
-    <x-ui.card :title="$requirement->exists ? 'Edit requirement' : 'Add a requirement'" subtitle="Changes apply to new requests. Files already uploaded stay as they are." heading-id="requirement-form-heading">
+    <x-ui.card icon="upload" :title="$requirement->exists ? 'Edit requirement' : 'Add a requirement'" subtitle="Changes apply to new requests. Files already uploaded stay as they are." heading-id="requirement-form-heading">
         @include('admin.requirements.fields', ['prefix' => 'requirement'])
     </x-ui.card>
     <x-ui.action-bar class="sv-actions">

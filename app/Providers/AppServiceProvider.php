@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Services\IdleSession;
+use App\Support\DayPart;
 use App\View\Composers\AttentionComposer;
 use App\View\Composers\ErrorPageComposer;
 use App\View\Composers\ReservationFollowupsComposer;
@@ -37,6 +38,7 @@ class AppServiceProvider extends ServiceProvider
             ->by('iot-ip:'.hash('sha256', (string) $request->server('REMOTE_ADDR'))));
         RateLimiter::for('iot-device', fn (Request $request) => Limit::perMinute(config('iot.device_requests_per_minute'))
             ->by('iot-device:'.$request->attributes->get('iot_device_id')));
+        View::composer('layouts.app', fn ($view) => $view->with('dayPart', DayPart::current()));
         View::composer('partials.notification-bell', function ($view) {
             $user = auth()->user();
             $feed = new NotificationFeedPresenter($user->role);

@@ -26,6 +26,7 @@ import './civic-interface';
 
 import './civic-interactions';
 import './landing';
+import './spotlight';
 import './theme-toggle';
 import './app-shell';
 import './toast';

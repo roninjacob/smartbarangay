@@ -263,6 +263,34 @@ final class ReservationDetailPresenter
         return $steps;
     }
 
+    /** @param  array<string, mixed>  $activity  One entry of ReservationActivityTimeline. */
+    public function activityIcon(array $activity): string
+    {
+        return $activity['to_status']?->icon() ?? match ($activity['type']) {
+            'submitted' => 'document',
+            'qr_issued' => 'qr',
+            'document_finalized' => 'print',
+            'checked_in' => 'pin',
+            'payment_recorded' => 'cash',
+            default => 'history',
+        };
+    }
+
+    /**
+     * The status whose colour the entry takes.
+     *
+     * @param  array<string, mixed>  $activity
+     */
+    public function activityTone(array $activity): string
+    {
+        return ($activity['to_status'] ?? match ($activity['type']) {
+            'submitted' => ReservationStatus::Pending,
+            'payment_recorded' => ReservationStatus::Completed,
+            'checked_in' => ReservationStatus::ReadyForPickup,
+            default => ReservationStatus::Approved,
+        })->value;
+    }
+
     private function friendly(?string $reason): ?string
     {
         return match ($reason) {

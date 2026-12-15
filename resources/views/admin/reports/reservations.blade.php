@@ -42,7 +42,7 @@
             </a>
         </section>
 
-        <x-ui.card title="Submitted requests" heading-id="report-table-title" subtitle="Newest first. Download CSV has every matching request, not just this page. Status is the current status." :padded="false" class="rp-table-card" data-reveal>
+        <x-ui.card icon="document" title="Submitted requests" heading-id="report-table-title" subtitle="Newest first. Download CSV has every matching request, not just this page. Status is the current status." :padded="false" class="rp-table-card" data-reveal>
             @if($report['reservations']->isEmpty())
                 <x-ui.empty-state title="No requests to list." illustration="inbox"><p>No requests were submitted in {{ $page->range() }}.</p></x-ui.empty-state>
             @else

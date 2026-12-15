@@ -205,6 +205,10 @@
 .resident-account-table tbody th { min-width: 240px; }
 .resident-account-table td:is([data-label="Sitio"], [data-label="Registered"], [data-label="Contact number"]) { white-space: nowrap; }
 .resident-account-table .resident-account-contact { overflow-wrap: normal; word-break: normal; }
+.resident-sitio { display: inline-flex; align-items: center; gap: 6px; }
+.resident-sitio .app-icon { width: 15px; height: 15px; flex: 0 0 15px; color: var(--ds-accent-text); }
+.resident-account-table .btn .app-icon { width: 14px; height: 14px; flex: 0 0 14px; transition: transform var(--ds-dur) var(--ds-ease-spring); }
+.resident-account-table tr:hover .btn .app-icon { transform: translateX(3px); }
 .resident-badges { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 767.98px) {
     .resident-filter-grid { grid-template-columns: minmax(0, 1fr); }

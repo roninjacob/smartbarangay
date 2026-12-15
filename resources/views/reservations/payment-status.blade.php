@@ -1,5 +1,5 @@
 <section aria-labelledby="payment-heading" class="rv-section">
-    <h3 id="payment-heading"><x-app-icon name="cash"/>Payment</h3>
+    <h3 id="payment-heading" class="rv-subheading"><x-app-icon name="cash"/>Payment</h3>
     <dl class="rv-facts">
         <div><dt>Payment Status</dt><dd>{{ $paymentStatus->label() }}</dd></div>
         @if($paymentStatus === \App\Enums\PaymentStatus::Paid || ($admin && $reservation->payment))

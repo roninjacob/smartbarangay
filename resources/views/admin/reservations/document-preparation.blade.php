@@ -1,5 +1,5 @@
 @if($reservation->status->canPrepareDocument() || $reservation->document?->mime_type === 'application/pdf')
-<x-ui.card title="Certificate" heading-id="certificate-heading" class="rq-card" data-reveal>
+<x-ui.card icon="document" title="Certificate" heading-id="certificate-heading" class="rq-card" data-reveal>
     <p class="app-note">Certificate is finalized after check-in. Print Certificate uses this request’s saved personalized PDF and does not change request status.</p>
     @if($reservation->document?->mime_type === 'application/pdf')
         @include('reservations.generated-actions', ['documentRole' => 'admin'])

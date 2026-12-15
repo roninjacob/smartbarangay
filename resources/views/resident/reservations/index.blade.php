@@ -2,9 +2,9 @@
 @section('dashboard')
 {{-- My Requests (06D): the former "My Reservations" and "Request Status" lists in one page. Active requests
      first, then past ones; chips filter by group. Data: ResidentRequestListPresenter. --}}
-<x-ui.page-header subtitle="Every request you have made. Open one to see where it is.">
+<x-ui.page-hero heading-id="requests-heading" eyebrow="My Requests" icon="inbox" title="Follow every document you asked for" text="Every request you have made. Open one to see where it is." art="requests">
     <x-slot:actions><a href="{{ route('resident.reservations.create') }}" class="btn btn-primary"><x-app-icon name="plus"/>New request</a></x-slot:actions>
-</x-ui.page-header>
+</x-ui.page-hero>
 
 @if($list->hasAny())
     <div class="rr-toolbar" data-reveal>
@@ -49,7 +49,7 @@
             <ul class="rr-list">
                 @foreach($section['cards'] as $card)
                     <li>
-                        <a class="rr-card" href="{{ $card['url'] }}" aria-label="Open request #{{ $card['id'] }}, {{ $card['service'] }}, {{ $card['status']->label() }}" data-reveal>
+                        <a class="rr-card u-spot" href="{{ $card['url'] }}" aria-label="Open request #{{ $card['id'] }}, {{ $card['service'] }}, {{ $card['status']->label() }}" data-reveal>
                             <span class="rr-card-top">
                                 <span class="min-w-0"><span class="rr-card-ref">Request #{{ $card['id'] }}</span><strong class="rr-card-title">{{ $card['service'] }}</strong></span>
                                 <x-ui.status-badge :status="$card['status']"/>

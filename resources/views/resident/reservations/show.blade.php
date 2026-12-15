@@ -47,10 +47,10 @@
 
 <div class="rr-detail-grid">
     <div class="rr-detail-main">
-        <x-ui.card title="Status timeline" heading-id="timeline-heading" subtitle="Oldest first, in Philippine time." data-reveal>
+        <x-ui.card icon="status" title="Status timeline" heading-id="timeline-heading" subtitle="Oldest first, in Philippine time." data-reveal>
             <ol class="sb-tl">
                 @foreach($details->timeline() as $row)
-                    <li class="is-{{ $row['state'] }}" @if($row['step'] ?? false) aria-current="step" @endif>
+                    <li class="is-{{ $row['state'] }}" style="--tl-i: {{ $loop->index }}" @if($row['step'] ?? false) aria-current="step" @endif>
                         <span class="sb-tl-dot" aria-hidden="true">@if($row['state'] !== 'todo')<x-app-icon :name="$row['state'] === 'current' ? 'status' : 'check'"/>@endif</span>
                         <div class="min-w-0">
                             <div class="rr-tl-head">
@@ -73,21 +73,21 @@
             {{ $histories->links('pagination.civic', ['showSummary' => true]) }}
         </x-ui.card>
 
-        <x-ui.card title="Files and requirements" heading-id="requirements-heading" class="rr-files-card" data-reveal>
+        <x-ui.card icon="upload" title="Files and requirements" heading-id="requirements-heading" class="rr-files-card" data-reveal>
             @include('resident.reservations.historical-requirements')
             @include('resident.reservations.attachments', ['attachmentRoute' => 'resident.reservations.attachments.download'])
             @if($details->canPreviewDocument())<a class="btn btn-secondary mt-3" href="{{ route('resident.reservations.document-preview.show', $reservation) }}"><x-app-icon name="eye"/>Preview Document</a>@endif
         </x-ui.card>
 
         @if($reservation->resident_snapshot || $reservation->documentAnswers->isNotEmpty())
-            <x-ui.card title="Your answers" heading-id="answers-heading" class="rr-answers-card" data-reveal>
+            <x-ui.card icon="list" title="Your answers" heading-id="answers-heading" class="rr-answers-card" data-reveal>
                 @include('resident.reservations.document-information')
             </x-ui.card>
         @endif
     </div>
 
     <aside class="rr-detail-aside" aria-label="Appointment, payment and actions">
-        <x-ui.card title="Appointment" heading-id="appointment-heading" data-reveal>
+        <x-ui.card icon="calendar" title="Appointment" heading-id="appointment-heading" data-reveal>
             <div class="rr-appt">
                 <span class="rr-date-chip is-lg" aria-hidden="true"><small>{{ $date->format('M') }}</small>{{ $date->format('j') }}</span>
                 <div class="min-w-0"><b><time datetime="{{ $date->toDateString() }}">{{ $date->format('l, F j, Y') }}</time></b><span>{{ $details->session() }}</span></div>
@@ -100,7 +100,7 @@
             <p class="app-note mt-2 mb-0">Times are shown in Philippine time.</p>
         </x-ui.card>
 
-        <x-ui.card title="Fee and payment" heading-id="fee-heading" class="rr-fee-card" data-reveal>
+        <x-ui.card icon="cash" title="Fee and payment" heading-id="fee-heading" class="rr-fee-card" data-reveal>
             <x-slot:actions><span class="rr-pay-badge {{ $details->paymentTone() }}">{{ $paymentStatus->label() }}</span></x-slot:actions>
             <dl class="rr-kv">
                 <dt>Service Fee</dt><dd>{{ \App\Support\ServiceFee::format($reservation->fee_snapshot) }}</dd>

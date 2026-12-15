@@ -30,11 +30,11 @@
             </x-ui.chart-card>
         </section>
 
-        <x-ui.card title="Complete Service Breakdown" subtitle="Includes inactive services and accounts. Names are the current service names." :padded="false" data-reveal>
+        <x-ui.card icon="services" title="Complete Service Breakdown" subtitle="Includes inactive services and accounts. Names are the current service names." :padded="false" data-reveal>
             <div class="table-responsive" tabindex="0" role="region" aria-label="Complete service breakdown"><table class="table"><caption class="visually-hidden">Service counts add up to the total above.</caption><thead><tr><th scope="col">Service</th><th scope="col" class="num">{{ $kind === 'documents' ? 'Certificates' : 'Check-ins' }}</th></tr></thead><tbody>@forelse($report['services'] as $row)<tr><th scope="row">{{ $row['name'] }}</th><td class="num">{{ number_format($row['count']) }}</td></tr>@empty<tr><td colspan="2">No services in this period.</td></tr>@endforelse</tbody><tfoot><tr><th scope="row">Total</th><td class="num">{{ number_format($report['count']) }}</td></tr></tfoot></table></div>
         </x-ui.card>
 
-        <x-ui.card :title="$kind === 'documents' ? 'Finalized certificates' : 'Recorded check-ins'" :subtitle="'Newest first. Download CSV has every matching record, not just this page. '.($kind === 'documents' ? 'Older and incomplete document records' : 'Arrivals with missing or mismatched details').' are left out.'" :padded="false" class="rp-table-card" data-reveal>
+        <x-ui.card icon="check-circle" :title="$kind === 'documents' ? 'Finalized certificates' : 'Recorded check-ins'" :subtitle="'Newest first. Download CSV has every matching record, not just this page. '.($kind === 'documents' ? 'Older and incomplete document records' : 'Arrivals with missing or mismatched details').' are left out.'" :padded="false" class="rp-table-card" data-reveal>
             @if($report['events']->isEmpty())
                 <x-ui.empty-state :title="$kind === 'documents' ? 'No certificates to list.' : 'No check-ins to list.'" illustration="inbox"><p>Nothing was recorded in {{ $page->range() }}.</p></x-ui.empty-state>
             @else

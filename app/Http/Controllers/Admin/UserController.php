@@ -44,7 +44,7 @@ class UserController extends Controller
         $sitios = Sitio::ordered()->get(['id', 'name', 'is_active']);
 
         return view('admin.users.index', [...$this->shellData('Residents'), 'users' => $users, 'filters' => $filters,
-            'sitios' => $sitios, 'reviewQueues' => User::REVIEW_QUEUES, 'list' => new ResidentListPresenter($filters, $sitios)]);
+            'overview' => User::residentOverview(), 'sitios' => $sitios, 'reviewQueues' => User::REVIEW_QUEUES, 'list' => new ResidentListPresenter($filters, $sitios)]);
     }
 
     public function show(Request $request, User $user): View

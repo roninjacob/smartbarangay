@@ -1,7 +1,7 @@
 @if (session('checkin_recorded'))
     <div data-iot-sound="checkin" data-audio-scope="{{ auth()->id() }}" hidden></div>
 @endif
-<x-ui.card title="Appointment and check-in" heading-id="checkin-heading" class="rq-card" data-reveal>
+<x-ui.card icon="calendar" title="Appointment and check-in" heading-id="checkin-heading" class="rq-card" data-reveal>
     <div class="rq-appt">
         <b>{{ $reservation->appointment->date->format('l, F j, Y') }}</b>
         <span>{{ $reservation->appointment_time_range }}</span>

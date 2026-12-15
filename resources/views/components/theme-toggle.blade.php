@@ -1,4 +1,3 @@
-@props(['tone' => 'default'])
 @php
     // Verified, active Admins and Residents save to their existing account preference (settings.update).
     // Everyone else keeps the choice in this browser only.
@@ -6,7 +5,7 @@
     $saveUrl = $themeUser && $themeUser->role instanceof \App\Enums\UserRole && $themeUser->is_active && $themeUser->hasVerifiedEmail()
         ? route($themeUser->role->value.'.settings.update') : null;
 @endphp
-<button type="button" {{ $attributes->class(['theme-toggle', 'theme-toggle-'.$tone]) }} data-theme-toggle
+<button type="button" {{ $attributes->class(['theme-toggle']) }} data-theme-toggle
     @if($saveUrl) data-theme-save-url="{{ $saveUrl }}" @endif
     aria-pressed="{{ ($themeUser?->preferredTheme() ?? 'light') === 'dark' ? 'true' : 'false' }}" aria-label="Dark mode" title="Toggle dark mode">
     <svg class="theme-toggle-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>

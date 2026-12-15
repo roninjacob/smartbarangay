@@ -63,14 +63,15 @@
     white-space: nowrap;
 }
 .rv-chip:hover {
-    border-color: var(--ds-border-strong);
+    border-color: var(--st-solid, var(--ds-border-strong));
     background: var(--ds-hover);
     color: var(--ds-ink);
 }
 .rv-chip[aria-current] {
     border-color: var(--st-solid, var(--ds-solid));
-    background: var(--st-bg, var(--ds-tint));
-    color: var(--st-fg, var(--ds-primary-strong));
+    background: var(--b-bg, var(--ds-tint));
+    color: var(--b-fg, var(--ds-primary-strong));
+    box-shadow: 0 8px 18px -12px var(--st-solid, var(--ds-solid));
 }
 .rv-chip:focus-visible,
 .rv-upload input[type="file"]:focus-visible {
@@ -82,6 +83,23 @@
     height: 8px;
     border-radius: 50%;
     background: var(--st-solid, var(--ds-primary));
+    transition: box-shadow var(--ds-dur) var(--ds-ease);
+}
+.rv-chip:is(:hover, [aria-current]) .rv-chip-dot {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--st-solid, var(--ds-primary)) 24%, transparent);
+}
+/* How the listed requests are spread over the statuses; the chips above carry the same counts in words. */
+.rv-flow {
+    display: flex;
+    gap: 3px;
+    height: 8px;
+    margin: 16px 20px 0;
+}
+.rv-flow > span {
+    flex: var(--count) 1 0;
+    min-width: 8px;
+    border-radius: var(--ds-radius-pill);
+    background: var(--st-solid);
 }
 .rv-filter {
     display: grid;
@@ -269,14 +287,6 @@
 .document-information-summary > div {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
 }
-.admin-cal-cell.is-outside {
-    min-height: 92px;
-    padding: 6px 8px;
-    border-radius: var(--ds-radius-sm);
-    color: var(--ds-muted);
-    opacity: .55;
-}
-.admin-cal-link.is-today,
 .admin-cal-agenda-link.is-today,
 .rc-day.is-today {
     border: 2px solid var(--ds-solid);
@@ -334,7 +344,7 @@
     top: 0;
     z-index: 1;
     padding: 12px 16px;
-    border-bottom: 1px solid var(--ds-tint-border);
+    border-bottom: 2px solid color-mix(in srgb, var(--ds-accent) 55%, var(--ds-tint-border));
     background: var(--ds-tint);
     color: var(--ds-primary-strong);
     font-size: .75rem;
@@ -364,28 +374,39 @@ tbody) > tr > :where(:last-child) {
 .dashboard-table) > tbody > tr:where(:last-child) > * {
     border-bottom: 0;
 }
-:is(.table,
-.dashboard-table) > tbody > tr:where(:hover,
-:focus-within) > * {
-    background: var(--ds-hover);
-}
 .dashboard-table > tbody > tr > th {
     font-weight: 500;
 }
 .recent-open {
     display: inline-grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
-    border: 1px solid var(--ds-border);
-    border-radius: 9px;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--ds-border-strong);
+    border-radius: var(--ds-radius-pill);
+    background: var(--ds-gloss-tile) var(--ds-surface);
+    box-shadow: var(--ds-shine), 0 4px 10px -7px var(--ds-primary);
     color: var(--ds-primary);
     text-decoration: none;
+    transition: border-color var(--ds-dur) var(--ds-ease), color var(--ds-dur) var(--ds-ease), box-shadow var(--ds-dur) var(--ds-ease);
 }
-.recent-open:hover {
-    border-color: var(--ds-primary);
-    background: var(--ds-tint);
-    color: var(--ds-primary-strong);
+:is(tr:hover .recent-open, .recent-open:hover) {
+    border-color: var(--ds-solid);
+    background: var(--ds-solid);
+    box-shadow: 0 8px 18px -8px var(--ds-solid);
+    color: var(--ds-on-solid);
+}
+.recent-open .app-icon {
+    transition: transform var(--ds-dur) var(--ds-ease-spring);
+}
+tr:hover .recent-open .app-icon {
+    transform: translateX(3px);
+}
+/* Appointment cell: a small calendar leaf beside the date and time. */
+.rv-appt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
 .recent-open .app-icon {
     width: 16px;
@@ -417,7 +438,7 @@ tbody) > tr > :where(:last-child) {
     }
     .rv-worklist-table tbody tr {
         display: grid;
-        grid-template-columns: 1fr auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         gap: 8px 12px;
         padding: 14px;
         border: 1px solid var(--ds-border);
@@ -447,6 +468,9 @@ tbody) > tr > :where(:last-child) {
         padding: 6px 10px;
         font-size: .8125rem;
         font-weight: 700;
+    }
+    .rv-worklist-table .rr-date-chip {
+        display: none;
     }
     .rv-worklist-table .rv-row-label {
         position: static;
@@ -577,17 +601,19 @@ tbody) > tr > :where(:last-child) {
 }
 .sb-tl li { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; padding-bottom: 18px;
 }
-.sb-tl li::before { content: ""; position: absolute; top: 28px; bottom: 0; left: 13px; width: 2px; background: var(--ds-border);
+.sb-tl li::before { content: ""; position: absolute; top: 28px; bottom: 0; left: 13px; width: 2px; border-radius: 2px; background: linear-gradient(var(--ds-solid), var(--ds-tint-border));
 }
 .sb-tl li:last-child { padding-bottom: 0;
 }
 .sb-tl li:last-child::before { display: none;
 }
-.sb-tl-dot { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ds-st-completed-bg); color: var(--ds-st-completed-fg);
+.sb-tl-dot { position: relative; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ds-st-completed-bg); color: var(--ds-st-completed-fg);
 }
 .sb-tl-dot .app-icon { width: 14px; height: 14px; flex-basis: 14px;
 }
 .sb-tl li.is-current .sb-tl-dot { background: var(--ds-solid); color: var(--ds-on-solid); box-shadow: 0 0 0 5px var(--ds-tint);
+}
+.sb-tl li.is-current:not(.is-stopped) .sb-tl-dot::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--ds-solid); border-radius: 50%; opacity: 0;
 }
 .sb-tl li.is-stopped .sb-tl-dot { background: var(--ds-st-rejected-bg); color: var(--ds-st-rejected-fg); box-shadow: none;
 }
@@ -629,19 +655,29 @@ tbody) > tr > :where(:last-child) {
 }
 .rq-appt span { color: var(--ds-text); font-size: 14px;
 }
+/* The process of a request: each step has its own icon and colour (.tone-*), joined by a line that draws itself
+   (motion.css). The last step is the current one and glows. */
 .rv-timeline { margin: 0; padding: 0; list-style: none;
 }
-.rv-timeline > li { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 14px; padding-bottom: 18px;
+.rv-timeline > li { --step: var(--b-fg, var(--ds-primary)); position: relative; display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 14px; padding: 10px 12px 18px 8px; border-radius: var(--ds-radius); transition: background-color var(--ds-dur) var(--ds-ease);
 }
-.rv-timeline > li::before { content: ""; position: absolute; top: 22px; bottom: 0; left: 13px; width: 2px; background: var(--ds-border);
+.rv-timeline > li:hover { background: color-mix(in srgb, var(--step) 7%, transparent);
 }
-.rv-timeline > li:last-child { padding-bottom: 0;
-}
-.rv-timeline > li:last-child::before { display: none;
+.rv-timeline > li:not(:last-child)::before { content: ""; position: absolute; top: 50px; bottom: -8px; left: 26px; width: 3px; border-radius: 3px; background: linear-gradient(var(--step), color-mix(in srgb, var(--step) 30%, var(--ds-border-strong)));
 }
 .rv-timeline > li > :not(.rv-timeline-dot) { grid-column: 2;
 }
-.rv-timeline-dot { grid-row: 1 / span 6; justify-self: center; width: 12px; height: 12px; margin-top: 5px; border: 3px solid var(--ds-surface); border-radius: 50%; background: var(--ds-solid); box-shadow: 0 0 0 2px var(--ds-tint-border);
+.rv-timeline-dot { position: relative; z-index: 1; display: grid; place-items: center; grid-row: 1 / span 6; justify-self: center; width: 36px; height: 36px; border: 1px solid color-mix(in srgb, var(--step) 40%, transparent); border-radius: 50%; background: var(--b-bg, var(--ds-tint)); box-shadow: var(--ds-shine), 0 6px 14px -8px var(--step); color: var(--step); transition: transform var(--ds-dur) var(--ds-ease-spring);
+}
+.rv-timeline-dot .app-icon { width: 17px; height: 17px;
+}
+.rv-timeline > li:hover > .rv-timeline-dot { transform: scale(1.1) rotate(-6deg);
+}
+.rv-timeline > li:last-child { padding-bottom: 10px; background: color-mix(in srgb, var(--step) 8%, transparent);
+}
+.rv-timeline > li:last-child > .rv-timeline-dot { box-shadow: 0 0 0 4px color-mix(in srgb, var(--step) 18%, transparent), 0 8px 18px -6px var(--step);
+}
+.rv-timeline > li:last-child > .rv-timeline-dot::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--step); border-radius: 50%; opacity: 0;
 }
 .rv-timeline-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px;
 }

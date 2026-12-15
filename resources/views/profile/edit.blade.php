@@ -40,7 +40,7 @@
 @endif
 
 <div class="pf-layout">
-    <x-ui.card class="pf-photo" id="profile-photo" title="Profile photo" heading-id="picture-heading" subtitle="Optional. You can use your account without one.">
+    <x-ui.card class="pf-photo" id="profile-photo" icon="account" title="Profile photo" heading-id="picture-heading" subtitle="Optional. You can use your account without one.">
         <form method="POST" action="{{ route($profileRoutePrefix.'.picture.update') }}" enctype="multipart/form-data" data-profile-picture-form>
             @csrf
             <div class="pf-photo-stage">
@@ -87,7 +87,7 @@
         @endif
 
         @if($profile->combined())
-            <x-ui.card title="Personal information and address" heading-id="address-heading" subtitle="Enter your separate name and address fields.">
+            <x-ui.card icon="account" title="Personal information and address" heading-id="address-heading" subtitle="Enter your separate name and address fields.">
                 <form method="POST" action="{{ route($profileRoutePrefix.'.update') }}">
                     @csrf @method('PUT')
                     <div class="pf-note"><span class="pf-note-icon" aria-hidden="true"><x-app-icon name="info"/></span><div><strong>Complete your personal information</strong><p>Your existing name is {{ $user->name }}. Your recorded address is {{ $user->address ?: 'Not provided' }}. Enter the separate name and address fields below when you are ready. Saving identity or address changes requires Admin review.</p></div></div>
@@ -97,8 +97,7 @@
             </x-ui.card>
         @else
             @foreach($profile->sections() as $section)
-                <x-ui.card :class="'pf-section is-'.$section['key']" :title="$section['title']" :heading-id="$section['key'].'-heading'" :subtitle="$section['description']">
-                    <x-slot:actions><span class="pf-section-icon" aria-hidden="true"><x-app-icon :name="$section['icon']"/></span></x-slot:actions>
+                <x-ui.card :icon="$section['icon']" :class="'pf-section is-'.$section['key']" :title="$section['title']" :heading-id="$section['key'].'-heading'" :subtitle="$section['description']">
                     <form method="POST" action="{{ route($profileRoutePrefix.'.update') }}" data-profile-section="{{ $section['key'] }}">
                         @csrf @method('PUT')
                         @foreach($section['hidden'] as $name => $value)<input type="hidden" name="{{ $name }}" value="{{ $value }}">@endforeach
@@ -133,8 +132,7 @@
             @endforeach
         @endif
 
-        <x-ui.card class="pf-section is-email" title="Email address" heading-id="email-heading" subtitle="Used to sign in and to receive notices.">
-            <x-slot:actions><span class="pf-section-icon" aria-hidden="true"><x-app-icon name="inbox"/></span></x-slot:actions>
+        <x-ui.card class="pf-section is-email" icon="mail" title="Email address" heading-id="email-heading" subtitle="Used to sign in and to receive notices.">
             <div class="pf-email">
                 <span class="pf-email-value">{{ $user->email }}</span>
                 <x-ui.badge tone="ok" icon="check">Verified</x-ui.badge>

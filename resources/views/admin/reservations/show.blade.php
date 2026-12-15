@@ -27,12 +27,12 @@
 <div class="rq-grid">
     <div class="rq-main">
         @if($detail->status() === \App\Enums\ReservationStatus::ReadyForPickup)
-            <x-ui.card title="Pickup checklist" heading-id="pickup-heading" :subtitle="$detail->pickupProgress()" class="rq-card" data-reveal>
+            <x-ui.card icon="bag" title="Pickup checklist" heading-id="pickup-heading" :subtitle="$detail->pickupProgress()" class="rq-card" data-reveal>
                 @include('admin.reservations.pickup-checklist')
             </x-ui.card>
         @endif
 
-        <x-ui.card title="Process this request" heading-id="process-heading" class="rq-card" data-reveal>
+        <x-ui.card icon="edit" title="Process this request" heading-id="process-heading" class="rq-card" data-reveal>
             <div class="rv-callout tone-{{ $detail->status()->value }}">
                 <span class="rv-callout-icon" aria-hidden="true"><x-app-icon name="bell"/></span>
                 <div>
@@ -87,12 +87,12 @@
 
         @include('admin.reservations.document-preparation')
 
-        <x-ui.card title="Requirements and attachments" heading-id="requirements-heading" class="rq-card" data-reveal>
+        <x-ui.card icon="upload" title="Requirements and attachments" heading-id="requirements-heading" class="rq-card" data-reveal>
             @include('resident.reservations.historical-requirements')
             @include('resident.reservations.attachments', ['attachmentRoute' => 'admin.reservations.attachments.download'])
         </x-ui.card>
 
-        <x-ui.card title="Status timeline" heading-id="status-timeline-heading" class="rq-card" data-reveal>
+        <x-ui.card icon="status" title="Status timeline" heading-id="status-timeline-heading" class="rq-card" data-reveal>
             <x-status-stepper :status="$detail->status()"/>
         </x-ui.card>
 
@@ -100,7 +100,7 @@
     </div>
 
     <aside class="rq-side" aria-label="Resident, appointment and payment">
-        <x-ui.card title="Resident" heading-id="resident-card-heading" class="rq-card" data-reveal>
+        <x-ui.card icon="account" title="Resident" heading-id="resident-card-heading" class="rq-card" data-reveal>
             <div class="rv-person"><x-resident-avatar :user="$reservation->user" :initials="true"/><div><span class="rv-person-name">{{ $detail->residentName() }}</span><span class="reservation-reference">{{ $reservation->user->email }}</span></div></div>
             <dl class="rv-facts mt-3">
                 <div><dt>Resident</dt><dd>{{ $detail->residentName() }}@if($detail->renamedTo())<small class="d-block app-note">Now: {{ $detail->renamedTo() }}</small>@endif</dd></div>
@@ -112,7 +112,7 @@
 
         @include('admin.reservations.check-in')
 
-        <x-ui.card title="Fee and payment" heading-id="fee-heading" class="rq-card" data-reveal>
+        <x-ui.card icon="cash" title="Fee and payment" heading-id="fee-heading" class="rq-card" data-reveal>
             <dl class="rv-facts">
                 <div><dt>Service Fee</dt><dd>{{ $detail->fee() }}</dd></div>
             </dl>
@@ -120,7 +120,7 @@
         </x-ui.card>
 
         @if($reservation->qrTicket)
-            <x-ui.card title="QR Ticket" heading-id="qr-lifecycle-heading" class="rq-card" data-reveal>
+            <x-ui.card icon="qr" title="QR Ticket" heading-id="qr-lifecycle-heading" class="rq-card" data-reveal>
                 <dl class="rv-facts">
                     <div><dt>Status</dt><dd>{{ $reservation->qrTicket->isUsed() || $detail->status() === \App\Enums\ReservationStatus::Completed ? 'Used / Historical' : ($detail->status()->canReceiveQrTicket() ? 'Active' : 'Unavailable') }}</dd></div>
                     <div><dt>QR ticket issued</dt><dd>{{ $reservation->qrTicket->generated_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }}</dd></div>
@@ -134,7 +134,7 @@
             </x-ui.card>
         @endif
 
-        <x-ui.card title="Request information" heading-id="request-info-heading" class="rq-card" data-reveal>
+        <x-ui.card icon="info" title="Request information" heading-id="request-info-heading" class="rq-card" data-reveal>
             <dl class="rv-facts">
                 <div><dt>Submitted</dt><dd>{{ $reservation->created_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }}</dd></div>
                 <div><dt>Last updated</dt><dd>{{ $reservation->updated_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }}</dd></div>

@@ -52,6 +52,31 @@ final class ScheduleCalendarPresenter
         return $info['places'] > 0 ? (int) min(100, round($info['booked'] * 100 / $info['places'])) : 0;
     }
 
+    /** Booked share of one session, 0–100, for its bar in the day panel. */
+    public function slotFill(array $row): int
+    {
+        return (int) min(100, round($row['booked']->count() * 100 / max(1, $row['schedule']->capacity)));
+    }
+
+    /**
+     * The shown month in four numbers, from the same day totals as the grid.
+     *
+     * @return list<array{label: string, value: int, icon: string, tone: string, note: string}>
+     */
+    public function monthStats(): array
+    {
+        $days = collect($this->monthDays);
+        $open = $days->filter(fn (array $info) => $info['slots'] > 0 && $info['reason'] === null);
+
+        return [
+            ['label' => 'Booked', 'value' => $days->sum('bookings'), 'icon' => 'users', 'tone' => 'approved', 'note' => 'Residents with a slot this month'],
+            ['label' => 'Places left', 'value' => $open->reject(fn (array $info) => $info['isPast'])->sum(fn (array $info) => max(0, $info['places'] - $info['booked'])),
+                'icon' => 'check-circle', 'tone' => 'completed', 'note' => 'On open days not yet past'],
+            ['label' => 'Open days', 'value' => $open->count(), 'icon' => 'calendar', 'tone' => 'pending', 'note' => 'Days with at least one session'],
+            ['label' => 'Closed days', 'value' => $days->filter(fn (array $info) => $info['reason'] !== null)->count(), 'icon' => 'ban', 'tone' => 'cancelled', 'note' => 'Holidays and weekly closures'],
+        ];
+    }
+
     /** Days with sessions, closures or bookings: the phone agenda. */
     public function agenda(): Collection
     {

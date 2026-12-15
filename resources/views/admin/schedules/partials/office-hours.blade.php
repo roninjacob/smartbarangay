@@ -5,6 +5,13 @@
         <span class="sched-card-title"><h2 id="office-hours-heading" class="h5 mb-0">Office hours</h2>
             <span class="sched-card-line" data-office-summary>{{ $officeSummary ?? 'Not set yet. Residents can book once you save them.' }}</span></span>
     </div>
+    @if($officeHours['saved'])
+        <ul class="sched-week" aria-label="Open days">
+            @foreach($weekdays as $number => $name)
+                <li @class(['is-open' => $officeHours['days'][$number]['open']])><span aria-hidden="true">{{ substr($name, 0, 3) }}</span><x-app-icon :name="$officeHours['days'][$number]['open'] ? 'check' : 'minus'"/><span class="visually-hidden">{{ $name }}, {{ $officeHours['days'][$number]['open'] ? 'open' : 'closed' }}</span></li>
+            @endforeach
+        </ul>
+    @endif
     <details class="sched-card-details" @if($officeForm->open()) open @endif data-office-editor>
     <summary class="sched-card-edit">{{ $officeHours['saved'] ? 'Edit office hours' : 'Set up office hours' }}</summary>
     <form method="POST" action="{{ route('admin.schedules.office-hours.update') }}" class="sched-card-body" data-unsaved-warning>

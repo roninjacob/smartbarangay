@@ -1,7 +1,7 @@
 @if($reservation->requirements_snapshotted_at)
     <h3 class="rv-subheading">Requirements at submission</h3>
     @if($reservation->requirementSnapshots->isEmpty())
-        <p class="app-note">No requirements were listed when this request was submitted.</p>
+        <x-ui.nothing icon="document">No requirements were listed when this request was submitted.</x-ui.nothing>
     @else
         <ul class="rv-requirements">
             @foreach($reservation->requirementSnapshots as $requirement)

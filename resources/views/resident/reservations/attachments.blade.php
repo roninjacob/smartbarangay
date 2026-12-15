@@ -1,6 +1,6 @@
 <h3 class="rv-subheading">Submitted requirement files</h3>
 @if($reservation->attachments->isEmpty())
-    <p class="app-note">No requirement files were submitted through the upload workflow. Older reservations are preserved.</p>
+    <x-ui.nothing icon="document">No requirement files were submitted through the upload workflow. Older reservations are preserved.</x-ui.nothing>
 @else
     <div class="rv-files">
         @foreach($reservation->attachments as $attachment)

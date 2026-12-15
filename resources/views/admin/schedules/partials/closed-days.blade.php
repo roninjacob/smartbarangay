@@ -13,11 +13,11 @@
             <div><label for="closure-start" class="form-label">From</label><input id="closure-start" name="start_date" type="date" min="{{ $today }}" required value="{{ $errors->closure->any() && is_string(old('start_date')) ? old('start_date') : '' }}" @class(['form-control', 'is-invalid' => $errors->closure->has('start_date')])></div>
             <div><label for="closure-end" class="form-label">To <span class="app-note">(optional)</span></label><input id="closure-end" name="end_date" type="date" min="{{ $today }}" value="{{ $errors->closure->any() && is_string(old('end_date')) ? old('end_date') : '' }}" @class(['form-control', 'is-invalid' => $errors->closure->has('end_date')])></div>
             <div class="sched-close-reason"><label for="closure-reason" class="form-label">Reason residents will see</label><input id="closure-reason" name="reason" type="text" maxlength="255" required placeholder="For example: Barangay Day" value="{{ $errors->closure->any() && is_string(old('reason')) ? old('reason') : '' }}" @class(['form-control', 'is-invalid' => $errors->closure->has('reason')])></div>
-            <div class="sched-close-submit"><button type="submit" class="btn btn-primary" data-saving-label="Saving…">Close these days</button></div>
+            <div class="sched-close-submit"><button type="submit" class="btn btn-primary" data-saving-label="Saving…"><x-app-icon name="ban"/>Close these days</button></div>
         </form>
 
         @if($closures->isEmpty() && $openDays->isEmpty())
-            <p class="app-note mb-0 mt-3" data-closure-list>No closed days coming up.</p>
+            <x-ui.nothing icon="check" class="mt-3" data-closure-list>No closed days coming up.</x-ui.nothing>
         @else
             <ul class="sched-closures" data-closure-list>
                 @foreach($closures as $closure)

@@ -1,4 +1,4 @@
-<span class="rv-timeline-dot" aria-hidden="true"></span>
+<span class="rv-timeline-dot" aria-hidden="true"><x-app-icon :name="$detail->activityIcon($activity)"/></span>
 <div class="rv-timeline-head">
     <h3>{{ $activity['title'] }}</h3>
     @if($activity['timestamp'])<time datetime="{{ $activity['timestamp']->toIso8601String() }}">{{ $activity['timestamp']->format('M j, Y, g:i:s A') }}</time>@else<span class="rv-timeline-meta">Time not recorded</span>@endif

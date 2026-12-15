@@ -4,7 +4,7 @@
     @csrf
     @if($service->exists) @method('PUT')<input type="hidden" name="edit_revision" value="{{ is_string(old('edit_revision')) ? old('edit_revision') : $editRevision }}"> @endif
     @if($errors->any())<div class="alert alert-danger" role="alert">Please correct the highlighted fields. @error('edit_revision')<p class="mb-2 mt-2">{{ $message }}</p><a class="btn btn-secondary" href="{{ route('admin.services.edit', $service) }}">Reload current details</a>@enderror</div>@endif
-    <x-ui.card title="Details & fee" :subtitle="$service->exists ? 'Changes apply to new requests only.' : 'New services start active. You can switch it off in the last step.'" heading-id="service-details-heading">
+    <x-ui.card icon="cash" title="Details & fee" :subtitle="$service->exists ? 'Changes apply to new requests only.' : 'New services start active. You can switch it off in the last step.'" heading-id="service-details-heading">
         @if($service->exists)<p class="sv-status-line">Status: <x-ui.badge :tone="$service->is_active ? 'ok' : 'neutral'">{{ $service->is_active ? 'Active' : 'Inactive' }}</x-ui.badge></p>@endif
         <div class="sv-fields">
             <div class="ui-field">

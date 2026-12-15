@@ -1,7 +1,7 @@
 @extends('admin.services.setup')
 @section('setup-wide')
 @if(!$available)
-    <x-ui.card title="Design Document Layout">
+    <x-ui.card icon="document" title="Design Document Layout">
         <div class="alert alert-warning mb-3" role="alert">The official PDF has changed or is unavailable. This configuration keeps its original reference. Review the document configuration before designing its layout.</div>
         <a class="btn btn-secondary" href="{{ route('admin.services.document-configuration.index', $service) }}"><x-app-icon name="chevron-left"/>Back to the document</a>
     </x-ui.card>
