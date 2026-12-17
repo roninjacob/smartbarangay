@@ -34,9 +34,23 @@ final class ResidentRequestCopy
         };
     }
 
+    /** The same line for one request; a returned one waits for the resident, not for the office. */
+    public static function nextStepFor(Reservation $reservation): string
+    {
+        return match (true) {
+            $reservation->needsCorrection() => 'The office needs a correction. Open the request to fix it.',
+            $reservation->wasCorrected() => 'You corrected it. Waiting for the office to review it again.',
+            default => self::nextStep($reservation->status),
+        };
+    }
+
     /** What the status means for the resident. For a ready document it also says when to come. */
     public static function meaning(Reservation $reservation): string
     {
+        if ($reservation->needsCorrection()) {
+            return 'The office needs a correction before it can continue. Your schedule is kept.';
+        }
+
         return $reservation->status === ReservationStatus::ReadyForPickup ? PickupWording::ready($reservation) : $reservation->status->residentMessage();
     }
 

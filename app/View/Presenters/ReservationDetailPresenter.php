@@ -40,6 +40,7 @@ final class ReservationDetailPresenter
         private readonly ?string $officeCancelBlock,
         private readonly ?string $closeBlock,
         private readonly bool $closedWithoutRelease,
+        private readonly bool $markedMissed = false,
     ) {}
 
     public function status(): ReservationStatus
@@ -92,7 +93,8 @@ final class ReservationDetailPresenter
     public function currentTask(): string
     {
         return match ($this->status()) {
-            ReservationStatus::Pending => 'Review the submitted requirements, then move this request to Under Review.',
+            ReservationStatus::Pending => $this->reservation->needsCorrection() ? 'Returned to the resident. Wait for their correction, or continue the review yourself.'
+                : 'Review the submitted requirements, then move this request to Under Review.',
             ReservationStatus::UnderReview => 'Check the recorded information and supporting files before approving or rejecting.',
             ReservationStatus::Approved => 'Print the certificate when you want to, then mark Ready for Pickup when the resident can come.',
             ReservationStatus::ReadyForPickup => 'At the hall, follow these steps in order.',
@@ -130,6 +132,16 @@ final class ReservationDetailPresenter
     public function canReject(): bool
     {
         return in_array(ReservationStatus::Rejected, $this->status()->allowedTransitions(), true);
+    }
+
+    /** Title of the "Reopen request" card. */
+    public function reopenTitle(): string
+    {
+        return match (true) {
+            $this->status() === ReservationStatus::Rejected => 'Rejected by mistake?',
+            $this->markedMissed => 'Did the resident come after all?',
+            default => 'Closed by mistake?',
+        };
     }
 
     public function canMarkMissed(): bool
@@ -311,6 +323,8 @@ final class ReservationDetailPresenter
             'pickup_day' => 'calendar',
             'checked_in' => 'pin',
             'payment_recorded' => 'cash',
+            'payment_voided' => 'ban',
+            'details_corrected', 'request_edited' => 'edit',
             default => 'history',
         };
     }

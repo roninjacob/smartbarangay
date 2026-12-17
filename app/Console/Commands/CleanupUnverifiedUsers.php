@@ -111,7 +111,7 @@ class CleanupUnverifiedUsers extends Command
             'reservations' => ['user_id'],
             'checkin_logs' => ['verified_by'],
             'reservation_status_histories' => ['changed_by'],
-            'reservation_payments' => ['recorded_by'],
+            'reservation_payments' => ['recorded_by', 'voided_by'],
             'reservation_documents' => ['generated_by'],
             'qr_tickets' => ['used_by'],
             'service_document_templates' => ['uploaded_by'],

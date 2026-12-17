@@ -38,6 +38,7 @@ class ActivityEntryPresenter
         'bookings_cancelled' => 'Bookings cancelled', 'cancelled_requests' => 'Cancelled requests', 'kept_requests' => 'Requests left for the office',
         'removed' => 'Accounts removed', 'kept' => 'Accounts kept', 'sessions_ended' => 'Signed out everywhere',
         'pickup_day' => 'Pickup day', 'pay_first' => 'Pay first before printing', 'note' => 'Note', 'again' => 'Printed before',
+        'files' => 'Replaced files', 'amount' => 'Amount',
         'office_hours' => 'Office hours', 'locked_days' => 'Booked days that kept their times', 'old_times' => 'Booked sessions that kept their times'];
 
     public static function make(object $row): array
@@ -200,10 +201,15 @@ class ActivityEntryPresenter
             ActivityEvents::CSV_EXPORTED => 'Downloaded the '.(self::REPORTS[$new['report'] ?? ''] ?? 'report').' CSV ('.number_format((int) ($new['rows'] ?? 0)).' '.((int) ($new['rows'] ?? 0) === 1 ? 'row' : 'rows').').',
             ActivityEvents::CERTIFICATE_DOWNLOADED => 'Downloaded the final certificate PDF for '.$request.'.',
             ActivityEvents::CERTIFICATE_PRINTED => (($new['again'] ?? false) ? 'Opened the certificate again for printing: ' : 'Printed the certificate for ').$request.'.',
-            ActivityEvents::CERTIFICATE_VOIDED => 'The certificate for '.$request.' is void and was not released'.(isset($new['reason']) ? ': '.lcfirst($this->text($new['reason'])).'.' : '.'),
-            ActivityEvents::PICKUP_DAY_CHANGED => ($row->subject_name ?? 'The resident').' will pick up '.$request.' on '.$this->day($new['pickup_day'] ?? null).' (changed from '.$this->day($old['pickup_day'] ?? null).').',
+            ActivityEvents::CERTIFICATE_VOIDED => 'The certificate for '.$request.' is void'.(isset($new['reason']) ? ': '.lcfirst($this->text($new['reason'])).'.' : '.'),
+            ActivityEvents::DETAILS_CORRECTED => 'The office corrected '.$this->profileFields($old, $new).' in '.$request.'.',
+            ActivityEvents::CERTIFICATE_REPLACED => 'A new copy of the certificate was made for '.$request.', with the same details.',
+            ActivityEvents::REQUEST_EDITED => ($row->subject_name ?? 'The resident').' changed '.$request.': '.$this->editedParts($old, $new).'.',
+            ActivityEvents::PAYMENT_VOIDED => 'The payment of '.ServiceFee::format($this->text($old['amount'] ?? '') ?: null).' for '.$request.' was recorded by mistake and is void. It is in no total.',
+            ActivityEvents::PICKUP_DAY_CHANGED => ($row->actor_role ?? null) === 'admin' ? 'The office set the pickup day of '.$request.' to '.$this->day($new['pickup_day'] ?? null).' (before: '.$this->day($old['pickup_day'] ?? null).').'
+                : ($row->subject_name ?? 'The resident').' will pick up '.$request.' on '.$this->day($new['pickup_day'] ?? null).' (changed from '.$this->day($old['pickup_day'] ?? null).').',
             ActivityEvents::PAY_FIRST_CHANGED => 'Pay first before printing was turned '.(($new['pay_first'] ?? false) ? 'on' : 'off').' for '.($row->subject_name ?? 'a resident').'.',
-            ActivityEvents::REQUEST_REOPENED => $request.' was reopened after a missed pickup. It is Ready for Pickup again.',
+            ActivityEvents::REQUEST_REOPENED => $request.' was reopened. It is '.$this->reservationStatus($row->to_status, 'open').' again.',
             ActivityEvents::CERTIFICATE_GENERATED => 'Generated the final certificate for '.$request.'.',
             ActivityEvents::REQUEST_SUBMITTED => ($row->subject_name ?? 'A resident').' submitted '.($row->service_name ? 'a '.$row->service_name.' request' : 'a request').'.',
             ActivityEvents::STATUS_CHANGED => $request.': '.$this->reservationStatus($row->from_status, 'New').' → '.$this->reservationStatus($row->to_status, 'Unknown').'.',
@@ -274,7 +280,7 @@ class ActivityEntryPresenter
         if ($event === ActivityEvents::PAYMENT_RECORDED) {
             return [['field' => 'Amount', 'old' => null, 'new' => ServiceFee::format($row->amount === null ? null : (string) $row->amount)]];
         }
-        if ($event === ActivityEvents::RESIDENCY_PROFILE_CHANGED) {
+        if (in_array($event, [ActivityEvents::RESIDENCY_PROFILE_CHANGED, ActivityEvents::DETAILS_CORRECTED, ActivityEvents::REQUEST_EDITED], true)) {
             $rows = [];
             foreach ($this->diff($old['fields'] ?? [], $new['fields'] ?? []) as $field) {
                 $rows[] = ['field' => ResidencyProfileChanges::LABELS[$field] ?? $this->fieldLabel($field),
@@ -282,6 +288,9 @@ class ActivityEntryPresenter
             }
             if (($old['residency_status'] ?? null) !== ($new['residency_status'] ?? null)) {
                 $rows[] = ['field' => 'Residency', 'old' => $this->residencyStatus($old['residency_status'] ?? null), 'new' => $this->residencyStatus($new['residency_status'] ?? null)];
+            }
+            foreach (array_intersect(['files', 'reason'], array_keys($new)) as $extra) {
+                $rows[] = ['field' => $this->fieldLabel($extra), 'old' => null, 'new' => $this->value($new[$extra])];
             }
 
             return $rows;
@@ -312,6 +321,11 @@ class ActivityEntryPresenter
         $fields = array_map(fn ($field) => ResidencyProfileChanges::LABELS[$field] ?? $this->fieldLabel($field), $this->diff($old['fields'] ?? [], $new['fields'] ?? []));
 
         return $fields === [] ? 'no profile values' : implode(', ', $fields);
+    }
+
+    private function editedParts(array $old, array $new): string
+    {
+        return implode(', ', [...$this->diff($old['fields'] ?? [], $new['fields'] ?? []), ...array_map(fn ($file) => $this->text($file).' (new file)', (array) ($new['files'] ?? []))]);
     }
 
     private function fieldLabel(string $field): string

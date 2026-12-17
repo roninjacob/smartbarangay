@@ -19,11 +19,11 @@ class ReopenReservationRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['reopen_reason' => ['required', 'string', 'min:5', 'max:500']];
+        return ['reopen_reason' => ['required', 'string', 'min:5', 'max:500'], 'pickup_date' => ['nullable', 'date_format:Y-m-d']];
     }
 
     public function attributes(): array
     {
-        return ['reopen_reason' => 'reason'];
+        return ['reopen_reason' => 'reason', 'pickup_date' => 'pickup day'];
     }
 }

@@ -109,8 +109,8 @@ class BarangayOfficialsTest extends TestCase
     {
         $this->assertTrue(Schema::hasTable('barangay_settings'));
         $this->assertTrue(Schema::hasColumns('barangay_settings', ['id', 'key', 'value', 'created_at', 'updated_at']));
-        // Six steps: the 06G audit log migration, the three 08D migrations and the 08D-4A one run after this one.
-        Artisan::call('migrate:rollback', ['--database' => 'sqlite', '--step' => 6, '--force' => true]);
+        // Seven steps: the 06G audit log migration, the three 08D migrations, the 08D-4A one and the 08D-4B one run after this one.
+        Artisan::call('migrate:rollback', ['--database' => 'sqlite', '--step' => 7, '--force' => true]);
         $this->assertFalse(Schema::hasTable('barangay_settings'));
         Artisan::call('migrate', ['--database' => 'sqlite', '--force' => true]);
         $this->assertTrue(Schema::hasTable('barangay_settings'));

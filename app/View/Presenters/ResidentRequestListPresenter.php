@@ -82,7 +82,7 @@ final class ResidentRequestListPresenter
             'status' => $reservation->status,
             'date' => $date,
             'session' => ResidentRequestCopy::session($reservation->appointment),
-            'next' => ResidentRequestCopy::nextStep($reservation->status),
+            'next' => ResidentRequestCopy::nextStepFor($reservation),
             'progress' => ResidentRequestCopy::progress($reservation->status),
             'unread' => (int) ($reservation->messageThread?->unread_count ?? 0),
             'submitted' => $reservation->created_at,

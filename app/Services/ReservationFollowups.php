@@ -21,11 +21,14 @@ class ReservationFollowups
 
     public const CLOSED_WITHOUT_RELEASE = 'Closed without release';
 
-    /** A missed request can be reopened this many days after it was marked. */
-    public const REOPEN_DAYS = 30;
+    /** The status notes of requests the office ended itself. */
+    public const OFFICE_ENDINGS = [self::MISSED, self::OFFICE_CANCELLED, self::CLOSED_WITHOUT_RELEASE];
 
     /** A cancellation request that ended because its reservation did, without an office decision. */
     public const REQUEST_CLOSED = 'closed';
+
+    /** The resident took the cancellation request back before the office decided. */
+    public const REQUEST_WITHDRAWN = 'withdrawn';
 
     public function cancellationBlock(Reservation $reservation): ?string
     {
@@ -60,6 +63,22 @@ class ReservationFollowups
             app(ReservationNotifications::class)->cancellationReview($reservation, $request);
 
             return $request;
+        });
+    }
+
+    /** "I still need this document": the request continues as if the resident had not asked to cancel. */
+    public function withdrawCancellation(User $resident, int $reservationId): void
+    {
+        DB::transaction(function () use ($resident, $reservationId) {
+            app(AccountEligibility::class)->lock($resident, UserRole::Resident);
+            $reservation = Reservation::where('user_id', $resident->id)->lockForUpdate()->findOrFail($reservationId);
+            $request = $reservation->cancellationRequests()->pending()->lockForUpdate()->first();
+            if ($request === null || ! in_array($reservation->status, ReservationStatus::occupyingStatuses(), true)) {
+                $this->reject('There is no cancellation request waiting for the office.');
+            }
+            $request->update(['status' => self::REQUEST_WITHDRAWN, 'open_reservation_id' => null,
+                'decision_message' => 'The resident withdrew this request.', 'reviewed_at' => now('UTC')]);
+            app(ReservationNotifications::class)->cancellationReview($reservation, $request);
         });
     }
 
@@ -241,39 +260,6 @@ class ReservationFollowups
             }
             $this->closePendingCancellation($reservation, $admin, 'the office closed the request without releasing the document');
             $this->cancel($admin, $reservation, self::CLOSED_WITHOUT_RELEASE, $reason);
-        });
-    }
-
-    /** Why "Reopen request" is unavailable, or null. Only a missed pickup can be undone, for a limited time. */
-    public function reopenBlock(Reservation $reservation): ?string
-    {
-        $missed = $reservation->missedPickup();
-
-        return match (true) {
-            $missed === null => 'Only a request that was marked as missed can be reopened.',
-            $missed->changed_at->lessThan(now()->subDays(self::REOPEN_DAYS)) => 'A missed request can be reopened only within '.self::REOPEN_DAYS.' days.',
-            default => null,
-        };
-    }
-
-    /**
-     * The office accepts a late pickup after "Mark as missed". The request is Ready for Pickup again, so its QR ticket and
-     * conversation work again. The old session is over, so no slot is taken; a voided certificate is printed anew.
-     */
-    public function reopen(User $admin, int $reservationId, string $reason): void
-    {
-        DB::transaction(function () use ($admin, $reservationId, $reason) {
-            app(AccountEligibility::class)->lock($admin, UserRole::Admin);
-            $reservation = Reservation::lockForUpdate()->findOrFail($reservationId);
-            if ($block = $this->reopenBlock($reservation)) {
-                $this->reject($block);
-            }
-            $reservation->update(['status' => ReservationStatus::ReadyForPickup]);
-            $history = $reservation->statusHistories()->create([
-                'from_status' => ReservationStatus::Cancelled, 'to_status' => ReservationStatus::ReadyForPickup,
-                'changed_by' => $admin->id, 'notes' => $reason, 'changed_at' => now('UTC'),
-            ]);
-            app(ReservationNotifications::class)->reopened($reservation, $history);
         });
     }
 

@@ -5,9 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Admin\CloseWithoutReleaseRequest;
 use App\Http\Requests\Admin\OfficeCancelRequest;
 use App\Http\Requests\Admin\ReopenReservationRequest;
+use App\Http\Requests\Admin\ReturnForCorrectionRequest;
 use App\Http\Requests\Admin\ReviewCancellationRequest;
 use App\Models\Reservation;
+use App\Services\PickupPlans;
+use App\Services\ReopenRequests;
 use App\Services\ReservationFollowups;
+use App\Services\ResidentCorrections;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -46,11 +51,33 @@ class ReservationFollowupController extends Controller
         return to_route('admin.reservations.show', $reservation)->with('status', 'Marked as missed. The request is cancelled and the slot is free.');
     }
 
-    public function reopen(ReopenReservationRequest $request, Reservation $reservation, ReservationFollowups $followups): RedirectResponse
+    public function reopen(ReopenReservationRequest $request, Reservation $reservation, ReopenRequests $requests): RedirectResponse
     {
-        $followups->reopen($request->user(), $reservation->id, $request->validated('reopen_reason'));
+        $status = $requests->reopen($request->user(), $reservation->id, $request->validated('reopen_reason'), $request->validated('pickup_date'));
 
-        return to_route('admin.reservations.show', $reservation)->with('status', 'Request reopened. It is Ready for Pickup again and the resident was notified.');
+        return to_route('admin.reservations.show', $reservation)->with('status', 'Request reopened. It is '.$status->label().' again and the resident was notified.');
+    }
+
+    public function returnForCorrection(ReturnForCorrectionRequest $request, Reservation $reservation, ResidentCorrections $corrections): RedirectResponse
+    {
+        $corrections->returnToResident($request->user(), $reservation->id, $request->validated('correction_message'), $request->validated('expected_status'));
+
+        return to_route('admin.reservations.show', $reservation)->with('status', 'Returned to the resident. They were told what to correct and keep their schedule.');
+    }
+
+    public function setPickupDay(Request $request, Reservation $reservation, PickupPlans $plans): RedirectResponse
+    {
+        $date = $request->validate(['office_pickup_date' => ['required', 'date_format:Y-m-d']], attributes: ['office_pickup_date' => 'pickup day'])['office_pickup_date'];
+        $plans->setDay($request->user(), $reservation->id, $date);
+
+        return to_route('admin.reservations.show', $reservation)->with('status', 'Pickup day saved and the resident was told: '.CarbonImmutable::parse($date)->format('F j, Y').'.');
+    }
+
+    public function withdrawCancellation(Request $request, int $reservation, ReservationFollowups $followups): RedirectResponse
+    {
+        $followups->withdrawCancellation($request->user(), $reservation);
+
+        return to_route('resident.reservations.show', $reservation)->with('status', 'Your request continues. The office was told that you no longer want to cancel.');
     }
 
     public function officeCancel(OfficeCancelRequest $request, Reservation $reservation, ReservationFollowups $followups): RedirectResponse

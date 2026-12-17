@@ -14,12 +14,18 @@ class ReservationPayment extends Model
 
     protected function casts(): array
     {
-        return ['amount' => 'decimal:2', 'paid_at' => 'immutable_datetime'];
+        return ['amount' => 'decimal:2', 'paid_at' => 'immutable_datetime', 'voided_at' => 'immutable_datetime'];
     }
 
     protected static function booted(): void
     {
-        static::updating(fn () => throw new LogicException('Recorded payments cannot be edited.'));
+        static::updating(function (self $payment): void {
+            // Voiding is the one allowed change, and only once. The amount, time and recorder never change.
+            if ($payment->getOriginal('voided_at') !== null || $payment->voided_at === null
+                || array_diff(array_keys($payment->getDirty()), ['voided_at', 'voided_by', 'void_reason', 'updated_at']) !== []) {
+                throw new LogicException('Recorded payments cannot be edited.');
+            }
+        });
         static::deleting(fn () => throw new LogicException('Recorded payments cannot be deleted.'));
     }
 
@@ -33,6 +39,17 @@ class ReservationPayment extends Model
         return $this->belongsTo(User::class, 'recorded_by');
     }
 
+    public function voider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'voided_by');
+    }
+
+    /** Payments that count. A void one was recorded by mistake: it stays on record but is in no total. */
+    public function scopeValid(Builder $query): Builder
+    {
+        return $query->whereNull('reservation_payments.voided_at');
+    }
+
     public function matchesFee(?string $fee): bool
     {
         return $fee !== null && $fee !== '0.00' && preg_match(ServiceFee::PATTERN, $fee)
@@ -41,13 +58,13 @@ class ReservationPayment extends Model
 
     public function scopeConsistent(Builder $query): Builder
     {
-        return $query->whereHas('reservation', fn (Builder $reservation) => $reservation
+        return $query->valid()->whereHas('reservation', fn (Builder $reservation) => $reservation
             ->where('fee_snapshot', '>', 0)->whereColumn('reservations.fee_snapshot', 'reservation_payments.amount'));
     }
 
     /** The opposite of consistent(): the payments the Collections report lists under "Needs checking". */
     public function scopeInconsistent(Builder $query): Builder
     {
-        return $query->whereNotIn('reservation_payments.id', self::consistent()->select('reservation_payments.id'));
+        return $query->valid()->whereNotIn('reservation_payments.id', self::consistent()->select('reservation_payments.id'));
     }
 }

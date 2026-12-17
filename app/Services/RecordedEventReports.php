@@ -20,8 +20,11 @@ class RecordedEventReports
             $valid = $parts['valid'];
             $time = $kind === 'documents' ? 'generated_at' : 'verified_at';
             $issues = (clone $parts['invalid'])->count();
-            $count = (clone $valid)->count();
-            if ((clone $base)->count() !== $count + $issues) {
+            // A void certificate is listed and marked, but it is not in the totals and charts.
+            $current = $kind === 'documents' ? (clone $valid)->whereNull('event.voided_at') : clone $valid;
+            $voided = $kind === 'documents' ? (clone $valid)->whereNotNull('event.voided_at')->count() : 0;
+            $count = (clone $current)->count();
+            if ((clone $base)->count() !== $count + $voided + $issues) {
                 throw new RuntimeException(ReportQueries::RECONCILIATION_FAILED);
             }
             $days = (int) $period['start']->diffInDays($period['end']) + 1;
@@ -31,7 +34,7 @@ class RecordedEventReports
             $expression = DB::getDriverName() === 'sqlite'
                 ? "strftime('$sqlFormat', event.$time, '+8 hours')"
                 : "DATE_FORMAT(DATE_ADD(event.$time, INTERVAL 8 HOUR), '$sqlFormat')";
-            $grouped = (clone $valid)->selectRaw("$expression AS bucket, COUNT(*) AS total")->groupByRaw($expression)->pluck('total', 'bucket');
+            $grouped = (clone $current)->selectRaw("$expression AS bucket, COUNT(*) AS total")->groupByRaw($expression)->pluck('total', 'bucket');
             $cursor = match ($bucket) {
                 'month' => $period['start']->startOfMonth(), 'year' => $period['start']->startOfYear(), default => $period['start'],
             };
@@ -42,7 +45,7 @@ class RecordedEventReports
                     'hour' => $cursor->addHour(), 'day' => $cursor->addDay(), 'month' => $cursor->addMonth(), 'year' => $cursor->addYear(),
                 };
             }
-            $services = (clone $valid)->select('s.id as service_id', 's.name')->selectRaw('COUNT(*) AS count')
+            $services = (clone $current)->select('s.id as service_id', 's.name')->selectRaw('COUNT(*) AS count')
                 ->groupBy('s.id', 's.name')->orderByDesc('count')->orderBy('s.id')->get()
                 ->map(fn ($row) => ['service_id' => $row->service_id, 'name' => $row->name, 'count' => (int) $row->count])->all();
             $ranking = array_slice($services, 0, 5);
@@ -67,11 +70,11 @@ class RecordedEventReports
                     throw new RuntimeException(ReportQueries::RECONCILIATION_FAILED);
                 }
             }
-            if ($events->total() !== $count) {
+            if ($events->total() !== $count + $voided) {
                 throw new RuntimeException(ReportQueries::RECONCILIATION_FAILED);
             }
 
-            return compact('count', 'issues', 'series', 'bucket', 'peak', 'services', 'ranking', 'events')
+            return compact('count', 'voided', 'issues', 'series', 'bucket', 'peak', 'services', 'ranking', 'events')
                 + ['points' => implode(' ', $points)];
         });
     }

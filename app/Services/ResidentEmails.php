@@ -108,8 +108,33 @@ class ResidentEmails
     public function reopened(Reservation $reservation): void
     {
         $this->send($reservation->user, new EmailContent('Your '.$reservation->service->name.' request was reopened', $this->hello($reservation->user),
-            ['Your request was reopened. You can pick it up.', 'Come during office hours with your QR ticket and a valid ID.'],
+            [PickupWording::reopened($reservation).'.'],
             ['Document' => $reservation->service->name, 'Request' => '#'.$reservation->id], action: 'Open my request', url: $this->requestUrl($reservation)));
+    }
+
+    /** The day before-reminder follows later; this one tells the resident which day the office wrote down. */
+    public function pickupDaySet(Reservation $reservation): void
+    {
+        $this->send($reservation->user, new EmailContent('Your pickup day is '.$reservation->expected_date->format('F j, Y'), $this->hello($reservation->user),
+            ['The barangay office will expect you on '.$reservation->expected_date->format('l, F j, Y').'.', 'Come during office hours with your QR ticket and a valid ID.'],
+            ['Document' => $reservation->service->name, 'Request' => '#'.$reservation->id], action: 'Open my request', url: $this->requestUrl($reservation).'#pickup-plan',
+            closing: ['If this day is wrong, please message the office.']));
+    }
+
+    public function returnedForCorrection(Reservation $reservation, string $message): void
+    {
+        $this->send($reservation->user, new EmailContent('Please correct your '.$reservation->service->name.' request', $this->hello($reservation->user),
+            ['The barangay office checked your request and needs a correction before it can continue. Your schedule is kept.'],
+            ['Document' => $reservation->service->name, 'Request' => '#'.$reservation->id], quote: $message,
+            action: 'Correct my request', url: route('resident.reservations.edit', $reservation->id)));
+    }
+
+    /** The corrected values themselves are never in the email. */
+    public function detailsCorrected(Reservation $reservation, string $message, bool $released): void
+    {
+        $this->send($reservation->user, new EmailContent($released ? 'A new copy of your '.$reservation->service->name.' is ready' : 'Your '.$reservation->service->name.' request was corrected',
+            $this->hello($reservation->user), [$message], ['Document' => $reservation->service->name, 'Request' => '#'.$reservation->id],
+            action: 'Open my request', url: $this->requestUrl($reservation), closing: ['If something is still wrong, please message the office.']));
     }
 
     public function completed(Reservation $reservation): void

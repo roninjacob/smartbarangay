@@ -13,6 +13,7 @@
             <div class="pf-alert rp-alert-danger" role="alert"><span class="pf-alert-icon" aria-hidden="true"><x-app-icon name="alert"/></span><p class="m-0">{{ $report['integrity_count'] }} {{ $report['integrity_count'] === 1 ? 'payment needs' : 'payments need' }} checking in this period: the recorded amount does not match the request's fee. They are left out of all totals and charts. <a href="{{ $page->url(['view' => 'integrity', 'page' => null]) }}#collection-table-heading">Review them</a>.</p></div>
         @endif
 
+        @if($report['voided_count'] > 0)<p class="app-note" data-voided-count>{{ $report['voided_count'] }} void {{ $report['voided_count'] === 1 ? 'payment was' : 'payments were' }} recorded by mistake in this period and {{ $report['voided_count'] === 1 ? 'is' : 'are' }} not counted.</p>@endif
         <section class="report-charts" aria-label="Charts">
             <x-ui.chart-card :title="$overTime['title'] ?? 'Collections over time'" :subtitle="'Fees collected per '.$report['bucket'].'. Missing '.$report['bucket'].'s count as zero.'" data-reveal>
                 @if($overTime)

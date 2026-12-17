@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ReservationStatus;
 use App\Enums\UserRole;
+use App\Models\AuditLog;
 use App\Models\CheckinLog;
 use App\Models\Reservation;
 use App\Models\ReservationCancellationRequest;
@@ -34,19 +35,27 @@ class ReservationNotifications
 
     public const RESIDENT_REOPENED = 'resident.request_reopened';
 
+    public const RESIDENT_RETURNED = 'resident.request_returned';
+
+    public const RESIDENT_CORRECTED = 'resident.details_corrected';
+
+    public const RESIDENT_PAYMENT_VOIDED = 'resident.payment_voided';
+
+    public const ADMIN_CORRECTED = 'admin.request_corrected';
+
     /** Resident notices about the progress of one request; a newer one replaces an older one that was never seen. */
-    private const PROGRESS = ['resident.ready_for_pickup', self::RESIDENT_REOPENED, 'resident.request_rejected', 'resident.request_cancelled', 'resident.cancellation_review'];
+    private const PROGRESS = ['resident.ready_for_pickup', self::RESIDENT_REOPENED, self::RESIDENT_RETURNED, 'resident.request_rejected', 'resident.request_cancelled', 'resident.cancellation_review'];
 
     /** Notices about a visit that no longer happens once the request is finished. */
-    private const VISIT = [ScheduleChangeNotices::TYPE, PickupPlans::DAY_CLOSED_TYPE, ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER];
+    private const VISIT = [ScheduleChangeNotices::TYPE, PickupPlans::DAY_CLOSED_TYPE, PickupPlans::DAY_SET_TYPE, ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER];
 
     public function __construct(private readonly NotificationStore $store, private readonly ResidentEmails $emails) {}
 
     public static function typesFor(User $user): array
     {
         return $user->role === UserRole::Admin
-            ? ['admin.new_reservation', 'admin.resident_cancelled', 'admin.cancellation_requested', PickupPlans::ADMIN_TYPE]
-            : [...array_map(fn ($definition) => 'resident.'.$definition[0], array_values(self::TYPES)), 'resident.cancellation_review', self::RESIDENT_CHECKED_IN, self::RESIDENT_REOPENED, PickupPlans::DAY_CLOSED_TYPE,
+            ? ['admin.new_reservation', 'admin.resident_cancelled', 'admin.cancellation_requested', PickupPlans::ADMIN_TYPE, self::ADMIN_CORRECTED]
+            : [...array_map(fn ($definition) => 'resident.'.$definition[0], array_values(self::TYPES)), 'resident.cancellation_review', self::RESIDENT_CHECKED_IN, self::RESIDENT_REOPENED, self::RESIDENT_RETURNED, self::RESIDENT_CORRECTED, self::RESIDENT_PAYMENT_VOIDED, PickupPlans::DAY_CLOSED_TYPE, PickupPlans::DAY_SET_TYPE,
                 ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER, ScheduledNotifications::RESIDENT_PICKUP_REMINDER, ScheduleChangeNotices::TYPE];
     }
 
@@ -163,20 +172,76 @@ class ReservationNotifications
         return $created;
     }
 
-    /** The office accepts a late pickup of a request it had marked as missed. */
+    /** The office undoes an ending. A document that was ready can be picked up; any other request continues where it was. */
     public function reopened(Reservation $reservation, ReservationStatusHistory $history): void
     {
-        if (DB::transactionLevel() < 1 || $history->reservation_id !== $reservation->id || $history->to_status !== ReservationStatus::ReadyForPickup) {
+        if (DB::transactionLevel() < 1 || $history->reservation_id !== $reservation->id || $history->to_status !== $reservation->status) {
             throw new LogicException('Reopen notifications require their authoritative transaction.');
         }
         $key = 'status:'.$history->id;
         $created = $this->store->put($reservation->user, $key, self::RESIDENT_REOPENED, 'action_required', 'Request Reopened',
-            'Your request was reopened. You can pick it up. Come during office hours with your QR ticket and a valid ID ('.$reservation->service->name.' request #'.$reservation->id.').',
+            PickupWording::reopened($reservation).' ('.$reservation->service->name.' request #'.$reservation->id.').',
             ['reservation_id' => $reservation->id, 'service_label' => $reservation->service->name], important: true);
         if ($created) {
             $this->store->supersede($reservation->user, self::PROGRESS, $key, $reservation->id);
             $this->emails->reopened($reservation);
         }
+    }
+
+    /** The request waits for the resident: one pop-up and one email with the office's message. */
+    public function returnedForCorrection(Reservation $reservation, ReservationStatusHistory $history): void
+    {
+        if (DB::transactionLevel() < 1 || $history->reservation_id !== $reservation->id || ! $reservation->needsCorrection()) {
+            throw new LogicException('Return notifications require their authoritative transaction.');
+        }
+        $key = 'status:'.$history->id;
+        $created = $this->store->put($reservation->user, $key, self::RESIDENT_RETURNED, 'action_required', 'Please Correct Your Request',
+            'The office needs a correction in your '.$reservation->service->name.' request #'.$reservation->id.'. Your schedule is kept.',
+            [...$this->context($reservation), 'office_message' => $history->resident_message], important: true);
+        if ($created) {
+            $this->store->supersede($reservation->user, self::PROGRESS, $key, $reservation->id);
+            $this->emails->returnedForCorrection($reservation, $history->resident_message);
+        }
+    }
+
+    /** The resident saved a correction or a change while the request is Pending. */
+    public function correctedByResident(Reservation $reservation, AuditLog $log): void
+    {
+        $this->store->supersede($reservation->user, [self::RESIDENT_RETURNED], reservationId: $reservation->id);
+        $this->store->eachAdmin(fn (User $admin) => $this->store->put($admin, 'request-edited:'.$log->id, self::ADMIN_CORRECTED, 'action_required', 'Request Corrected',
+            $reservation->submitted_name.' updated '.$reservation->service->name.' request #'.$reservation->id.'. It is ready for your review.',
+            [...$this->context($reservation), 'resident_label' => $reservation->submitted_name]));
+    }
+
+    /**
+     * The office corrected the saved details or replaced a released certificate. Only the names of the fields are told.
+     *
+     * @param  list<string>  $fields
+     */
+    public function detailsCorrected(Reservation $reservation, AuditLog $log, array $fields): void
+    {
+        $request = $reservation->service->name.' request #'.$reservation->id;
+        $released = $reservation->status === ReservationStatus::Completed;
+        $message = ($fields === [] ? 'The office prepared a new copy of your '.$request.'.' : 'The office corrected your '.$request.' ('.implode(', ', $fields).').')
+            .($released ? ' The earlier copy is no longer valid. Please bring it to the barangay hall and get the new one. It is free.' : ' There is no new fee.');
+        $created = $this->store->put($reservation->user, 'details-corrected:'.$log->id, self::RESIDENT_CORRECTED, $released ? 'action_required' : 'status_update',
+            $released ? 'New Copy of Your Document' : 'Request Details Corrected', $message, $this->context($reservation), important: $released);
+        if ($created) {
+            $this->emails->detailsCorrected($reservation, $message, $released);
+        }
+    }
+
+    /** The payment was recorded by mistake. The resident had a notice of it, so they are told that it no longer counts. */
+    public function paymentVoided(Reservation $reservation, ReservationPayment $payment): void
+    {
+        $this->store->put($reservation->user, 'payment-voided:'.$payment->id, self::RESIDENT_PAYMENT_VOIDED, 'payment', 'Payment Record Corrected',
+            'The payment of ₱'.$payment->amount.' for request #'.$reservation->id.' was recorded by mistake and no longer counts. Questions? Please ask the barangay office.',
+            $this->context($reservation));
+    }
+
+    private function context(Reservation $reservation): array
+    {
+        return ['reservation_id' => $reservation->id, 'service_label' => $reservation->service->name];
     }
 
     /** The office recorded the arrival. Confirms to the resident that the visit has started. */
@@ -201,6 +266,13 @@ class ReservationNotifications
         if ($request->status === 'pending') {
             $this->store->eachAdmin(fn (User $admin) => $this->store->put($admin, $key, 'admin.cancellation_requested', 'action_required', 'Cancellation Requested',
                 'A Resident requested cancellation of request #'.$reservation->id.'. Review its current preparation, payment and arrival details.', $context));
+        }
+        if ($request->status === ReservationFollowups::REQUEST_WITHDRAWN) {
+            // The resident did this and sees it on the page; the office stops waiting for a decision.
+            $this->store->eachAdmin(fn (User $admin) => $this->store->put($admin, $key, 'admin.cancellation_requested', 'operational_update', 'Cancellation Withdrawn',
+                'The Resident withdrew the cancellation of request #'.$reservation->id.'. It continues as before.', $context));
+
+            return;
         }
         $message = $request->status === 'pending' ? 'Your cancellation request is awaiting office review. The reservation is not cancelled yet.'
             : 'The office '.$request->status.' your cancellation request.'.(filled($request->decision_message) ? ' Reason: '.$request->decision_message : ' Open Reservation Details for the explanation.');

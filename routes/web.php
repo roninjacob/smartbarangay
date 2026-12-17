@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\BarangayOfficialsController;
 use App\Http\Controllers\Admin\CertificatePrintController;
 use App\Http\Controllers\Admin\CollectionReportController;
+use App\Http\Controllers\Admin\DetailCorrectionController;
 use App\Http\Controllers\Admin\DocumentFieldController;
 use App\Http\Controllers\Admin\DocumentLayoutController;
 use App\Http\Controllers\Admin\DocumentTemplateController;
@@ -48,6 +49,7 @@ use App\Http\Controllers\Resident\EmailPreferencesController;
 use App\Http\Controllers\Resident\MessageController;
 use App\Http\Controllers\Resident\PickupPlanController;
 use App\Http\Controllers\Resident\QrTicketController;
+use App\Http\Controllers\Resident\RequestCorrectionController;
 use App\Http\Controllers\Resident\RequestStatusController;
 use App\Http\Controllers\Resident\ReservationCancellationController;
 use App\Http\Controllers\Resident\ReservationController;
@@ -157,6 +159,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/{reservation}/pickup-answer', [PickupPlanController::class, 'answer'])->whereNumber('reservation')->middleware('throttle:10,1')->block(10, 10)->name('pickup.answer');
             Route::post('/{reservation}/pickup-day', [PickupPlanController::class, 'chooseDay'])->whereNumber('reservation')->middleware('throttle:10,1')->block(10, 10)->name('pickup.day');
             Route::post('/{reservation}/cancellation-requests', [ReservationFollowupController::class, 'requestCancellation'])->whereNumber('reservation')->middleware('throttle:6,1')->block(10, 10)->name('cancellation-requests.store');
+            Route::post('/{reservation}/cancellation-requests/withdraw', [ReservationFollowupController::class, 'withdrawCancellation'])->whereNumber('reservation')->middleware('throttle:6,1')->block(10, 10)->name('cancellation-requests.withdraw');
+            Route::get('/{reservation}/edit', [RequestCorrectionController::class, 'edit'])->whereNumber('reservation')->block(10, 10)->name('edit');
+            Route::put('/{reservation}', [RequestCorrectionController::class, 'update'])->whereNumber('reservation')->middleware('throttle:10,1')->block(10, 10)->name('update');
         });
     Route::prefix('resident/qr-tickets')->name('resident.qr-tickets.')
         ->middleware(['role:'.UserRole::Resident->value, 'verified'])->group(function () {
@@ -240,6 +245,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/reservations/{reservation}/certificate/print', [ReservationDocumentController::class, 'print'])->whereNumber('reservation')->name('reservations.document.print');
         Route::post('/reservations/{reservation}/certificate/print', [ReservationDocumentController::class, 'printNow'])->whereNumber('reservation')->middleware('throttle:30,1')->name('reservations.document.print-now');
         Route::post('/reservations/{reservation}/reopen', [ReservationFollowupController::class, 'reopen'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.reopen.store');
+        Route::post('/reservations/{reservation}/return', [ReservationFollowupController::class, 'returnForCorrection'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.return.store');
+        Route::post('/reservations/{reservation}/pickup-day', [ReservationFollowupController::class, 'setPickupDay'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.pickup-day.store');
+        Route::post('/reservations/{reservation}/payment/void', [ReservationPaymentController::class, 'void'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.payment.void');
+        Route::get('/reservations/{reservation}/details/edit', [DetailCorrectionController::class, 'edit'])->whereNumber('reservation')->name('reservations.details.edit');
+        Route::put('/reservations/{reservation}/details', [DetailCorrectionController::class, 'update'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.details.update');
+        Route::post('/reservations/{reservation}/certificate/replace', [DetailCorrectionController::class, 'reprint'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.certificate.replace');
         Route::get('/print-queue', [PrintQueueController::class, 'index'])->name('print-queue.index');
         Route::post('/print-queue/print', [PrintQueueController::class, 'print'])->middleware('throttle:10,1')->name('print-queue.print');
         Route::post('/print-queue/ready', [PrintQueueController::class, 'ready'])->middleware('throttle:10,1')->name('print-queue.ready');

@@ -255,7 +255,8 @@ class AttentionNotificationsTest extends TestCase
         // (with its resident, service, slot and arrival) instead of the recent list and resident total (30 -> 31).
         // Prompt 08B: one more attention count, "Past appointment, not ready" (31 -> 32).
         // Prompt 08D: four more counts (messages, resubmitted, requests of rejected and of deactivated residents) (32 -> 36).
-        $this->assertLessThanOrEqual(36, $small);
+        // 08D-4B: how many of the waiting requests were corrected by their resident (36 -> 37).
+        $this->assertLessThanOrEqual(37, $small);
     }
 
     // 3. Login popup

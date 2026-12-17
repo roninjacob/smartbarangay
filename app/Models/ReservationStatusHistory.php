@@ -43,10 +43,10 @@ class ReservationStatusHistory extends Model
             ->where('notes', ReservationFollowups::MISSED);
     }
 
-    /** Rows written by "Reopen request". */
+    /** Rows written by "Reopen request": nothing else moves a request out of Cancelled or Rejected. */
     public function scopeReopened(Builder $query): Builder
     {
-        return $query->where('from_status', ReservationStatus::Cancelled->value)->where('to_status', ReservationStatus::ReadyForPickup->value);
+        return $query->whereIn('from_status', [ReservationStatus::Cancelled->value, ReservationStatus::Rejected->value]);
     }
 
     /** Rows written when a certificate was released to the resident. */

@@ -1,7 +1,7 @@
 {{-- Admin "Close without release": ends an abandoned Ready for Pickup request that is already paid or checked in. The
      shared confirm dialog gives the required confirmation; without JavaScript the checkbox below asks for it instead. --}}
 <form method="POST" action="{{ route('admin.reservations.close-without-release.store', $reservation) }}"
-      data-confirm="Close request #{{ $reservation->id }} without release?" data-confirm-detail="The document will not be released and the QR ticket stops working. The resident receives your reason. This cannot be undone." data-confirm-action="Close without release">
+      data-confirm="Close request #{{ $reservation->id }} without release?" data-confirm-detail="The document will not be released and the QR ticket stops working. The resident receives your reason. You can reopen it within 30 days." data-confirm-action="Close without release">
     @csrf
     <input type="hidden" name="expected_status" value="{{ $reservation->status->value }}">
     <input type="hidden" name="confirm_close_without_release" value="" data-confirm-value="1">

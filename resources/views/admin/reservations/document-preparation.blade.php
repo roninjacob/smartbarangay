@@ -20,11 +20,12 @@
             <p class="app-note mb-0">Generation is unavailable because the original PDF or complete historical information is missing. Do not substitute the current profile or layout.</p>
         @endif
     @endif
+    @if($canCorrect && $reservation->document)<p class="rq-correct-link"><a class="panel-link" href="{{ route('admin.reservations.details.edit', $reservation) }}"><x-app-icon name="edit"/>Wrong details or damaged copy? Correct or reprint</a></p>@endif
     @if($voidedDocument)
         <div class="rq-void" data-voided-certificate>
             <span class="rq-void-stamp" aria-hidden="true">VOID</span>
             <div class="min-w-0">
-                <strong>Void — not released</strong>
+                <strong>{{ $reservation->document ? 'Earlier copy — void' : 'Void — not released' }}</strong>
                 <p>{{ $voidedDocument->void_reason }} · {{ $voidedDocument->voided_at->timezone('Asia/Manila')->format('M j, Y, g:i A') }}</p>
                 @if($voidedDocument->printed_at)<p><b>{{ \App\Services\CertificatePrints::DESTROY_COPY }}</b></p>@endif
             </div>

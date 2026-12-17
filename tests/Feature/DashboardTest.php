@@ -172,7 +172,8 @@ class DashboardTest extends TestCase
         // Prompt 04b: session labels read the office-hours times once per request (resident 7 -> 8, admin 25 -> 26), and when
         // nothing is open the setup item checks once whether office hours are saved (admin 26 -> 27).
         // Prompt 08D: residents get unread office messages, the nav badge and the closed-appointment banner, two queries (8 -> 12); four more admin counts (27 -> 31).
-        $this->assertLessThanOrEqual($role === UserRole::Resident ? 12 : 31, count($queries) - $notifications);
+        // 08D-4B: residents also see requests the office returned for correction, one query (12 -> 13).
+        $this->assertLessThanOrEqual($role === UserRole::Resident ? 13 : 31, count($queries) - $notifications);
     }
 
     #[DataProvider('roles')]

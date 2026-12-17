@@ -10,6 +10,7 @@
     @if($pickupPlan = $detail->pickupPlan())
         <p class="rq-plan" data-pickup-plan><x-ui.badge :tone="$pickupPlan['tone']" :icon="$pickupPlan['icon']">{{ $pickupPlan['label'] }}</x-ui.badge>@if($pickupPlan['note'])<span>{{ $pickupPlan['note'] }}</span>@endif</p>
     @endif
+    @if($pickupDays !== [])@include('admin.reservations.set-pickup-day')@endif
     <h3 class="rq-subheading">Resident Check-In</h3>
     @if($checkin)
         <p class="mb-2"><x-ui.badge tone="ok" icon="check">Checked In</x-ui.badge> <span class="app-note">Already checked in</span></p>

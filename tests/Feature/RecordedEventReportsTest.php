@@ -261,7 +261,7 @@ class RecordedEventReportsTest extends TestCase
         foreach ($queries as $query) {
             $this->assertMatchesRegularExpression('/^select /i', $query['query']);
         }
-        $this->assertSame(['id', 'reservation_id', 'occurred_at', 'resident_name', 'service_name', 'actor_name'], array_keys((array) $response->viewData('report')['events']->first()));
+        $this->assertSame(['id', 'reservation_id', 'occurred_at', 'resident_name', 'service_name', 'actor_name', ...($kind === 'documents' ? ['voided_at'] : [])], array_keys((array) $response->viewData('report')['events']->first()));
         $this->report($kind, ['page' => 2]);
         $this->assertSame($before, $fingerprint());
     }

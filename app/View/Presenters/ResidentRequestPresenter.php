@@ -49,7 +49,7 @@ final class ResidentRequestPresenter
 
     public function nextStep(): string
     {
-        return ResidentRequestCopy::nextStep($this->reservation->status);
+        return ResidentRequestCopy::nextStepFor($this->reservation);
     }
 
     /**
@@ -62,6 +62,9 @@ final class ResidentRequestPresenter
         if ($this->reservation->qrTicket && $status->canDisplayQrTicket()) {
             return ['label' => $status === ReservationStatus::Completed ? 'View historical QR ticket' : 'Show QR ticket', 'icon' => 'qr',
                 'href' => route('resident.qr-tickets.show', $this->reservation->qrTicket), 'tone' => 'primary'];
+        }
+        if ($this->reservation->needsCorrection()) {
+            return ['label' => 'Correct my request', 'icon' => 'edit', 'href' => route('resident.reservations.edit', $this->reservation), 'tone' => 'primary'];
         }
         if ($status->canBeCancelledByResident()) {
             return ['label' => 'Cancel request', 'icon' => 'x-circle', 'href' => '#cancel-request', 'tone' => 'danger'];
@@ -129,7 +132,7 @@ final class ResidentRequestPresenter
                 'time' => $this->reservation->created_at, 'messages' => [], 'hint' => null];
         }
         foreach ($this->histories as $history) {
-            $rows[] = ['state' => 'done', 'title' => ($history->from_status === ReservationStatus::Cancelled ? 'Reopened — ' : '').$history->to_status->label(), 'status' => $history->to_status, 'from' => $history->from_status,
+            $rows[] = ['state' => 'done', 'title' => $this->changeTitle($history), 'status' => $history->to_status, 'from' => $history->from_status,
                 'time' => $history->changed_at, 'hint' => null, 'messages' => array_values(array_filter([
                     $history->resident_message ? $this->messageLabel($history).$history->resident_message : null,
                     $history->cancellation_reason ? 'Your cancellation reason: '.$history->cancellation_reason : null,
@@ -152,13 +155,22 @@ final class ResidentRequestPresenter
         return $rows;
     }
 
+    private function changeTitle(ReservationStatusHistory $history): string
+    {
+        return match (true) {
+            in_array($history->from_status, [ReservationStatus::Cancelled, ReservationStatus::Rejected], true) => 'Reopened — '.$history->to_status->label(),
+            $history->from_status === ReservationStatus::UnderReview && $history->to_status === ReservationStatus::Pending => 'Returned for correction',
+            default => $history->to_status->label(),
+        };
+    }
+
     /**
-     * "Message from the office" is kept for rejections and office cancellations, as on the request page before;
+     * "Message from the office" is kept for rejections, returned requests and office cancellations, as on the request page before;
      * other office notes (missed appointment, a decided cancellation request) read as a plain note.
      */
     private function messageLabel(ReservationStatusHistory $history): string
     {
-        $official = $history->to_status === ReservationStatus::Rejected || (bool) $history->office_cancelled;
+        $official = in_array($history->to_status, [ReservationStatus::Rejected, ReservationStatus::Pending], true) || (bool) $history->office_cancelled;
 
         return $official ? 'Message from the office: ' : 'Note from the office: ';
     }

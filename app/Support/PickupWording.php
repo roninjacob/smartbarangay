@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\ReservationStatus;
 use App\Models\Reservation;
 
 /** The one sentence that tells a resident when to come for a ready document, on the page, in the app and in emails. */
@@ -12,6 +13,16 @@ final class PickupWording
     public const READY_LATE = 'Your request is ready. Come during office hours with your QR ticket and a valid ID.';
 
     public const PAY_FIRST = 'Please pay at the barangay hall first; your document will be printed after payment.';
+
+    /** After the office reopened the request, without the full stop so that the request number can follow. */
+    public static function reopened(Reservation $reservation): string
+    {
+        return match (true) {
+            $reservation->status !== ReservationStatus::ReadyForPickup => 'Your request was reopened. The office will continue it and your appointment stays the same',
+            $reservation->hasOtherPickupDay() && $reservation->visit_ends_at->isFuture() => 'Your request was reopened. You can pick it up. Come on '.$reservation->expected_date->format('F j, Y').' with your QR ticket and a valid ID',
+            default => 'Your request was reopened. You can pick it up. Come during office hours with your QR ticket and a valid ID',
+        };
+    }
 
     public static function ready(Reservation $reservation): string
     {

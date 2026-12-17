@@ -27,7 +27,8 @@ class ActivityFeed
 
     /** Stored events whose target_id is a request. */
     private const REQUEST_TARGET_EVENTS = [ActivityEvents::CERTIFICATE_DOWNLOADED, ActivityEvents::CERTIFICATE_PRINTED,
-        ActivityEvents::CERTIFICATE_VOIDED, ActivityEvents::PICKUP_DAY_CHANGED, ActivityEvents::REQUEST_MESSAGE_SENT];
+        ActivityEvents::CERTIFICATE_VOIDED, ActivityEvents::PICKUP_DAY_CHANGED, ActivityEvents::REQUEST_MESSAGE_SENT, ActivityEvents::DETAILS_CORRECTED,
+        ActivityEvents::CERTIFICATE_REPLACED, ActivityEvents::REQUEST_EDITED, ActivityEvents::PAYMENT_VOIDED];
 
     /**
      * $filters: category, actor (user id), resident (user id), search. $period: from/until in UTC (end exclusive)
@@ -94,7 +95,7 @@ class ActivityFeed
     {
         // "Close without release" is stored as Cancelled with a fixed note; the log names it and shows the admin's reason.
         $closure = "h.to_status = 'cancelled' AND h.from_status = 'ready_for_pickup' AND h.notes = '".ReservationFollowups::CLOSED_WITHOUT_RELEASE."'";
-        $reopened = "h.from_status = 'cancelled' AND h.to_status = 'ready_for_pickup'";
+        $reopened = "h.from_status IN ('cancelled', 'rejected')";
         $userTargets = $this->list(self::USER_TARGET_EVENTS);
         $requestTargets = $this->list(self::REQUEST_TARGET_EVENTS);
         $none = 'NULL AS from_status, NULL AS to_status, NULL AS note, NULL AS amount, NULL AS ip_address, NULL AS user_agent, NULL AS old_values, NULL AS new_values';
@@ -138,6 +139,7 @@ class ActivityFeed
         $events = [...ActivityEvents::SECURITY, ActivityEvents::UNVERIFIED_CLEANUP, ActivityEvents::CSV_EXPORTED, ActivityEvents::CERTIFICATE_DOWNLOADED,
             ActivityEvents::OFFICE_HOURS_SYNCED, ActivityEvents::RESIDENCY_PROFILE_CHANGED, ActivityEvents::REQUEST_SUBMITTED,
             ActivityEvents::STATUS_CHANGED, ActivityEvents::REQUEST_REOPENED, ActivityEvents::CERTIFICATE_PRINTED, ActivityEvents::CERTIFICATE_VOIDED,
+            ActivityEvents::DETAILS_CORRECTED, ActivityEvents::CERTIFICATE_REPLACED, ActivityEvents::REQUEST_EDITED, ActivityEvents::PAYMENT_VOIDED,
             ActivityEvents::PICKUP_DAY_CHANGED, ActivityEvents::PAY_FIRST_CHANGED, ActivityEvents::QR_ISSUED, ActivityEvents::CHECKED_IN, ActivityEvents::PAYMENT_RECORDED,
             ActivityEvents::CERTIFICATE_GENERATED, ActivityEvents::RESIDENCY_REVIEWED,
             ActivityEvents::RESIDENCY_RESUBMITTED, ActivityEvents::REQUEST_MESSAGE_SENT, ActivityEvents::RESIDENCY_MESSAGE_SENT];

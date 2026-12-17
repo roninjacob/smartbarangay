@@ -531,7 +531,9 @@ class PrintBeforeArrivalTest extends TestCase
         }
         $this->get(route('admin.reports.reservations.export'))->assertOk();
         $this->artisan('smartbarangay:reporting-check')->assertSuccessful();
-        $this->assertSame(2, $this->get(route('admin.reports.documents'))->viewData('report')['count']);
+        // 08D-4B: a void certificate is listed and marked, but it is not counted.
+        $documents = $this->get(route('admin.reports.documents'))->viewData('report');
+        $this->assertSame([1, 1], [$documents['count'], $documents['voided']]);
     }
 
     // Migration

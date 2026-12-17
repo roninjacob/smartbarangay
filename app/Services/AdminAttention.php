@@ -35,6 +35,8 @@ class AdminAttention
         $residents = $this->count('residents_review');
         $changed = $residents > 0 ? $this->count('residents_changed') : 0;
         $resubmitted = $residents > 0 ? $this->count('residents_resubmitted') : 0;
+        $review = $this->count('requests_review');
+        $corrected = $review > 0 ? $this->count('requests_corrected') : 0;
         $setup = $this->count('setup_schedule');
         // Only looked up when nothing is open, so a normal page load costs no extra query.
         $noHours = $setup > 0 && $this->count('office_hours_saved') === 0;
@@ -57,8 +59,8 @@ class AdminAttention
                 'Residents who corrected their profile or asked for another review. Compare what changed and decide.', route('admin.users.index', ['review' => 'resubmitted']), 'Review', 'refresh'),
             new AttentionItem('residents_review', 'Residents waiting for residency review', $residents - $resubmitted, AttentionItem::ACTION,
                 self::residentReason($residents - $changed - $resubmitted, $changed), route('admin.users.index', ['review' => 'waiting']), 'Review', 'users'),
-            new AttentionItem('requests_review', 'Requests waiting for review', $this->count('requests_review'), AttentionItem::ACTION,
-                'Pending and Under Review requests.', $reservations(['followup' => 'awaiting_review']), 'Open list', 'document'),
+            new AttentionItem('requests_review', 'Requests waiting for review', $review, AttentionItem::ACTION,
+                'Pending and Under Review requests.'.($corrected > 0 ? ' '.$corrected.' '.($corrected === 1 ? 'was' : 'were').' corrected by the resident.' : ''), $reservations(['followup' => 'awaiting_review']), 'Open list', 'document'),
             new AttentionItem('past_not_reviewed', 'Past appointment, not reviewed', $this->count('past_not_reviewed'), AttentionItem::ACTION,
                 'The appointment has passed but the request is still Pending or Under Review.', $reservations(['followup' => 'past_not_reviewed']), 'Open list', 'history'),
             new AttentionItem('past_not_ready', 'Past appointment, not ready', $this->count('past_not_ready'), AttentionItem::ACTION,
@@ -135,6 +137,7 @@ class AdminAttention
             'rejected_residents' => Reservation::ofRejectedResidents()->count(),
             'deactivated_residents' => Reservation::ofDeactivatedResidents()->count(),
             'requests_review' => Reservation::awaitingReview()->count(),
+            'requests_corrected' => Reservation::correctedByResident()->count(),
             'past_not_reviewed' => Reservation::pastNotReviewed($now)->count(),
             'past_not_ready' => Reservation::pastNotReady($now)->count(),
             'not_collected' => Reservation::pastAppointmentWithoutArrival($now)->count(),

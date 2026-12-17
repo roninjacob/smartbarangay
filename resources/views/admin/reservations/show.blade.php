@@ -13,6 +13,7 @@
         <h2 id="admin-request-heading">{{ $reservation->service->name }}</h2>
         <div class="rq-head-meta">
             <x-ui.status-badge :status="$detail->status()"/>
+            @if($reservation->needsCorrection())<x-ui.badge tone="warn" icon="clock">Waiting for the resident's correction</x-ui.badge>@elseif($reservation->wasCorrected())<x-ui.badge tone="ok" icon="check">Corrected by the resident</x-ui.badge>@endif
             @if($detail->closedWithoutRelease())<x-ui.badge tone="danger" icon="ban">Closed without release</x-ui.badge>@endif
             <span>{{ $detail->headerMeta() }}</span>
             <span aria-hidden="true">·</span>
@@ -28,7 +29,7 @@
 
 <div class="rq-grid">
     <div class="rq-main">
-        @if($canReopen)@include('admin.reservations.reopen')@endif
+        @if($reopen)@include('admin.reservations.reopen')@endif
         @if($detail->status() === \App\Enums\ReservationStatus::ReadyForPickup)
             <x-ui.card icon="bag" title="Pickup checklist" heading-id="pickup-heading" :subtitle="$detail->pickupProgress()" class="rq-card" data-reveal>
                 @include('admin.reservations.pickup-checklist')
@@ -73,6 +74,7 @@
                         <p id="notes-help" class="form-text">Optional. Visible to Admin users only. Each change is recorded with your name and time.</p>
                         <button type="submit" class="btn btn-primary w-100 mt-2" data-saving-label="Saving…">{{ $detail->status() === \App\Enums\ReservationStatus::ReadyForPickup ? 'Mark as Completed' : 'Update status' }}</button>
                     </form>
+                    @if($canReturn)@include('admin.reservations.return-for-correction')@endif
                     @if($detail->status() === \App\Enums\ReservationStatus::Approved)
                         @push('modals')
                         <div class="modal fade reservation-confirmation" id="ready-confirmation-modal" tabindex="-1" aria-labelledby="ready-modal-heading" aria-hidden="true">
@@ -147,6 +149,7 @@
                 <div><dt>Last updated</dt><dd>{{ $reservation->updated_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }}</dd></div>
             </dl>
             @include('resident.reservations.document-information')
+            @if($canCorrect && ! $reservation->document)<a class="btn btn-secondary mt-3" href="{{ route('admin.reservations.details.edit', $reservation) }}" data-correct-details><x-app-icon name="edit"/>Correct details</a>@endif
             @if($documentPreviewAvailable && ! $detail->status()->canPrepareDocument())<a class="btn btn-outline-primary mt-3" href="{{ route('admin.reservations.document-preview.show', $reservation) }}">Preview Document</a>@endif
         </x-ui.card>
 

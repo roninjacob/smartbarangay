@@ -88,7 +88,7 @@ class ScheduledNotifications
     }
 
     /**
-     * Appointment-tomorrow reminders (once per reservation, also for another pickup day the resident chose) and document-not-collected reminders (day 3 and day 7).
+     * Appointment-tomorrow reminders (once per reservation, also for another pickup day) and document-not-collected reminders (day 3 and day 7).
      *
      * @return array{tomorrow: int, uncollected: int}
      */
@@ -136,7 +136,7 @@ class ScheduledNotifications
         return $created;
     }
 
-    /** The day before the other day a resident chose. A closed day was already announced (PickupPlans::closeChosenDays). */
+    /** The day before another pickup day, chosen by the resident or set by the office. A closed day was already announced (PickupPlans::closeChosenDays). */
     private function pickupDayReminders(CarbonImmutable $tomorrow): int
     {
         $created = 0;
@@ -165,7 +165,7 @@ class ScheduledNotifications
     private function pickupReminders(CarbonImmutable $now): int
     {
         $created = 0;
-        Reservation::uncollectedBefore($now)->withReadyAt()->with(['service:id,name', 'user'])->chunkById(100, function ($reservations) use ($now, &$created) {
+        Reservation::uncollectedBefore($now)->withReadyAt()->withExists(['statusHistories as reopened' => fn ($history) => $history->reopened()])->with(['service:id,name', 'user'])->chunkById(100, function ($reservations) use ($now, &$created) {
             foreach ($reservations as $reservation) {
                 $readyOn = $reservation->ready_at !== null ? CarbonImmutable::parse($reservation->ready_at, 'UTC')->setTimezone('Asia/Manila')
                     : CarbonImmutable::parse($reservation->appointment_date->toDateString(), 'Asia/Manila');
@@ -174,7 +174,7 @@ class ScheduledNotifications
                 if ($due === null) {
                     continue;
                 }
-                $created += (int) $this->store->put($reservation->user, 'reminder:uncollected:'.$reservation->id.':day'.$due,
+                $created += (int) $this->store->put($reservation->user, 'reminder:uncollected:'.$reservation->id.':day'.$due.($reservation->reopened ? ':'.$readyOn->toDateString() : ''),
                     self::RESIDENT_PICKUP_REMINDER, 'action_required', 'Document Waiting for Pickup',
                     'Your '.$reservation->service->name.' document is waiting at the Barangay Calayo hall. '
                         .($this->followups->markMissedBlock($reservation) === null

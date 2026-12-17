@@ -357,11 +357,13 @@ class AdminDailyWorkTest extends TestCase
         // Prompt 08B: one more attention count, "Past appointment, not ready" (30 -> 31).
         // Prompt 08D: messages, resubmitted, and requests of rejected and of deactivated residents (31 -> 35).
         // 08D-4A: "Print today" reads the day's requests with what decides a print, a fixed number of queries (35 -> 43).
-        $this->assertLessThanOrEqual(43, $dashboard);
+        // 08D-4B: how many of the waiting requests were corrected by their resident (43 -> 44).
+        $this->assertLessThanOrEqual(44, $dashboard);
         // Prompt 08D: the Messages badge and unread messages per listed request (13 -> 15).
         $this->assertLessThanOrEqual(15, $list);
         // Prompt 08B: "Close without release" checks payment, certificate and arrival; the ready time is read once more (32 -> 36).
         // Prompt 08D: the Messages badge and the conversation of this request (36 -> 38).
-        $this->assertLessThanOrEqual(38, $details);
+        // 08D-4B: the replaced files and the voided payments of this request (38 -> 40).
+        $this->assertLessThanOrEqual(40, $details);
     }
 }

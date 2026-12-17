@@ -868,3 +868,29 @@ tr:hover .recent-open .app-icon {
 .rq-void > .min-w-0 { flex: 1 1 200px; }
 .rq-void-stamp { padding: 4px 14px; border: 3px solid currentColor; border-radius: 8px; color: var(--ds-st-rejected-fg); font-size: 20px; font-weight: 800; letter-spacing: .16em; transform: rotate(-8deg); }
 .rq-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--ds-text); font-size: 14px; }
+
+/* One smaller action folded inside a card: return, pickup day, void payment, replaced files. */
+.rq-fold { margin-top: 16px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-sm); background: var(--ds-surface); }
+.rq-fold > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; border-radius: inherit; color: var(--ds-primary); font-weight: 700; cursor: pointer; list-style: none; }
+.rq-fold > summary::-webkit-details-marker { display: none; }
+.rq-fold > summary::after { content: ""; width: 8px; height: 8px; margin: -4px 4px 0 auto; flex: 0 0 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform var(--ds-dur) var(--ds-ease); }
+.rq-fold[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
+.rq-fold > summary:hover { background: var(--ds-tint); }
+.rq-fold > summary:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 2px; }
+.rq-fold > summary .app-icon { width: 18px; height: 18px; flex: 0 0 18px; }
+.rq-fold > :not(summary) { padding: 4px 14px 16px; }
+.rq-voided-payment { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 0; color: var(--ds-text); font-size: 14px; overflow-wrap: anywhere; }
+.rq-correct-link { margin: 14px 0 0; }
+
+/* "Correct details" (office) and "Correct my request" (resident). */
+.rq-correct, .rr-correct, .rr-correct > form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.rq-correct, .rr-correct { max-width: 920px; }
+.rq-correct-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 18px 20px; }
+.rq-correct-effect { display: flex; align-items: flex-start; gap: 10px; margin: 18px 0; padding: 14px 16px; border-radius: var(--ds-radius-sm); background: var(--ds-tint); color: var(--ds-ink); }
+.rq-correct-effect .app-icon { width: 20px; height: 20px; flex: 0 0 20px; margin-top: 2px; color: var(--ds-primary); }
+.rr-return { display: flex; align-items: flex-start; gap: 14px; padding: 18px; border: 1px solid var(--ds-st-pending-fg); border-radius: var(--ds-radius); background: var(--ds-st-pending-bg); color: var(--ds-st-pending-fg); }
+.rr-return-icon .app-icon { width: 24px; height: 24px; }
+.rr-return h2 { margin: 0 0 4px; color: inherit; font-size: 17px; font-weight: 800; }
+.rr-return p { margin: 0; font-size: 16px; overflow-wrap: anywhere; white-space: pre-line; }
+.rr-upload-sent { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ds-text); font-size: 14px; overflow-wrap: anywhere; }
+.rr-upload-sent .app-icon { width: 16px; height: 16px; flex: 0 0 16px; color: var(--ds-primary); }

@@ -60,6 +60,8 @@ class Reservation extends Model
             'pickup_responded_at' => 'immutable_datetime',
             'pickup_date' => 'date',
             'pickup_changed_at' => 'immutable_datetime',
+            'correction_requested_at' => 'immutable_datetime',
+            'corrected_at' => 'immutable_datetime',
         ];
     }
 
@@ -104,9 +106,21 @@ class Reservation extends Model
         return $this->belongsTo(Schedule::class);
     }
 
+    /** The files in use. A replaced one is kept on record (replacedAttachments). */
     public function attachments(): HasMany
     {
+        return $this->hasMany(ReservationAttachment::class)->whereNull('replaced_at');
+    }
+
+    /** Every file ever sent with the request, for the private download. */
+    public function submittedFiles(): HasMany
+    {
         return $this->hasMany(ReservationAttachment::class);
+    }
+
+    public function replacedAttachments(): HasMany
+    {
+        return $this->hasMany(ReservationAttachment::class)->whereNotNull('replaced_at')->orderByDesc('id');
     }
 
     public function documentAnswers(): HasMany
@@ -130,9 +144,15 @@ class Reservation extends Model
         return $this->hasOne(QrTicket::class);
     }
 
+    /** The payment that counts. A void one is kept on record (voidedPayments) and the correct one may be recorded. */
     public function payment(): HasOne
     {
-        return $this->hasOne(ReservationPayment::class);
+        return $this->hasOne(ReservationPayment::class)->whereNull('voided_at');
+    }
+
+    public function voidedPayments(): HasMany
+    {
+        return $this->hasMany(ReservationPayment::class)->whereNotNull('voided_at')->orderByDesc('id');
     }
 
     public function cancellationRequests(): HasMany
@@ -286,18 +306,51 @@ class Reservation extends Model
             ? $this->statusHistories()->releaseClosures()->orderByDesc('id')->first() : null;
     }
 
-    /** A later open request of the same resident for the same document, so the office notices before it reopens this one. */
-    public function newerRequestForSameService(): ?self
+    /** Another open request of the same resident for the same document. Only one may be open, so it stops a reopening. */
+    public function otherOpenRequestForSameService(): ?self
     {
-        return self::query()->where('user_id', $this->user_id)->where('service_id', $this->service_id)->where('id', '>', $this->id)->occupyingSlot()->first();
+        return self::query()->where('user_id', $this->user_id)->where('service_id', $this->service_id)->whereKeyNot($this->id)->occupyingSlot()->first();
     }
 
-    /** The "Mark as missed" that ended this request, or null when it did not end that way. Only such a request can be reopened. */
-    public function missedPickup(): ?ReservationStatusHistory
+    /** How the office ended this request, or null when the resident cancelled it (also by an approved cancellation request). */
+    public function officeClosure(): ?ReservationStatusHistory
     {
-        $last = $this->status === ReservationStatus::Cancelled ? $this->latestHistoryTo(ReservationStatus::Cancelled) : null;
+        if (! in_array($this->status, [ReservationStatus::Cancelled, ReservationStatus::Rejected], true)) {
+            return null;
+        }
+        $last = $this->latestHistoryTo($this->status);
 
-        return $last?->from_status === ReservationStatus::ReadyForPickup && $last->notes === ReservationFollowups::MISSED ? $last : null;
+        return $this->status === ReservationStatus::Rejected || in_array($last?->notes, ReservationFollowups::OFFICE_ENDINGS, true) ? $last : null;
+    }
+
+    public function releasedWithin(int $days): bool
+    {
+        return $this->status === ReservationStatus::Completed
+            && (bool) $this->latestHistoryTo(ReservationStatus::Completed)?->changed_at->greaterThanOrEqualTo(now()->subDays($days));
+    }
+
+    public function hasCertificateReplacedAfterRelease(): bool
+    {
+        $released = $this->latestHistoryTo(ReservationStatus::Completed)?->changed_at;
+
+        return $released !== null && $this->voidedDocuments()->where('voided_at', '>=', $released)->exists();
+    }
+
+    /** The office returned the request and waits for the resident to correct it. It stays Pending and keeps its slot. */
+    public function needsCorrection(): bool
+    {
+        return $this->status === ReservationStatus::Pending && $this->correction_requested_at !== null && $this->corrected_at === null;
+    }
+
+    /** What the office asked the resident to correct, while the request waits for it. */
+    public function correctionMessage(): ?string
+    {
+        return $this->needsCorrection() ? $this->latestHistoryTo(ReservationStatus::Pending, ['resident_message'])?->resident_message : null;
+    }
+
+    public function wasCorrected(): bool
+    {
+        return $this->status === ReservationStatus::Pending && $this->corrected_at !== null;
     }
 
     public function wasReopened(): bool
@@ -335,13 +388,13 @@ class Reservation extends Model
     public static function adminOverview(CarbonInterface $completedFrom, CarbonInterface $completedUntil): ?self
     {
         return self::query()->selectRaw(
-            'COALESCE(SUM(CASE WHEN status IN (?, ?) THEN 1 ELSE 0 END), 0) AS needs_review,
+            'COALESCE(SUM(CASE WHEN status IN (?, ?) AND NOT (status = ? AND correction_requested_at IS NOT NULL AND corrected_at IS NULL) THEN 1 ELSE 0 END), 0) AS needs_review,
              COALESCE(SUM(CASE WHEN status = ? THEN 1 ELSE 0 END), 0) AS ready_for_pickup,
              COALESCE(SUM(CASE WHEN status = ? AND EXISTS (
                 SELECT 1 FROM reservation_status_histories h WHERE h.reservation_id = reservations.id
                 AND h.to_status = ? AND h.changed_at >= ? AND h.changed_at < ?
              ) THEN 1 ELSE 0 END), 0) AS completed_today',
-            [ReservationStatus::Pending->value, ReservationStatus::UnderReview->value,
+            [ReservationStatus::Pending->value, ReservationStatus::UnderReview->value, ReservationStatus::Pending->value,
                 ReservationStatus::ReadyForPickup->value, ReservationStatus::Completed->value,
                 ReservationStatus::Completed->value, $completedFrom, $completedUntil]
         )->first();
@@ -568,10 +621,23 @@ class Reservation extends Model
         return $query->where('created_at', '>=', $from)->where('created_at', '<', $until);
     }
 
-    /** Pending and Under Review: requests waiting for the office's review. */
+    /** Pending and Under Review: requests waiting for the office's review. A returned one waits for its resident instead. */
     public function scopeAwaitingReview(Builder $query): Builder
     {
-        return $query->whereIn('status', [ReservationStatus::Pending, ReservationStatus::UnderReview]);
+        return $query->whereIn('status', [ReservationStatus::Pending, ReservationStatus::UnderReview])
+            ->whereNot(fn (Builder $query) => $query->waitingForCorrection());
+    }
+
+    /** The office waits for the resident: the request was returned and not corrected yet. */
+    public function scopeWaitingForCorrection(Builder $query): Builder
+    {
+        return $query->where('status', ReservationStatus::Pending)->whereNotNull('correction_requested_at')->whereNull('corrected_at');
+    }
+
+    /** The resident corrected the request; the office can review it again. */
+    public function scopeCorrectedByResident(Builder $query): Builder
+    {
+        return $query->where('status', ReservationStatus::Pending)->whereNotNull('corrected_at');
     }
 
     /** Only open requests: a closed one has nothing left to decide, even if an older record still says pending. */

@@ -346,11 +346,31 @@ table; the unique recipient and event key makes a repeated event harmless.
   (`reservations.pickup_date`, open days within 14 days, once) is a note: the session and its capacity do not change, and
   `expected_date` / `visit_ends_at` are used by the print list, reminders and "missed". When the office closes that day,
   `closeChosenDays()` tells the resident, who may choose again.
-- **Reopen** (`ReservationFollowups::reopen()`): only after "Mark as missed", within 30 days, with a reason. The request is
-  Ready for Pickup again, so its QR ticket and conversation work again. `ReservationStatus::allowedTransitions()` is
+- **Reopen**: see "Fixing mistakes" below. The status map (`ReservationStatus::allowedNextStatuses()`) is
   unchanged: reopening is its own action, not a choice in the status form.
 - **Reports**: `ReportQueries::events()` counts Printed, Released, Payments, Pickup day changed, Missed, Reopened and Voided on
   the day each happened (Manila), in one query. Requests by status always use the current status.
+
+### Fixing mistakes (08D-4B)
+
+Every fix is one action with a required reason, in one transaction, recorded in the Activity log and told to the resident.
+
+- **Correct details / Reprint** (`CertificateCorrections`, `SavedDocumentFields`): from Under Review until 30 days after
+  release. Values are checked with the rules saved with the request. If a certificate exists it becomes void and a new
+  one, with today's issue date, is made in the same transaction; a failure changes nothing. Status, arrival, payment and
+  QR ticket stay. A new copy must be printed before the release.
+- **Return for correction** (`ResidentCorrections`): Under Review -> Pending with a message
+  (`reservations.correction_requested_at`, `corrected_at`). A resident can edit any Pending request of their own; personal
+  details always come from the profile. A replaced file keeps its row (`replaced_at`) and stays private.
+- **Reopen** (`ReopenRequests`): within 30 days. Rejected -> Under Review; cancelled by the office or a closed day -> the
+  earlier status (both need a session that is not over, closed or full); missed or closed without release -> Ready for
+  Pickup (no slot). Blocked for a deactivated account or another open request for the same document.
+- **Pickup day set by the office** (`PickupPlans::setDay()`): uses the same columns as the resident's own choice, so
+  Print today and the day-before reminder follow it.
+- **Void a payment** (`ReservationPayments::void()`): own password and reason, only before release. `payment()` is the
+  valid one, `voidedPayments()` the others; the unique `valid_reservation_id` allows one valid payment per request.
+- **Reports**: void payments are in no total. Void certificates are listed and marked in Finalized PDFs but not counted;
+  the reconciliation check covers both.
 
 ### Idle sign-out (08C)
 

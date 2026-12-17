@@ -4,7 +4,9 @@
     @if($errors->has('followup') || $errors->has('decision_message') || $errors->has('confirm_review') || $errors->has('confirm_request') || $errors->has('confirm_missed') || $errors->has('confirm_mark_missed') || $errors->has('confirm_office_cancel') || $errors->has('confirm_close_without_release'))
         <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
     @endif
-    @if($reopened)
+    @if($reservation->hasOtherPickupDay() && ! $pastAppointment && ($reopened || ! $attendanceReview))
+        <div class="alert alert-info"><strong>Pickup on another day.</strong><p class="mb-0">{{ $isOffice ? 'The resident' : 'You' }} will pick it up on {{ $reservation->expected_date->format('F j, Y') }} (changed from {{ $reservation->appointment->date->format('F j, Y') }}).</p></div>
+    @elseif($reopened)
         <div class="alert alert-info"><strong>Reopened after a missed pickup.</strong><p class="mb-0">{{ $isOffice ? 'The resident can pick it up during office hours.' : 'You can pick it up during office hours.' }}</p></div>
     @elseif($attendanceReview)
         <div class="alert {{ $hasArrival ? 'alert-info' : 'alert-warning' }}">
@@ -16,8 +18,6 @@
             @endif
             @if($isOffice)<p class="mt-2 mb-0">Office note: {{ $attendanceReview->notes }}</p>@endif
         </div>
-    @elseif($reservation->hasOtherPickupDay() && ! $pastAppointment)
-        <div class="alert alert-info"><strong>Pickup on another day.</strong><p class="mb-0">{{ $isOffice ? 'The resident' : 'You' }} will pick it up on {{ $reservation->expected_date->format('F j, Y') }} (changed from {{ $reservation->appointment->date->format('F j, Y') }}).</p></div>
     @elseif($pastAppointment && ! $hasArrival && $readyLate)
         <div class="alert alert-info"><strong>Ready after the appointment.</strong><p class="mb-0">The document became Ready for Pickup after the appointment ended, so this is not a missed appointment. {{ $isOffice ? 'The resident can still collect it during office hours.' : 'You can collect it at the barangay hall during office hours.' }}</p></div>
     @elseif($pastAppointment && ! $hasArrival && ! in_array($reservation->status, [\App\Enums\ReservationStatus::Completed, \App\Enums\ReservationStatus::Cancelled, \App\Enums\ReservationStatus::Rejected], true))
@@ -48,6 +48,13 @@
                 <label class="form-label mt-3" for="decision-message">Explanation to the Resident</label><textarea class="form-control" id="decision-message" name="decision_message" rows="2" maxlength="1000" required></textarea>
                 <div class="form-check my-3"><input class="form-check-input" id="confirm-cancel-review" type="checkbox" name="confirm_review" value="1" required><label class="form-check-label" for="confirm-cancel-review">I reviewed the current status, documents, payment and arrival records.</label></div>
                 <button class="btn btn-primary" type="submit">Save cancellation decision</button>
+            </form>
+        @else
+            <form method="POST" action="{{ route('resident.reservations.cancellation-requests.withdraw', $reservation) }}" data-withdraw-cancellation
+                data-confirm="Keep this request?" data-confirm-detail="The office will stop the cancellation and continue your request." data-confirm-action="Keep my request" data-confirm-tone="primary">
+                @csrf
+                <button class="btn btn-secondary" type="submit"><x-app-icon name="refresh"/>Keep my request</button>
+                <p class="form-text mb-0">Changed your mind? The office will not cancel it.</p>
             </form>
         @endif
     @elseif(! $isOffice && ! $cancellationBlock)

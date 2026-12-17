@@ -25,7 +25,13 @@
                 <label class="form-check-label" for="confirm-payment">I confirm that {{ \App\Support\ServiceFee::format($reservation->fee_snapshot) }} was collected on-site for this reservation.</label>
             </div>
             <button class="btn btn-primary w-100" type="submit">Record Payment</button>
-            <p class="form-text">This records one full payment. It cannot be edited or deleted. Reservation status and QR usage remain unchanged.</p>
+            <p class="form-text">This records one full payment. A wrong record can be voided later, with a reason. Reservation status and QR usage remain unchanged.</p>
         </form>
+    @endif
+    @if($admin && $canVoidPayment)@include('reservations.void-payment')@endif
+    @if($admin)
+        @foreach($reservation->voidedPayments as $void)
+            <p class="rq-voided-payment" data-voided-payment><x-ui.badge tone="danger" icon="ban">Void</x-ui.badge><span><s>{{ \App\Support\ServiceFee::format($void->amount) }}</s> · {{ $void->voided_at->timezone('Asia/Manila')->format('M j, Y, g:i A') }} by {{ $void->voider?->name ?? 'Former account' }}<small class="d-block">{{ $void->void_reason }}</small></span></p>
+        @endforeach
     @endif
 </section>

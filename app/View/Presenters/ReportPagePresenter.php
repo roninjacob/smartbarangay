@@ -208,10 +208,10 @@ class ReportPagePresenter
             'printed' => ['Printed', 'print', 'ok', 'Certificates printed; reprints are not counted again'],
             'released' => ['Released', 'check-circle', 'ok', 'Handed to the resident'],
             'payments' => ['Payments', 'cash', 'ok', 'Recorded at the hall'],
-            'day_changed' => ['Pickup day changed', 'calendar', 'info', 'Moved by the resident'],
+            'day_changed' => ['Pickup day changed', 'calendar', 'info', 'Moved to another day'],
             'missed' => ['Missed pickups', 'clock', 'warn', 'Marked as missed'],
-            'reopened' => ['Reopened', 'refresh', 'info', 'Missed, then given another chance'],
-            'voided' => ['Voided printouts', 'x-circle', 'danger', 'Printed but never released'],
+            'reopened' => ['Reopened', 'refresh', 'info', 'Closed, then given another chance'],
+            'voided' => ['Voided printouts', 'x-circle', 'danger', 'Printed copies that became void'],
         ];
 
         return array_map(fn (array $tile, string $key) => ['key' => $key, 'label' => $tile[0], 'icon' => $tile[1], 'tone' => $tile[2], 'note' => $tile[3],
@@ -244,7 +244,7 @@ class ReportPagePresenter
         $busiest = $peak && $peak['count'] > 0 ? $this->charts?->bucketLabel($peak['label'], $bucket) : null;
 
         return [
-            $this->kpi($documents ? 'Certificates finalized' : 'Check-ins recorded', $count, $documents ? 'document' : 'check-circle', 'In '.$this->range(), 'ok'),
+            $this->kpi($documents ? 'Certificates finalized' : 'Check-ins recorded', $count, $documents ? 'document' : 'check-circle', 'In '.$this->range().(($this->report['voided'] ?? 0) > 0 ? ' · '.number_format($this->report['voided']).' void not counted' : ''), 'ok'),
             $this->kpi('Busiest '.$bucket, $busiest ?? 'None', 'calendar', $busiest ? number_format($peak['count']).' '.$this->noun((int) $peak['count']) : 'Nothing recorded yet', null, $busiest ?? 'None'),
             $this->kpi('Top service', $top['name'] ?? 'None', 'services', $top ? number_format($top['count']).' '.$this->noun((int) $top['count']) : 'Nothing recorded yet', null, $top['name'] ?? 'None'),
             $this->kpi('Needs checking', $issues, 'alert', $issues > 0 ? 'Not counted in the totals' : 'All records are complete', $issues > 0 ? 'danger' : null),

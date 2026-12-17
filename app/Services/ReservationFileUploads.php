@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Reservation;
+use App\Models\ReservationRequirement;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -51,6 +52,26 @@ class ReservationFileUploads
         return array_filter($validated['attachments'] ?? [], fn ($file) => $file instanceof UploadedFile);
     }
 
+    /**
+     * Files for the requirements saved with a request, keyed by their id. One that already has a file may stay as it is.
+     *
+     * @param  list<int>  $alreadySent  requirement ids
+     */
+    public function validateFor(Request $request, Collection $requirements, array $alreadySent): array
+    {
+        return $this->validate($request, $requirements->map(fn (ReservationRequirement $requirement) => (object) ['id' => $requirement->id, 'name' => $requirement->name,
+            'is_required' => $requirement->is_required && ! in_array($requirement->id, $alreadySent, true)]));
+    }
+
+    /** The resident replaces files. The earlier ones stay on record, private, and are marked as replaced. */
+    public function replace(Reservation $reservation, Collection $requirements, array $files, array &$storedPaths): void
+    {
+        foreach ($files as $requirementId => $file) {
+            $reservation->attachments()->where('reservation_requirement_id', $requirementId)->update(['replaced_at' => now('UTC')]);
+            $this->save($reservation, $requirements->firstWhere('id', $requirementId), $file, $storedPaths, $requirementId);
+        }
+    }
+
     public function store(Reservation $reservation, array $files, array &$storedPaths): void
     {
         $snapshots = $reservation->requirementSnapshots()->get()->keyBy('service_requirement_id');
@@ -59,21 +80,26 @@ class ReservationFileUploads
             if (! $snapshot) {
                 throw ValidationException::withMessages(['attachments' => 'The submitted requirement could not be matched to the reservation snapshot.']);
             }
-            $path = 'reservation-attachments/'.$reservation->id.'/'.Str::random(40).'.'.$file->extension();
-            // Track the generated path before writing so a partial write is also cleaned up.
-            $storedPaths[] = $path;
-            $saved = Storage::disk('local')->putFileAs(dirname($path), $file, basename($path));
-            if (! $saved) {
-                throw ValidationException::withMessages(['attachments.'.$requirementId => 'We could not save this file. Please select your files and try again.']);
-            }
-            $name = basename(str_replace('\\', '/', $file->getClientOriginalName()));
-            $name = preg_replace('/[\x00-\x1F\x7F]/u', '', $name) ?: 'Submitted file';
-            $reservation->attachments()->create([
-                'service_requirement_id' => $requirementId, 'original_filename' => mb_substr($name, 0, 240),
-                'reservation_requirement_id' => $snapshot->id,
-                'stored_path' => $path, 'mime_type' => $file->getMimeType(), 'file_size' => $file->getSize(),
-            ]);
+            $this->save($reservation, $snapshot, $file, $storedPaths, $requirementId);
         }
+    }
+
+    private function save(Reservation $reservation, ReservationRequirement $snapshot, UploadedFile $file, array &$storedPaths, int $inputId): void
+    {
+        $path = 'reservation-attachments/'.$reservation->id.'/'.Str::random(40).'.'.$file->extension();
+        // Track the generated path before writing so a partial write is also cleaned up.
+        $storedPaths[] = $path;
+        $saved = Storage::disk('local')->putFileAs(dirname($path), $file, basename($path));
+        if (! $saved) {
+            throw ValidationException::withMessages(['attachments.'.$inputId => 'We could not save this file. Please select your files and try again.']);
+        }
+        $name = basename(str_replace('\\', '/', $file->getClientOriginalName()));
+        $name = preg_replace('/[\x00-\x1F\x7F]/u', '', $name) ?: 'Submitted file';
+        $reservation->attachments()->create([
+            'service_requirement_id' => $snapshot->service_requirement_id, 'original_filename' => mb_substr($name, 0, 240),
+            'reservation_requirement_id' => $snapshot->id,
+            'stored_path' => $path, 'mime_type' => $file->getMimeType(), 'file_size' => $file->getSize(),
+        ]);
     }
 
     public function cleanup(array $paths): void

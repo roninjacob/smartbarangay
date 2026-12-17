@@ -38,6 +38,8 @@ class GeneratedReservationDocuments
 
     public const PRINT_REQUIRED = 'Print the certificate first.';
 
+    public const PRINT_NEW_COPY = 'Print the new copy first. The earlier one is void.';
+
     /** The resident's arrival recorded by CheckInReservations. A verified scan alone is not a check-in. */
     public function checkedIn(Reservation $reservation): bool
     {
@@ -50,11 +52,18 @@ class GeneratedReservationDocuments
      */
     public function finalizeBlock(Reservation $reservation): ?string
     {
-        if (! $reservation->status->canPrepareDocument()) {
+        if (! $reservation->status->canPrepareDocument() && ! $this->isCopyAfterRelease($reservation)) {
             return self::STATUS_REQUIRED;
         }
 
         return $this->paymentLock($reservation) ?? $this->detailsBlock($reservation) ?? $this->officialsBlock($reservation);
+    }
+
+    /** A corrected copy of a released certificate (CertificateCorrections) can be printed for as long as it could be corrected. */
+    private function isCopyAfterRelease(Reservation $reservation): bool
+    {
+        return $reservation->status === ReservationStatus::Completed && $this->hasDocument($reservation)
+            && $reservation->releasedWithin(CertificateCorrections::DAYS) && $reservation->hasCertificateReplacedAfterRelease();
     }
 
     /** The two cases where the payment comes first: the resident's switch, and a certificate that prints payment data. */
@@ -136,7 +145,12 @@ class GeneratedReservationDocuments
     /** Completed waits for the finalized certificate when the request has one to produce. */
     public function completionBlock(Reservation $reservation): ?string
     {
-        return ! $this->hasDocument($reservation) && $this->requiresCertificate($reservation) ? self::PRINT_REQUIRED : null;
+        if (! $this->hasDocument($reservation)) {
+            return $this->requiresCertificate($reservation) ? self::PRINT_REQUIRED : null;
+        }
+
+        // After a correction the paper already printed is void, so the new copy must be printed before the release.
+        return $reservation->document->printed_at === null && $reservation->voidedDocuments()->exists() ? self::PRINT_NEW_COPY : null;
     }
 
     /** Print additionally needs the finalized document. Viewing and downloading by an Admin are not gated. */
@@ -176,20 +190,34 @@ class GeneratedReservationDocuments
      */
     public function ensure(Reservation $reservation, User $admin): ReservationDocument
     {
-        return $reservation->document()->first() ?? $this->store($reservation, $admin, fn (Reservation $record, User $admin, string $issueDate, array $data) => app(FinalCertificatePdf::class)
-            ->render(Storage::disk('local')->path($data['source']['path']), $data['placements']));
+        return $reservation->document()->first() ?? $this->store($reservation, $admin, $this->layoutPdf(...));
+    }
+
+    /** The new certificate after the old one became void, in the caller's transaction (CertificateCorrections checks the rest). */
+    public function reissue(Reservation $reservation, User $admin): ReservationDocument
+    {
+        if ($block = $this->paymentLock($reservation) ?? $this->officialsBlock($reservation->unsetRelation('document'))) {
+            throw ValidationException::withMessages(['correction' => $block]);
+        }
+
+        return $this->store($reservation, $admin, $this->layoutPdf(...), reissue: true);
+    }
+
+    private function layoutPdf(Reservation $record, User $admin, string $issueDate, array $data): string
+    {
+        return app(FinalCertificatePdf::class)->render(Storage::disk('local')->path($data['source']['path']), $data['placements']);
     }
 
     /** @param  Closure(Reservation, User, string, array): string  $pdf */
-    private function store(Reservation $reservation, User $admin, Closure $pdf): ReservationDocument
+    private function store(Reservation $reservation, User $admin, Closure $pdf, bool $reissue = false): ReservationDocument
     {
         $path = null;
         try {
-            return DB::transaction(function () use ($reservation, $admin, $pdf, &$path) {
+            return DB::transaction(function () use ($reservation, $admin, $pdf, $reissue, &$path) {
                 $admin = app(AccountEligibility::class)->lock($admin, UserRole::Admin);
                 $service = Service::lockForUpdate()->findOrFail($reservation->service_id);
                 $record = Reservation::lockForUpdate()->findOrFail($reservation->id);
-                abort_if($this->finalizeBlock($record) !== null, 403);
+                abort_if(! $reissue && $this->finalizeBlock($record) !== null, 403);
                 if ($record->document()->exists()) {
                     throw ValidationException::withMessages(['document' => 'A certificate has already been generated for this reservation. The historical document will not be overwritten.']);
                 }

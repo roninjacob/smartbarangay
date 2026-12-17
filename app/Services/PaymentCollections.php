@@ -25,6 +25,6 @@ class PaymentCollections
             'month' => (string) BigDecimal::of((string) $totals->month_amount)->toScale(2),
             'paid_today' => (int) $totals->today_count,
             'ready_unpaid' => Reservation::where('status', ReservationStatus::ReadyForPickup)->where('fee_snapshot', '>', 0)->whereDoesntHave('payment')->count(),
-            'integrity_issues' => ReservationPayment::whereNotIn('id', ReservationPayment::consistent()->select('id'))->count()];
+            'integrity_issues' => ReservationPayment::inconsistent()->count()];
     }
 }

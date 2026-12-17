@@ -44,6 +44,7 @@ class ResidentAttention
             new AttentionItem('correction', ResidencyStatus::NeedsCorrection->label(), (int) ($status === ResidencyStatus::NeedsCorrection), AttentionItem::URGENT,
                 ($fields !== '' ? 'Please correct: '.$fields.'. ' : '').($review?->resident_message ?: 'Open your profile to see what the office asked you to correct.'),
                 $profile.'#residency', 'Correct my profile', 'account', showCount: false),
+            ...$this->corrections($resident),
             ...$this->notices($resident),
             ...$this->messages($resident),
             new AttentionItem('ready', 'Your document is ready — visit the barangay hall', $ready, AttentionItem::ACTION,
@@ -72,6 +73,15 @@ class ResidentAttention
             ->map(fn ($reservation) => new AttentionItem('schedule_change', 'Your appointment needs a change', 1, AttentionItem::URGENT,
                 $reservation->service->name.' request #'.$reservation->id.': '.$this->scheduleNotices->notice($reservation),
                 route('resident.reservations.show', $reservation), 'Open request', 'calendar', showCount: false))->values()->all();
+    }
+
+    /** Requests the office returned. They stay here until they are corrected. */
+    private function corrections(User $resident): array
+    {
+        return $resident->reservations()->waitingForCorrection()->with('service:id,name')->oldestFirst()->get()
+            ->map(fn ($reservation) => new AttentionItem('request_correction', 'Please correct your request', 1, AttentionItem::URGENT,
+                $reservation->service->name.' request #'.$reservation->id.'. The office wrote what to correct.',
+                route('resident.reservations.edit', $reservation), 'Correct my request', 'edit', showCount: false))->values()->all();
     }
 
     private function notices(User $resident): array

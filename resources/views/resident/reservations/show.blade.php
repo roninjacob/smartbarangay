@@ -13,6 +13,7 @@
 
 @if($scheduleNotice)<div class="alert alert-warning" role="alert" data-schedule-notice><strong>Your appointment needs attention.</strong> {{ $scheduleNotice }}</div>@endif
 @if($residencyRejectedOn)<div class="alert alert-danger" role="alert" data-residency-rejected><strong>Your residency was not approved on {{ $residencyRejectedOn->timezone('Asia/Manila')->format('F j, Y') }}.</strong> This request stays open while the office decides. It can still continue, or the office can cancel it and tell you why. <a class="alert-link" href="{{ route('resident.profile.edit') }}#resubmit">Request review again</a></div>@endif
+@error('correction')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
 @include('messages.new-notice')
 
 <section class="rr-hero tone-{{ $status->value }}" aria-labelledby="request-heading" data-reveal>
@@ -82,6 +83,7 @@
         <x-ui.card icon="upload" title="Files and requirements" heading-id="requirements-heading" class="rr-files-card" data-reveal>
             @include('resident.reservations.historical-requirements')
             @include('resident.reservations.attachments', ['attachmentRoute' => 'resident.reservations.attachments.download'])
+            @if($canEdit && ! $reservation->needsCorrection())<a class="btn btn-secondary mt-3" href="{{ route('resident.reservations.edit', $reservation) }}" data-edit-request><x-app-icon name="edit"/>Change my answers or files</a>@endif
             @if($details->canPreviewDocument())<a class="btn btn-secondary mt-3" href="{{ route('resident.reservations.document-preview.show', $reservation) }}"><x-app-icon name="eye"/>Preview Document</a>@endif
         </x-ui.card>
 

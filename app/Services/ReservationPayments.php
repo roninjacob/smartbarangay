@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Models\Reservation;
 use App\Models\ReservationPayment;
 use App\Models\User;
+use App\Support\ActivityEvents;
 use App\Support\ServiceFee;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,39 @@ class ReservationPayments
         }
 
         return $fee === '0.00' ? PaymentStatus::NoPaymentRequired : PaymentStatus::Unpaid;
+    }
+
+    /** Why a recorded payment cannot be voided, or null. Voiding fixes a wrong record; it is not a refund. */
+    public function voidBlock(Reservation $reservation): ?string
+    {
+        return match (true) {
+            ! $reservation->payment()->exists() => 'There is no recorded payment to void.',
+            in_array($reservation->status, [ReservationStatus::ReadyForPickup, ReservationStatus::Cancelled], true) => null,
+            default => 'The document was already released, so its payment stays on record.',
+        };
+    }
+
+    /**
+     * The payment was recorded by mistake (wrong request, or no money was received). Its record is kept and marked void, so
+     * it is in no total, and the correct payment can be recorded. $paymentId is the payment the admin was looking at.
+     */
+    public function void(User $admin, int $reservationId, int $paymentId, string $reason): void
+    {
+        DB::transaction(function () use ($admin, $reservationId, $paymentId, $reason): void {
+            $admin = app(AccountEligibility::class)->lock($admin, UserRole::Admin);
+            $reservation = Reservation::lockForUpdate()->findOrFail($reservationId);
+            if ($block = $this->voidBlock($reservation)) {
+                throw ValidationException::withMessages(['void_payment' => $block]);
+            }
+            $payment = $reservation->payment()->lockForUpdate()->firstOrFail();
+            if ($payment->id !== $paymentId) {
+                throw ValidationException::withMessages(['void_payment' => 'This payment was already changed. Reload the request.']);
+            }
+            $payment->forceFill(['voided_at' => now('UTC'), 'voided_by' => $admin->id, 'void_reason' => $reason])->save();
+            $reservation->unsetRelation('payment');
+            app(ActivityRecorder::class)->record(ActivityEvents::PAYMENT_VOIDED, $admin->id, $reservation->id, ['amount' => $payment->amount], ['reason' => $reason]);
+            app(ReservationNotifications::class)->paymentVoided($reservation, $payment);
+        });
     }
 
     public function record(Reservation $reservation, User $admin): ReservationPayment

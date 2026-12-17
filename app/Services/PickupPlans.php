@@ -22,6 +22,9 @@ class PickupPlans
 {
     public const ADMIN_TYPE = 'admin.pickup_plan';
 
+    /** The office set the day, for example after a phone call. */
+    public const DAY_SET_TYPE = 'resident.pickup_day_set';
+
     public const DAY_CLOSED_TYPE = 'resident.pickup_day_closed';
 
     /** The other day can be at most this many days after the day the resident cannot come. */
@@ -104,14 +107,71 @@ class PickupPlans
                 $this->reject('The office is not open on that day. Please choose another date.');
             }
             $before = $reservation->expected_date;
-            $reservation->forceFill(['pickup_date' => $date, 'pickup_response' => PickupResponse::CannotAttend,
-                'pickup_responded_at' => now('UTC'), 'pickup_changed_at' => now('UTC')])->save();
-            $this->seen($reservation);
-            $this->activity->record(ActivityEvents::PICKUP_DAY_CHANGED, $resident->id, $reservation->id,
-                ['pickup_day' => $before->toDateString()], ['pickup_day' => $date]);
+            $this->save($reservation, $resident, $date);
             $this->tellAdmins($reservation, 'day:'.$date, 'Pickup Day Changed', $reservation->submitted_name.' will pick up '.$this->request($reservation).' on '
                 .$reservation->expected_date->format('F j, Y').' (changed from '.$before->format('F j, Y').').');
         });
+    }
+
+    /** Why the office cannot set the pickup day, or null. */
+    public function officeBlock(Reservation $reservation): ?string
+    {
+        return $this->isExpected($reservation) ? null : 'A pickup day can be set only while the request is Approved or Ready for Pickup, before check-in.';
+    }
+
+    /** Open days the office may set: from today until two weeks after the appointment. @return list<CarbonImmutable> */
+    public function officeDays(Reservation $reservation, bool $lock = false): array
+    {
+        $now = $this->availability->now();
+        $today = $this->availability->today();
+        $to = CarbonImmutable::parse($reservation->appointment->date->toDateString(), 'Asia/Manila')->max($today)->addDays(self::DAYS);
+        $closed = $this->availability->closedDates($today, $to, $lock);
+        $current = $this->isExpected($reservation) ? $reservation->expected_date->toDateString() : null;
+
+        return Schedule::active()->betweenDates($today->toDateString(), $to->toDateString())->orderBy('date')->get(['id', 'date', 'start_time', 'end_time'])
+            ->reject(fn (Schedule $session) => $session->endedBy($now))->map(fn (Schedule $session) => $session->date->toDateString())->unique()
+            ->reject(fn (string $date) => isset($closed[$date]) || $date === $current)
+            ->map(fn (string $date) => CarbonImmutable::parse($date, 'Asia/Manila'))->values()->all();
+    }
+
+    /** The office sets the pickup day and the resident is told. */
+    public function setDay(User $admin, int $reservationId, string $date): void
+    {
+        DB::transaction(function () use ($admin, $reservationId, $date): void {
+            $admin = app(AccountEligibility::class)->lock($admin, UserRole::Admin);
+            $reservation = Reservation::lockForUpdate()->findOrFail($reservationId);
+            if ($block = $this->officeBlock($reservation)) {
+                $this->reject($block);
+            }
+            $this->moveTo($reservation, $admin, $date);
+            $day = $reservation->expected_date->format('F j, Y');
+            if ($this->store->put($reservation->user, 'pickup-day-set:'.$reservation->id.':'.$reservation->pickup_changed_at->getTimestamp().':'.$date, self::DAY_SET_TYPE, 'important_status', 'Pickup Day Set',
+                'The office will expect you on '.$day.' for '.$this->request($reservation).'. Come during office hours with your QR ticket and a valid ID.',
+                $this->context($reservation), important: true)) {
+                $this->emails->pickupDaySet($reservation);
+            }
+        });
+    }
+
+    /** Checks and saves the office's day inside the caller's transaction; the caller tells the resident. */
+    public function moveTo(Reservation $reservation, User $admin, string $date): void
+    {
+        if (! collect($this->officeDays($reservation, lock: true))->contains(fn (CarbonImmutable $day) => $day->toDateString() === $date)) {
+            $this->reject('The office is not open on that day. Please choose another date.');
+        }
+        $this->save($reservation, $admin, $date);
+    }
+
+    private function save(Reservation $reservation, User $actor, string $date): void
+    {
+        $before = $reservation->expected_date;
+        // Back on the booked day there is no other day any more, and the resident is expected then.
+        $booked = $date === $reservation->appointment->date->toDateString();
+        $reservation->forceFill(['pickup_date' => $booked ? null : $date, 'pickup_response' => $booked ? PickupResponse::Confirmed : PickupResponse::CannotAttend,
+            'pickup_responded_at' => now('UTC'), 'pickup_changed_at' => now('UTC')])->save();
+        $this->seen($reservation);
+        $this->activity->record(ActivityEvents::PICKUP_DAY_CHANGED, $actor->id, $reservation->id,
+            ['pickup_day' => $before->toDateString()], ['pickup_day' => $date]);
     }
 
     /** The office closed a day that residents had chosen for their pickup: they are told and may choose again. */
@@ -151,7 +211,7 @@ class PickupPlans
     /** The question is answered, so its pop-up does not open again. */
     private function seen(Reservation $reservation): void
     {
-        $this->store->supersede($reservation->user, [ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER, self::DAY_CLOSED_TYPE], reservationId: $reservation->id);
+        $this->store->supersede($reservation->user, [ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER, self::DAY_CLOSED_TYPE, self::DAY_SET_TYPE], reservationId: $reservation->id);
     }
 
     private function tellAdmins(Reservation $reservation, string $key, string $title, string $message): void

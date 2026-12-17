@@ -33,7 +33,8 @@ class ReportQueries
                 'time' => 'reservations.created_at', 'id' => 'reservations.id'];
         }
         if ($kind === 'collections') {
-            $base = ReservationPayment::where('reservation_payments.paid_at', '>=', $period['from'])->where('reservation_payments.paid_at', '<', $period['until']);
+            // A void payment was recorded by mistake, so it is in neither part.
+            $base = ReservationPayment::valid()->where('reservation_payments.paid_at', '>=', $period['from'])->where('reservation_payments.paid_at', '<', $period['until']);
             $valid = (clone $base)->consistent();
             $invalid = (clone $base)->whereNotIn('reservation_payments.id', ReservationPayment::consistent()->select('id'));
 
@@ -133,7 +134,8 @@ class ReportQueries
         return (clone $query)->leftJoin('users as actor', 'actor.id', '=', 'event.'.$actor)
             ->select('event.id', 'event.reservation_id', 'event.'.$time.' as occurred_at',
                 // The name saved with the request, like every other place that shows it.
-                DB::raw('COALESCE('.Reservation::snapshotResidentNameSql('r').', resident.name) AS resident_name'), 's.name as service_name', 'actor.name as actor_name');
+                DB::raw('COALESCE('.Reservation::snapshotResidentNameSql('r').', resident.name) AS resident_name'), 's.name as service_name', 'actor.name as actor_name')
+            ->when($kind === 'documents', fn (QueryBuilder $documents) => $documents->addSelect('event.voided_at'));
     }
 
     public function sumExpression(): string
