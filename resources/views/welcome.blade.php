@@ -1,54 +1,22 @@
 @extends('layouts.app')
 @section('title', 'Request barangay documents online')
 @section('content')
-@php
-    use App\Enums\ReservationStatus;
-    use App\Support\ServiceFee;
-
-    $viewer = auth()->user();
-    $verified = $viewer && $viewer->hasVerifiedEmail();
-    $resident = $viewer && $viewer->role === \App\Enums\UserRole::Resident;
-    $entry = $viewer ? route($viewer->entryRouteName()) : route('login');
-    $requests = $verified ? route($resident ? 'resident.reservations.index' : 'admin.reservations.index') : $entry;
-    $start = $verified ? route($resident ? 'resident.reservations.create' : 'admin.reservations.index') : $entry;
-
-    $entryLabel = $verified ? 'Go to Dashboard' : 'Verify Email';
-    $requestsLabel = $resident ? 'View My Requests' : 'View Reservations';
-    $serviceLinkLabel = $viewer && ! $resident ? 'View reservations' : 'Request this';
-
-    $flow = [ReservationStatus::Pending, ReservationStatus::UnderReview, ReservationStatus::Approved, ReservationStatus::ReadyForPickup, ReservationStatus::Completed];
-    // Shortened from ReservationStatus::residentMessage().
-    $statusMeaning = [
-        'pending' => 'Submitted and waiting for review.',
-        'under_review' => 'The barangay office is reviewing your request.',
-        'approved' => 'Approved. Your QR ticket is issued.',
-        'ready_for_pickup' => 'Your document is ready to collect.',
-        'completed' => 'Document released. The request is closed.',
-    ];
-    $previewStatuses = collect(array_slice($flow, 0, 4))->map(fn ($status) => ['label' => $status->label(), 'tone' => $status->value])->values();
-
-    // Bento layout: featured cards span two columns so the three-column grid has no gaps.
-    $serviceCount = $services->count();
-    $featuredCount = $serviceCount >= 3 ? (3 - $serviceCount % 3) % 3 : 0;
-    if ($featuredCount === 0 && $serviceCount >= 6) {
-        $featuredCount = 3;
-    }
-
-    $nav = ['services' => 'Services', 'how-it-works' => 'How it works', 'qr-pickup' => 'QR pickup', 'faq' => 'FAQ'];
-@endphp
+{{-- Public landing page: the bay of Calayo, the services, the voyage of a request, what to prepare and the QR pickup.
+     Words, links and rules come from LandingPresenter; landing.js adds the boat, the tabs and the checklist, and without
+     it everything is simply shown. --}}
 <div class="landing" data-landing>
     <header class="lp-header" data-lp-header>
-        <nav class="navbar navbar-expand-lg lp-container" aria-label="Public navigation">
+        <nav class="navbar navbar-expand-lg lp-bar" aria-label="Public navigation">
             <a class="lp-brand" href="{{ route('home') }}"><x-brand-mark/><span><strong>Smart<span class="sb-wordmark-gold">Barangay</span></strong><small>Barangay Calayo &middot; Nasugbu, Batangas</small></span></a>
             <x-theme-toggle class="lp-theme" />
             <button class="navbar-toggler lp-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#public-nav" aria-controls="public-nav" aria-expanded="false" aria-label="Toggle public navigation"><x-app-icon name="menu"/></button>
             <div class="collapse navbar-collapse" id="public-nav">
                 <ul class="navbar-nav lp-nav-links">
-                    @foreach($nav as $anchor => $label)<li class="nav-item"><a class="nav-link" href="#{{ $anchor }}" data-lp-nav="{{ $anchor }}">{{ $label }}</a></li>@endforeach
+                    @foreach($page::NAV as $anchor => $label)<li class="nav-item"><a class="nav-link" href="#{{ $anchor }}" data-lp-nav="{{ $anchor }}">{{ $label }}</a></li>@endforeach
                 </ul>
                 <div class="lp-nav-actions">
-                    @if($viewer)
-                        <a class="btn btn-primary" href="{{ $entry }}">{{ $entryLabel }}</a>
+                    @if($page->signedIn())
+                        <a class="btn btn-primary" href="{{ $page->entryUrl() }}">{{ $page->entryLabel() }}</a>
                     @else
                         <a class="btn btn-ghost" href="{{ route('login') }}">Sign In</a>
                         <a class="btn btn-primary" href="{{ route('register') }}">Register</a>
@@ -59,111 +27,152 @@
     </header>
 
     <main id="main-content">
-        {{-- Hero --}}
-        <section class="lp-hero" aria-labelledby="hero-title" data-ambient data-tilt-stage>
-            <div class="lp-hero-bg" aria-hidden="true"></div>
+        {{-- Hero: the bay, with a boat that follows the mouse or a tap --}}
+        <section class="lp-hero scene-sky" aria-labelledby="hero-title" data-ambient data-tilt-stage data-lp-bay>
+            <button type="button" class="lp-sky" data-lp-sky aria-label="Change the sky between day and night" title="Day or night?"><x-ui.sky-light/></button>
+            <svg class="lp-clouds" viewBox="0 0 1200 160" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
+                <path class="cloud is-late" d="M560 58a16 16 0 0 1 16-16 24 24 0 0 1 44-6 20 20 0 0 1 22 22Z"/><path class="cloud" d="M900 118a18 18 0 0 1 18-18 27 27 0 0 1 50-7 22 22 0 0 1 24 25Z"/>
+                <path class="sky-night shooting-star" d="M430 34 384 58" stroke="#FFFFFF" stroke-width="2.500" stroke-linecap="round"/>
+            </svg>
             <div class="lp-container lp-hero-grid">
                 <div class="lp-hero-copy">
-                    <h1 id="hero-title" class="lp-hero-title">Request Barangay Calayo documents <span class="lp-highlight">online.<svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M3 10 C 50 3, 120 3, 197 8" pathLength="1"/></svg></span></h1>
-                    <p class="lp-hero-lead">Choose a service, pick a schedule, follow your request status, and claim your document at the barangay hall with a QR ticket.</p>
+                    <p class="lp-eyebrow"><x-app-icon name="pin"/>Barangay Calayo, Nasugbu</p>
+                    <h1 id="hero-title" class="lp-hero-title">Request barangay documents <span class="lp-highlight">online.<svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M3 10 C 50 3, 120 3, 197 8" pathLength="1"/></svg></span></h1>
+                    <p class="lp-hero-lead">Choose a service, pick a schedule, follow your request, then claim your document at the barangay hall with a QR ticket.</p>
                     <div class="lp-actions">
-                        @if($viewer)
-                            <a class="btn btn-primary btn-lg lp-arrow" href="{{ $entry }}">{{ $entryLabel }} <span aria-hidden="true">&rarr;</span></a>
-                            <a class="btn btn-outline-primary btn-lg" href="{{ $requests }}">{{ $requestsLabel }}</a>
+                        @if($page->signedIn())
+                            <a class="btn btn-primary btn-lg lp-arrow" href="{{ $page->entryUrl() }}">{{ $page->entryLabel() }}<x-app-icon name="arrow"/></a>
+                            <a class="btn btn-secondary btn-lg" href="{{ $page->requestsUrl() }}">{{ $page->requestsLabel() }}</a>
                         @else
-                            <a class="btn btn-primary btn-lg lp-arrow" href="{{ $start }}">Request a Document <span aria-hidden="true">&rarr;</span></a>
-                            <a class="btn btn-outline-primary btn-lg" href="{{ route('register') }}">Create an Account</a>
+                            <a class="btn btn-primary btn-lg lp-arrow" href="{{ $page->startUrl() }}">Request a Document<x-app-icon name="arrow"/></a>
+                            <a class="btn btn-secondary btn-lg" href="{{ route('register') }}">Create an Account</a>
                         @endif
                     </div>
-                    <ul class="lp-facts" aria-label="Service facts">
-                        <li><strong data-lp-count="{{ $activeServiceCount }}">{{ $activeServiceCount }}</strong> {{ \Illuminate\Support\Str::plural('service', $activeServiceCount) }} available</li>
-                        <li><x-app-icon name="qr"/> QR-verified pickup</li>
-                        <li><x-app-icon name="bell"/> Status updates by notification</li>
-                    </ul>
                 </div>
 
+                {{-- A sample ticket. Its status goes through the real steps of a request. --}}
                 <div class="lp-preview" aria-hidden="true">
-                    <div class="lp-preview-stack" data-tilt>
-                        <div class="lp-glass lp-card-request">
-                            <div class="lp-card-row">
-                                <span class="lp-tile"><x-app-icon name="document"/></span>
-                                <div class="lp-card-text"><small>Document request</small><strong>{{ $services->first()?->name ?? 'Barangay document' }}</strong></div>
-                            </div>
-                            <dl class="lp-card-meta">
-                                <div><dt>Schedule</dt><dd><x-app-icon name="calendar"/> Your chosen date</dd></div>
-                                <div><dt>Status</dt><dd><span class="lp-chip" data-lp-status-cycle='@json($previewStatuses)' data-tone="pending">Pending</span></dd></div>
-                            </dl>
-                            <ol class="lp-card-progress">@foreach($previewStatuses as $status)<li data-step="{{ $status['tone'] }}"></li>@endforeach</ol>
+                    <div class="lp-pass" data-tilt>
+                        <div class="lp-pass-stub"><span class="lp-pass-code">@include('partials.landing-qr')</span><small>QR ticket</small></div>
+                        <div class="lp-pass-body">
+                            <div class="lp-pass-top"><x-certificate-art/><div class="min-w-0"><small>Sample request</small><strong>{{ $services->first()?->name ?? 'Barangay document' }}</strong></div></div>
+                            <span class="lp-chip" data-lp-status-cycle='@json($page->previewStatuses())' data-tone="pending">Pending</span>
+                            <ol class="lp-pass-stops" data-lp-pass-stops>@foreach(['document', 'search', 'check', 'bag'] as $icon)<li @class(['is-done' => $loop->first])><x-app-icon :name="$icon"/></li>@endforeach</ol>
+                            <p><x-app-icon name="calendar"/>Your chosen day and session</p>
                         </div>
-                        <div class="lp-glass lp-card-qr">
-                            <div class="lp-qr-grid">@for($i = 0; $i < 49; $i++)<span @class(['on' => in_array($i, [0,1,2,4,6,7,9,13,14,15,16,18,20,22,24,25,27,30,32,34,35,36,38,40,41,42,43,44,46,48])])></span>@endfor</div>
-                            <div><small>QR ticket</small><strong>Show at pickup</strong></div>
-                        </div>
-                        <div class="lp-glass lp-card-note"><x-app-icon name="bell"/><span>Status updated</span></div>
                     </div>
+                    <div class="lp-toast"><span><x-app-icon name="bell"/></span><b>Status updated</b></div>
+                    <div class="lp-toast is-second"><span><x-app-icon name="check"/></span><b>QR verified</b></div>
                 </div>
             </div>
-            <div class="lp-skyline" aria-hidden="true">@include('partials.skyline')</div>
+
+            <div class="lp-bay" aria-hidden="true">
+                <x-sea-scene layer="back"/>
+                @include('partials.landing-shore')
+                <span class="lp-boat" data-lp-boat><x-sailboat/></span>
+                <x-sea-scene layer="front"/>
+            </div>
         </section>
 
+        <ul class="lp-container lp-facts" aria-label="Service facts">
+            <li class="u-spot" data-lp-reveal><span class="lp-know-icon" aria-hidden="true"><x-app-icon name="services"/></span><div><strong><span data-lp-count="{{ $activeServiceCount }}">{{ $activeServiceCount }}</span> {{ \Illuminate\Support\Str::plural('service', $activeServiceCount) }}</strong><small>open for online requests</small></div></li>
+            <li class="u-spot" data-lp-reveal style="--lp-delay: 70ms"><span class="lp-know-icon" aria-hidden="true"><x-app-icon name="calendar"/></span><div><strong>Your own schedule</strong><small>pick an open day and session</small></div></li>
+            <li class="u-spot" data-lp-reveal style="--lp-delay: 140ms"><span class="lp-know-icon" aria-hidden="true"><x-app-icon name="bell"/></span><div><strong>Updates on every step</strong><small>right in your account</small></div></li>
+            <li class="u-spot" data-lp-reveal style="--lp-delay: 210ms"><span class="lp-know-icon" aria-hidden="true"><x-app-icon name="qr"/></span><div><strong>QR-verified pickup</strong><small>at the barangay hall</small></div></li>
+        </ul>
+
         {{-- Services --}}
-        <section class="lp-section lp-surface-soft" id="services" aria-labelledby="services-title">
+        <section class="lp-section" id="services" aria-labelledby="services-title">
             <div class="lp-container">
                 <div class="lp-section-head" data-lp-reveal>
-                    <h2 id="services-title">Available services</h2>
+                    <p class="lp-eyebrow"><x-app-icon name="document"/>Services</p>
+                    <h2 id="services-title">Which document do you need?</h2>
                     <p>Each card shows the fee and how many requirements to prepare. Sign in to see the full list of requirements and open schedules.</p>
                 </div>
-                <div @class(['lp-services', 'lp-services-bento' => $featuredCount > 0])>
+                <div class="lp-services">
                     @forelse($services as $service)
-                        @php
-                            $featured = $loop->index < $featuredCount * 2 && $loop->index % 2 === 0;
-                            $fee = $service->fee_amount === null ? null : ((float) $service->fee_amount === 0.0 ? 'Free' : ServiceFee::format($service->fee_amount));
-                            $requirements = $service->service_requirements_count;
-                        @endphp
-                        <article @class(['lp-service', 'u-spot', 'lp-service-featured' => $featured]) data-lp-reveal style="--lp-delay: {{ min($loop->index, 5) * 60 }}ms">
+                        @php($fee = $page->fee($service))
+                        <article @class(['lp-service', 'u-spot', 'lp-service-featured' => $page->isFeatured($loop->index, $loop->count)]) data-lp-reveal style="--lp-delay: {{ min($loop->index, 5) * 60 }}ms">
                             <div class="lp-service-top">
-                                <span class="lp-tile"><x-app-icon name="document"/></span>
-                                @if($fee)<span @class(['lp-fee', 'lp-fee-free' => $fee === 'Free'])>{{ $fee }}</span>@endif
+                                <x-certificate-art/>
+                                <div class="min-w-0"><h3>{{ $service->name }}</h3>@if($fee)<span @class(['lp-fee', 'is-free' => $fee === 'Free'])>{{ $fee }}</span>@endif</div>
                             </div>
-                            <h3>{{ $service->name }}</h3>
-                            @if($service->description)<p class="lp-service-desc">{{ $service->description }}</p>@else<p class="lp-service-desc">Sign in to review this service's requirements.</p>@endif
+                            <p class="lp-service-desc">{{ $service->description ?: "Sign in to review this service's requirements." }}</p>
                             <div class="lp-service-foot">
-                                @if($requirements > 0)<span class="lp-service-req"><x-app-icon name="check"/> {{ $requirements }} {{ \Illuminate\Support\Str::plural('requirement', $requirements) }}</span>@else<span></span>@endif
-                                <a class="lp-link lp-arrow" href="{{ $start }}">{{ $serviceLinkLabel }} <span aria-hidden="true">&rarr;</span><span class="visually-hidden">: {{ $service->name }}</span></a>
+                                <span class="lp-service-req"><x-app-icon name="bag"/>@if($service->service_requirements_count > 0){{ $service->service_requirements_count }} {{ \Illuminate\Support\Str::plural('requirement', $service->service_requirements_count) }}@else No files needed @endif</span>
+                                <a class="lp-link lp-arrow" href="{{ $page->startUrl() }}">{{ $page->serviceLinkLabel() }}<x-app-icon name="arrow"/><span class="visually-hidden">: {{ $service->name }}</span></a>
                             </div>
                         </article>
                     @empty
-                        <div class="lp-empty"><h3 class="h5">Services will appear here when available.</h3><p class="mb-0">Please check back or contact the Barangay Calayo office for assistance.</p></div>
+                        <div class="lp-empty"><x-ui.illustration name="services"/><h3 class="h5">Services will appear here when available.</h3><p>Please check back or visit the Barangay Calayo office for assistance.</p></div>
                     @endforelse
                 </div>
                 @if($services->hasPages())<div class="lp-pagination">{{ $services->links('pagination.civic', ['showSummary' => true]) }}</div>@endif
             </div>
         </section>
 
-        {{-- How it works --}}
-        <section class="lp-section" id="how-it-works" aria-labelledby="how-title">
+        {{-- How it works: the same voyage as the New request page. Tap a stop and the boat sails there. --}}
+        <section class="lp-section lp-surface-soft" id="how-it-works" aria-labelledby="how-title">
             <div class="lp-container">
                 <div class="lp-section-head" data-lp-reveal>
-                    <span class="lp-label">4 steps</span>
+                    <p class="lp-eyebrow"><x-app-icon name="list"/>4 steps</p>
                     <h2 id="how-title">How it works</h2>
+                    <p>Tap a stop to see what you do there and what the office does.</p>
                 </div>
-                <ol class="lp-steps" data-lp-steps>
-                    @foreach([
-                        ['Register and verify your email', 'Create a Resident account, then open the link sent to your email address.', 'account'],
-                        ['The office confirms your residency', 'The barangay office reviews your profile. New requests open once your residency is approved.', 'users'],
-                        ['Choose a service and schedule', 'Fill in the document details, upload the requirements, and pick an available schedule.', 'calendar'],
-                        ['Track it, then pick it up', 'Follow the status in your account. When it is Ready for Pickup, bring your QR ticket.', 'qr'],
-                    ] as [$title, $copy, $icon])
-                        <li class="lp-step" data-lp-reveal style="--lp-delay: {{ $loop->index * 90 }}ms">
-                            <span class="lp-step-num">{{ $loop->iteration }}</span>
-                            <div class="lp-step-card u-spot">
-                                <span class="lp-tile"><x-app-icon :name="$icon"/></span>
-                                <h3>{{ $title }}</h3>
-                                <p>{{ $copy }}</p>
-                            </div>
-                        </li>
-                    @endforeach
-                </ol>
+                <div class="rr-voyage lp-voyage scene-sky" data-ambient data-lp-tabs data-lp-reveal style="--step: 1">
+                    <x-ui.sky-light class="rr-voyage-sky"/>
+                    <div class="lp-voyage-panels">
+                        @foreach($page->steps() as $step)
+                            <article class="lp-voyage-panel" id="step-{{ $loop->iteration }}" data-lp-panel>
+                                <p class="lp-eyebrow"><x-app-icon :name="$step['icon']"/>Step {{ $loop->iteration }}</p>
+                                <h3>{{ $step['title'] }}</h3>
+                                <p>{{ $step['text'] }}</p>
+                                <dl class="lp-roles">
+                                    <div><dt><x-app-icon name="account"/>You</dt><dd>{{ $step['you'] }}</dd></div>
+                                    <div><dt><x-app-icon name="dashboard"/>The office</dt><dd>{{ $step['office'] }}</dd></div>
+                                    <div><dt><x-app-icon name="info"/>Good to know</dt><dd>{{ $step['tip'] }}</dd></div>
+                                </dl>
+                            </article>
+                        @endforeach
+                    </div>
+                    <div class="rr-wiz">
+                        <x-sea-scene layer="back"/>
+                        <span class="rr-wiz-boat" aria-hidden="true"><x-sailboat/></span>
+                        <x-sea-scene layer="front"/>
+                        <ol class="rr-wiz-steps" data-lp-tablist aria-label="Steps of a request">
+                            @foreach($page->steps() as $step)
+                                <li @class(['is-current' => $loop->first])><a href="#step-{{ $loop->iteration }}" data-lp-tab><span class="rr-wiz-num" aria-hidden="true"><x-app-icon :name="$step['icon']"/></span><span class="rr-wiz-label">{{ $step['label'] }}</span></a></li>
+                            @endforeach
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        {{-- What to prepare: a checklist that only lives on this page --}}
+        <section class="lp-section" id="prepare" aria-labelledby="prepare-title">
+            <div class="lp-container lp-prepare">
+                <div>
+                    <div class="lp-section-head" data-lp-reveal>
+                        <p class="lp-eyebrow"><x-app-icon name="check-circle"/>Before you start</p>
+                        <h2 id="prepare-title">What to prepare</h2>
+                        <p>Tick what you already have. Nothing is saved or sent.</p>
+                    </div>
+                    <ul class="lp-checklist" data-lp-checklist>
+                        @foreach($page->checklist() as $item)
+                            <li data-lp-reveal style="--lp-delay: {{ $loop->index * 60 }}ms"><label class="u-spot"><input type="checkbox" autocomplete="off"><span class="lp-check" aria-hidden="true"><x-app-icon name="check"/></span><span class="lp-check-text"><b>{{ $item['title'] }}</b><small>{{ $item['text'] }}</small></span><x-app-icon :name="$item['icon']" class="lp-check-icon"/></label></li>
+                        @endforeach
+                    </ul>
+                </div>
+                <div class="lp-ready" data-lp-ready data-lp-reveal>
+                    <div class="lp-ready-ring" aria-hidden="true">
+                        <svg viewBox="0 0 200 200" focusable="false"><circle class="track" cx="100" cy="100" r="88"/><circle class="fill" cx="100" cy="100" r="88" pathLength="100"/></svg>
+                        <x-certificate-art/>
+                        <span class="lp-ready-stamp"><x-app-icon name="check"/></span>
+                    </div>
+                    <p class="lp-ready-count" role="status"><strong data-lp-ready-count>0 of {{ count($page->checklist()) }} ready</strong><span data-lp-ready-text data-start="Tick the things you have." data-some="Good start. Keep going." data-done="You are ready to request!">Tick the things you have.</span></p>
+                    <a class="btn btn-primary btn-lg lp-arrow" href="{{ $page->signedIn() ? $page->startUrl() : route('register') }}">{{ $page->signedIn() ? 'Start now' : 'Register now' }}<x-app-icon name="arrow"/></a>
+                </div>
             </div>
         </section>
 
@@ -171,98 +180,122 @@
         <section class="lp-section lp-surface-soft" id="status" aria-labelledby="status-title">
             <div class="lp-container">
                 <div class="lp-section-head" data-lp-reveal>
+                    <p class="lp-eyebrow"><x-app-icon name="clock"/>Follow your request</p>
                     <h2 id="status-title">What each status means</h2>
-                    <p>Your request moves through these statuses. You get a notification each time it changes.</p>
+                    <p>Your request moves through these five statuses. You get a notification each time it changes.</p>
                 </div>
-                <ol class="lp-timeline" data-lp-timeline>
-                    @foreach($flow as $status)
-                        <li class="lp-timeline-item" style="--lp-i: {{ $loop->index }}">
-                            <span class="lp-timeline-dot" aria-hidden="true"></span>
-                            <div class="lp-timeline-card u-spot tone-{{ $status->value }}">
-                                <h3>{{ $status->label() }}</h3>
-                                <p>{{ $statusMeaning[$status->value] }}</p>
-                            </div>
-                        </li>
-                    @endforeach
-                </ol>
-                <p class="lp-note u-spot" data-lp-reveal><strong>{{ ReservationStatus::Rejected->label() }}</strong> means the office could not approve the request and will explain why. <strong>{{ ReservationStatus::Cancelled->label() }}</strong> means the request was withdrawn and will not be processed.</p>
+                <div class="lp-track" data-lp-tabs data-lp-autoplay data-lp-reveal style="--step: 1">
+                    <ol class="lp-track-stops" data-lp-tablist aria-label="Statuses of a request">
+                        @foreach($page->statuses() as $item)
+                            <li @class(['tone-'.$item['status']->value, 'is-current' => $loop->first])><a href="#status-{{ $loop->iteration }}" data-lp-tab><span class="lp-track-dot" aria-hidden="true"><x-app-icon :name="$item['icon']"/></span><span>{{ $item['status']->label() }}</span></a></li>
+                        @endforeach
+                    </ol>
+                    <div class="lp-track-panels">
+                        @foreach($page->statuses() as $item)
+                            <article class="lp-track-panel tone-{{ $item['status']->value }}" id="status-{{ $loop->iteration }}" data-lp-panel>
+                                <span class="lp-track-art" aria-hidden="true"><x-app-icon :name="$item['icon']"/></span>
+                                <div><h3>{{ $item['status']->label() }}</h3><p>{{ $item['meaning'] }}</p></div>
+                                <p class="lp-track-you"><x-app-icon name="account"/><span><b>What you do:</b> {{ $item['you'] }}</span></p>
+                            </article>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="lp-outcomes">
+                    <p class="tone-rejected" data-lp-reveal><x-app-icon name="x-circle"/><span><strong>Rejected</strong> means the office could not approve the request and will explain why.</span></p>
+                    <p class="tone-cancelled" data-lp-reveal style="--lp-delay: 70ms"><x-app-icon name="ban"/><span><strong>Cancelled</strong> means the request was withdrawn and will not be processed.</span></p>
+                </div>
             </div>
         </section>
 
         {{-- QR pickup and IoT --}}
         <section class="lp-section lp-dark" id="qr-pickup" aria-labelledby="qr-title" data-ambient>
-            <div class="lp-dark-glow" aria-hidden="true"></div>
-            <div class="lp-container lp-qr-grid-layout">
+            <div class="lp-container lp-qr-layout">
                 <div class="lp-qr-copy" data-lp-reveal>
-                    <span class="lp-label lp-label-dark">At the barangay hall</span>
+                    <p class="lp-eyebrow"><x-app-icon name="qr"/>At the barangay hall</p>
                     <h2 id="qr-title">Pick up with a QR ticket</h2>
                     <p>Your QR ticket is issued when your request is approved. It holds a random code, not your personal details.</p>
-                    <ul class="lp-qr-points">
-                        <li><x-app-icon name="qr"/><span>At pickup, the office scans your ticket with the ESP32-CAM scanner or the admin's camera.</span></li>
-                        <li><x-app-icon name="check"/><span>The system checks the ticket against your request, then the admin records your arrival.</span></li>
-                        <li><x-app-icon name="document"/><span>After any fee is paid at the office and the document is handed over, the request is marked Completed.</span></li>
-                    </ul>
+                    <ol class="lp-qr-points">
+                        <li data-lp-scan-step><span aria-hidden="true">1</span><div><b>Show your ticket</b>The office scans it with the ESP32-CAM scanner or the admin's camera.</div></li>
+                        <li data-lp-scan-step><span aria-hidden="true">2</span><div><b>The system checks it</b>The ticket is matched with your request, then the admin records your arrival.</div></li>
+                        <li data-lp-scan-step><span aria-hidden="true">3</span><div><b>Get your document</b>After any fee is paid at the office and the document is handed over, the request is marked Completed.</div></li>
+                    </ol>
+                    <button type="button" class="btn btn-light btn-lg" data-lp-scan-play hidden><x-app-icon name="refresh"/>Play the scan</button>
                 </div>
-                <div class="lp-scan" aria-hidden="true" data-lp-reveal>
+                <div class="lp-scan" aria-hidden="true" data-lp-scan>
                     <div class="lp-phone">
                         <span class="lp-phone-notch"></span>
-                        <div class="lp-phone-qr"><div class="lp-qr-grid lp-qr-grid-lg">@for($i = 0; $i < 49; $i++)<span @class(['on' => in_array($i, [0,1,2,4,6,7,9,13,14,15,16,18,20,22,24,25,27,30,32,34,35,36,38,40,41,42,43,44,46,48])])></span>@endfor</div><span class="lp-scanline"></span></div>
-                        <small>QR ticket</small>
+                        <b>QR ticket</b>
+                        <div class="lp-phone-qr">@include('partials.landing-qr')<span class="lp-scanline"></span></div>
+                        <small><x-app-icon name="lock"/>Random code only</small>
                     </div>
-                    <div class="lp-scan-link"><span></span><span></span><span></span></div>
                     <div class="lp-scanner">
+                        <span class="lp-scanner-beam"></span>
                         <span class="lp-scanner-lens"></span>
                         <small>ESP32-CAM</small>
-                        <div class="lp-verified"><x-app-icon name="check"/> Verified</div>
+                        <span class="lp-scanner-light"></span>
+                        <div class="lp-verified"><x-app-icon name="check"/>Verified</div>
                     </div>
                 </div>
+            </div>
+            <div class="lp-dark-sea" aria-hidden="true"><x-sea-scene layer="back"/><x-sea-scene layer="front"/></div>
+        </section>
+
+        {{-- Good to know --}}
+        <section class="lp-section" id="good-to-know" aria-labelledby="know-title">
+            <div class="lp-container">
+                <div class="lp-section-head" data-lp-reveal>
+                    <p class="lp-eyebrow"><x-app-icon name="info"/>Good to know</p>
+                    <h2 id="know-title">Important things to remember</h2>
+                </div>
+                <ul class="lp-know">
+                    @foreach($page->goodToKnow() as $item)
+                        <li class="u-spot" data-lp-reveal style="--lp-delay: {{ $loop->index % 3 * 70 }}ms"><span class="lp-know-icon" aria-hidden="true"><x-app-icon :name="$item['icon']"/></span><h3>{{ $item['title'] }}</h3><p>{{ $item['text'] }}</p></li>
+                    @endforeach
+                </ul>
             </div>
         </section>
 
         {{-- FAQ --}}
-        <section class="lp-section" id="faq" aria-labelledby="faq-title">
+        <section class="lp-section lp-surface-soft" id="faq" aria-labelledby="faq-title">
             <div class="lp-container lp-faq-layout">
-                <div class="lp-section-head" data-lp-reveal>
-                    <h2 id="faq-title">Frequently asked questions</h2>
-                    <p>Short answers about accounts, requests and pickup.</p>
+                <div class="lp-faq-side">
+                    <div class="lp-section-head" data-lp-reveal>
+                        <p class="lp-eyebrow"><x-app-icon name="chat"/>Questions</p>
+                        <h2 id="faq-title">Frequently asked questions</h2>
+                        <p>Short answers about accounts, requests, payment and pickup.</p>
+                    </div>
+                    <div class="lp-topics" role="group" aria-label="Show questions about" data-lp-topics hidden>
+                        <button type="button" aria-pressed="true" data-topic="">All</button>
+                        @foreach($page->faqTopics() as $topic => $label)<button type="button" aria-pressed="false" data-topic="{{ $topic }}">{{ $label }}</button>@endforeach
+                    </div>
                 </div>
                 <div class="accordion lp-faq" id="faq-list">
-                    @foreach([
-                        ['Who can register?', 'Residents of Barangay Calayo can create a Resident account on this site and verify their email. Admin accounts are not created through public registration.'],
-                        ['Why do I need residency approval?', 'Documents are issued to Barangay Calayo residents. The office reviews your profile first, and may ask for corrections. You can submit requests once your residency is approved.'],
-                        ['Can I cancel a request?', 'While it is Pending, you can cancel it yourself. When it is Under Review, Approved or Ready for Pickup, you can ask the office to cancel it, and they review the request. This is not possible after a payment is recorded, the final document is prepared, or you have checked in.'],
-                        ['Do I pay online?', 'No. If the service has a fee, you pay at the barangay office and the admin records the payment. Paid services must be paid before the request can be completed. Free services need no payment.'],
-                        ['When do I get my QR ticket?', 'As soon as your request is approved. It appears in your account under QR tickets. Bring it when your request is Ready for Pickup.'],
-                        ['What if I miss my schedule?', 'Your request is not cancelled automatically. It stays Ready for Pickup, and the office may note the missed visit. You can still check in later with your QR ticket.'],
-                    ] as [$question, $answer])
-                        <div class="accordion-item u-spot">
-                            <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-{{ $loop->iteration }}" aria-expanded="false" aria-controls="faq-{{ $loop->iteration }}">{{ $question }}</button></h3>
-                            <div id="faq-{{ $loop->iteration }}" class="accordion-collapse collapse" data-bs-parent="#faq-list"><div class="accordion-body">{{ $answer }}</div></div>
+                    @foreach($page->faqs() as $item)
+                        <div class="accordion-item u-spot" data-topic="{{ $item['topic'] }}">
+                            <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-{{ $loop->iteration }}" aria-expanded="false" aria-controls="faq-{{ $loop->iteration }}">{{ $item['question'] }}</button></h3>
+                            <div id="faq-{{ $loop->iteration }}" class="accordion-collapse collapse" data-bs-parent="#faq-list"><div class="accordion-body">{{ $item['answer'] }}</div></div>
                         </div>
                     @endforeach
                 </div>
             </div>
         </section>
 
-        {{-- Final call to action --}}
-        <section class="lp-cta-wrap" aria-labelledby="cta-title">
-            <div class="lp-container">
-                <div class="lp-cta" data-ambient data-lp-reveal>
-                    <div>
-                        <h2 id="cta-title">{{ $viewer ? 'Continue in your account.' : 'Ready to request a document?' }}</h2>
-                        <p>{{ $viewer ? 'See your requests, statuses and QR tickets.' : 'Create a free Resident account to get started.' }}</p>
-                    </div>
-                    <div class="lp-actions">
-                        @if($viewer)
-                            <a class="btn btn-light btn-lg lp-arrow" href="{{ $entry }}">{{ $entryLabel }} <span aria-hidden="true">&rarr;</span></a>
-                            <a class="btn btn-outline-light btn-lg" href="{{ $requests }}">{{ $requestsLabel }}</a>
-                        @else
-                            <a class="btn btn-light btn-lg lp-arrow" href="{{ route('register') }}">Register <span aria-hidden="true">&rarr;</span></a>
-                            <a class="btn btn-outline-light btn-lg" href="{{ $start }}">Request a Document</a>
-                        @endif
-                    </div>
+        {{-- Final call to action: the boat arrives at the barangay hall --}}
+        <section class="lp-cta" aria-labelledby="cta-title" data-ambient>
+            <div class="lp-container lp-cta-copy" data-lp-reveal>
+                <h2 id="cta-title">{{ $page->signedIn() ? 'Continue in your account.' : 'Ready to request a document?' }}</h2>
+                <p>{{ $page->signedIn() ? 'See your requests, statuses and QR tickets.' : 'Create a free Resident account to get started.' }}</p>
+                <div class="lp-actions">
+                    @if($page->signedIn())
+                        <a class="btn btn-light btn-lg lp-arrow" href="{{ $page->entryUrl() }}">{{ $page->entryLabel() }}<x-app-icon name="arrow"/></a>
+                        <a class="btn btn-outline-light btn-lg" href="{{ $page->requestsUrl() }}">{{ $page->requestsLabel() }}</a>
+                    @else
+                        <a class="btn btn-light btn-lg lp-arrow" href="{{ route('register') }}">Register<x-app-icon name="arrow"/></a>
+                        <a class="btn btn-outline-light btn-lg" href="{{ $page->startUrl() }}">Request a Document</a>
+                    @endif
                 </div>
             </div>
+            <div class="lp-bay" aria-hidden="true"><x-sea-scene layer="back"/>@include('partials.landing-shore')<span class="lp-boat"><x-sailboat/></span><x-sea-scene layer="front"/></div>
         </section>
     </main>
 
@@ -270,22 +303,24 @@
         <div class="lp-container lp-footer-grid">
             <div class="lp-footer-brand">
                 <a class="lp-brand" href="{{ route('home') }}"><x-brand-mark/><span><strong>Smart<span class="sb-wordmark-gold">Barangay</span></strong><small>Barangay Calayo &middot; Nasugbu, Batangas</small></span></a>
-                <p>Document reservations for Barangay Calayo, Nasugbu, Batangas.</p>
+                <p>Document reservations for the residents of Barangay Calayo.</p>
+                <p class="lp-footer-place"><x-app-icon name="pin"/><span>Claim documents at the Barangay Calayo hall, Nasugbu, Batangas.</span></p>
             </div>
             <nav aria-label="Page sections">
                 <h2>On this page</h2>
-                <ul>@foreach($nav as $anchor => $label)<li><a href="#{{ $anchor }}">{{ $label }}</a></li>@endforeach</ul>
+                <ul>@foreach($page::NAV as $anchor => $label)<li><a href="#{{ $anchor }}">{{ $label }}</a></li>@endforeach</ul>
             </nav>
             <nav aria-label="Account">
                 <h2>Account</h2>
                 <ul>
-                    @if($viewer)
-                        <li><a href="{{ $entry }}">{{ $entryLabel }}</a></li>
-                        <li><a href="{{ $requests }}">{{ $requestsLabel }}</a></li>
+                    @if($page->signedIn())
+                        <li><a href="{{ $page->entryUrl() }}">{{ $page->entryLabel() }}</a></li>
+                        <li><a href="{{ $page->requestsUrl() }}">{{ $page->requestsLabel() }}</a></li>
                     @else
                         <li><a href="{{ route('login') }}">Sign In</a></li>
                         <li><a href="{{ route('register') }}">Register</a></li>
                     @endif
+                    <li><a href="{{ route('privacy') }}">Privacy Notice</a></li>
                 </ul>
             </nav>
         </div>

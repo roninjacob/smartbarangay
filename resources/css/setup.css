@@ -300,7 +300,8 @@ tr:hover .st-name-icon { transform: translateY(-3px); }
     .unified-certificate-print { display: block; }
     .unified-certificate-print .certificate-print-controls,
     .unified-certificate-print .document-preview > :is(h3, p),
-    .unified-certificate-print .document-preview-frame > :not(.certificate-print-pages) { display: none; }
+    /* !important: the page buttons carry Bootstrap's d-flex, and one visible line here costs a blank sheet of paper. */
+    .unified-certificate-print .document-preview-frame > :not(.certificate-print-pages) { display: none !important; }
     .unified-certificate-print :is(.ui-card, .document-preview, .document-preview-frame) { max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: #FFFFFF; box-shadow: none; }
     .unified-certificate-print .certificate-print-pages { display: block; }
     .certificate-print-sheet { width: var(--page-width); height: var(--page-height); break-after: page; break-inside: avoid; }

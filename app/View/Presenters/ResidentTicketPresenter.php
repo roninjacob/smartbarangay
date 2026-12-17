@@ -53,6 +53,17 @@ final class ResidentTicketPresenter
             'text' => $status->residentMessage().' This ticket cannot be presented for pickup.', 'showCode' => false, 'active' => false];
     }
 
+    /** Steps done in the normal flow, or null when the request left it. */
+    public function progress(QrTicket $ticket): ?int
+    {
+        return ResidentRequestCopy::progress($ticket->reservation->status);
+    }
+
+    public function flowLength(): int
+    {
+        return count(ResidentRequestCopy::FLOW);
+    }
+
     public function session(QrTicket $ticket): string
     {
         return ResidentRequestCopy::session($ticket->reservation->appointment);
