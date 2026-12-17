@@ -34,6 +34,7 @@ button, a, input, textarea, select { touch-action: manipulation; }
     background: var(--ds-surface); color: var(--ds-ink); font-weight: 700;
 }
 .skip-link:focus { top: 12px; }
+@media print { .skip-link { display: none; } }
 
 /* ---------- Forms: public and sign-in pages (sizes their stylesheets were built around) ---------- */
 :where(body:not(.sb-app)) .form-label { font-size: 13px; font-weight: 600; margin-bottom: 8px; }

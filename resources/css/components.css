@@ -432,3 +432,24 @@ a.ui-stat:hover { color: var(--ds-text); }
 .form-error-summary-title { margin: 0 0 6px; font-weight: 800; }
 .form-error-summary ul { margin: 0; padding-left: 1.2rem; }
 .form-error-summary a { color: var(--ds-st-rejected-fg); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- The bay of Calayo (x-sea-scene) and its sailboat (x-sailboat): New request, QR ticket, landing page ---------- */
+.sea-scene { position: absolute; inset: auto 0 0; width: 100%; height: 190px; pointer-events: none; }
+.sea-scene.is-back { z-index: -1; }
+.far-hills { fill: color-mix(in srgb, var(--ds-primary) 20%, var(--ds-surface)); opacity: .55; }
+.near-hills { fill: color-mix(in srgb, var(--ds-primary) 38%, var(--ds-surface)); opacity: .6; }
+.gulls { fill: none; stroke: var(--ds-muted); stroke-width: 2; stroke-linecap: round; }
+.sea-scene .waves { fill: color-mix(in srgb, var(--ds-c5) 30%, var(--ds-surface)); }
+.sea-scene .waves.is-far { fill: color-mix(in srgb, var(--ds-c5) 52%, var(--ds-surface)); }
+.sea-scene .waves.is-foam { fill: none; stroke: #FFFFFF; stroke-width: 2.5; opacity: .5; }
+.sailboat .mast { fill: none; stroke: #7A5328; stroke-width: 2.5; stroke-linecap: round; }
+.sailboat .flag { fill: #C8342B; }
+.sailboat .sail { fill: #E9B23C; }
+.sailboat .jib { fill: #FFFFFF; stroke: #B9CBE8; stroke-width: 1; }
+.sailboat .hull { fill: #1E4E8C; }
+.sailboat .stripe { fill: none; stroke: #FFFFFF; stroke-width: 2.5; stroke-linecap: round; }
+@media (max-width: 767.98px) { .sea-scene { height: 172px; } }
+@media (prefers-reduced-motion: no-preference) {
+    .sea-scene .waves.is-far { animation-duration: 22s; animation-direction: reverse; }
+    .gulls { animation: ds-drift 7s ease-in-out infinite alternate; }
+}

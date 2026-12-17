@@ -43,12 +43,12 @@
     .rr-path-stop.is-current .rr-path-dot::after { animation: ds-pulse 2.2s ease-out 1s infinite; }
 }
 /* Small certificate (x-certificate-art), in the colour of the service or the status. */
-.cert-art { width: 52px; height: 60px; flex: 0 0 52px; }
+.cert-art { --cert: var(--sv, var(--ds-primary)); width: 52px; height: 60px; flex: 0 0 52px; }
 .cert-art.is-lg { width: 70px; height: 80px; flex-basis: 70px; }
 :where([class*="tone-"]) { --sv: var(--b-fg, var(--ds-primary)); --sv-bg: var(--b-bg, var(--ds-tint)); }
-.cert-art .paper { fill: var(--sv-bg); stroke: var(--sv); stroke-width: 1.5; }
-.cert-art .fold { fill: color-mix(in srgb, var(--sv) 30%, var(--ds-surface)); }
-.cert-art .lines { fill: none; stroke: color-mix(in srgb, var(--sv) 45%, transparent); stroke-width: 3; stroke-linecap: round; }
+.cert-art .paper { fill: var(--sv-bg, var(--ds-tint)); stroke: var(--cert); stroke-width: 1.5; }
+.cert-art .fold { fill: color-mix(in srgb, var(--cert) 30%, var(--ds-surface)); }
+.cert-art .lines { fill: none; stroke: color-mix(in srgb, var(--cert) 45%, transparent); stroke-width: 3; stroke-linecap: round; }
 .cert-art .seal { fill: var(--ds-accent); }
 .cert-art .seal-tick { fill: none; stroke: #FFFFFF; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .rr-fee { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--ds-radius-pill); background: var(--ds-accent-tint); color: var(--ds-accent-text); font-size: 13px; font-weight: 800; }
@@ -217,7 +217,7 @@
 .rr-ticket-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .rr-ticket-card-foot small { color: var(--ds-muted); font-size: 12.5px; }
 .rr-ticket-card-foot .btn { min-height: 40px; }
-.rr-ticket-page { display: grid; gap: 18px; max-width: 560px; margin-inline: auto; }
+.rr-ticket-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; max-width: 980px; margin-inline: auto; }
 .rr-ticket-state { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius); background: var(--ds-tint); }
 .rr-ticket-state strong { color: var(--ds-ink); }
 .rr-ticket-state p { margin: 4px 0 0; color: var(--ds-text); font-size: 14px; }
@@ -229,29 +229,66 @@
 .rr-ticket-state.is-muted .rr-ticket-state-icon { color: var(--ds-muted); }
 .rr-ticket-state.is-problem { background: var(--ds-st-rejected-bg); }
 .rr-ticket-state.is-problem .rr-ticket-state-icon { color: var(--ds-st-rejected-fg); }
-.rr-ticket { overflow: hidden; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: var(--ds-shadow-lift); }
-.rr-ticket-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; background: var(--ds-solid); color: var(--ds-on-solid); }
-.rr-ticket-head .sb-brand-mark { width: 36px; height: 36px; }
-.rr-ticket-head strong { display: block; font-size: 16px; }
-.rr-ticket-head small { display: block; opacity: .85; font-size: 12.5px; }
-.rr-ticket.is-historical .rr-ticket-head { background: var(--ds-st-cancelled-fg); }
-.rr-ticket-qr { display: grid; justify-items: center; gap: 12px; margin: 0; padding: 24px 20px 8px; }
+/* The stub is a night over the bay in both themes, so its words are always white; a finished ticket is in slate. */
+.rr-ticket { --cut: 22px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; border: 1px solid var(--ds-border); border-radius: 24px; background: var(--ds-gloss) var(--ds-surface); box-shadow: var(--ds-shadow-lift); }
+.rr-ticket-stub { position: relative; isolation: isolate; display: grid; align-content: start; overflow: hidden; padding-bottom: 96px; background: var(--ds-stars), radial-gradient(90% 60% at 80% 0%, rgb(86 140 220 / 45%), transparent 70%), linear-gradient(165deg, #1E4E8C, #14396B 55%, #2A3168); color: #FFFFFF; }
+.rr-ticket.is-historical .rr-ticket-stub { background: var(--ds-stars), linear-gradient(165deg, #4A5A73, #35435A 55%, #2C374B); }
+.rr-ticket-head { display: flex; align-items: center; gap: 12px; padding: 20px 22px 0; }
+.rr-ticket-head .sb-brand-mark { width: 40px; height: 40px; flex: 0 0 40px; }
+.rr-ticket-head strong { display: block; font-size: 17px; font-weight: 800; line-height: 1.25; }
+.rr-ticket-head .sb-wordmark-gold { color: #F3CB73; }
+.rr-ticket-head small { display: block; color: #DCE6F5; font-size: 12.5px; }
+.rr-ticket-qr { position: relative; z-index: 1; display: grid; justify-items: center; gap: 14px; margin: 0; padding: 20px 22px 0; }
 /* The code stays black on white with its own quiet zone in both themes so every scanner reads it. */
-.rr-ticket-qr-frame { width: min(100%, 320px); padding: 16px; border-radius: 18px; background: #FFFFFF; box-shadow: 0 0 0 1px var(--ds-border); }
+.rr-ticket-qr-frame { position: relative; width: min(100%, 316px); padding: 16px; border-radius: 20px; background: #FFFFFF; box-shadow: 0 0 0 5px rgb(255 255 255 / 16%), 0 22px 40px -18px rgb(4 10 24 / 75%); }
 .rr-ticket-qr-frame img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
-.rr-ticket-qr figcaption { display: flex; align-items: flex-start; gap: 8px; max-width: 34ch; color: var(--ds-text); font-size: 13.5px; text-align: left; }
-.rr-ticket-qr figcaption .app-icon { width: 16px; height: 16px; flex: 0 0 16px; margin-top: 2px; color: var(--ds-primary); }
-.rr-ticket-cut { position: relative; height: 0; margin: 14px 0; border-top: 2px dashed var(--ds-border); }
-.rr-ticket-cut::before, .rr-ticket-cut::after { content: ""; position: absolute; top: -12px; width: 22px; height: 22px; border-radius: 50%; background: var(--ds-page); }
-.rr-ticket-cut::before { left: -12px; }
-.rr-ticket-cut::after { right: -12px; }
-.rr-ticket-body { display: grid; gap: 14px; padding: 4px 22px 22px; }
-.rr-ticket-title { margin: 0; color: var(--ds-ink); font-size: var(--ds-fs-h3); font-weight: 800; overflow-wrap: anywhere; }
-.rr-ticket-body .rr-kv { margin: 0; }
+/* Gold corners around the code, like the frame of a scanner. */
+.rr-ticket-qr-frame::after { content: ""; position: absolute; inset: -12px; border: 3px solid #E0B14A; border-radius: 28px; pointer-events: none;
+    --corner: conic-gradient(#000 0 0); -webkit-mask: var(--corner) 0 0, var(--corner) 100% 0, var(--corner) 0 100%, var(--corner) 100% 100%; -webkit-mask-size: 44px 44px; -webkit-mask-repeat: no-repeat; mask: var(--corner) 0 0, var(--corner) 100% 0, var(--corner) 0 100%, var(--corner) 100% 100%; mask-size: 44px 44px; mask-repeat: no-repeat; }
+.rr-ticket.is-historical .rr-ticket-qr-frame::after { display: none; }
+.rr-ticket-qr figcaption { display: flex; align-items: flex-start; gap: 9px; max-width: 36ch; margin-top: 4px; color: #E6EDF8; font-size: 13.5px; text-align: left; }
+.rr-ticket-qr figcaption .app-icon { width: 18px; height: 18px; flex: 0 0 18px; margin-top: 1px; color: #F3CB73; }
+.rr-ticket-sea { position: absolute; z-index: 0; inset: auto 0 0; height: 84px; overflow: hidden; }
+.rr-ticket-sea .sea-scene { z-index: auto; height: 190px; transform: translateY(58px); }
+.rr-ticket-sea .waves { fill: #2F6DB5; }
+.rr-ticket-sea .waves.is-far { fill: #3F7FC8; }
+.rr-ticket-sea .waves.is-foam { fill: none; }
+.rr-ticket-sea :is(.far-hills, .near-hills) { fill: #0F2C55; opacity: .55; }
+.rr-ticket-sea .gulls { display: none; }
+.rr-ticket-sea .sailboat { position: absolute; left: 16%; bottom: 20px; width: 54px; }
+.rr-ticket.is-historical .rr-ticket-sea :is(.waves:not(.is-foam), .far-hills, .near-hills) { fill: #57687F; }
+.rr-ticket.is-historical .rr-ticket-sea .sailboat { filter: grayscale(.8); opacity: .75; }
+
+/* The tear line with its two notches, between the stub and the body. */
+.rr-ticket-body { position: relative; display: grid; align-content: start; gap: 18px; min-width: 0; padding: 26px 22px 22px; border-top: 3px dashed var(--ds-border-strong); }
+.rr-ticket-body::before, .rr-ticket-body::after { content: ""; position: absolute; z-index: 2; width: var(--cut); height: var(--cut); border-radius: 50%; background: var(--ds-page); box-shadow: inset 0 0 0 1px var(--ds-border); }
+.rr-ticket-body::before { top: calc(var(--cut) / -2 - 2px); left: calc(var(--cut) / -2); }
+.rr-ticket-body::after { top: calc(var(--cut) / -2 - 2px); right: calc(var(--cut) / -2); }
+.rr-ticket-body .rr-card-top { justify-content: flex-start; align-items: flex-start; gap: 16px; }
+.rr-ticket-title { margin: 2px 0 8px; color: var(--ds-ink); font-size: clamp(1.25rem, 2.4vw, 1.6rem); font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.rr-ticket-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.rr-ticket-facts > div { min-width: 0; padding: 12px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-sm); background: var(--ds-soft); }
+.rr-ticket-facts dt { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; color: var(--ds-muted); font-size: 12.5px; font-weight: 700; }
+.rr-ticket-facts .app-icon { width: 15px; height: 15px; color: var(--ds-primary); }
+.rr-ticket-facts dd { margin: 0; color: var(--ds-ink); font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.rr-ticket-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--ds-muted); font-size: 13px; }
+.rr-ticket-note .app-icon { width: 16px; height: 16px; flex: 0 0 16px; margin-top: 2px; }
+@media (min-width: 768px) {
+    .rr-ticket { grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); }
+    .rr-ticket-stub { min-height: 520px; }
+    .rr-ticket-body { align-content: center; padding: 28px 30px; border-top: 0; border-left: 3px dashed var(--ds-border-strong); }
+    .rr-ticket-body::before { top: calc(var(--cut) / -2); left: calc(var(--cut) / -2 - 2px); }
+    .rr-ticket-body::after { top: auto; right: auto; bottom: calc(var(--cut) / -2); left: calc(var(--cut) / -2 - 2px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    @keyframes rr-frame { to { transform: scale(1.03); } }
+    html.js .rr-ticket.is-revealed:not(.is-historical) .rr-ticket-qr-frame { animation: ds-stamp .5s var(--ds-ease-reveal) .15s backwards; }
+    .rr-ticket:not(.is-historical) .rr-ticket-qr-frame::after { animation: rr-frame 1.8s ease-in-out infinite alternate; }
+}
 .rr-bring { display: grid; gap: 8px; margin: 0; padding: 14px; border-radius: var(--ds-radius-sm); background: var(--ds-accent-tint); color: var(--ds-ink); font-size: 14px; font-weight: 700; list-style: none; }
 .rr-bring li { display: flex; align-items: center; gap: 10px; }
 .rr-bring .app-icon { width: 18px; height: 18px; flex: 0 0 18px; color: var(--ds-accent-text); }
-.rr-ticket-actions { display: flex; justify-content: center; }
+.rr-ticket-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 
 /* ---------- Bottom bar Account menu ---------- */
 .app-account-menu.is-tabbar { display: grid; }
@@ -297,24 +334,28 @@
     .rr-kv { grid-template-columns: minmax(0, 1fr); gap: 2px; }
     .rr-kv dd { margin-bottom: 8px; text-align: left; }
     .rr-ticket-body { padding-inline: 16px; }
+    .rr-ticket-facts { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- Printed QR ticket: one A4 or Letter page, black on white, no navigation ---------- */
-.rr-print-only { display: none; }
 @media print {
     @page ticket { size: auto; margin: 14mm; }
-    body:has(.rr-ticket-page) :is(.app-topbar, .app-page-head, .alert, .rv-back, .rr-ticket-state, .rr-ticket-actions, .rr-ticket-cut, figcaption) { display: none !important; }
+    body:has(.rr-ticket-page) :is(.app-topbar, .app-page-head, .alert, .rv-back, .rr-ticket-state, .rr-ticket-actions, .rr-ticket-sea, .rr-path, .cert-art, figcaption) { display: none !important; }
     body:has(.rr-ticket-page) :is(.app-workspace, .app-content, main) { margin: 0 !important; padding: 0 !important; background: #fff !important; }
     body:has(.rr-ticket-page) .app-footer { display: none !important; }
     html:has(.rr-ticket-page), body:has(.rr-ticket-page), body:has(.rr-ticket-page) .app-shell { min-height: 0 !important; background: #fff !important; }
     .rr-ticket-page { page: ticket; max-width: 150mm; padding-top: 1mm; color: #000; }
-    .rr-print-only { display: block; }
-    .rr-ticket { overflow: visible; border: 1.5pt solid #000; border-radius: 4mm; background: #fff; box-shadow: none; break-inside: avoid; }
-    .rr-ticket-head { border-bottom: 1.5pt solid #000; background: #fff; color: #000; }
+    .rr-ticket { display: block; overflow: visible; border: 1.5pt solid #000; border-radius: 4mm; background: #fff; box-shadow: none; break-inside: avoid; }
+    .rr-ticket .rr-ticket-stub { display: block; min-height: 0; padding: 0; background: #fff !important; color: #000; }
+    .rr-ticket-head { padding: 4mm 5mm; border-bottom: 1.5pt solid #000; }
+    .rr-ticket-head :is(small, .sb-wordmark-gold) { color: #000; }
     .rr-ticket-head .sb-brand-mark { filter: grayscale(1) contrast(1.6); }
     .rr-ticket-qr { padding: 2mm 0 0; }
+    .rr-ticket-qr-frame::after, .rr-ticket-body::before, .rr-ticket-body::after { display: none; }
     .rr-ticket-qr-frame { width: 84mm; padding: 2mm; border-radius: 0; box-shadow: none; }
     .rr-ticket-qr-frame img { width: 80mm; height: 80mm; }
+    .rr-ticket-body { gap: 3.5mm; padding: 4mm 5mm 5mm; border: 0; }
+    .rr-ticket-facts > div { border: 1pt solid #000; background: #fff; }
     .rr-ticket-body, .rr-ticket-body :is(b, h2, dt, dd, span, small, li, p, time) { color: #000 !important; }
     .rr-ticket-body :is(.ui-badge, .rr-date-chip, .rr-bring, .rr-appt) { border: 1pt solid #000; background: #fff !important; }
     .rr-ticket-body .app-icon { color: #000 !important; }

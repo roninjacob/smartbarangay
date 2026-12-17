@@ -10,24 +10,10 @@
 .rr-voyage { display: grid; gap: 18px; }
 .rr-voyage-sky { position: absolute; z-index: -1; top: 10px; right: 26px; width: 104px; height: auto; }
 .rr-voyage .rp-hero-text { padding-right: 120px; }
-.rr-wiz { --sea: color-mix(in srgb, var(--ds-c5) 30%, var(--ds-surface)); position: relative; margin: 0 calc(var(--hero-x) * -1) calc(var(--hero-y) * -1); padding: 92px 0 20px; }
-.rr-wiz-scene { position: absolute; inset: auto 0 0; width: 100%; height: 190px; pointer-events: none; }
-.rr-wiz-scene.is-back { z-index: -1; }
-.far-hills { fill: color-mix(in srgb, var(--ds-primary) 20%, var(--ds-surface)); opacity: .55; }
-.near-hills { fill: color-mix(in srgb, var(--ds-primary) 38%, var(--ds-surface)); opacity: .6; }
-.gulls { fill: none; stroke: var(--ds-muted); stroke-width: 2; stroke-linecap: round; }
-.rr-wiz-scene .waves { fill: var(--sea); }
-.rr-wiz-scene .waves.is-far { fill: color-mix(in srgb, var(--ds-c5) 52%, var(--ds-surface)); }
-.rr-wiz-scene .waves.is-foam { fill: none; stroke: #FFFFFF; stroke-width: 2.5; opacity: .5; }
+.rr-wiz { position: relative; margin: 0 calc(var(--hero-x) * -1) calc(var(--hero-y) * -1); padding: 92px 0 20px; }
 /* The boat rides above the current stop: centres are 12.5%, 37.5%, 62.5% and 87.5% of the width. */
 .rr-wiz-boat { position: absolute; top: 14px; left: calc((var(--step) * 2 - 1) * 12.5%); width: 74px; margin-left: -37px; filter: drop-shadow(0 6px 6px rgb(15 27 45 / 22%)); }
 .rr-wiz-boat svg { display: block; width: 100%; height: auto; transform: scaleX(var(--way, 1)); }
-.rr-wiz-boat .mast { fill: none; stroke: #7A5328; stroke-width: 2.5; stroke-linecap: round; }
-.rr-wiz-boat .flag { fill: #C8342B; }
-.rr-wiz-boat .sail { fill: #E9B23C; }
-.rr-wiz-boat .jib { fill: #FFFFFF; stroke: #B9CBE8; stroke-width: 1; }
-.rr-wiz-boat .hull { fill: #1E4E8C; }
-.rr-wiz-boat .stripe { fill: none; stroke: #FFFFFF; stroke-width: 2.5; stroke-linecap: round; }
 .rr-wiz-steps { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
 .rr-wiz-steps li { display: grid; justify-items: center; min-width: 0; }
 .rr-wiz-steps :is(a, .rr-wiz-stop) { display: grid; justify-items: center; gap: 6px; min-width: 0; max-width: 100%; padding: 0 4px; color: var(--ds-text); font-size: 13.5px; font-weight: 700; text-align: center; text-decoration: none; }
@@ -129,7 +115,6 @@
     .rr-voyage-sky { top: 6px; right: 8px; width: 66px; }
     .rr-voyage .rp-hero-text { padding-right: 54px; }
     .rr-wiz { padding: 80px 0 14px; }
-    .rr-wiz-scene { height: 172px; }
     .rr-wiz-boat { top: 12px; width: 60px; margin-left: -30px; }
     .rr-wiz-num { width: 44px; height: 44px; }
     .rr-wiz-steps :is(a, .rr-wiz-stop) { font-size: 12px; padding: 0; }
@@ -150,8 +135,6 @@
 @keyframes rr-tick { from { opacity: 0; transform: scale(.3) rotate(-30deg); } }
 @media (prefers-reduced-motion: no-preference) {
     .is-sailing .rr-wiz-boat { animation: rr-sail 1.5s cubic-bezier(.45, .05, .25, 1) .25s backwards; }
-    .rr-wiz-scene .waves.is-far { animation-duration: 22s; animation-direction: reverse; }
-    .gulls { animation: ds-drift 7s ease-in-out infinite alternate; }
     .rr-wiz-num { animation: rr-bob 2.8s ease-in-out infinite alternate; }
     .rr-wiz-steps li:nth-child(even) .rr-wiz-num { animation-delay: -1.4s; }
     .is-sailing .is-current .rr-wiz-num { animation: ds-stamp .5s var(--ds-ease-reveal) 1.5s backwards, rr-bob 2.8s ease-in-out 2s infinite alternate; }

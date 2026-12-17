@@ -1,8 +1,9 @@
 @extends('layouts.authenticated')
 @section('breadcrumbs')<li><a href="{{ route('resident.qr-tickets.index') }}">QR tickets</a></li>@endsection
 @section('dashboard')
-{{-- One QR ticket (06D), made for a phone held up to the scanner: a large code on white with its quiet zone,
-     the request, the appointment and what to bring. Data: ResidentTicketPresenter::state(). --}}
+{{-- One QR ticket (06D), a boarding pass for the barangay hall: the stub has a large code on white with its quiet zone
+     for the scanner, the body has the request, the appointment and what to bring. On a phone the stub comes first.
+     Data: ResidentTicketPresenter. --}}
 @php($state = $presenter->state($ticket))
 @php($date = $reservation->appointment->date)
 <div class="rr-ticket-page">
@@ -13,35 +14,43 @@
         <div class="min-w-0"><strong>{{ $state['title'] }}</strong><p>{{ $state['text'] }}</p></div>
     </div>
 
-    <article @class(['rr-ticket', 'is-historical' => ! $state['active']]) aria-labelledby="qr-ticket-heading">
-        <header class="rr-ticket-head">
-            <x-brand-mark/>
-            <div><strong>SmartBarangay</strong><small>Barangay Calayo · Nasugbu, Batangas</small></div>
-        </header>
-        @if($state['showCode'])
-            <figure class="rr-ticket-qr">
-                <div class="rr-ticket-qr-frame"><img src="{{ route('resident.qr-tickets.image', $ticket) }}" width="320" height="320" alt="{{ $state['active'] ? 'QR ticket' : 'Historical QR ticket' }} for request #{{ $reservation->id }}"></div>
-                <figcaption>
-                    @if($state['active'])
-                        <x-app-icon name="info"/><span>Turn your screen brightness up and hold the phone steady with the whole code visible.</span>
-                    @else
-                        <span>Historical record</span>
-                    @endif
-                </figcaption>
-            </figure>
-        @endif
-        <div class="rr-ticket-cut" aria-hidden="true"></div>
+    <article @class(['rr-ticket', 'is-historical' => ! $state['active']]) aria-labelledby="qr-ticket-heading" data-reveal>
+        <div class="rr-ticket-stub">
+            <header class="rr-ticket-head">
+                <x-brand-mark/>
+                <div><strong>Smart<span class="sb-wordmark-gold">Barangay</span></strong><small>Barangay Calayo · Nasugbu, Batangas</small></div>
+            </header>
+            @if($state['showCode'])
+                <figure class="rr-ticket-qr">
+                    <div class="rr-ticket-qr-frame"><img src="{{ route('resident.qr-tickets.image', $ticket) }}" width="320" height="320" alt="{{ $state['active'] ? 'QR ticket' : 'Historical QR ticket' }} for request #{{ $reservation->id }}"></div>
+                    <figcaption>
+                        @if($state['active'])
+                            <x-app-icon name="info"/><span>Turn your screen brightness up and hold the phone steady with the whole code visible.</span>
+                        @else
+                            <x-app-icon name="history"/><span>Historical record</span>
+                        @endif
+                    </figcaption>
+                </figure>
+            @endif
+            <div class="rr-ticket-sea" aria-hidden="true"><x-sea-scene layer="back"/><x-sailboat/><x-sea-scene layer="front"/></div>
+        </div>
         <div class="rr-ticket-body">
-            <div class="rr-card-top"><span class="rr-card-ref">Request #{{ $reservation->id }}</span><x-ui.status-badge :status="$reservation->status"/></div>
-            <h2 id="qr-ticket-heading" class="rr-ticket-title">{{ $reservation->service->name }}</h2>
+            <div class="rr-card-top">
+                <x-certificate-art/>
+                <div class="min-w-0">
+                    <span class="rr-card-ref">Request #{{ $reservation->id }}</span>
+                    <h2 id="qr-ticket-heading" class="rr-ticket-title">{{ $reservation->service->name }}</h2>
+                    <x-ui.status-badge :status="$reservation->status"/>
+                </div>
+            </div>
+            @if($steps = $presenter->progress($ticket))<x-request-progress :steps="$steps" :total="$presenter->flowLength()"/>@endif
             <div class="rr-appt">
                 <span class="rr-date-chip is-lg" aria-hidden="true"><small>{{ $date->format('M') }}</small>{{ $date->format('j') }}</span>
                 <div class="min-w-0"><b><time datetime="{{ $date->toDateString() }}">{{ $date->format('l, F j, Y') }}</time></b><span>{{ $presenter->session($ticket) }}</span></div>
             </div>
-            <dl class="rr-kv">
-                <dt>Request</dt><dd>#{{ $reservation->id }}</dd>
-                <dt class="rr-print-only">Where</dt><dd class="rr-print-only">Barangay Calayo hall, Nasugbu, Batangas</dd>
-                <dt>Issued</dt><dd>{{ $ticket->generated_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }}</dd>
+            <dl class="rr-ticket-facts">
+                <div><dt><x-app-icon name="pin"/>Where</dt><dd>Barangay Calayo hall, Nasugbu, Batangas</dd></div>
+                <div><dt><x-app-icon name="qr"/>Issued</dt><dd>{{ $ticket->generated_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }}</dd></div>
             </dl>
             @if($state['active'])
                 <ul class="rr-bring" aria-label="What to bring">
@@ -49,7 +58,7 @@
                     <li><x-app-icon name="cash"/>Pay any fee and pick up at the barangay hall.</li>
                 </ul>
             @endif
-            <p class="app-note mb-0">Show this QR at the barangay hall. Keep it private; it is linked to your request.</p>
+            <p class="rr-ticket-note"><x-app-icon name="lock"/><span>Show this QR at the barangay hall. Keep it private; it is linked to your request.</span></p>
         </div>
     </article>
     <div class="rr-ticket-actions">

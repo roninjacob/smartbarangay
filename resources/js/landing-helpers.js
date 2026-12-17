@@ -16,3 +16,24 @@ export function countUpValue(target, progress) {
 export function headerIsCondensed(scrollY, threshold = 12) {
     return scrollY > threshold;
 }
+
+// Where the hero boat sails next (percent of the width). It stays on the open water left of the barangay hall and
+// ignores tiny moves, so it never jitters.
+export function boatCourse(from, wanted, min = 8, max = 62) {
+    const to = Math.round(Math.min(max, Math.max(min, Number(wanted) || 0)));
+    return Math.abs(to - from) < 4 ? null : { to, way: to < from ? -1 : 1 };
+}
+
+// Arrow keys, Home and End move between tabs; any other key is left alone.
+export function tabIndexAfterKey(key, index, length) {
+    if (key === 'ArrowRight' || key === 'ArrowDown') return (index + 1) % length;
+    if (key === 'ArrowLeft' || key === 'ArrowUp') return (index - 1 + length) % length;
+    if (key === 'Home') return 0;
+    if (key === 'End') return length - 1;
+    return null;
+}
+
+export function readyMessage(done, total) {
+    if (done <= 0) return 'start';
+    return done >= total ? 'done' : 'some';
+}
