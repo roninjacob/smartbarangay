@@ -28,6 +28,7 @@
 
 <div class="rq-grid">
     <div class="rq-main">
+        @if($canReopen)@include('admin.reservations.reopen')@endif
         @if($detail->status() === \App\Enums\ReservationStatus::ReadyForPickup)
             <x-ui.card icon="bag" title="Pickup checklist" heading-id="pickup-heading" :subtitle="$detail->pickupProgress()" class="rq-card" data-reveal>
                 @include('admin.reservations.pickup-checklist')
@@ -46,6 +47,7 @@
             <div class="mt-3">
                 @if($completionBlockReason)
                     <p class="alert alert-warning mb-0" role="alert">{{ $completionBlockReason }}</p>
+                    @if($detail->canPrintAtCounter())@include('admin.reservations.print-now', ['class' => 'mt-3'])@endif
                 @elseif($detail->transitions() === [])
                     <p class="mb-0 app-note">This request is {{ strtolower($detail->status()->label()) }}. No further status changes are available.</p>
                 @else
@@ -55,15 +57,16 @@
                     <form method="POST" action="{{ route('admin.reservations.status', $reservation) }}" @if($detail->status() === \App\Enums\ReservationStatus::Approved) data-ready-modal @endif>
                         @csrf @method('PATCH')
                         <input type="hidden" name="expected_status" value="{{ $detail->status()->value }}">
+                        @if($detail->status() === \App\Enums\ReservationStatus::ReadyForPickup)<p class="alert alert-warning" data-id-check><strong>Check a valid ID before releasing.</strong></p>@endif
                         <label class="form-label" for="next-status">Next status</label>
                         <select id="next-status" name="status" class="form-select" required data-reservation-status><option value="">Choose a status</option>@foreach($detail->transitions() as $next)<option value="{{ $next->value }}" @selected(old('status') === $next->value)>{{ $next->label() }}</option>@endforeach</select>
                         @if($detail->status() === \App\Enums\ReservationStatus::Approved)
                             <div class="mt-3" data-ready-confirmation data-certificate-prepared="{{ $hasPreparedCertificate ? '1' : '0' }}" @if(old('status') !== 'ready_for_pickup') hidden @endif>
-                                @if(! $hasPreparedCertificate)<p class="app-note">Certificate is finalized after check-in.</p>@endif
+                                @if(! $hasPreparedCertificate)<p class="app-note">The certificate is not printed yet. You can still print it later.</p>@endif
                                 <div class="form-check"><input class="form-check-input" type="checkbox" id="confirm-ready" name="confirm_ready" value="1" data-ready-accepted><label class="form-check-label" for="confirm-ready">Mark this request as Ready for Pickup?</label></div>
                                 @error('confirm_ready')<p class="text-danger mb-0" role="alert">{{ $message }}</p>@enderror
                             </div>
-                            <noscript><p class="app-note mt-3">Before marking Ready for Pickup, confirm the action below. Certificate is finalized after check-in.</p><div class="form-check"><input class="form-check-input" type="checkbox" id="confirm-ready-noscript" name="confirm_ready" value="1"><label class="form-check-label" for="confirm-ready-noscript">Mark this request as Ready for Pickup?</label></div></noscript>
+                            <noscript><p class="app-note mt-3">Before marking Ready for Pickup, confirm the action below.</p><div class="form-check"><input class="form-check-input" type="checkbox" id="confirm-ready-noscript" name="confirm_ready" value="1"><label class="form-check-label" for="confirm-ready-noscript">Mark this request as Ready for Pickup?</label></div></noscript>
                         @endif
                         <label class="form-label mt-3" for="processing-notes">Processing note</label>
                         <textarea class="form-control" id="processing-notes" name="notes" rows="3" maxlength="2000" aria-describedby="notes-help" data-reservation-notes>{{ old('status') !== 'rejected' ? old('notes') : '' }}</textarea>
@@ -75,8 +78,8 @@
                         <div class="modal fade reservation-confirmation" id="ready-confirmation-modal" tabindex="-1" aria-labelledby="ready-modal-heading" aria-hidden="true">
                             <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h3 class="modal-title h5" id="ready-modal-heading">Mark this request as Ready for Pickup?</h3><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
                                 <div class="modal-body">
-                                    @if(! $hasPreparedCertificate)<p>Certificate is finalized after check-in. This status change will be recorded in history.</p>
-                                    @else<p>The prepared certificate is available. This status change will be recorded in history.</p>@endif
+                                    @if(! $hasPreparedCertificate)<p>The certificate is not printed yet. You can still print it later. The resident is told the request is ready.</p>
+                                    @else<p>The resident is told the request is ready.</p>@endif
                                 </div>
                                 <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="button" data-ready-continue>Confirm Ready for Pickup</button></div>
                             </div></div>

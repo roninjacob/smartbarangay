@@ -7,7 +7,6 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Resident\ReservationController;
 use App\Models\CheckinLog;
 use App\Models\Reservation;
-use App\Models\ReservationDocument;
 use App\Models\ReservationPayment;
 use App\Models\Schedule;
 use App\Models\Service;
@@ -196,7 +195,7 @@ class BookingSafetyTest extends TestCase
             'cancelled' => ['cancelled', 'Available only for an Approved or Ready for Pickup request.'],
             'check-in recorded' => ['checked_in', 'Check-in is already recorded.'],
             'payment recorded' => ['payment', 'A payment is recorded.'],
-            'finalized certificate' => ['document', 'A finalized certificate exists.'],
+            // 08D-4A: a printed certificate no longer blocks an office cancel; it becomes void (PrintBeforeArrivalTest).
             'pending cancellation request' => ['cancellation_request', 'The resident asked to cancel. Review that request instead.'],
         ];
     }
@@ -209,9 +208,6 @@ class BookingSafetyTest extends TestCase
         match ($case) {
             'checked_in' => $r->checkinLogs()->create(['verification_result' => CheckinLog::ARRIVAL, 'verified_at' => now(), 'verified_by' => $this->admin->id]),
             'payment' => (new ReservationPayment)->forceFill(['reservation_id' => $r->id, 'amount' => '50.00', 'paid_at' => now(), 'recorded_by' => $this->admin->id])->save(),
-            'document' => (new ReservationDocument)->forceFill(['reservation_id' => $r->id, 'template_revision' => str_repeat('a', 64), 'template_filename' => 'master.pdf',
-                'stored_path' => 'private/unchanged.pdf', 'original_filename' => 'saved.pdf', 'mime_type' => 'application/pdf', 'file_size' => 20,
-                'generated_at' => now(), 'generated_by' => $this->admin->id])->save(),
             'cancellation_request' => $r->cancellationRequests()->create(['open_reservation_id' => $r->id, 'requested_by' => $this->resident->id,
                 'reason' => 'No longer needed', 'status' => 'pending', 'requested_at' => now('UTC')]),
             default => null,
@@ -381,7 +377,8 @@ class BookingSafetyTest extends TestCase
     {
         $r = $this->reservation('ready_for_pickup', $this->schedule('2026-10-30'));
         $this->actingAs($this->resident)->get(route('resident.reservations.show', $r))->assertOk()
-            ->assertSee('Your request is ready. Visit the Barangay Calayo hall with your QR ticket to pay any fee and get your certificate. The certificate is printed when you arrive. If you do not come, the request may be cancelled as a missed appointment.');
+            // 08D-4A: the office may print before the resident comes, so the text no longer promises printing on arrival.
+            ->assertSee('Your request is ready. Come on your appointment day with your QR ticket and a valid ID.');
     }
 
     // Office cancel reason visible to the resident (prompt 03a-2)

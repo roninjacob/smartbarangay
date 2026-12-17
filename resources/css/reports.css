@@ -81,11 +81,22 @@
 .rp-crosslink-go .app-icon { width: 16px; height: 16px; flex-basis: 16px; transition: transform .2s; }
 .rp-crosslink:hover .rp-crosslink-go .app-icon { transform: translateX(3px); }
 
+/* Reservations: what happened in the period, one tile per kind of event. */
+.rp-events { display: grid; grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rp-event { --ev-fg: var(--ds-primary); --ev-bg: var(--ds-tint); display: flex; align-items: flex-start; gap: 14px; padding: 16px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-sm); }
+.rp-event.tone-ok { --ev-fg: var(--ds-st-completed-fg); --ev-bg: var(--ds-st-completed-bg); }
+.rp-event.tone-warn { --ev-fg: var(--ds-st-pending-fg); --ev-bg: var(--ds-st-pending-bg); }
+.rp-event.tone-danger { --ev-fg: var(--ds-st-rejected-fg); --ev-bg: var(--ds-st-rejected-bg); }
+.rp-event.is-none { --ev-fg: var(--ds-muted); --ev-bg: var(--ds-soft); }
+.rp-event-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 12px; background: var(--ev-bg); color: var(--ev-fg); }
+.rp-event-icon .app-icon { width: 20px; height: 20px; }
+.rp-event b { display: block; color: var(--ds-ink); font-size: 24px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rp-event strong { display: block; margin-top: 2px; color: var(--ds-ink); font-size: 14px; }
+.rp-event small { display: block; color: var(--ds-muted); font-size: 13px; }
+
 /* ---------- Tables (.tbl) and their tools ---------- */
 :is(.report-table, .collection-table) .table > tbody > tr > th, :is(.report-table, .collection-table) .table > tbody > tr > td:last-child { white-space: nowrap; }
 .rp-table-card .ui-empty { padding: 28px 20px; }
-/* .ui-illus (width: 100%) comes later in components.css; keep report empty-state art at its intended size. */
-.report-page .ui-empty-art { width: 120px; }
 .report-table-tools { display: grid; gap: 10px; padding: 16px 26px; border-bottom: 1px solid var(--ds-border); }
 .report-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 26px; border-top: 1px solid var(--ds-border); color: var(--ds-muted); font-size: 13px; }
 .report-pagination nav { margin-left: auto; }

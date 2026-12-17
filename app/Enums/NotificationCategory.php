@@ -4,6 +4,7 @@ namespace App\Enums;
 
 use App\Services\AccountNotifications;
 use App\Services\MessageNotifications;
+use App\Services\PickupPlans;
 use App\Services\ReservationNotifications;
 use App\Services\ScheduleChangeNotices;
 use App\Services\ScheduledNotifications;
@@ -46,7 +47,8 @@ enum NotificationCategory: string
             self::Reservations => ['resident.request_submitted', 'resident.request_under_review', 'resident.request_approved',
                 'resident.ready_for_pickup', 'resident.payment_recorded', 'resident.request_completed', 'resident.request_rejected',
                 'resident.request_cancelled', ReservationNotifications::RESIDENT_CHECKED_IN, 'admin.new_reservation', 'admin.resident_cancelled',
-                ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER, ScheduledNotifications::RESIDENT_PICKUP_REMINDER, ScheduleChangeNotices::TYPE],
+                ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER, ScheduledNotifications::RESIDENT_PICKUP_REMINDER, ScheduleChangeNotices::TYPE,
+                ReservationNotifications::RESIDENT_REOPENED, PickupPlans::DAY_CLOSED_TYPE, PickupPlans::ADMIN_TYPE],
             self::Accounts => [...AccountNotifications::RESIDENT_TYPES, ...AccountNotifications::ADMIN_TYPES],
             self::Messages => MessageNotifications::TYPES,
             self::Followups => ['admin.cancellation_requested', 'resident.cancellation_review'],

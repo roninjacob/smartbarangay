@@ -140,27 +140,22 @@ class EndToEndWorkflowIntegrityTest extends TestCase
         $this->asUser($admin);
         $service->update(['fee_amount' => '999.00']);
         $finalize = route('admin.reservations.generated.store', $record);
-        // Approved: the certificate cannot be finalized or printed yet.
+        // 08D-4A: an Approved request can be finalized already. This office reviews it now and finalizes at the counter.
         $early = $this->get(route('admin.reservations.document-preview.show', $record))->assertOk()
-            ->assertSee(GeneratedReservationDocuments::READY_REQUIRED)->assertDontSee('Finalize Certificate</button>', false)->viewData('artifact');
+            ->assertSee('Finalize Certificate</button>', false)->viewData('artifact');
         $this->get(route('admin.reservations.document-preview.pdf', [$record, 'preview' => $early['token']]))->assertOk();
-        $this->post($finalize, ['preview_token' => $early['token']])->assertForbidden();
         $this->patch(route('admin.reservations.status', $record), ['status' => 'ready_for_pickup', 'expected_status' => 'approved',
             'confirm_ready' => 1, 'notes' => 'Certificate is finalized after check-in.'])->assertSessionHasNoErrors();
         $payload = $record->fresh()->qrTicket->encodedPayload();
         $this->postJson('/admin/qr-verification', ['payload' => $payload])->assertJsonPath('valid', true);
         // A verified scan alone is not a check-in.
         $this->assertDatabaseCount('checkin_logs', 0);
-        $this->post($finalize, ['preview_token' => $early['token']])->assertForbidden();
-        $this->get(route('admin.reservations.document.print', $record))->assertForbidden();
         $this->post(route('admin.reservations.check-in.store', $record), ['confirm_checkin' => 1])->assertSessionHasNoErrors();
         $arrival = $record->checkinLogs()->sole()->getAttributes();
-        // Paid service: completion and finalize both wait for the recorded payment.
+        // Paid service: completion waits for the recorded payment.
         $this->patch(route('admin.reservations.status', $record), ['status' => 'completed', 'expected_status' => 'ready_for_pickup'])
             ->assertSessionHasErrors('status');
         $this->assertNull($record->fresh()->qrTicket->used_at);
-        $this->post($finalize, ['preview_token' => $early['token']])->assertForbidden();
-        $this->get(route('admin.reservations.document.print', $record))->assertForbidden();
         $this->post(route('admin.reservations.payment.store', $record), ['confirm_payment' => 1, 'amount' => '999.00'])
             ->assertSessionHasErrors('amount');
         $this->post(route('admin.reservations.payment.store', $record), ['confirm_payment' => 1])->assertSessionHasNoErrors();

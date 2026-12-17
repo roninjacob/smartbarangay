@@ -213,7 +213,7 @@ a.ui-stat:hover { color: var(--ds-text); }
 
 /* ---------- Empty state (.empty) ---------- */
 .ui-empty { display: grid; justify-items: center; gap: 10px; padding: 18px; text-align: center; }
-.ui-empty-art { width: 120px; height: auto; }
+.ui-empty .ui-empty-art { width: 120px; height: auto; }
 .ui-empty-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--ds-tint); color: var(--ds-primary); }
 .ui-empty-icon .app-icon { width: 26px; height: 26px; }
 .ui-empty-title { margin: 0; color: var(--ds-ink); font-size: 17px; font-weight: 800; }

@@ -24,6 +24,9 @@
 @keyframes ds-draw { from { transform: scaleY(0); } }
 @keyframes ds-stamp { from { opacity: 0; transform: scale(.4) rotate(-25deg); } }
 @keyframes ds-spin { to { transform: rotate(360deg); } }
+@keyframes ds-feed { 0%, 8% { transform: translateY(-56px); } 55%, 88% { transform: none; } 100% { transform: translateY(58px); } }
+@keyframes ds-blink { 50% { opacity: .25; } }
+@keyframes ds-slap { from { opacity: 0; transform: scale(2.1) rotate(-22deg); } }
 @keyframes ds-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -53,6 +56,12 @@
     .civic-ui .waves { animation: ds-waves 14s linear infinite; }
     .sb-app .ui-illus .float { animation: ds-float 3.2s ease-in-out infinite alternate; }
     .sb-app .ui-illus .float.is-late { animation-delay: -1.6s; }
+    /* Print today: one sheet after another comes out of the printer. */
+    .ui-illus .printer-sheet { animation: ds-feed 4.6s var(--ds-ease) infinite; }
+    .ui-illus .printer-light { animation: ds-blink 1.1s steps(2, jump-none) infinite; }
+    /* The VOID stamp lands; a button the email suggested, and the open question, ask for a look. */
+    html.js .is-revealed .rq-void-stamp { animation: ds-slap .4s var(--ds-ease-reveal) .35s backwards; }
+    .rr-plan.is-ask .rr-plan-icon::after, .btn.is-suggested::after { animation: ds-pulse 2.4s ease-out infinite; }
 
     /* Requests: the status bar fills. Calendar: days pop in, their bars fill, today pulses. */
     .rv-flow > span { animation: ds-grow var(--ds-dur-chart) var(--ds-ease) backwards; transform-origin: left; }

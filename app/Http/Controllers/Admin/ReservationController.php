@@ -10,28 +10,24 @@ use App\Http\Requests\Admin\FilterReservationsRequest;
 use App\Http\Requests\Admin\UpdateReservationStatusRequest;
 use App\Models\Reservation;
 use App\Models\Service;
-use App\Services\AccountEligibility;
 use App\Services\CertificatePreparationState;
 use App\Services\CheckInReservations;
 use App\Services\GeneratedReservationDocuments;
-use App\Services\QrTicketIssuer;
 use App\Services\ReservationActivityTimeline;
 use App\Services\ReservationDocumentPreview;
 use App\Services\ReservationFollowups;
-use App\Services\ReservationNotifications;
 use App\Services\ReservationPayments;
+use App\Services\ReservationTransitions;
 use App\View\Presenters\AdminRequestListPresenter;
 use App\View\Presenters\ReservationDetailPresenter;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ReservationController extends Controller
 {
     use ShowsMessages;
 
-    public const COMPLETION_CHECKIN_REQUIRED = 'Record check-in before marking this request Completed.';
+    public const COMPLETION_CHECKIN_REQUIRED = ReservationTransitions::CHECKIN_REQUIRED;
 
     public function index(FilterReservationsRequest $request): View
     {
@@ -54,9 +50,9 @@ class ReservationController extends Controller
             'followups' => Reservation::FOLLOWUPS, 'markMissed' => $markMissed]);
     }
 
-    public function show(Reservation $reservation, CertificatePreparationState $documents, GeneratedReservationDocuments $generated, ReservationFollowups $followups, ReservationPayments $payments): View
+    public function show(Reservation $reservation, CertificatePreparationState $documents, GeneratedReservationDocuments $generated, ReservationFollowups $followups, ReservationPayments $payments, ReservationTransitions $transitions): View
     {
-        $reservation->load(['user', 'service.serviceRequirements', 'service.documentTemplate', 'document.generator', 'schedule', 'qrTicket.usedBy', 'attachments.requirementSnapshot', 'requirementSnapshots', 'documentAnswers', 'payment.recorder', 'arrival.verifier']);
+        $reservation->load(['user', 'service.serviceRequirements', 'service.documentTemplate', 'document.generator', 'document.printer', 'schedule', 'qrTicket.usedBy', 'attachments.requirementSnapshot', 'requirementSnapshots', 'documentAnswers', 'payment.recorder', 'arrival.verifier']);
         $previewAvailable = ! $reservation->document && app(ReservationDocumentPreview::class)->data($reservation) !== null;
         $snapshot = $reservation->document_template_snapshot;
         $prepared = $documents->isPrepared($reservation);
@@ -68,15 +64,14 @@ class ReservationController extends Controller
         $checkinVerified = app(CheckInReservations::class)->hasEvidence(request()->session()->get(CheckInReservations::SESSION_KEY), request()->user(), $reservation);
         $paymentStatus = $payments->status($reservation);
         $paymentBlockReason = $payments->completionBlockReason($reservation);
-        $completionBlockReason = $reservation->status === ReservationStatus::ReadyForPickup
-            ? ($paymentBlockReason ?? ($generated->checkedIn($reservation) ? null : self::COMPLETION_CHECKIN_REQUIRED)
-                ?? $generated->completionBlock($reservation)) : null;
+        $completionBlockReason = $reservation->status === ReservationStatus::ReadyForPickup ? $transitions->releaseBlock($reservation) : null;
         $finalizeBlock = $generated->finalizeBlock($reservation);
         $canGenerateCertificate = $finalizeBlock === null && $previewAvailable && is_int($snapshot['version'] ?? null) && $snapshot['version'] > 0;
         $markMissedBlock = $followups->markMissedBlock($reservation);
         $officeCancelBlock = $followups->officeCancelBlock($reservation);
         $closeBlock = $followups->closeWithoutReleaseBlock($reservation);
         $closure = $reservation->releaseClosure();
+        $canReopen = $followups->reopenBlock($reservation) === null;
 
         return view('admin.reservations.show', [
             ...$this->shellData('Request #'.$reservation->id), 'reservation' => $reservation,
@@ -94,57 +89,20 @@ class ReservationController extends Controller
             'officialsUrl' => GeneratedReservationDocuments::needsOfficials($finalizeBlock) ? route('admin.settings.edit').'#barangay-officials' : null,
             'canGenerateCertificate' => $canGenerateCertificate,
             'markMissedBlock' => $markMissedBlock,
+            'canReopen' => $canReopen,
+            'newerRequest' => $canReopen ? $reservation->newerRequestForSameService() : null,
+            'voidedDocument' => $reservation->voidedDocuments()->first(),
             'activities' => app(ReservationActivityTimeline::class)->forReservation($reservation->id),
             'detail' => new ReservationDetailPresenter($reservation, $checkin, $checkinVerified, $paymentStatus, $paymentBlockReason,
                 $completionBlockReason, $certificateState, $finalizeBlock, $canGenerateCertificate, $markMissedBlock, $officeCancelBlock, $closeBlock, $closure !== null),
         ]);
     }
 
-    public function updateStatus(UpdateReservationStatusRequest $request, Reservation $reservation, QrTicketIssuer $tickets): RedirectResponse
+    public function updateStatus(UpdateReservationStatusRequest $request, Reservation $reservation, ReservationTransitions $transitions): RedirectResponse
     {
         $data = $request->validated();
-        DB::transaction(function () use ($request, $reservation, $data, $tickets) {
-            app(AccountEligibility::class)->lock($request->user(), UserRole::Admin);
-            $locked = Reservation::lockForUpdate()->findOrFail($reservation->id);
-            $next = ReservationStatus::from($data['status']);
-            if ($locked->status->value !== $data['expected_status']) {
-                throw ValidationException::withMessages(['status' => 'This reservation has changed. Review the latest status before updating.']);
-            }
-            if (! in_array($next, $locked->status->allowedTransitions(), true)) {
-                throw ValidationException::withMessages(['status' => 'This status transition is not allowed.']);
-            }
-            if ($next === ReservationStatus::Completed && ($reason = app(ReservationPayments::class)->completionBlockReason($locked))) {
-                throw ValidationException::withMessages(['status' => $reason]);
-            }
-            if ($next === ReservationStatus::Completed && ! app(GeneratedReservationDocuments::class)->checkedIn($locked)) {
-                throw ValidationException::withMessages(['status' => self::COMPLETION_CHECKIN_REQUIRED]);
-            }
-            if ($next === ReservationStatus::Completed && ($reason = app(GeneratedReservationDocuments::class)->completionBlock($locked))) {
-                throw ValidationException::withMessages(['status' => $reason]);
-            }
-            $previous = $locked->status;
-            $changedAt = now();
-            $locked->update(['status' => $next]);
-            if ($next === ReservationStatus::Approved) {
-                $tickets->issue($locked);
-            }
-            if ($next === ReservationStatus::Completed) {
-                $ticket = $locked->qrTicket()->lockForUpdate()->first();
-                if ($ticket && ! $ticket->isUsed()) {
-                    // Server-controlled audit fields. The reservation lock also serializes completion replays.
-                    $ticket->forceFill(['used_at' => $changedAt, 'used_by' => $request->user()->id])->save();
-                }
-            }
-            $history = $locked->statusHistories()->create([
-                'from_status' => $previous, 'to_status' => $next, 'changed_by' => $request->user()->id,
-                'notes' => $data['notes'] ?? null, 'resident_message' => $next === ReservationStatus::Rejected ? $data['resident_message'] : null, 'changed_at' => $changedAt,
-            ]);
-            if (in_array($next, [ReservationStatus::Completed, ReservationStatus::Rejected], true)) {
-                app(ReservationFollowups::class)->closePendingCancellation($locked, $request->user(),
-                    $next === ReservationStatus::Completed ? 'the request was completed' : 'the request was rejected');
-            }
-            app(ReservationNotifications::class)->record($next->value, $locked, $history);
-        });
+        $transitions->apply($request->user(), $reservation->id, ReservationStatus::from($data['status']), $data['expected_status'],
+            $data['notes'] ?? null, $data['resident_message'] ?? null);
 
         return to_route('admin.reservations.show', $reservation)->with('status', 'Reservation status updated. The change has been recorded in history.');
     }

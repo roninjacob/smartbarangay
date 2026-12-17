@@ -61,7 +61,7 @@ class ReservationReports
                 ->select('services.id', 'services.name')->selectRaw('COUNT(*) AS total')->groupBy('services.id', 'services.name')
                 ->orderByDesc('total')->orderBy('services.id')->limit(5)->get();
 
-            return ['total' => array_sum($counts), 'counts' => $counts,
+            return ['total' => array_sum($counts), 'counts' => $counts, 'events' => $queries->events($period),
                 'series' => $series, 'bucket' => $bucket, 'services' => $services,
                 'reservations' => $queries->details('reservations', $base)
                     ->orderByDesc('reservations.created_at')->orderByDesc('reservations.id')->paginate(15)->appends($filters)];

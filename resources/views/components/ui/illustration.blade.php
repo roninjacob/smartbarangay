@@ -1,8 +1,8 @@
 @props(['name' => 'greeting'])
 {{-- Decorative drawings copied from docs/design/direction-d.html, painted with tokens so they follow light and
      dark. Hidden from assistive tech. Scenes of the Calayo shore for page banners: greeting (a house), requests
-     (papers), schedule (a calendar), residents (neighbours). Sheets for empty states: inbox, calendar, documents. --}}
-@if(in_array($name, ['greeting', 'requests', 'schedule', 'residents'], true))
+     (papers), schedule (a calendar), residents (neighbours), print (a printer at work). Sheets for empty states: inbox, calendar, documents. --}}
+@if(in_array($name, ['greeting', 'requests', 'schedule', 'residents', 'print'], true))
 <svg {{ $attributes->class(['ui-illus']) }} viewBox="0 0 300 150" aria-hidden="true" focusable="false">
     <x-ui.sky-light class="sunrise" x="162" y="4" width="116" height="116"/>
     <path class="sky-night shooting-star" d="M96 14 60 30" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
@@ -31,6 +31,15 @@
         <path d="M104 20v12M152 20v12" style="stroke:var(--ds-accent)" stroke-width="5" stroke-linecap="round"/>
         <path d="M99 62h.1M118 62h.1M156 62h.1M99 80h.1M137 80h.1M156 80h.1" style="stroke:var(--ds-tint-border)" stroke-width="12" stroke-linecap="round"/>
         <path d="M137 62h.1" style="stroke:var(--ds-c3)" stroke-width="12" stroke-linecap="round"/><path d="M118 80h.1" style="stroke:var(--ds-accent)" stroke-width="12" stroke-linecap="round"/>
+    </g>
+    @elseif($name === 'print')
+    <g>
+        <rect x="98" y="18" width="64" height="42" rx="6" style="fill:var(--ds-tint);stroke:var(--ds-border-strong)" stroke-width="2"/>
+        <rect x="80" y="48" width="100" height="40" rx="11" style="fill:var(--ds-solid)"/>
+        <path d="M80 59a11 11 0 0 1 11-11h78a11 11 0 0 1 11 11v5H80Z" style="fill:color-mix(in srgb,var(--ds-solid) 72%,#FFFFFF)"/>
+        <circle class="printer-light" cx="168" cy="57" r="3.500" style="fill:var(--ds-accent)"/>
+        <rect x="92" y="74" width="76" height="6" rx="3" style="fill:color-mix(in srgb,var(--ds-solid) 45%,#0B1322)"/>
+        <svg x="92" y="77" width="76" height="58" viewBox="0 0 76 58"><g class="printer-sheet"><rect x="8" y="-6" width="60" height="58" rx="5" style="fill:var(--ds-surface);stroke:var(--ds-border-strong)" stroke-width="2"/><g fill="none" stroke-width="4" stroke-linecap="round"><path d="M27 10h22" style="stroke:var(--ds-accent)"/><path d="M18 21h40M18 31h34" style="stroke:var(--ds-border-strong)"/></g><circle cx="54" cy="41" r="6" style="fill:var(--ds-c3)"/></g></svg>
     </g>
     @else
     <path d="M40 108V90l17-14 17 14v18Z" style="fill:var(--ds-surface)"/><path d="m36 92 21-17 21 17" fill="none" style="stroke:var(--ds-c3)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>

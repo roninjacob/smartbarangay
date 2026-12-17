@@ -115,6 +115,9 @@ and change nothing; the controller builds them and passes them to the view.
 | `ReportChartPresenter` | `admin/reports/*` | chart geometry and a takeaway title from the report services' data (columns, service bars, status donut, collections line), axis titles and the "View data" table rows |
 
 | `ReportPagePresenter` | `admin/reports/*` (shared header, filter bar, KPIs) | report name and explanation, preset links, the Custom range values, the range in words, removable chips, the CSV URL, the printed-on time, three or four KPI cards and the page's charts |
+| `PickupPlanPresenter` | `resident/reservations/pickup-plan` | the one question or answer of "Will you come?", its icon and tone, the days to choose |
+| `PickupPlanSummary` | admin request page and print list | the office's label: Confirmed, Not confirmed, Can't make it, Will pick up on … |
+| `PrintQueuePresenter` | `admin/print-queue/*` | heading, day links, the rows of each list with badge, lock reason and print link |
 | `ActivityLogPagePresenter` | `admin/activity-log/index` | All time / date preset links, Custom range values, the range in words, category and admin options, hidden fields that keep the other filters, removable chips, the sign-in problems link, the CSV URL |
 | `ActivityEntryPresenter` | `admin/activity-log/index` (one entry) | event label and category, Manila exact and relative time, actor, target link, summary, before/after rows, note, IP and device |
 | `SearchResultsPresenter` | search suggestions (JSON) and `admin/search/index` | grouped rows with title, meta, badge and URL; masked contact details |
@@ -323,6 +326,32 @@ table; the unique recipient and event key makes a repeated event harmless.
   are limited to one per conversation per 15 minutes and 5 per resident per 24 hours. The verification and password
   reset emails use the same layout and are sent immediately.
 
+### Printing before arrival, pickup plans, missed and reopened requests (08D-4A)
+
+- **What may stop a print**: only `GeneratedReservationDocuments::finalizeBlock()`. The request must be Approved or Ready
+  for Pickup; `paymentLock()` applies to a resident with "Pay first before printing" and to a certificate with payment
+  fields (`PaymentFields`, by field name or label; payment text drawn into the PDF itself cannot be detected); an Approved
+  request also needs its required files and answers, and the officials must be set. A check-in is not needed.
+- **Release** has its own rules in `ReservationTransitions::releaseBlock()`: payment, check-in and a certificate.
+  All status changes of the status form and "Mark all Ready" go through `ReservationTransitions`.
+- **`CertificatePrints`** prepares the certificate when there is none, records every print (`certificate_printed`) and sets
+  `printed_at` once. `printAll()` joins at most 50 certificates in one PDF (`CombinedPdf` imports each finished page as it
+  is); one that fails stays on the list. `void()` runs in the transaction that ends a request (missed, cancelled, closed
+  day, closed without release, rejected). A voided row and its file stay; `Reservation::document()` is the one that is not
+  void, and a unique virtual column allows only one of those.
+- **Print today** (`PrintQueue`, `PrintDay`, `PrintQueuePresenter`): the main list is for residents who confirmed, booked
+  less than 24 hours before, or are checked in. Everybody else is under "others" with the reason. It only suggests.
+- **"Will you come?"** (`PickupPlans`): asked by the day-before reminder for bookings made 24 hours or more before the
+  session, answered until the session's booking cutoff. "I can't make it" never cancels. Another pickup day
+  (`reservations.pickup_date`, open days within 14 days, once) is a note: the session and its capacity do not change, and
+  `expected_date` / `visit_ends_at` are used by the print list, reminders and "missed". When the office closes that day,
+  `closeChosenDays()` tells the resident, who may choose again.
+- **Reopen** (`ReservationFollowups::reopen()`): only after "Mark as missed", within 30 days, with a reason. The request is
+  Ready for Pickup again, so its QR ticket and conversation work again. `ReservationStatus::allowedTransitions()` is
+  unchanged: reopening is its own action, not a choice in the status form.
+- **Reports**: `ReportQueries::events()` counts Printed, Released, Payments, Pickup day changed, Missed, Reopened and Voided on
+  the day each happened (Manila), in one query. Requests by status always use the current status.
+
 ### Idle sign-out (08C)
 
 `SignOutWhenIdle` (web group) ends a session after `accounts.idle_minutes` (30) without real activity, records
@@ -373,9 +402,10 @@ Two scheduled commands (in `routes/console.php`, Asia/Manila time,
 change status, payment, check-in or QR use:
 
 - `smartbarangay:admin-daily-summary` at 07:00: one "Daily Summary" per admin
-  per day, only when something needs action.
+  per day, only when something needs action. It says how many certificates to print.
 - `smartbarangay:resident-reminders` at 18:00: "Appointment Tomorrow" (also by
-  email, unless the resident turned reminders off) and "Document Waiting for
+  email, unless the resident turned reminders off; it also asks "Will you come?"),
+  "Pickup Day Tomorrow" for another chosen day, and "Document Waiting for
   Pickup" (in-app only) reminders, at most once per request.
 
 Both rely on the existing `schedule:run` cron (every minute); no new cron
@@ -469,7 +499,8 @@ entry is needed. Event keys make a repeated run safe.
 - Closing days (`ClosedDayBookings`, called by `addClosure()` and by `removeOpenDay()` when a weekly closure applies again)
   cancels every active booking on the dates in the same transaction: office-cancelled history with the reason (at least 10
   characters when somebody is booked), pending cancellation requests closed, one important notice and one essential email per
-  resident. Requests with a payment, a check-in or a finished certificate, or whose session already ended, stay in Needs action.
+  resident. Requests with a payment or a check-in, or whose session already ended, stay in Needs action. A printed certificate becomes void.
+  Residents who chose to pick up on a closed day are told by `PickupPlans::closeChosenDays()`.
   `closures.impact` and `open-days.impact` return the list for the confirm dialog (204 = nobody booked) and change nothing.
   Deleting a closure does not bring cancelled requests back.
 - "Book again" (`GET resident/reservations/{reservation}/book-again`, owner and Cancelled only) puts a draft in the wizard

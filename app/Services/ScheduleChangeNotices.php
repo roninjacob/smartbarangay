@@ -36,10 +36,10 @@ class ScheduleChangeNotices
         return $schedule->is_active ? null : $this->message($reservation, false);
     }
 
-    /** The visit is still ahead: the session has not ended and the resident is not at the office already. */
+    /** The visit is still ahead: the session has not ended, and the resident is not there already or coming on another day. */
     public function applies(Reservation $reservation, ?CarbonInterface $now = null): bool
     {
-        return ! $reservation->schedule->endedBy($this->availability->now($now)) && $reservation->arrival === null;
+        return ! $reservation->hasOtherPickupDay() && ! $reservation->schedule->endedBy($this->availability->now($now)) && $reservation->arrival === null;
     }
 
     /**

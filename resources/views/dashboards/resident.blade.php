@@ -32,7 +32,7 @@
                         <div class="rh-step-labels" aria-hidden="true"><span>Submitted</span><span>Approved</span><span>Completed</span></div>
                     </div>
                 @endif
-                <p class="rh-request-text">{{ $latest->status->residentMessage() }}</p>
+                <p class="rh-request-text">{{ \App\View\Presenters\ResidentRequestCopy::meaning($latest) }}</p>
                 <a class="btn btn-ghost rh-request-link" href="{{ route('resident.reservations.show', $latest) }}">Open request<x-app-icon name="arrow"/></a>
             </article>
         @endif

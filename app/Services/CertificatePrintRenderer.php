@@ -3,10 +3,13 @@
 namespace App\Services;
 
 use App\Models\Reservation;
+use App\Models\ReservationDocument;
 use App\Models\Service;
 use App\Models\User;
 use App\Rules\OfficialDocumentTemplate;
+use App\Support\CombinedPdf;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -38,6 +41,25 @@ class CertificatePrintRenderer
             report($exception);
             throw ValidationException::withMessages(['document' => GeneratedReservationDocuments::INVALID]);
         }
+        if (! $saved) {
+            $this->fail();
+        }
+
+        return $token;
+    }
+
+    /**
+     * One ticket for several finished certificates. Only their ids and hashes are kept; the files are read again when
+     * the PDF is opened.
+     *
+     * @param  Collection<int, ReservationDocument>  $documents
+     */
+    public function batchTicket(Collection $documents, User $admin, string $title): string
+    {
+        $token = Str::random(40);
+        $saved = Cache::put('certificate-print:'.$token, ['owner' => $admin->id, 'service' => $title, 'service_id' => null, 'reservation_id' => null,
+            'batch' => $documents->map(fn (ReservationDocument $document) => ['reservation' => $document->reservation_id, 'document' => $document->id,
+                'hash' => $document->content_hash])->values()->all()], now()->addMinutes(30));
         if (! $saved) {
             $this->fail();
         }
@@ -97,13 +119,16 @@ class CertificatePrintRenderer
         return $token;
     }
 
-    public function artifact(string $token, User $admin): array
+    public function artifact(string $token, User $admin, bool $withPdf = true): array
     {
         $artifact = Cache::get('certificate-print:'.$token);
         abort_unless(is_array($artifact) && $artifact['owner'] === $admin->id, 404);
+        if (isset($artifact['batch'])) {
+            return [...$artifact, 'pdf' => $withPdf ? $this->batch($artifact['batch']) : null];
+        }
         if (isset($artifact['generated_id'])) {
             $reservation = Reservation::find($artifact['reservation_id']);
-            // The print page re-checks the gate: a token issued earlier cannot outlive the check-in rule.
+            // The print page re-checks the gate: a token issued earlier cannot outlive the print rules.
             abort_unless($reservation && $reservation->service_id === $artifact['service_id']
                 && app(GeneratedReservationDocuments::class)->printBlock($reservation) === null
                 && $reservation->document?->id === $artifact['generated_id'], 404);
@@ -124,6 +149,25 @@ class CertificatePrintRenderer
         $artifact['pdf'] = base64_decode($artifact['pdf'], true);
 
         return $artifact;
+    }
+
+    /** A certificate that was voided or locked after the ticket was made is left out. */
+    private function batch(array $entries): string
+    {
+        $certificates = app(GeneratedReservationDocuments::class);
+        $reservations = Reservation::whereKey(array_column($entries, 'reservation'))->with('document')->get()->keyBy('id');
+        $files = [];
+        foreach ($entries as $entry) {
+            $reservation = $reservations[$entry['reservation']] ?? null;
+            if ($reservation?->document?->id === $entry['document'] && $certificates->printBlock($reservation) === null) {
+                $bytes = $certificates->bytes($reservation);
+                abort_unless(hash_equals((string) $entry['hash'], hash('sha256', $bytes)), 404);
+                $files[] = $bytes;
+            }
+        }
+        abort_if($files === [], 404);
+
+        return CombinedPdf::merge($files);
     }
 
     private function fail(): never

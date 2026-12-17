@@ -21,7 +21,7 @@ class ResidentAttention
     public const SITIO_TEXT = 'Choose your sitio in your profile so your address is complete.';
 
     /** Important notices without a state of their own to follow. */
-    private const UNTIL_ACKNOWLEDGED = ['resident.request_rejected', 'resident.request_cancelled', 'resident.cancellation_review'];
+    private const UNTIL_ACKNOWLEDGED = ['resident.request_rejected', 'resident.request_cancelled', 'resident.cancellation_review', PickupPlans::DAY_CLOSED_TYPE];
 
     public function __construct(private readonly ScheduleAvailability $availability, private readonly ScheduleChangeNotices $scheduleNotices) {}
 
@@ -47,7 +47,7 @@ class ResidentAttention
             ...$this->notices($resident),
             ...$this->messages($resident),
             new AttentionItem('ready', 'Your document is ready — visit the barangay hall', $ready, AttentionItem::ACTION,
-                'Bring your QR ticket to the Barangay Calayo hall to pay any fee and get your document.',
+                'Come to the Barangay Calayo hall with your QR ticket and a valid ID.',
                 route('resident.qr-tickets.index'), 'Open QR tickets', 'qr', showCount: $ready > 1),
             new AttentionItem('sitio', 'Choose your sitio', (int) $resident->needsSitio(), AttentionItem::ACTION,
                 self::SITIO_TEXT, route('resident.profile.edit').'#personal-heading', 'Open profile', 'globe', showCount: false),

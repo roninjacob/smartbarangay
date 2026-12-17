@@ -12,8 +12,8 @@ use LogicException;
 
 /**
  * What happens to the bookings of a day the office closes: every active one is cancelled by the office and each resident
- * is told once. A request with an office record (payment, check-in or finished certificate) or whose session is already
- * over stays as it is, for the admin to handle.
+ * is told once. A request with a payment or check-in, or whose session is already over, stays as it is for the admin to
+ * handle. A resident who picks the document up on another day is not affected. A printed certificate becomes void.
  */
 class ClosedDayBookings
 {
@@ -71,7 +71,7 @@ class ClosedDayBookings
     private function split(Collection $reservations): array
     {
         $now = $this->availability->now();
-        $rows = $reservations->toBase()
+        $rows = $reservations->toBase()->reject(fn (Reservation $reservation) => $reservation->hasOtherPickupDay())
             ->sortBy(fn (Reservation $reservation) => $reservation->schedule->date->toDateString().' '.$reservation->schedule->start_time)
             ->map(fn (Reservation $reservation) => ['reservation' => $reservation, 'why' => $this->keptBecause($reservation, $now)]);
         [$keep, $cancel] = $rows->partition(fn (array $row) => $row['why'] !== null);
@@ -84,7 +84,6 @@ class ClosedDayBookings
         return match (true) {
             $reservation->payment !== null => 'Payment recorded',
             $reservation->arrival !== null => 'Checked in',
-            $reservation->document !== null => 'Certificate already finalized',
             $reservation->schedule->endedBy($now) => 'Session already ended',
             default => null,
         };

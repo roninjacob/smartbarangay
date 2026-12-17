@@ -9,6 +9,8 @@ use App\Models\Reservation;
 use App\Models\ReservationDocument;
 use App\Models\Service;
 use App\Models\User;
+use App\Support\PaymentFields;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -24,9 +26,17 @@ class GeneratedReservationDocuments
 
     public const CLOSED = 'This request was closed without release. Its certificate cannot be printed or downloaded.';
 
-    public const CHECKIN_REQUIRED = 'Record check-in first.';
+    public const STATUS_REQUIRED = 'Available while the request is Approved or Ready for Pickup.';
 
-    public const READY_REQUIRED = 'Available only when the reservation is Ready for Pickup.';
+    public const DETAILS_REQUIRED = 'A required file or answer is missing. Complete this request before printing.';
+
+    public const PAY_FIRST = 'Pay first before printing is on for this resident. Record the payment first.';
+
+    public const PRINTS_PAYMENT = 'This certificate prints payment details. Record the payment first.';
+
+    public const OFFICIALS_REQUIRED = 'Set the barangay officials in Settings first: ';
+
+    public const PRINT_REQUIRED = 'Print the certificate first.';
 
     /** The resident's arrival recorded by CheckInReservations. A verified scan alone is not a check-in. */
     public function checkedIn(Reservation $reservation): bool
@@ -34,30 +44,51 @@ class GeneratedReservationDocuments
         return $reservation->arrival()->exists();
     }
 
-    public const PAYMENT_REQUIRED = 'Record the payment first.';
-
     /**
-     * Finalize (generate) is allowed only for a Ready for Pickup reservation with a recorded check-in and,
-     * for a paid service, a recorded payment. Print and the admin print route use this same rule.
+     * Why the certificate cannot be generated or printed now, or null. The office prints when it wants, before or after
+     * the resident arrives; only a payment lock or missing details stop it. Releasing has its own rules (completion).
      */
     public function finalizeBlock(Reservation $reservation): ?string
     {
-        if ($reservation->status !== ReservationStatus::ReadyForPickup) {
-            return self::READY_REQUIRED;
+        if (! $reservation->status->canPrepareDocument()) {
+            return self::STATUS_REQUIRED;
         }
-        if (! $this->checkedIn($reservation)) {
-            return self::CHECKIN_REQUIRED;
-        }
-        $payments = app(ReservationPayments::class);
 
-        return match ($payments->status($reservation)) {
-            PaymentStatus::Unpaid => self::PAYMENT_REQUIRED,
-            PaymentStatus::IntegrityIssue => $payments->completionBlockReason($reservation),
-            PaymentStatus::Paid, PaymentStatus::NoPaymentRequired, PaymentStatus::FeeNotRecorded => null,
-        } ?? $this->officialsBlock($reservation);
+        return $this->paymentLock($reservation) ?? $this->detailsBlock($reservation) ?? $this->officialsBlock($reservation);
     }
 
-    public const OFFICIALS_REQUIRED = 'Set the barangay officials in Settings first: ';
+    /** The two cases where the payment comes first: the resident's switch, and a certificate that prints payment data. */
+    public function paymentLock(Reservation $reservation): ?string
+    {
+        $payments = app(ReservationPayments::class);
+        $status = $payments->status($reservation);
+        if (! in_array($status, [PaymentStatus::Unpaid, PaymentStatus::IntegrityIssue], true)) {
+            return null;
+        }
+        $reservation->loadMissing(['user', 'documentAnswers']);
+        $lock = match (true) {
+            (bool) $reservation->user->pay_first_before_printing => self::PAY_FIRST,
+            PaymentFields::usedIn($reservation->documentAnswers->pluck('field_snapshot')) => self::PRINTS_PAYMENT,
+            default => null,
+        };
+
+        return $lock !== null && $status === PaymentStatus::IntegrityIssue ? $payments->completionBlockReason($reservation) : $lock;
+    }
+
+    /** Approved requests print early only when every required file and answer is there. Ready for Pickup already means complete. */
+    private function detailsBlock(Reservation $reservation): ?string
+    {
+        if ($reservation->status !== ReservationStatus::Approved || $this->hasDocument($reservation)) {
+            return null;
+        }
+        $reservation->loadMissing(['requirementSnapshots', 'attachments', 'documentAnswers']);
+        $files = $reservation->attachments->pluck('reservation_requirement_id')->filter()->all();
+        $missingFile = $reservation->requirementSnapshots->contains(fn ($requirement) => $requirement->is_required && ! in_array($requirement->id, $files, true));
+        $missingAnswer = $reservation->documentAnswers->contains(fn ($answer) => ($answer->field_snapshot['source'] ?? null) === 'custom'
+            && ($answer->field_snapshot['required'] ?? false) && blank($answer->answer));
+
+        return $missingFile || $missingAnswer ? self::DETAILS_REQUIRED : null;
+    }
 
     /**
      * A certificate that prints an official's name cannot be finalized until Settings has that name.
@@ -65,12 +96,17 @@ class GeneratedReservationDocuments
      */
     public function officialsBlock(Reservation $reservation): ?string
     {
-        if ($reservation->document()->exists()) {
+        if ($this->hasDocument($reservation)) {
             return null;
         }
         $missing = app(DocumentSystemFields::class)->missingOfficials(app(ReservationDocumentPreview::class)->usedNames($reservation));
 
         return $missing === [] ? null : self::OFFICIALS_REQUIRED.implode(' and ', $missing).' name.';
+    }
+
+    private function hasDocument(Reservation $reservation): bool
+    {
+        return $reservation->relationLoaded('document') ? $reservation->document !== null : $reservation->document()->exists();
     }
 
     /** True when $block is the missing-officials message, so pages can link to the Settings card. */
@@ -79,8 +115,6 @@ class GeneratedReservationDocuments
         return is_string($block) && str_starts_with($block, self::OFFICIALS_REQUIRED);
     }
 
-    public const PRINT_REQUIRED = 'Print the certificate first.';
-
     /**
      * True when this request can produce a certificate: the same conditions behind "Preview & Finalize"
      * (a saved document configuration snapshot and buildable historical preview data). Legacy requests
@@ -88,22 +122,27 @@ class GeneratedReservationDocuments
      */
     public function requiresCertificate(Reservation $reservation): bool
     {
-        $snapshot = $reservation->document_template_snapshot;
+        return $this->hasSavedLayout($reservation) && app(ReservationDocumentPreview::class)->data($reservation) !== null;
+    }
 
-        return is_array($snapshot) && is_int($snapshot['version'] ?? null) && $snapshot['version'] > 0
-            && app(ReservationDocumentPreview::class)->data($reservation) !== null;
+    /** The request was submitted with a certificate layout. Others have no certificate to print here. */
+    public function hasSavedLayout(Reservation $reservation): bool
+    {
+        $version = $reservation->document_template_snapshot['version'] ?? null;
+
+        return is_int($version) && $version > 0;
     }
 
     /** Completed waits for the finalized certificate when the request has one to produce. */
     public function completionBlock(Reservation $reservation): ?string
     {
-        return ! $reservation->document()->exists() && $this->requiresCertificate($reservation) ? self::PRINT_REQUIRED : null;
+        return ! $this->hasDocument($reservation) && $this->requiresCertificate($reservation) ? self::PRINT_REQUIRED : null;
     }
 
     /** Print additionally needs the finalized document. Viewing and downloading by an Admin are not gated. */
     public function printBlock(Reservation $reservation): ?string
     {
-        return $this->finalizeBlock($reservation) ?? ($reservation->document()->exists() ? null : self::UNAVAILABLE);
+        return $this->finalizeBlock($reservation) ?? ($this->hasDocument($reservation) ? null : self::UNAVAILABLE);
     }
 
     /** Lightweight UI hint; bytes() remains authoritative on every private file request. */
@@ -124,11 +163,29 @@ class GeneratedReservationDocuments
             'message' => $available ? null : ($document ? self::INVALID : self::UNAVAILABLE)];
     }
 
+    /** Saves exactly the PDF this admin reviewed on the preview page. */
     public function generate(Reservation $reservation, User $admin, ?string $previewToken = null): ReservationDocument
+    {
+        return $this->store($reservation, $admin, fn (Reservation $record, User $admin, string $issueDate) => app(CanonicalDocumentPreview::class)
+            ->reviewed($record, $admin, $previewToken, true, finalizationDate: $issueDate));
+    }
+
+    /**
+     * Prepares the certificate for printing without the preview step: the same renderer and saved layout, and the admin
+     * reviews it on the print page. A certificate that already exists is returned as it is.
+     */
+    public function ensure(Reservation $reservation, User $admin): ReservationDocument
+    {
+        return $reservation->document()->first() ?? $this->store($reservation, $admin, fn (Reservation $record, User $admin, string $issueDate, array $data) => app(FinalCertificatePdf::class)
+            ->render(Storage::disk('local')->path($data['source']['path']), $data['placements']));
+    }
+
+    /** @param  Closure(Reservation, User, string, array): string  $pdf */
+    private function store(Reservation $reservation, User $admin, Closure $pdf): ReservationDocument
     {
         $path = null;
         try {
-            return DB::transaction(function () use ($reservation, $admin, $previewToken, &$path) {
+            return DB::transaction(function () use ($reservation, $admin, $pdf, &$path) {
                 $admin = app(AccountEligibility::class)->lock($admin, UserRole::Admin);
                 $service = Service::lockForUpdate()->findOrFail($reservation->service_id);
                 $record = Reservation::lockForUpdate()->findOrFail($reservation->id);
@@ -137,15 +194,15 @@ class GeneratedReservationDocuments
                     throw ValidationException::withMessages(['document' => 'A certificate has already been generated for this reservation. The historical document will not be overwritten.']);
                 }
                 $record->setRelation('service', $service);
-                $data = app(ReservationDocumentPreview::class)->data($record);
+                $generatedAt = now('UTC');
+                $issueDate = $generatedAt->copy()->timezone('Asia/Manila')->toDateString();
+                $data = app(ReservationDocumentPreview::class)->data($record, $issueDate, $admin);
                 $snapshot = $record->document_template_snapshot;
                 if (! $data || ! is_int($snapshot['version'] ?? null) || $snapshot['version'] < 1) {
                     throw ValidationException::withMessages(['document' => ReservationDocumentPreview::UNAVAILABLE]);
                 }
                 $disk = Storage::disk('local');
-                $generatedAt = now('UTC');
-                $bytes = app(CanonicalDocumentPreview::class)->reviewed($record, $admin, $previewToken, true,
-                    finalizationDate: $generatedAt->copy()->timezone('Asia/Manila')->toDateString());
+                $bytes = $pdf($record, $admin, $issueDate, $data);
                 $masterId = $data['source']['template_id'];
                 $master = $service->documentTemplate;
                 $masterId = $master?->id === $masterId && hash_equals($data['source']['revision'], $master->revision()) ? $masterId : null;

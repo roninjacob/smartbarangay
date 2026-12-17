@@ -21,7 +21,11 @@
                                     @if($notice['fields'] !== [])<p class="sb-notice-reason"><strong>Please correct:</strong> {{ implode(', ', $notice['fields']) }}</p>@endif
                                     @if($notice['officeMessage'])<p class="sb-office-message"><strong>Message from the office</strong>{{ $notice['officeMessage'] }}</p>@endif
                                     @foreach($notice['bookAgain'] as $link)<a class="btn btn-primary btn-sm" href="{{ $link['url'] }}" data-book-again>{{ $link['label'] }}<x-app-icon name="arrow"/></a>@endforeach
+                                    @if($notice['askComing'])
+                                        <form class="sb-ask" method="POST" action="{{ $notice['askComing'] }}">@csrf<button class="btn btn-sm btn-primary" type="submit" name="coming" value="1"><x-app-icon name="check"/>I'll be there</button><button class="btn btn-sm btn-secondary" type="submit" name="coming" value="0">I can't make it</button></form>
+                                    @else
                                     <form method="POST" action="{{ $notice['openUrl'] }}">@csrf<button type="submit" @class(['btn btn-sm', 'btn-primary' => $notice['bookAgain'] === [], 'btn-secondary' => $notice['bookAgain'] !== []])>{{ $notice['openLabel'] }}<x-app-icon name="arrow"/></button></form>
+                                    @endif
                                 </x-ui.notice>
                             </li>
                         @endforeach

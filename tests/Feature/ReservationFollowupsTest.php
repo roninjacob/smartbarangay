@@ -6,7 +6,6 @@ use App\Enums\ReservationStatus;
 use App\Enums\UserRole;
 use App\Models\CheckinLog;
 use App\Models\Reservation;
-use App\Models\ReservationDocument;
 use App\Models\ReservationPayment;
 use App\Models\Schedule;
 use App\Models\Service;
@@ -93,14 +92,14 @@ class ReservationFollowupsTest extends TestCase
 
     public static function protectedRecords(): array
     {
-        return [['payment'], ['document'], ['arrival']];
+        // 08D-4A: a printed certificate no longer protects the request; it becomes void (PrintBeforeArrivalTest).
+        return [['payment'], ['arrival']];
     }
 
     private function protect(Reservation $r, User $admin, string $kind): void
     {
         match ($kind) {
             'payment' => (new ReservationPayment)->forceFill(['reservation_id' => $r->id, 'amount' => '50.00', 'paid_at' => now(), 'recorded_by' => $admin->id])->save(),
-            'document' => (new ReservationDocument)->forceFill(['reservation_id' => $r->id, 'template_revision' => str_repeat('a', 64), 'template_filename' => 'master.pdf', 'stored_path' => 'private/unchanged.pdf', 'original_filename' => 'saved.pdf', 'mime_type' => 'application/pdf', 'file_size' => 20, 'generated_at' => now(), 'generated_by' => $admin->id])->save(),
             'arrival' => $r->checkinLogs()->create(['verification_result' => CheckinLog::ARRIVAL, 'verified_at' => now(), 'verified_by' => $admin->id]),
         };
     }

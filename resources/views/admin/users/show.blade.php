@@ -135,6 +135,8 @@
                 @endif
             </x-ui.card>
 
+            @include('admin.users.partials.pickups')
+
             <x-ui.card icon="lock" title="Account" heading-id="resident-account-heading" class="rq-card" data-reveal>
                 <dl class="rv-facts">
                     <div><dt>Email</dt><dd>{{ $resident->email }}</dd></div>

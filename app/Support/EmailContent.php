@@ -30,6 +30,8 @@ final class EmailContent
         public readonly array $closing = [],
         public readonly string $reason = self::REASON_ACCOUNT,
         public readonly bool $optional = false,
+        public readonly ?string $secondAction = null,
+        public readonly ?string $secondUrl = null,
     ) {}
 
     public static function preferencesUrl(): string

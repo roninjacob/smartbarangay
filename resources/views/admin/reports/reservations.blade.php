@@ -42,6 +42,17 @@
             </a>
         </section>
 
+        <x-ui.card icon="clock" title="What happened in this period" heading-id="report-events-title" subtitle="Counted on the day it happened, Philippine time, even when the request was submitted earlier." data-reveal>
+            <ul class="rp-events" data-reveal-group>
+                @foreach($page->events() as $event)
+                    <li @class(['ui-tile', 'rp-event', 'tone-'.$event['tone'], 'is-none' => $event['count'] === 0]) data-event="{{ $event['key'] }}" data-reveal>
+                        <span class="rp-event-icon" aria-hidden="true"><x-app-icon :name="$event['icon']"/></span>
+                        <span class="min-w-0"><b>{{ number_format($event['count']) }}</b><strong>{{ $event['label'] }}</strong><small>{{ $event['note'] }}</small></span>
+                    </li>
+                @endforeach
+            </ul>
+        </x-ui.card>
+
         <x-ui.card icon="document" title="Submitted requests" heading-id="report-table-title" subtitle="Newest first. Download CSV has every matching request, not just this page. Status is the current status." :padded="false" class="rp-table-card" data-reveal>
             @if($report['reservations']->isEmpty())
                 <x-ui.empty-state title="No requests to list." illustration="inbox"><p>No requests were submitted in {{ $page->range() }}.</p></x-ui.empty-state>

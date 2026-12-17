@@ -13,15 +13,20 @@ class CertificatePrintController extends Controller
     public function show(Request $request, string $token, CertificatePrintRenderer $renderer): Response
     {
         try {
-            $artifact = $renderer->artifact($token, $request->user());
+            $artifact = $renderer->artifact($token, $request->user(), withPdf: false);
         } catch (HttpException $exception) {
             return $this->unavailable($exception);
         }
 
-        $title = $artifact['reservation_id'] ? 'Print Certificate' : 'Print Blank Template';
+        $batch = isset($artifact['batch']);
+        [$title, $section, $subtitle, $backUrl] = match (true) {
+            $batch => ['Print Certificates', 'Daily work', count($artifact['batch']).' certificates', route('admin.print-queue.index')],
+            $artifact['reservation_id'] !== null => ['Print Certificate', 'Requests', 'Request #'.$artifact['reservation_id'], route('admin.reservations.show', $artifact['reservation_id'])],
+            default => ['Print Blank Template', 'Services & documents', 'Blank copy', route('admin.services.certificates.index', $artifact['service_id'])],
+        };
 
-        return response()->view('admin.certificates.print', [...$this->shell($title, $artifact['reservation_id'] ? 'Requests' : 'Services & documents'),
-            'artifact' => $artifact, 'token' => $token,
+        return response()->view('admin.certificates.print', [...$this->shell($title, $section), 'batch' => $batch,
+            'subtitle' => $subtitle.' · Barangay Calayo · Nasugbu, Batangas', 'backUrl' => $backUrl, 'artifact' => $artifact, 'token' => $token,
             'preview' => ['kind' => 'pdf', 'url' => route('admin.certificates.print.pdf', $token), 'prepared' => true], 'printDocument' => true])
             ->header('Cache-Control', 'private, no-store')->header('X-Content-Type-Options', 'nosniff');
     }

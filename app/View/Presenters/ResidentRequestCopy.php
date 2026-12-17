@@ -3,7 +3,9 @@
 namespace App\View\Presenters;
 
 use App\Enums\ReservationStatus;
+use App\Models\Reservation;
 use App\Models\Schedule;
+use App\Support\PickupWording;
 use App\Support\ServiceFee;
 
 /**
@@ -12,9 +14,6 @@ use App\Support\ServiceFee;
  */
 final class ResidentRequestCopy
 {
-    /** Ready for Pickup only after the appointment had ended: not a missed visit, so no warning about one. */
-    public const READY_AFTER_APPOINTMENT = 'Your request is ready. Visit the Barangay Calayo hall during office hours with your QR ticket to pay any fee and get your certificate. The certificate is printed when you arrive.';
-
     /** The normal flow, in order (the timeline and the progress bars). */
     public const FLOW = [
         ReservationStatus::Pending, ReservationStatus::UnderReview, ReservationStatus::Approved,
@@ -27,12 +26,18 @@ final class ResidentRequestCopy
         return match ($status) {
             ReservationStatus::Pending => 'Waiting for the office to review it. You can still cancel it.',
             ReservationStatus::UnderReview => 'The office is checking your request and files.',
-            ReservationStatus::Approved => 'Approved. Wait for “Ready for Pickup” before you go to the hall.',
+            ReservationStatus::Approved => 'Your document is being prepared. Wait for “Ready for Pickup” before you go.',
             ReservationStatus::ReadyForPickup => 'Ready! Bring your QR ticket and a valid ID to the barangay hall.',
             ReservationStatus::Completed => 'Done. Your document was released.',
             ReservationStatus::Rejected => 'Not approved. Open the request to read the office’s message.',
             ReservationStatus::Cancelled => 'Cancelled. You can start a new request anytime.',
         };
+    }
+
+    /** What the status means for the resident. For a ready document it also says when to come. */
+    public static function meaning(Reservation $reservation): string
+    {
+        return $reservation->status === ReservationStatus::ReadyForPickup ? PickupWording::ready($reservation) : $reservation->status->residentMessage();
     }
 
     /** "Morning · 8:00 AM – 12:00 PM", or just the times for a slot outside the office-hours sessions. */

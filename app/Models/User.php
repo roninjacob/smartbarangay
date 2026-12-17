@@ -30,7 +30,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    protected $attributes = ['residency_status' => 'pending', 'residency_revision' => 0, 'email_reminders' => true, 'email_office_messages' => true];
+    protected $attributes = ['residency_status' => 'pending', 'residency_revision' => 0, 'pay_first_before_printing' => false, 'email_reminders' => true, 'email_office_messages' => true];
 
     /**
      * The attributes that are mass assignable.
@@ -73,12 +73,19 @@ class User extends Authenticatable implements MustVerifyEmail
             'privacy_consented_at' => 'immutable_datetime',
             'email_reminders' => 'boolean',
             'email_office_messages' => 'boolean',
+            'pay_first_before_printing' => 'boolean',
         ];
     }
 
     public function reservations(): HasMany
     {
         return $this->hasMany(Reservation::class);
+    }
+
+    /** How often the office marked this resident's pickup as missed, reopened requests included. Information only. */
+    public function missedPickups(): int
+    {
+        return ReservationStatusHistory::missed()->whereHas('reservation', fn (Builder $request) => $request->where('user_id', $this->id))->count();
     }
 
     public function residencyReviews(): HasMany

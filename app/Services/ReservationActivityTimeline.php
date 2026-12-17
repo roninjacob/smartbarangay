@@ -17,12 +17,14 @@ class ReservationActivityTimeline
     public const TYPES = [
         'submitted' => 'Request Submitted', 'status_changed' => 'Status Changed',
         'qr_issued' => 'QR Issued', 'document_finalized' => 'Certificate Finalized',
+        'document_printed' => 'Certificate Printed', 'document_voided' => 'Certificate Voided', 'pickup_day' => 'Pickup Day Changed',
         'checked_in' => 'Checked In', 'payment_recorded' => 'Payment Recorded',
     ];
 
     private const SOURCES = [
         'submitted' => 'reservations', 'status_changed' => 'reservation_status_histories',
         'qr_issued' => 'qr_tickets', 'document_finalized' => 'reservation_documents',
+        'document_printed' => 'reservation_documents', 'document_voided' => 'reservation_documents', 'pickup_day' => 'reservations',
         'checked_in' => 'checkin_logs', 'payment_recorded' => 'reservation_payments',
     ];
 
@@ -41,6 +43,9 @@ class ReservationActivityTimeline
                 ->selectRaw("h.id AS source_id, h.reservation_id, h.changed_at AS occurred_at, h.changed_by AS actor_id, 'status_changed' AS event_type, CASE h.to_status WHEN 'pending' THEN 15 WHEN 'under_review' THEN 20 WHEN 'approved' THEN 30 WHEN 'ready_for_pickup' THEN 60 WHEN 'completed' THEN 90 ELSE 25 END AS priority, h.from_status, h.to_status, h.notes AS note, NULL AS amount, CASE WHEN h.to_status = 'completed' AND q.used_at IS NOT NULL THEN CASE WHEN $completionMatches THEN 'matched' ELSE 'unmatched' END ELSE '' END AS qr_usage"),
             'qr_issued' => DB::table('qr_tickets as q')->selectRaw("q.id AS source_id, q.reservation_id, q.generated_at AS occurred_at, NULL AS actor_id, 'qr_issued' AS event_type, 40 AS priority, NULL AS from_status, NULL AS to_status, NULL AS note, NULL AS amount, CASE WHEN q.used_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM reservation_status_histories h WHERE h.reservation_id = q.reservation_id AND $completionMatches) THEN 'unmatched' ELSE '' END AS qr_usage"),
             'document_finalized' => DB::table('reservation_documents as d')->selectRaw("d.id AS source_id, d.reservation_id, d.generated_at AS occurred_at, d.generated_by AS actor_id, 'document_finalized' AS event_type, 50 AS priority, NULL AS from_status, NULL AS to_status, NULL AS note, NULL AS amount, '' AS qr_usage"),
+            'document_printed' => DB::table('reservation_documents as d')->selectRaw("d.id AS source_id, d.reservation_id, d.printed_at AS occurred_at, d.printed_by AS actor_id, 'document_printed' AS event_type, 55 AS priority, NULL AS from_status, NULL AS to_status, NULL AS note, NULL AS amount, '' AS qr_usage"),
+            'document_voided' => DB::table('reservation_documents as d')->selectRaw("d.id AS source_id, d.reservation_id, d.voided_at AS occurred_at, d.voided_by AS actor_id, 'document_voided' AS event_type, 26 AS priority, NULL AS from_status, NULL AS to_status, d.void_reason AS note, NULL AS amount, '' AS qr_usage"),
+            'pickup_day' => DB::table('reservations as s')->selectRaw("s.id AS source_id, s.id AS reservation_id, s.pickup_changed_at AS occurred_at, s.user_id AS actor_id, 'pickup_day' AS event_type, 65 AS priority, NULL AS from_status, NULL AS to_status, NULL AS note, NULL AS amount, '' AS qr_usage"),
             'checked_in' => DB::table('checkin_logs as c')->where('c.verification_result', 'checked_in')->whereNotNull('c.reservation_id')
                 ->selectRaw("c.id AS source_id, c.reservation_id, c.verified_at AS occurred_at, c.verified_by AS actor_id, 'checked_in' AS event_type, 70 AS priority, NULL AS from_status, NULL AS to_status, NULL AS note, NULL AS amount, '' AS qr_usage"),
             'payment_recorded' => DB::table('reservation_payments as p')->selectRaw("p.id AS source_id, p.reservation_id, p.paid_at AS occurred_at, p.recorded_by AS actor_id, 'payment_recorded' AS event_type, 80 AS priority, NULL AS from_status, NULL AS to_status, NULL AS note, p.amount, '' AS qr_usage"),
@@ -48,7 +53,7 @@ class ReservationActivityTimeline
         $union = null;
         foreach ($branches as $eventType => $branch) {
             $alias = ['submitted' => 's.id', 'status_changed' => 'h.reservation_id', 'qr_issued' => 'q.reservation_id',
-                'document_finalized' => 'd.reservation_id', 'checked_in' => 'c.reservation_id', 'payment_recorded' => 'p.reservation_id'][$eventType];
+                'document_finalized' => 'd.reservation_id', 'document_printed' => 'd.reservation_id', 'document_voided' => 'd.reservation_id', 'pickup_day' => 's.id', 'checked_in' => 'c.reservation_id', 'payment_recorded' => 'p.reservation_id'][$eventType];
             $branch->where($alias, $reservationId);
             $union = $union ? $union->unionAll($branch) : $branch;
         }
@@ -77,6 +82,9 @@ class ReservationActivityTimeline
             'submitted' => 'Resident submitted the request.',
             'qr_issued' => 'QR credential issued by the system. Stored issuance time; older records may have timestamp uncertainty.',
             'document_finalized' => 'Personalized certificate saved.',
+            'document_printed' => 'First print of the certificate.',
+            'document_voided' => 'Void — not released.',
+            'pickup_day' => 'The resident will pick it up on another day. The booked session stays the same.',
             'checked_in' => 'Physical arrival recorded. Payment and completion remain separate.',
             'payment_recorded' => 'On-site payment recorded: '.ServiceFee::format((string) $row->amount).'.',
             default => '',

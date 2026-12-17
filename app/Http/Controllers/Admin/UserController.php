@@ -62,7 +62,7 @@ class UserController extends Controller
         return view('admin.users.show', [...$this->shellData($user->name), 'resident' => $user,
             'profile' => new ResidentDetailPresenter($user),
             'requests' => $user->reservations()->with(['service', 'schedule'])->newestFirst()->limit(10)->get(),
-            'requestCount' => $user->reservations()->count(),
+            'requestCount' => $user->reservations()->count(), 'missedPickups' => $user->missedPickups(),
             'changeNotices' => $request->user()->residentChangeNotices($user)->limit(5)->get(),
             'residency' => new ResidencyReviewPresenter($user, $pendingReason, $openReview,
                 $openReview ? $changes->sinceReview($user, $openReview) : $changes->sinceLastApproval($user)['fields'],

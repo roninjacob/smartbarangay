@@ -201,6 +201,23 @@ class ReportPagePresenter
         ];
     }
 
+    /** Reservation Report: what happened in the period, counted on the day it happened. */
+    public function events(): array
+    {
+        $tiles = [
+            'printed' => ['Printed', 'print', 'ok', 'Certificates printed; reprints are not counted again'],
+            'released' => ['Released', 'check-circle', 'ok', 'Handed to the resident'],
+            'payments' => ['Payments', 'cash', 'ok', 'Recorded at the hall'],
+            'day_changed' => ['Pickup day changed', 'calendar', 'info', 'Moved by the resident'],
+            'missed' => ['Missed pickups', 'clock', 'warn', 'Marked as missed'],
+            'reopened' => ['Reopened', 'refresh', 'info', 'Missed, then given another chance'],
+            'voided' => ['Voided printouts', 'x-circle', 'danger', 'Printed but never released'],
+        ];
+
+        return array_map(fn (array $tile, string $key) => ['key' => $key, 'label' => $tile[0], 'icon' => $tile[1], 'tone' => $tile[2], 'note' => $tile[3],
+            'count' => (int) $this->report['events'][$key]], $tiles, array_keys($tiles));
+    }
+
     private function collectionKpis(): array
     {
         $amount = (string) $this->report['amount'];

@@ -110,11 +110,13 @@ class AttentionNotificationsTest extends TestCase
         $this->healthySetup();
         $expected = [
             'requests_review' => [$this->reservation(ReservationStatus::Pending, '2026-12-10', '15:00:00', '16:00:00')->id],
-            'prepare' => [$this->reservation(ReservationStatus::Approved, '2026-12-10', '16:00:00', '17:00:00')->id,
-                $this->reservation(ReservationStatus::Approved, '2026-12-11')->id],
             'pickup_unfinished' => [],
             'not_collected' => [],
         ];
+        // 08D-4A: "Prepare document" became "Print today": today's certificates for residents who will surely come.
+        $today = $this->reservation(ReservationStatus::Approved, '2026-12-10', '16:00:00', '17:00:00');
+        $today->forceFill(['document_template_snapshot' => ['version' => 1]])->save();
+        $this->reservation(ReservationStatus::Approved, '2026-12-11')->forceFill(['document_template_snapshot' => ['version' => 1]])->save();
         $past = $this->reservation(ReservationStatus::UnderReview, '2026-12-08');
         $expected['requests_review'][] = $past->id;
         $expected['past_not_reviewed'] = [$past->id];
@@ -134,12 +136,13 @@ class AttentionNotificationsTest extends TestCase
         $payment->forceFill(['reservation_id' => $mismatch->id, 'amount' => '40.00', 'paid_at' => now('UTC'), 'recorded_by' => $this->admin->id])->save();
         $expected['payment_check'] = [$mismatch->id];
         $this->reservation(ReservationStatus::Cancelled, '2026-12-10', '13:00:00', '14:00:00');
-        $expected['today'] = [$expected['requests_review'][0], $expected['prepare'][0], $endedToday->id];
+        $expected['today'] = [$expected['requests_review'][0], $today->id, $endedToday->id];
 
         $counts = $this->counts();
         foreach ($expected as $key => $ids) {
             $this->assertSame(count($ids), $counts[$key] ?? 0, $key);
         }
+        $this->assertSame(1, $counts['print']);
         $this->assertArrayNotHasKey('setup_schedule', $counts);
         $this->assertArrayNotHasKey('setup_fee', $counts);
         $this->assertArrayNotHasKey('setup_sitio', $counts);
@@ -480,7 +483,7 @@ class AttentionNotificationsTest extends TestCase
         $messages = $owner->notifications()->get()->mapWithKeys(fn ($n) => [$n->data['reservation_id'] => [$n->type, $n->data['message']]]);
         $this->assertSame([ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER,
             'Reminder: your Report Service appointment is tomorrow, December 11, 2026 at 9:00 AM. Your document is still being prepared. You will be notified when it is ready for pickup.'], $messages[$approved->id]);
-        $this->assertSame('Reminder: your Report Service appointment is tomorrow, December 11, 2026 at 2:30 PM. Bring your QR ticket.', $messages[$ready->id][1]);
+        $this->assertSame('Reminder: your Report Service appointment is tomorrow, December 11, 2026 at 2:30 PM. Bring your QR ticket and a valid ID. Will you come?', $messages[$ready->id][1]);
         $this->assertSame([ScheduledNotifications::RESIDENT_PICKUP_REMINDER,
             'Your Report Service document is waiting at the Barangay Calayo hall. Please collect it during office hours. Bring your QR ticket and a valid ID.'], $messages[$uncollected->id]);
         $this->assertCount(3, $messages);

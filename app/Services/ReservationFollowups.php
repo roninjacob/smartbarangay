@@ -21,6 +21,9 @@ class ReservationFollowups
 
     public const CLOSED_WITHOUT_RELEASE = 'Closed without release';
 
+    /** A missed request can be reopened this many days after it was marked. */
+    public const REOPEN_DAYS = 30;
+
     /** A cancellation request that ended because its reservation did, without an office decision. */
     public const REQUEST_CLOSED = 'closed';
 
@@ -31,9 +34,6 @@ class ReservationFollowups
         }
         if ($reservation->payment()->exists()) {
             return 'A payment record exists. Contact the office for a separate financial review; cancellation cannot refund or overwrite payments.';
-        }
-        if ($reservation->document()->exists()) {
-            return 'A finalized document exists. Contact the office for a separate document correction review.';
         }
         if ($reservation->arrival()->exists()) {
             return 'Arrival is already recorded. Contact the office for a separate transaction review.';
@@ -97,7 +97,7 @@ class ReservationFollowups
 
     public function attendanceBlock(Reservation $reservation): ?string
     {
-        $end = $reservation->appointment_ends_at;
+        $end = $reservation->visit_ends_at;
         if (! $end || $end->greaterThanOrEqualTo(now('Asia/Manila'))) {
             return 'A preserved appointment must have ended before a missed appointment can be confirmed.';
         }
@@ -139,21 +139,18 @@ class ReservationFollowups
         if (app(GeneratedReservationDocuments::class)->checkedIn($reservation)) {
             return 'Check-in is already recorded.';
         }
-        $end = $reservation->appointment_ends_at;
+        $end = $reservation->visit_ends_at;
         if (! $end) {
             return 'This request has no preserved appointment.';
         }
         if ($end->greaterThanOrEqualTo(now('Asia/Manila'))) {
-            return 'Available after the appointment ends.';
+            return $reservation->hasOtherPickupDay() ? 'The resident will pick it up on '.$reservation->expected_date->format('F j, Y').'.' : 'Available after the appointment ends.';
         }
         if (! $reservation->wasReadyByAppointmentEnd()) {
             return 'It was not ready before the appointment ended.';
         }
         if ($reservation->payment()->exists()) {
             return 'A payment is recorded.';
-        }
-        if ($reservation->document()->exists()) {
-            return 'A finalized certificate exists.';
         }
 
         return null;
@@ -194,9 +191,6 @@ class ReservationFollowups
         if ($reservation->payment()->exists()) {
             return 'A payment is recorded.';
         }
-        if ($reservation->document()->exists()) {
-            return 'A finalized certificate exists.';
-        }
 
         return null;
     }
@@ -223,8 +217,7 @@ class ReservationFollowups
         if ($reservation->status !== ReservationStatus::ReadyForPickup) {
             return 'Available only for a Ready for Pickup request.';
         }
-        if (! $reservation->payment()->exists() && ! $reservation->document()->exists()
-            && ! app(GeneratedReservationDocuments::class)->checkedIn($reservation)) {
+        if (! $reservation->payment()->exists() && ! app(GeneratedReservationDocuments::class)->checkedIn($reservation)) {
             return 'Only for a request that is already paid or checked in. Use Mark as missed or Cancel by office instead.';
         }
 
@@ -232,8 +225,8 @@ class ReservationFollowups
     }
 
     /**
-     * Ends an abandoned request that is paid or checked in. The payment, arrival and any saved certificate stay exactly
-     * as recorded; the Cancelled status frees the slot, denies the QR ticket and blocks printing.
+     * Ends an abandoned request that is paid or checked in. The payment and arrival stay exactly as recorded; the
+     * Cancelled status frees the slot and denies the QR ticket, and a certificate that was not released becomes void.
      */
     public function closeWithoutRelease(User $admin, int $reservationId, string $reason, string $expectedStatus): void
     {
@@ -248,6 +241,39 @@ class ReservationFollowups
             }
             $this->closePendingCancellation($reservation, $admin, 'the office closed the request without releasing the document');
             $this->cancel($admin, $reservation, self::CLOSED_WITHOUT_RELEASE, $reason);
+        });
+    }
+
+    /** Why "Reopen request" is unavailable, or null. Only a missed pickup can be undone, for a limited time. */
+    public function reopenBlock(Reservation $reservation): ?string
+    {
+        $missed = $reservation->missedPickup();
+
+        return match (true) {
+            $missed === null => 'Only a request that was marked as missed can be reopened.',
+            $missed->changed_at->lessThan(now()->subDays(self::REOPEN_DAYS)) => 'A missed request can be reopened only within '.self::REOPEN_DAYS.' days.',
+            default => null,
+        };
+    }
+
+    /**
+     * The office accepts a late pickup after "Mark as missed". The request is Ready for Pickup again, so its QR ticket and
+     * conversation work again. The old session is over, so no slot is taken; a voided certificate is printed anew.
+     */
+    public function reopen(User $admin, int $reservationId, string $reason): void
+    {
+        DB::transaction(function () use ($admin, $reservationId, $reason) {
+            app(AccountEligibility::class)->lock($admin, UserRole::Admin);
+            $reservation = Reservation::lockForUpdate()->findOrFail($reservationId);
+            if ($block = $this->reopenBlock($reservation)) {
+                $this->reject($block);
+            }
+            $reservation->update(['status' => ReservationStatus::ReadyForPickup]);
+            $history = $reservation->statusHistories()->create([
+                'from_status' => ReservationStatus::Cancelled, 'to_status' => ReservationStatus::ReadyForPickup,
+                'changed_by' => $admin->id, 'notes' => $reason, 'changed_at' => now('UTC'),
+            ]);
+            app(ReservationNotifications::class)->reopened($reservation, $history);
         });
     }
 
@@ -286,6 +312,8 @@ class ReservationFollowups
     {
         $previous = $reservation->status;
         $reservation->update(['status' => ReservationStatus::Cancelled]);
+        app(CertificatePrints::class)->void($reservation, $admin, $notes === self::MISSED ? 'Missed pickup'
+            : (in_array($notes, [self::OFFICE_CANCELLED, self::CLOSED_WITHOUT_RELEASE], true) ? $notes : 'Cancelled as the resident asked'));
 
         return $reservation->statusHistories()->create([
             'from_status' => $previous, 'to_status' => ReservationStatus::Cancelled,

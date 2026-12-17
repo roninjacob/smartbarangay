@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Admin\CloseWithoutReleaseRequest;
 use App\Http\Requests\Admin\OfficeCancelRequest;
+use App\Http\Requests\Admin\ReopenReservationRequest;
 use App\Http\Requests\Admin\ReviewCancellationRequest;
 use App\Models\Reservation;
 use App\Services\ReservationFollowups;
@@ -43,6 +44,13 @@ class ReservationFollowupController extends Controller
         $followups->markMissed($request->user(), $reservation->id, $data['expected_status']);
 
         return to_route('admin.reservations.show', $reservation)->with('status', 'Marked as missed. The request is cancelled and the slot is free.');
+    }
+
+    public function reopen(ReopenReservationRequest $request, Reservation $reservation, ReservationFollowups $followups): RedirectResponse
+    {
+        $followups->reopen($request->user(), $reservation->id, $request->validated('reopen_reason'));
+
+        return to_route('admin.reservations.show', $reservation)->with('status', 'Request reopened. It is Ready for Pickup again and the resident was notified.');
     }
 
     public function officeCancel(OfficeCancelRequest $request, Reservation $reservation, ReservationFollowups $followups): RedirectResponse

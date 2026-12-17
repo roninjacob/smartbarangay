@@ -3,9 +3,12 @@
 namespace App\Services;
 
 use App\Enums\ReservationStatus;
+use App\Models\AuditLog;
 use App\Models\CheckinLog;
 use App\Models\Reservation;
+use App\Models\ReservationDocument;
 use App\Models\ReservationPayment;
+use App\Models\ReservationStatusHistory;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -86,6 +89,31 @@ class ReportQueries
         }
 
         return $counts;
+    }
+
+    /**
+     * What happened in the period, whenever the request was submitted. Each figure is counted on the day of the event, so
+     * a request that was missed, reopened and then released adds one to each of the three. One query for all of them.
+     *
+     * @return array<string, int>
+     */
+    public function events(array $period): array
+    {
+        $events = [
+            'printed' => ReservationDocument::printedIn($period),
+            'released' => ReservationStatusHistory::released()->changedIn($period),
+            'payments' => $this->build('collections', $period)['valid'],
+            'day_changed' => AuditLog::pickupDayChangesIn($period),
+            'missed' => ReservationStatusHistory::missed()->changedIn($period),
+            'reopened' => ReservationStatusHistory::reopened()->changedIn($period),
+            'voided' => ReservationDocument::printoutsVoidedIn($period),
+        ];
+        $query = DB::query();
+        foreach ($events as $name => $event) {
+            $query->selectSub($event->selectRaw('COUNT(*)'), $name);
+        }
+
+        return array_map('intval', (array) $query->first());
     }
 
     public function details(string $kind, Builder|QueryBuilder $query): Builder|QueryBuilder

@@ -56,6 +56,11 @@
                     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 20px;"><tr><td style="border-radius:10px;background:#1E4E8C;">
                         <a class="em-button" href="{{ $email->url }}" style="display:inline-block;padding:14px 26px;border-radius:10px;background:#1E4E8C;color:#FFFFFF;font-size:16px;font-weight:700;text-align:center;text-decoration:none;">{{ $email->action }}</a>
                     </td></tr></table>
+                    @if($email->secondAction && $email->secondUrl)
+                        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:-8px 0 20px;"><tr><td class="em-panel" style="border-radius:10px;background:#FBF3DE;">
+                            <a class="em-button em-ink" href="{{ $email->secondUrl }}" style="display:inline-block;padding:12px 24px;border:2px solid #E0B14A;border-radius:10px;color:#14213D;font-size:16px;font-weight:700;text-align:center;text-decoration:none;">{{ $email->secondAction }}</a>
+                        </td></tr></table>
+                    @endif
                 @endif
                 @foreach($email->closing as $line)
                     <p class="em-text" style="margin:0 0 12px;color:#344257;font-size:15px;line-height:1.6;">{{ $line }}</p>

@@ -4,7 +4,9 @@
     @if($errors->has('followup') || $errors->has('decision_message') || $errors->has('confirm_review') || $errors->has('confirm_request') || $errors->has('confirm_missed') || $errors->has('confirm_mark_missed') || $errors->has('confirm_office_cancel') || $errors->has('confirm_close_without_release'))
         <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
     @endif
-    @if($attendanceReview)
+    @if($reopened)
+        <div class="alert alert-info"><strong>Reopened after a missed pickup.</strong><p class="mb-0">{{ $isOffice ? 'The resident can pick it up during office hours.' : 'You can pick it up during office hours.' }}</p></div>
+    @elseif($attendanceReview)
         <div class="alert {{ $hasArrival ? 'alert-info' : 'alert-warning' }}">
             <strong>{{ $hasArrival ? 'Arrived after a recorded missed appointment.' : 'Missed appointment confirmed by the office.' }}</strong>
             @if($isCancelled)
@@ -14,6 +16,8 @@
             @endif
             @if($isOffice)<p class="mt-2 mb-0">Office note: {{ $attendanceReview->notes }}</p>@endif
         </div>
+    @elseif($reservation->hasOtherPickupDay() && ! $pastAppointment)
+        <div class="alert alert-info"><strong>Pickup on another day.</strong><p class="mb-0">{{ $isOffice ? 'The resident' : 'You' }} will pick it up on {{ $reservation->expected_date->format('F j, Y') }} (changed from {{ $reservation->appointment->date->format('F j, Y') }}).</p></div>
     @elseif($pastAppointment && ! $hasArrival && $readyLate)
         <div class="alert alert-info"><strong>Ready after the appointment.</strong><p class="mb-0">The document became Ready for Pickup after the appointment ended, so this is not a missed appointment. {{ $isOffice ? 'The resident can still collect it during office hours.' : 'You can collect it at the barangay hall during office hours.' }}</p></div>
     @elseif($pastAppointment && ! $hasArrival && ! in_array($reservation->status, [\App\Enums\ReservationStatus::Completed, \App\Enums\ReservationStatus::Cancelled, \App\Enums\ReservationStatus::Rejected], true))

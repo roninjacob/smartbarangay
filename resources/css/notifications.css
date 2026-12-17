@@ -95,3 +95,6 @@
     .sb-app .notification-preview.show, .nf-live-banner, .notification-preview.show .nf-menu-list li, .nf-list > li, .nf-dot::after { animation: none; }
     .nf-item:hover, .sb-app .nf-menu-item:hover .nf-icon, .nf-item:hover .nf-icon { transform: none; }
 }
+
+/* "Will you come?" answered straight from the notice. */
+.sb-ask { display: flex; flex-wrap: wrap; gap: 10px; }

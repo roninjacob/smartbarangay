@@ -25,6 +25,7 @@ return [
         'Daily work' => [
             ['label' => 'Dashboard', 'icon' => 'dashboard', 'route' => 'admin.home'],
             ['label' => 'Requests', 'icon' => 'document', 'route' => 'admin.reservations.index', 'active' => 'admin.reservations.*'],
+            ['label' => 'Print today', 'icon' => 'print', 'route' => 'admin.print-queue.index', 'active' => 'admin.print-queue.*'],
             ['label' => 'Schedules', 'icon' => 'calendar', 'route' => 'admin.schedules.calendar', 'active' => 'admin.schedules.*'],
             ['label' => 'Residents', 'icon' => 'users', 'route' => 'admin.users.index', 'active' => 'admin.users.*'],
             ['label' => 'Messages', 'icon' => 'mail', 'route' => 'admin.messages.index', 'active' => 'admin.messages.*', 'live' => 'messages'],

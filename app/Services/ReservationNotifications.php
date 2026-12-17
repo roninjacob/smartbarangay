@@ -10,6 +10,7 @@ use App\Models\ReservationCancellationRequest;
 use App\Models\ReservationPayment;
 use App\Models\ReservationStatusHistory;
 use App\Models\User;
+use App\Support\PickupWording;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -31,16 +32,21 @@ class ReservationNotifications
 
     public const RESIDENT_CHECKED_IN = 'resident.checked_in';
 
+    public const RESIDENT_REOPENED = 'resident.request_reopened';
+
     /** Resident notices about the progress of one request; a newer one replaces an older one that was never seen. */
-    private const PROGRESS = ['resident.ready_for_pickup', 'resident.request_rejected', 'resident.request_cancelled', 'resident.cancellation_review'];
+    private const PROGRESS = ['resident.ready_for_pickup', self::RESIDENT_REOPENED, 'resident.request_rejected', 'resident.request_cancelled', 'resident.cancellation_review'];
+
+    /** Notices about a visit that no longer happens once the request is finished. */
+    private const VISIT = [ScheduleChangeNotices::TYPE, PickupPlans::DAY_CLOSED_TYPE, ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER];
 
     public function __construct(private readonly NotificationStore $store, private readonly ResidentEmails $emails) {}
 
     public static function typesFor(User $user): array
     {
         return $user->role === UserRole::Admin
-            ? ['admin.new_reservation', 'admin.resident_cancelled', 'admin.cancellation_requested']
-            : [...array_map(fn ($definition) => 'resident.'.$definition[0], array_values(self::TYPES)), 'resident.cancellation_review', self::RESIDENT_CHECKED_IN,
+            ? ['admin.new_reservation', 'admin.resident_cancelled', 'admin.cancellation_requested', PickupPlans::ADMIN_TYPE]
+            : [...array_map(fn ($definition) => 'resident.'.$definition[0], array_values(self::TYPES)), 'resident.cancellation_review', self::RESIDENT_CHECKED_IN, self::RESIDENT_REOPENED, PickupPlans::DAY_CLOSED_TYPE,
                 ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER, ScheduledNotifications::RESIDENT_PICKUP_REMINDER, ScheduleChangeNotices::TYPE];
     }
 
@@ -80,8 +86,8 @@ class ReservationNotifications
             : ($officeCancelled ? 'Your '.$request.' was cancelled by the barangay office. Reason: '.$source->resident_message.' You can submit a new request if you still need it.' : match ($event) {
                 'submitted' => 'Your '.$request.' was submitted successfully. You can track its progress from My Reservations.',
                 'under_review' => 'Your '.$request.' is now being reviewed.',
-                'approved' => 'Your '.$request.' has been approved. Open your request to view the latest details.',
-                'ready_for_pickup' => 'Your '.$request.' is ready. Visit the Barangay Calayo hall with your QR ticket to pay any fee and get your certificate.',
+                'approved' => 'Your '.$request.' is approved. Your document is being prepared.',
+                'ready_for_pickup' => str_replace('Your request', 'Your '.$request, PickupWording::ready($reservation)),
                 'payment' => 'Your payment of ₱'.$source->amount.' for request #'.$reservation->id.' has been recorded.',
                 'completed' => 'Your '.$request.' has been completed.',
                 'rejected' => 'Your '.$request.' was not approved.'.(filled($source->resident_message) ? ' Reason: '.$source->resident_message : ' Open your request for the available details.'),
@@ -100,9 +106,9 @@ class ReservationNotifications
         $created = $this->store->put($reservation->user, $key, 'resident.'.$type, $category, $title, $message, $context,
             important: $ended || $approvedCancellation || $event === 'ready_for_pickup');
         if ($created) {
-            // A finished request also needs no reminder that its day was closed.
+            // A finished request also needs no question or notice about its visit.
             $finished = in_array($event, ['completed', 'rejected', 'cancelled'], true);
-            $this->store->supersede($reservation->user, $finished ? [...self::PROGRESS, ScheduleChangeNotices::TYPE] : self::PROGRESS, $key, $reservation->id);
+            $this->store->supersede($reservation->user, $finished ? [...self::PROGRESS, ...self::VISIT] : self::PROGRESS, $key, $reservation->id);
             match (true) {
                 $event === 'ready_for_pickup' => $this->emails->readyForPickup($reservation),
                 $event === 'completed' => $this->emails->completed($reservation),
@@ -149,12 +155,28 @@ class ReservationNotifications
         ], important: true);
         if ($created) {
             foreach ($reservations as $reservation) {
-                $this->store->supersede($first->user, [...self::PROGRESS, ScheduleChangeNotices::TYPE], $key, $reservation->id);
+                $this->store->supersede($first->user, [...self::PROGRESS, ...self::VISIT], $key, $reservation->id);
             }
             $this->emails->closedDay($reservations, $message);
         }
 
         return $created;
+    }
+
+    /** The office accepts a late pickup of a request it had marked as missed. */
+    public function reopened(Reservation $reservation, ReservationStatusHistory $history): void
+    {
+        if (DB::transactionLevel() < 1 || $history->reservation_id !== $reservation->id || $history->to_status !== ReservationStatus::ReadyForPickup) {
+            throw new LogicException('Reopen notifications require their authoritative transaction.');
+        }
+        $key = 'status:'.$history->id;
+        $created = $this->store->put($reservation->user, $key, self::RESIDENT_REOPENED, 'action_required', 'Request Reopened',
+            'Your request was reopened. You can pick it up. Come during office hours with your QR ticket and a valid ID ('.$reservation->service->name.' request #'.$reservation->id.').',
+            ['reservation_id' => $reservation->id, 'service_label' => $reservation->service->name], important: true);
+        if ($created) {
+            $this->store->supersede($reservation->user, self::PROGRESS, $key, $reservation->id);
+            $this->emails->reopened($reservation);
+        }
     }
 
     /** The office recorded the arrival. Confirms to the resident that the visit has started. */

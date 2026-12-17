@@ -209,3 +209,10 @@
 .rd-fields { padding: 14px 16px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius); background: var(--ds-soft); }
 .rd-fields legend { float: none; width: auto; margin: 0; padding: 0 4px; font-size: 14px; }
 .rd-fields .form-check { margin: 0; padding-block: 5px; }
+
+/* Missed pickups and "Pay first before printing" on the resident's account page. */
+.ra-missed { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; }
+.ra-missed-count { display: grid; place-items: center; width: 48px; height: 48px; flex: 0 0 48px; border-radius: 14px; background: var(--ds-tint); color: var(--ds-primary); font-size: 20px; font-weight: 800; }
+.ra-missed-count.is-some { background: var(--ds-st-pending-bg); color: var(--ds-st-pending-fg); }
+.ra-missed b { display: block; color: var(--ds-ink); }
+.ra-missed small { color: var(--ds-muted); font-size: 13px; }

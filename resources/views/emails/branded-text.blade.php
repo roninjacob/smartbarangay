@@ -21,6 +21,11 @@ Message from the barangay office:
 {!! $email->url !!}
 
 @endif
+@if($email->secondAction && $email->secondUrl)
+{!! $email->secondAction !!}:
+{!! $email->secondUrl !!}
+
+@endif
 @foreach($email->closing as $line)
 {!! $line !!}
 

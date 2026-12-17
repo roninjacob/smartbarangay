@@ -132,12 +132,14 @@ class ScheduleCalendarChanges
     }
 
     /**
-     * Cancels the bookings whose date is really closed now (an open day can override a weekly closure).
+     * Cancels the bookings whose date is really closed now (an open day can override a weekly closure). Residents who only
+     * chose that day for their pickup are asked to choose another one.
      *
      * @return array{cancelled: list<int>, kept: list<int>, notified: int}
      */
     private function cancelClosed(User $admin, Collection $bookings): array
     {
+        app(PickupPlans::class)->closeChosenDays();
         $dates = $bookings->map(fn (Reservation $booking) => $this->availability->day($booking->schedule->date));
         $reasons = $bookings->isEmpty() ? [] : $this->availability->closedDates($dates->min(), $dates->max());
 

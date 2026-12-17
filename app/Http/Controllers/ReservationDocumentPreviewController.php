@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ReservationStatus;
 use App\Enums\UserRole;
 use App\Models\Reservation;
 use App\Services\CanonicalDocumentPreview;
@@ -35,7 +36,7 @@ class ReservationDocumentPreviewController extends Controller
                 'roleLabel' => 'Resident', 'navigation' => config('navigation.resident'), 'dashboardDate' => now('Asia/Manila'),
                 'pageTitle' => 'Preview Document', 'pageHeading' => 'Preview Document', 'pageSection' => 'Reservation Details',
                 'reservation' => $record, 'artifact' => null, 'previewError' => null, 'documentRole' => $role,
-                'previewNotice' => $closed ?? 'Your certificate is ready. Collect it at the barangay office.',
+                'previewNotice' => $closed ?? ($record->status === ReservationStatus::Approved ? 'Your document is being prepared at the barangay office.' : 'Your certificate is ready. Collect it at the barangay office.'),
                 'backUrl' => route('resident.reservations.show', $record),
             ], $closed !== null ? 403 : 200)->header('Cache-Control', 'private, no-store');
         }

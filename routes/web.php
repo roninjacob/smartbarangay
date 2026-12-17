@@ -11,6 +11,8 @@ use App\Http\Controllers\Admin\DocumentTemplateController;
 use App\Http\Controllers\Admin\IotDashboardController;
 use App\Http\Controllers\Admin\IotScannerController;
 use App\Http\Controllers\Admin\MessageController as AdminMessageController;
+use App\Http\Controllers\Admin\PayFirstController;
+use App\Http\Controllers\Admin\PrintQueueController;
 use App\Http\Controllers\Admin\QrVerificationController;
 use App\Http\Controllers\Admin\RecordedEventReportController;
 use App\Http\Controllers\Admin\ReportExportController;
@@ -44,6 +46,7 @@ use App\Http\Controllers\ReservationDocumentPreviewController;
 use App\Http\Controllers\ReservationFollowupController;
 use App\Http\Controllers\Resident\EmailPreferencesController;
 use App\Http\Controllers\Resident\MessageController;
+use App\Http\Controllers\Resident\PickupPlanController;
 use App\Http\Controllers\Resident\QrTicketController;
 use App\Http\Controllers\Resident\RequestStatusController;
 use App\Http\Controllers\Resident\ReservationCancellationController;
@@ -151,6 +154,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/{reservation}/messages', [MessageController::class, 'reservation'])->whereNumber('reservation')->middleware('throttle:message-updates')->name('messages.poll');
             Route::post('/{reservation}/messages', [MessageController::class, 'storeForReservation'])->whereNumber('reservation')->middleware('throttle:message-send')->block(10, 10)->name('messages.store');
             Route::post('/{reservation}/cancel', ReservationCancellationController::class)->whereNumber('reservation')->block(10, 10)->name('cancel');
+            Route::post('/{reservation}/pickup-answer', [PickupPlanController::class, 'answer'])->whereNumber('reservation')->middleware('throttle:10,1')->block(10, 10)->name('pickup.answer');
+            Route::post('/{reservation}/pickup-day', [PickupPlanController::class, 'chooseDay'])->whereNumber('reservation')->middleware('throttle:10,1')->block(10, 10)->name('pickup.day');
             Route::post('/{reservation}/cancellation-requests', [ReservationFollowupController::class, 'requestCancellation'])->whereNumber('reservation')->middleware('throttle:6,1')->block(10, 10)->name('cancellation-requests.store');
         });
     Route::prefix('resident/qr-tickets')->name('resident.qr-tickets.')
@@ -211,6 +216,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::get('/users/{user}', [AdminUserController::class, 'show'])->whereNumber('user')->name('users.show');
         Route::patch('/users/{user}/status', [AdminUserController::class, 'updateStatus'])->whereNumber('user')->name('users.status');
+        Route::patch('/users/{user}/pay-first', [PayFirstController::class, 'update'])->whereNumber('user')->middleware('throttle:30,1')->name('users.pay-first');
         Route::patch('/users/{user}/residency', [AdminUserController::class, 'reviewResidency'])
             ->whereNumber('user')->middleware('throttle:residency-review')->name('users.residency');
         Route::get('/users/{user}/messages', [AdminMessageController::class, 'residency'])->whereNumber('user')->middleware('throttle:message-updates')->name('users.messages.poll');
@@ -232,6 +238,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/reservations/{reservation}/office-cancel', [ReservationFollowupController::class, 'officeCancel'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.office-cancel.store');
         Route::post('/reservations/{reservation}/close-without-release', [ReservationFollowupController::class, 'closeWithoutRelease'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.close-without-release.store');
         Route::get('/reservations/{reservation}/certificate/print', [ReservationDocumentController::class, 'print'])->whereNumber('reservation')->name('reservations.document.print');
+        Route::post('/reservations/{reservation}/certificate/print', [ReservationDocumentController::class, 'printNow'])->whereNumber('reservation')->middleware('throttle:30,1')->name('reservations.document.print-now');
+        Route::post('/reservations/{reservation}/reopen', [ReservationFollowupController::class, 'reopen'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.reopen.store');
+        Route::get('/print-queue', [PrintQueueController::class, 'index'])->name('print-queue.index');
+        Route::post('/print-queue/print', [PrintQueueController::class, 'print'])->middleware('throttle:10,1')->name('print-queue.print');
+        Route::post('/print-queue/ready', [PrintQueueController::class, 'ready'])->middleware('throttle:10,1')->name('print-queue.ready');
         Route::get('/certificates/print/{token}', [CertificatePrintController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->name('certificates.print.show');
         Route::get('/certificates/print/{token}/pdf', [CertificatePrintController::class, 'pdf'])->where('token', '[A-Za-z0-9]{40}')->name('certificates.print.pdf');
         Route::post('/reservations/{reservation}/generated-document', [GeneratedReservationDocumentController::class, 'store'])->whereNumber('reservation')->middleware('throttle:6,1')->name('reservations.generated.store');

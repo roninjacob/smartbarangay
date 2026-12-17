@@ -85,6 +85,9 @@ class DocumentSystemFields
     /** Labels of the officials' names a request prints but Settings has not set yet. */
     public function missingOfficials(array $usedNames): array
     {
+        if (array_intersect(array_keys(BarangaySetting::OFFICIALS), $usedNames) === []) {
+            return [];
+        }
         $names = BarangaySetting::officialNames();
 
         return collect(BarangaySetting::OFFICIALS)->filter(fn ($label, $key) => in_array($key, $usedNames, true) && $names[$key] === null)

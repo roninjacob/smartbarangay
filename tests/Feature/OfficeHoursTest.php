@@ -661,7 +661,9 @@ class OfficeHoursTest extends TestCase
         $odd = $this->booking($this->slot('2026-12-11', '09:30:00', '10:30:00', 5, Schedule::SOURCE_OFFICE_HOURS), ReservationStatus::Approved);
 
         app(ScheduledNotifications::class)->residentReminders(CarbonImmutable::now('Asia/Manila'));
-        $this->assertSame('Reminder: your Clearance appointment is tomorrow, December 11, 2026, Afternoon, 1:00 PM – 5:00 PM. Your document is still being prepared. You will be notified when it is ready for pickup.',
+        // 08D-4A: the reminder of a booking made 24 hours or more before also asks whether the resident will come.
+        // The 9:30 AM one was booked less than 24 hours before, so it counts as confirmed and is not asked.
+        $this->assertSame('Reminder: your Clearance appointment is tomorrow, December 11, 2026, Afternoon, 1:00 PM – 5:00 PM. Your document is still being prepared. You will be notified when it is ready for pickup. Will you come?',
             $session->user->notifications()->sole()->data['message']);
         $this->assertSame('Reminder: your Clearance appointment is tomorrow, December 11, 2026 at 9:30 AM. Your document is still being prepared. You will be notified when it is ready for pickup.',
             $odd->user->notifications()->sole()->data['message']);

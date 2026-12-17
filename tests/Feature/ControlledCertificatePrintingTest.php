@@ -7,7 +7,6 @@ use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
-use App\Services\GeneratedReservationDocuments;
 use App\Services\QrTicketIssuer;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -255,15 +254,14 @@ class ControlledCertificatePrintingTest extends TestCase
 
     public function test_lightweight_row_hint_never_bypasses_authoritative_integrity_checks(): void
     {
-        // The service list shows Approved requests only, where printing is never allowed.
+        // 08D-4A: an Approved certificate may be printed, so the list links to it. The print itself still checks the file.
         $reservation = $this->fixture('approved', false);
         $this->saved($reservation);
         // Real retrieval still verifies bytes, but a list should only inspect existence and size.
         Storage::disk('local')->put($reservation->fresh()->document->stored_path, str_repeat('x', $reservation->document->file_size));
         $response = $this->get(route('admin.services.certificates.index', $reservation->service))->assertOk();
         $response->assertSee(route('admin.reservations.generated.show', $reservation), false)
-            ->assertDontSee(route('admin.reservations.document.print', $reservation), false)
-            ->assertSee(GeneratedReservationDocuments::READY_REQUIRED);
+            ->assertSee(route('admin.reservations.document.print', $reservation), false);
         $this->recordCheckIn($reservation);
         $this->get(route('admin.reservations.document.print', $reservation))->assertNotFound();
         $this->get(route('admin.reservations.show', $reservation))->assertOk()

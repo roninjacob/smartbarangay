@@ -237,6 +237,7 @@ class ReservationReportsTest extends TestCase
         $queries = DB::getQueryLog();
         DB::disableQueryLog();
         // Prompt 03g: the admin nav badges add two fixed COUNT queries (requests and residents waiting for review).
+        // 08D-4A: the figures of "What happened in this period" are one query together.
         $this->assertLessThanOrEqual(14, count($queries));
         foreach ($queries as $query) {
             $this->assertMatchesRegularExpression('/^select /i', $query['query']);

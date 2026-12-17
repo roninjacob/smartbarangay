@@ -37,6 +37,7 @@ class ActivityEntryPresenter
         'created' => 'Sessions created', 'updated' => 'Sessions updated', 'deactivated' => 'Sessions turned off', 'skipped' => 'Sessions skipped', 'turned_off' => 'Sessions turned off', 'residents_notified' => 'Residents notified',
         'bookings_cancelled' => 'Bookings cancelled', 'cancelled_requests' => 'Cancelled requests', 'kept_requests' => 'Requests left for the office',
         'removed' => 'Accounts removed', 'kept' => 'Accounts kept', 'sessions_ended' => 'Signed out everywhere',
+        'pickup_day' => 'Pickup day', 'pay_first' => 'Pay first before printing', 'note' => 'Note', 'again' => 'Printed before',
         'office_hours' => 'Office hours', 'locked_days' => 'Booked days that kept their times', 'old_times' => 'Booked sessions that kept their times'];
 
     public static function make(object $row): array
@@ -163,6 +164,12 @@ class ActivityEntryPresenter
         return null;
     }
 
+    /** "December 22, 2026" from a Y-m-d value. */
+    private function day(mixed $date): string
+    {
+        return is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? CarbonImmutable::parse($date)->format('F j, Y') : 'another day';
+    }
+
     /** The schedules calendar on the session's day, or the calendar itself when the entry has no usable date. */
     private function calendarDay(mixed $date): string
     {
@@ -192,6 +199,11 @@ class ActivityEntryPresenter
             ActivityEvents::EMAIL_VERIFIED => $actor.' verified their email address.',
             ActivityEvents::CSV_EXPORTED => 'Downloaded the '.(self::REPORTS[$new['report'] ?? ''] ?? 'report').' CSV ('.number_format((int) ($new['rows'] ?? 0)).' '.((int) ($new['rows'] ?? 0) === 1 ? 'row' : 'rows').').',
             ActivityEvents::CERTIFICATE_DOWNLOADED => 'Downloaded the final certificate PDF for '.$request.'.',
+            ActivityEvents::CERTIFICATE_PRINTED => (($new['again'] ?? false) ? 'Opened the certificate again for printing: ' : 'Printed the certificate for ').$request.'.',
+            ActivityEvents::CERTIFICATE_VOIDED => 'The certificate for '.$request.' is void and was not released'.(isset($new['reason']) ? ': '.lcfirst($this->text($new['reason'])).'.' : '.'),
+            ActivityEvents::PICKUP_DAY_CHANGED => ($row->subject_name ?? 'The resident').' will pick up '.$request.' on '.$this->day($new['pickup_day'] ?? null).' (changed from '.$this->day($old['pickup_day'] ?? null).').',
+            ActivityEvents::PAY_FIRST_CHANGED => 'Pay first before printing was turned '.(($new['pay_first'] ?? false) ? 'on' : 'off').' for '.($row->subject_name ?? 'a resident').'.',
+            ActivityEvents::REQUEST_REOPENED => $request.' was reopened after a missed pickup. It is Ready for Pickup again.',
             ActivityEvents::CERTIFICATE_GENERATED => 'Generated the final certificate for '.$request.'.',
             ActivityEvents::REQUEST_SUBMITTED => ($row->subject_name ?? 'A resident').' submitted '.($row->service_name ? 'a '.$row->service_name.' request' : 'a request').'.',
             ActivityEvents::STATUS_CHANGED => $request.': '.$this->reservationStatus($row->from_status, 'New').' → '.$this->reservationStatus($row->to_status, 'Unknown').'.',
@@ -253,7 +265,7 @@ class ActivityEntryPresenter
     /** @return list<array{field: string, old: ?string, new: ?string}> */
     private function details(object $row, string $event, array $old, array $new): array
     {
-        if ($event === ActivityEvents::STATUS_CHANGED) {
+        if (in_array($event, [ActivityEvents::STATUS_CHANGED, ActivityEvents::REQUEST_REOPENED], true)) {
             return [['field' => 'Status', 'old' => $this->reservationStatus($row->from_status, 'New'), 'new' => $this->reservationStatus($row->to_status, 'Unknown')]];
         }
         if ($event === ActivityEvents::RESIDENCY_REVIEWED) {

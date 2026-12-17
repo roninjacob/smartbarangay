@@ -9,6 +9,7 @@ use App\Models\Reservation;
 use App\Models\ResidencyReview;
 use App\Models\User;
 use App\Support\EmailContent;
+use App\Support\PickupWording;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -25,6 +26,8 @@ use Throwable;
 class ResidentEmails
 {
     public const QUEUE = 'emails';
+
+    private const REMINDER_REASON = 'You received this reminder because you booked an appointment with Barangay Calayo.';
 
     /** At most one office-message email per conversation in this many minutes. */
     public const MESSAGE_COLLAPSE_MINUTES = 15;
@@ -68,18 +71,45 @@ class ResidentEmails
     public function readyForPickup(Reservation $reservation): void
     {
         $this->send($reservation->user, new EmailContent('Your '.$reservation->service->name.' is ready for pickup', $this->hello($reservation->user),
-            ['Your document is ready. Please come to the Barangay Calayo hall on your appointment.'],
+            [PickupWording::ready($reservation)],
             $this->facts($reservation), action: 'Open my request', url: $this->requestUrl($reservation),
-            closing: ['Bring your QR ticket and a valid ID. Any fee is paid at the barangay hall.']));
+            closing: ['Any fee is paid at the barangay hall.']));
     }
 
-    public function appointmentTomorrow(Reservation $reservation, bool $ready): void
+    /** With $ask the email also asks whether the resident will come; both buttons open the question on the request page. */
+    public function appointmentTomorrow(Reservation $reservation, bool $ready, bool $ask = false): void
     {
+        $answer = fn (string $answer) => route('resident.reservations.show', ['reservation' => $reservation->id, 'coming' => $answer]).'#pickup-plan';
         $this->send($reservation->user, new EmailContent('Reminder: your barangay appointment is tomorrow', $this->hello($reservation->user),
             [$ready ? 'Your document is ready and your appointment is tomorrow. Bring your QR ticket and a valid ID.'
                 : 'Your appointment is tomorrow, but your document is still being prepared. Please wait for the Ready for Pickup notice before you visit.'],
-            $this->facts($reservation), action: 'Open my request', url: $this->requestUrl($reservation),
-            reason: 'You received this reminder because you booked an appointment with Barangay Calayo.', optional: true));
+            $this->facts($reservation), action: $ask ? 'I\'ll be there' : 'Open my request', url: $ask ? $answer('yes') : $this->requestUrl($reservation),
+            closing: $ask ? ['Will you come? Please tell us, so we can print your document in time.'] : [],
+            reason: self::REMINDER_REASON, optional: true,
+            secondAction: $ask ? 'I can\'t make it' : null, secondUrl: $ask ? $answer('no') : null));
+    }
+
+    /** The day before the other day the resident chose. */
+    public function pickupDayTomorrow(Reservation $reservation, bool $ready): void
+    {
+        $this->send($reservation->user, new EmailContent('Reminder: your pickup day is tomorrow', $this->hello($reservation->user),
+            [$ready ? 'You told us you will pick up your document tomorrow. Bring your QR ticket and a valid ID.'
+                : 'You told us you will pick up your document tomorrow, but it is still being prepared. Please wait for the Ready for Pickup notice before you visit.'],
+            $this->facts($reservation), action: 'Open my request', url: $this->requestUrl($reservation), reason: self::REMINDER_REASON, optional: true));
+    }
+
+    public function pickupDayClosed(Reservation $reservation): void
+    {
+        $this->send($reservation->user, new EmailContent('Please choose another pickup day', $this->hello($reservation->user),
+            ['The barangay office is closed on '.$reservation->expected_date->format('l, F j, Y').', the day you chose to pick up your document. Please choose another day.'],
+            ['Document' => $reservation->service->name, 'Request' => '#'.$reservation->id], action: 'Choose another day', url: $this->requestUrl($reservation).'#pickup-plan'));
+    }
+
+    public function reopened(Reservation $reservation): void
+    {
+        $this->send($reservation->user, new EmailContent('Your '.$reservation->service->name.' request was reopened', $this->hello($reservation->user),
+            ['Your request was reopened. You can pick it up.', 'Come during office hours with your QR ticket and a valid ID.'],
+            ['Document' => $reservation->service->name, 'Request' => '#'.$reservation->id], action: 'Open my request', url: $this->requestUrl($reservation)));
     }
 
     public function completed(Reservation $reservation): void
@@ -161,6 +191,11 @@ class ResidentEmails
     /** @return array<string, string> */
     private function facts(Reservation $reservation): array
     {
+        if ($reservation->hasOtherPickupDay()) {
+            return ['Document' => $reservation->service->name, 'Request' => '#'.$reservation->id,
+                'Pickup day' => $reservation->expected_date->format('l, F j, Y')];
+        }
+
         return ['Document' => $reservation->service->name, 'Request' => '#'.$reservation->id,
             'Date' => $reservation->appointment->date->format('l, F j, Y'), 'Time' => $reservation->appointment_time_range];
     }

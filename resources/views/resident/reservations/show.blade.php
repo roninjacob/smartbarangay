@@ -36,7 +36,6 @@
             <strong>What this means</strong>
             <p>{{ $details->meaning() }}</p>
             @if($residentMessage)<p class="rr-office-message"><strong>Message from the office:</strong> {{ $residentMessage }}</p>@endif
-            @if($status === \App\Enums\ReservationStatus::ReadyForPickup)<p>Review the payment details below before visiting. Follow the office collection instructions.</p>@endif
         </div>
     </div>
     @if($action)
@@ -46,6 +45,9 @@
         </div>
     @endif
 </section>
+
+@if($details->payFirstNote())<p class="rr-pay-first" role="status" data-pay-first><span class="rr-pay-first-icon" aria-hidden="true"><x-app-icon name="cash"/></span><span>{{ $details->payFirstNote() }}</span></p>@endif
+@include('resident.reservations.pickup-plan')
 
 <div class="rr-detail-grid">
     <div class="rr-detail-main">
