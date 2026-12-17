@@ -554,6 +554,8 @@
     gap: 8px;
     margin-bottom: 8px;
 }
+.admin-cal-slot-lock { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 8px 10px; border-radius: var(--ds-radius-sm); background: var(--ds-accent-tint); color: var(--ds-text); font-size: 13.5px; line-height: 1.45; }
+.admin-cal-slot-lock .app-icon { flex: 0 0 16px; width: 16px; height: 16px; margin-top: 2px; color: var(--ds-accent-text); }
 .admin-cal-bookings {
     margin: 0;
     padding: 0;

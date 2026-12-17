@@ -88,7 +88,7 @@ class ScheduleManagementTest extends TestCase
             $this->assertSame($active, $schedule->fresh()->is_active);
             $this->assertSame(10, $schedule->fresh()->capacity);
         }
-        $this->get('/admin/schedules')->assertOk()->assertSee('Inactive')->assertSee('Activate schedule 1');
+        $this->get('/admin/schedules')->assertOk()->assertSee('Inactive')->assertSee('Turn on schedule 1');
         $this->put('/admin/schedules/1', ['edit_revision' => app(ConfigurationAudit::class)->revision(Schedule::findOrFail(1)), 'date' => '2026-10-21', 'start_time' => '13:00', 'end_time' => '14:30', 'capacity' => 20, 'is_active' => true])
             ->assertRedirect('/admin/schedules');
         $this->assertDatabaseHas('schedules', ['id' => 1, 'start_time' => '13:00:00', 'end_time' => '14:30:00', 'capacity' => 20, 'is_active' => false]);
@@ -138,7 +138,7 @@ class ScheduleManagementTest extends TestCase
         $schedule = $this->schedule();
         $reservation = Reservation::create(['user_id' => $this->user(UserRole::Resident)->id, 'service_id' => $service->id, 'schedule_id' => $schedule->id]);
         $before = $reservation->fresh()->getRawOriginal();
-        $this->actingAs($this->user())->get('/admin/schedules')->assertOk()->assertSee('Has reservation history')
+        $this->actingAs($this->user())->get('/admin/schedules')->assertOk()->assertSee('1 resident is booked.')
             ->assertDontSee('data-bs-target="#delete-schedule-1"', false);
         $this->delete('/admin/schedules/1')->assertRedirect('/admin/schedules')->assertSessionHasErrors('schedule');
         $this->patch('/admin/schedules/1/status', ['is_active' => false])->assertRedirect('/admin/schedules');
@@ -204,7 +204,7 @@ class ScheduleManagementTest extends TestCase
         $this->actingAs($this->user())->get('/admin/schedules')->assertOk()
             ->assertViewHas('schedules', fn ($rows) => $rows->pluck('id')->all() === [$future->id]);
         $this->get('/admin/schedules?view=past')->assertOk()->assertSee('Past appointments, preserved')
-            ->assertSee('booking closed')->assertDontSee('Activate schedule 1')
+            ->assertSee('booking closed')->assertDontSee('Turn on schedule 1')
             ->assertViewHas('schedules', fn ($rows) => $rows->pluck('id')->all() === [$past->id]);
         $this->patch('/admin/schedules/1/status', ['is_active' => true])->assertSessionHasErrors('is_active');
         $this->assertSame($before, $past->fresh()->getRawOriginal());

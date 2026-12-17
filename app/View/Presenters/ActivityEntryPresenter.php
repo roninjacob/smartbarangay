@@ -31,7 +31,7 @@ class ActivityEntryPresenter
         'reason' => 'Reason', 'weekday' => 'Weekday', 'session' => 'Session', 'booking_closes' => 'Booking for today closes', 'key' => 'Setting', 'value' => 'Value',
         'residency_status' => 'Residency', 'fields' => 'Layout fields', 'identifier' => 'Email typed', 'remembered' => 'Remembered device',
         'report' => 'Report', 'rows' => 'Rows', 'filters' => 'Filters', 'reservation' => 'Request',
-        'created' => 'Sessions created', 'updated' => 'Sessions updated', 'deactivated' => 'Sessions turned off', 'skipped' => 'Sessions skipped', 'turned_off' => 'Booked sessions turned off', 'residents_notified' => 'Residents notified',
+        'created' => 'Sessions created', 'updated' => 'Sessions updated', 'deactivated' => 'Sessions turned off', 'skipped' => 'Sessions skipped', 'turned_off' => 'Sessions turned off', 'residents_notified' => 'Residents notified',
         'removed' => 'Accounts removed', 'kept' => 'Accounts kept', 'sessions_ended' => 'Signed out everywhere',
         'office_hours' => 'Office hours', 'locked_days' => 'Booked days that kept their times', 'old_times' => 'Booked sessions that kept their times'];
 

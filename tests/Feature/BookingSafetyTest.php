@@ -338,33 +338,40 @@ class BookingSafetyTest extends TestCase
             ->assertDontSee('This is an early visit.')->assertDontSee('This is a late visit.')->assertSee('Confirm Check-in');
     }
 
-    // 5. Schedule deactivation warning
+    // 5. A booked session stays on
 
-    public function test_deactivating_a_schedule_with_bookings_requires_confirmation_and_keeps_them(): void
+    public function test_a_session_with_active_bookings_cannot_be_turned_off(): void
     {
         $schedule = $this->schedule('2026-10-30');
         $booked = $this->reservation('approved', $schedule);
-        $this->reservation('pending', $schedule, owner: User::factory()->residencyApproved()->create(['role' => UserRole::Resident, 'is_active' => true]));
-        $this->actingAs($this->admin)->get(route('admin.schedules.index'))->assertOk()->assertSee('Keep 2 active bookings and deactivate');
+        $other = $this->reservation('pending', $schedule, owner: User::factory()->residencyApproved()->create(['role' => UserRole::Resident, 'is_active' => true]));
+        $message = "2 residents are booked. This session can't be turned off. For an emergency, use 'Close this day' (residents will be notified).";
+        $this->assertMatchesRegularExpression('/aria-label="Turn off schedule '.$schedule->id.'"\s+disabled aria-describedby="slot-lock-'.$schedule->id.'"/',
+            $this->actingAs($this->admin)->get(route('admin.schedules.index'))->assertOk()->assertSee($message)->getContent());
 
-        $this->patch(route('admin.schedules.status', $schedule), ['is_active' => '0'])
-            ->assertSessionHasErrors(['confirm_deactivate' => 'This schedule has 2 active bookings. Tick the confirmation to deactivate it; existing bookings are kept.']);
+        // Forced, also with the old confirmation field.
+        foreach ([[], ['confirm_deactivate' => '1']] as $extra) {
+            $this->patch(route('admin.schedules.status', $schedule), ['is_active' => '0', ...$extra])->assertSessionHasErrors(['is_active' => $message]);
+        }
         $this->assertTrue($schedule->fresh()->is_active);
+        $this->assertSame([0, 0], [DB::table('notifications')->count(), DB::table('audit_logs')->where('target_id', $schedule->id)->where('target_type', 'like', '%chedule%')->count()]);
 
-        $this->patch(route('admin.schedules.status', $schedule), ['is_active' => '0', 'confirm_deactivate' => '1'])
-            ->assertSessionHasNoErrors()->assertSessionHas('status', 'Schedule deactivated. 2 existing booking(s) are kept; contact those residents if needed. 2 residents were notified.');
+        // One left: singular. None left: it can be turned off.
+        $other->forceFill(['status' => ReservationStatus::Cancelled])->save();
+        $this->patch(route('admin.schedules.status', $schedule), ['is_active' => '0'])
+            ->assertSessionHasErrors(['is_active' => "1 resident is booked. This session can't be turned off. For an emergency, use 'Close this day' (residents will be notified)."]);
+        $booked->forceFill(['status' => ReservationStatus::Cancelled])->save();
+        $this->patch(route('admin.schedules.status', $schedule), ['is_active' => '0'])->assertSessionHasNoErrors();
         $this->assertFalse($schedule->fresh()->is_active);
-        $this->assertSame(ReservationStatus::Approved, $booked->fresh()->status);
-        $this->assertSame(2, $schedule->reservations()->count());
     }
 
-    public function test_deactivating_a_schedule_without_bookings_works_as_before(): void
+    public function test_turning_off_a_session_without_active_bookings_works_as_before(): void
     {
         $schedule = $this->schedule('2026-10-30');
         $this->reservation('cancelled', $schedule);
-        $this->actingAs($this->admin)->get(route('admin.schedules.index'))->assertOk()->assertDontSee('confirm_deactivate', false);
+        $this->actingAs($this->admin)->get(route('admin.schedules.index'))->assertOk()->assertDontSee('data-slot-lock', false)->assertDontSee(' disabled aria-describedby="slot-lock', false);
         $this->patch(route('admin.schedules.status', $schedule), ['is_active' => '0'])
-            ->assertSessionHasNoErrors()->assertSessionHas('status', 'Schedule deactivated. Existing records are preserved.');
+            ->assertSessionHasNoErrors()->assertSessionHas('status', 'Session turned off. Residents can no longer choose it.');
         $this->assertFalse($schedule->fresh()->is_active);
     }
 

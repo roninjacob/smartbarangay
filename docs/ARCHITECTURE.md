@@ -107,7 +107,7 @@ and change nothing; the controller builds them and passes them to the view.
 | `ReservationDetailPresenter` | `admin/reservations/show` | header meta, the one main action per status or pickup step, pickup checklist steps, icon and colour of each activity entry, which "More actions" are shown |
 | `ScheduleCalendarPresenter` | `admin/schedules/calendar` | day links, status text, places left, fill bar, the four month totals, phone agenda |
 | `SameDayBookingPresenter` | `admin/schedules/partials/same-day-booking` | the choices, typed values after a failed save and the closing time per session |
-| `OfficeHoursImpactPresenter` | `admin/schedules/partials/office-hours-impact` | the words of the confirm dialog before office hours are saved: new times, booked days that keep theirs, sessions turned off |
+| `OfficeHoursImpactPresenter` | `admin/schedules/partials/office-hours-impact` | the words of the confirm dialog before office hours are saved: new times, booked sessions that stay on |
 | `OfficeHoursFormPresenter` | `admin/schedules/partials/office-hours` | form values after a failed save (old input first) |
 | `ResidentDetailPresenter` | `admin/users/show` | sitio and contact lines with their fallbacks |
 | `ResidentHomePresenter` | `dashboards/resident` | Filipino greeting, newest request progress, next appointment, whether a new request is allowed |
@@ -424,15 +424,20 @@ entry is needed. Event keys make a repeated run safe.
   closes in less than an hour. It never affects another day. Minutes longer than a session are refused on save; a shorter hand-made slot simply
   closes when it starts.
 - `App\Services\OfficeHoursSessions` turns office hours into `schedules` rows with `source = office_hours`,
-  from today through the last bookable date. Closed dates, dates that already have a slot with no source
-  (made by hand or with "Open this day") and sessions that already started are skipped. `save()` (admin
-  card, `SaveOfficeHoursRequest`) also reconciles future sessions: without any request they are updated or
-  removed; with requests they keep their times and their capacity never drops below active bookings.
+  from today through the last bookable date. Dates that already have a slot with no source (made by hand, with
+  "Open this day", or moved to another date or time with Edit) and sessions that already started are skipped, and
+  nothing is added on a closed date. `save()` (admin card, `SaveOfficeHoursRequest`) also reconciles future sessions,
+  on closed dates too so that a reopened day has the right hours: without any request they are updated or removed;
+  with requests they keep their times and their capacity never drops below active bookings. A session the office no
+  longer offers stays on when it has active bookings, and is turned off when it has only finished or cancelled
+  requests; it opens again when the office offers it again. Requests are counted with a locking read.
+- A session with active bookings is never turned off: `ScheduleController::updateStatus()` refuses it under the lock and
+  both pages disable the button (`Schedule::bookedLockMessage()`). "Close this day" is the way to stop a booked day.
   `fill()` only adds missing sessions, so per-day capacity edits and turned-off sessions survive it.
 - Before saving, `office-hours-impact.js` asks `PUT admin/schedules/office-hours/impact` (same Form Request, changes nothing).
   `OfficeHoursSessions::impact()` walks the same days as `sync()` (`managedDays()`), so the dialog and the save agree. No booked
   session affected: 204 and no question. Without JavaScript the form saves directly.
-- `OfficeHour::isSpecialTime()` marks a session on other times than the office hours ("Special hours on this day", resident
+- `OfficeHour::isSpecialTime()` marks a session the office hours do not offer on that weekday ("Special hours on this day", resident
   step 3 and the admin day panel). `keptTimes` in `ScheduleCalendar::month()` puts the lock on booked days that kept their times.
   The run's audit row has the old and new office hours in one line and `locked_days`.
 - `smartbarangay:sync-office-hours` runs `fill()` daily at 00:30 Asia/Manila (`routes/console.php`,
@@ -589,9 +594,9 @@ mockup's single-path icons). Components never query.
   pauses it). Live notifications use the same toast (`showToast()` from `notification-live.js`).
 - Confirm dialog: `confirm-dialog.js` stops a `data-confirm` form, opens the dialog, and submits the same form
   on Confirm. `data-confirm-from="#select"` takes the texts from the chosen option (residency decisions). A hidden field with `data-confirm-value` gets its value only on Confirm, so a confirmation the
-  server requires (`confirm_mark_missed`, `confirm_office_cancel`, `confirm_deactivate`) is given in the
+  server requires (`confirm_mark_missed`, `confirm_office_cancel`) is given in the
   dialog; a `<noscript>` checkbox asks for it without JavaScript. Every destructive Admin action uses it:
-  deactivate/reactivate account, close a day, turn off a session with bookings, reject, mark as missed and
+  deactivate/reactivate account, close a day, reject, mark as missed and
   cancel by office. Bootstrap modals (ready for pickup, cancellation, requirement removal, attention popup)
   use the same tokens.
 - Steppers (`.ui-stepper`, `stepper.js` with `stepper-helpers.js`): −/+ buttons beside a number input, clamped

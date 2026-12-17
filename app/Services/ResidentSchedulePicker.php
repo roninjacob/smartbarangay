@@ -118,14 +118,16 @@ class ResidentSchedulePicker
      */
     private function sessions(string $date, array $slots, ?int $chosenId, SameDayBooking $booking, CarbonImmutable $now): array
     {
-        return array_map(function (array $slot) use ($date, $chosenId, $booking, $now) {
+        $weekday = CarbonImmutable::parse($date)->dayOfWeek;
+
+        return array_map(function (array $slot) use ($date, $weekday, $chosenId, $booking, $now) {
             $status = AvailabilityStatus::from($slot['status']);
             $places = $slot['remaining'].' '.($slot['remaining'] === 1 ? 'place' : 'places').' left';
 
             return [
                 'id' => $slot['id'], 'status' => $slot['status'], 'bookable' => $status->isBookable(),
                 'session' => OfficeHour::sessionNameFor($slot['start_time'], $slot['end_time']),
-                'specialHours' => OfficeHour::isSpecialTime($slot['start_time'], $slot['end_time']) ? OfficeHour::SPECIAL_HOURS_LABEL : null,
+                'specialHours' => OfficeHour::isSpecialTime($weekday, $slot['start_time'], $slot['end_time']) ? OfficeHour::SPECIAL_HOURS_LABEL : null,
                 'time' => Schedule::formatRange($slot['start_time'], $slot['end_time']),
                 'label' => Schedule::labelFor($slot['start_time'], $slot['end_time']),
                 'note' => match ($status) {

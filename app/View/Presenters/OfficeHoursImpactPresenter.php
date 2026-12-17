@@ -2,18 +2,19 @@
 
 namespace App\View\Presenters;
 
+use App\Models\OfficeHour;
 use App\Services\OfficeHoursSessions;
 
 /** The words of the office hours confirm dialog, from OfficeHoursSessions::impact(). It runs no queries. */
 final class OfficeHoursImpactPresenter
 {
-    /** @param  array{times: list<array>, locked: list<array>, turnedOff: list<array>}  $impact  {@see OfficeHoursSessions::impact()} */
+    /** @param  array{times: list<array>, locked: list<array>}  $impact  {@see OfficeHoursSessions::impact()} */
     public function __construct(private readonly array $impact) {}
 
     /** Nothing booked is affected, so the office hours are saved without a question. */
     public function isEmpty(): bool
     {
-        return $this->impact['locked'] === [] && $this->impact['turnedOff'] === [];
+        return $this->impact['locked'] === [];
     }
 
     public function title(): string
@@ -25,8 +26,12 @@ final class OfficeHoursImpactPresenter
     {
         $days = $this->lockedDays();
 
-        return $days === 0 ? 'Some booked sessions are no longer offered.'
-            : $days.' '.($days === 1 ? 'day already has bookings and keeps its' : 'days already have bookings and keep their').' old times. Booked residents do not move.';
+        return $days.' '.($days === 1 ? 'day already has bookings and keeps its' : 'days already have bookings and keep their').' booked sessions. Residents do not move and nothing is turned off.';
+    }
+
+    public function note(): string
+    {
+        return 'These sessions show “'.OfficeHour::SPECIAL_HOURS_LABEL.'” and can still be booked. All other days will use the new office hours.';
     }
 
     public function lockedDays(): int
@@ -44,12 +49,6 @@ final class OfficeHoursImpactPresenter
     public function locked(): array
     {
         return array_map($this->row(...), $this->impact['locked']);
-    }
-
-    /** @return list<array{date: string, session: string, booked: string}> */
-    public function turnedOff(): array
-    {
-        return array_map($this->row(...), $this->impact['turnedOff']);
     }
 
     private function row(array $row): array

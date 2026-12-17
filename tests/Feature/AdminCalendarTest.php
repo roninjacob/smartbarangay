@@ -307,7 +307,9 @@ class AdminCalendarTest extends TestCase
         $this->bookMany($slot, 3);
         $this->booking($slot, ReservationStatus::Cancelled);
         $this->calendar(['date' => '2026-12-14'])->assertDontSee(route('admin.schedules.edit', $slot), false)
-            ->assertSee('data-day-capacity', false)->assertSee('Keep 3 active bookings and turn off');
+            ->assertSee('data-day-capacity', false)
+            ->assertSee("3 residents are booked. This session can't be turned off. For an emergency, use 'Close this day' (residents will be notified).")
+            ->assertSee('disabled aria-describedby="slot-lock-'.$slot->id.'"', false)->assertSee('data-day-close', false);
         $this->actingAs($this->admin)->get(route('admin.schedules.edit', ['schedule' => $slot, 'return_filters' => ['calendar' => '2026-12-14']]))->assertOk()
             ->assertSee(e(route('admin.schedules.calendar', ['month' => '2026-12', 'date' => '2026-12-14']).'#day-panel'), false);
 
@@ -319,9 +321,13 @@ class AdminCalendarTest extends TestCase
         $update(3)->assertSessionHasNoErrors()->assertRedirect(route('admin.schedules.calendar', ['month' => '2026-12', 'date' => '2026-12-14']).'#day-panel');
         $this->assertSame(3, $slot->fresh()->capacity);
 
-        $this->actingAs($this->admin)->patch(route('admin.schedules.status', $slot), ['is_active' => '0', 'confirm_deactivate' => '1', 'return_filters' => ['calendar' => '2026-12-14']])
+        $this->actingAs($this->admin)->patch(route('admin.schedules.status', $slot), ['is_active' => '0', 'return_filters' => ['calendar' => '2026-12-14']])
+            ->assertSessionHasErrors('is_active');
+        $this->assertTrue($slot->fresh()->is_active);
+        $free = $this->slot('2026-12-14', '13:00', 10);
+        $this->patch(route('admin.schedules.status', $free), ['is_active' => '0', 'return_filters' => ['calendar' => '2026-12-14']])
             ->assertRedirect(route('admin.schedules.calendar', ['month' => '2026-12', 'date' => '2026-12-14']).'#day-panel');
-        $this->assertFalse($slot->fresh()->is_active);
+        $this->assertFalse($free->fresh()->is_active);
         $this->assertSame(3, Reservation::occupyingSlot()->count());
     }
 

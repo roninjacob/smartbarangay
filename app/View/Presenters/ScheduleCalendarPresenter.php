@@ -46,6 +46,16 @@ final class ScheduleCalendarPresenter
         return $slot->hasSpecialHours() ? OfficeHour::SPECIAL_HOURS_LABEL : null;
     }
 
+    /**
+     * Why this session cannot be turned off, or null when nobody is booked or it is already off.
+     *
+     * @param  array{schedule: Schedule, booked: Collection}  $row  {@see ScheduleCalendar::daySlots()}
+     */
+    public function turnOffLock(array $row): ?string
+    {
+        return $row['schedule']->is_active && $row['booked']->isNotEmpty() ? Schedule::bookedLockMessage($row['booked']->count()) : null;
+    }
+
     /** The full spoken label of a day cell. */
     public function cellLabel(array $info): string
     {

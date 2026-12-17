@@ -208,17 +208,16 @@ class PickupFlowFixesTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.activity-log.index'))->assertSee('1 resident notified.');
     }
 
-    public function test_turning_off_a_booked_session_notifies_once(): void
+    /** A booked session can no longer be turned off; one turned off before that rule still tells its resident. */
+    public function test_a_booked_session_that_is_already_off_tells_the_resident_once(): void
     {
         $reservation = $this->request('approved', '2026-10-30');
-        $toggle = fn (string $active) => $this->actingAs($this->admin)->patch(route('admin.schedules.status', $reservation->schedule), ['is_active' => $active, 'confirm_deactivate' => '1'])->assertSessionHasNoErrors();
-        $toggle('0');
-        $toggle('1');
-        $toggle('0');
-        $this->assertSame(1, $this->resident->notifications()->where('type', ScheduleChangeNotices::TYPE)->count());
+        $reservation->schedule->update(['is_active' => false]);
         $this->actingAs($this->resident)->get(route('resident.reservations.show', $reservation))
             ->assertSee('Your appointment session on October 30, 2026 is no longer available.');
         $this->assertSame(0, $this->remind('2026-10-29 18:00:00')['tomorrow']);
+        $this->assertSame(0, $this->remind('2026-10-29 18:30:00')['tomorrow']);
+        $this->assertSame(1, $this->resident->notifications()->where('type', ScheduleChangeNotices::TYPE)->count());
     }
 
     // Step 3 ------------------------------------------------------------------------------------------------------

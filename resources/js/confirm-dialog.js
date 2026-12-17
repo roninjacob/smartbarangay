@@ -67,7 +67,7 @@ if (dialog && typeof dialog.showModal === 'function') {
             return;
         }
         if (chosen && request) {
-            // A confirmation the server requires (for example confirm_deactivate) is given here, in the dialog.
+            // A confirmation the server requires (for example confirm_mark_missed) is given here, in the dialog.
             request.form.querySelectorAll('[data-confirm-value]').forEach((field) => { field.value = field.dataset.confirmValue; });
             request.form.dataset.confirmed = '1';
             request.form.requestSubmit(request.submitter && request.form.contains(request.submitter) ? request.submitter : undefined);

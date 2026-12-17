@@ -60,26 +60,34 @@ class OfficeHour extends Model
      */
     public static function sessionNameFor(string $startTime, string $endTime): ?string
     {
-        return self::sessionTimes()[substr($startTime, 0, 5).'-'.substr($endTime, 0, 5)] ?? null;
+        return self::savedSessions()['names'][substr($startTime, 0, 5).'-'.substr($endTime, 0, 5)] ?? null;
     }
 
-    /** Whether a session runs on other times than the saved office hours; false while no office hours are saved. */
-    public static function isSpecialTime(string $startTime, string $endTime): bool
+    /**
+     * Whether the saved office hours do not offer exactly this session on this weekday: other times, or a session
+     * or day the office no longer opens. False while no office hours are saved.
+     */
+    public static function isSpecialTime(int $weekday, string $startTime, string $endTime): bool
     {
-        return self::sessionTimes() !== [] && self::sessionNameFor($startTime, $endTime) === null;
+        $offered = self::savedSessions()['offered'];
+
+        return $offered !== [] && ! isset($offered[$weekday.' '.substr($startTime, 0, 5).'-'.substr($endTime, 0, 5)]);
     }
 
-    /** @return array<string, string>  "08:00-12:00" => "Morning" */
-    private static function sessionTimes(): array
+    /** @return array{names: array<string, string>, offered: array<string, bool>}  "08:00-12:00" => "Morning", and "1 08:00-12:00" => true */
+    private static function savedSessions(): array
     {
-        $times = request()->attributes->get(self::MEMO);
-        if ($times === null) {
-            $times = self::query()->get(['session', 'start_time', 'end_time'])
-                ->mapWithKeys(fn (self $hour) => [substr($hour->start_time, 0, 5).'-'.substr($hour->end_time, 0, 5) => self::SESSIONS[$hour->session] ?? null])
-                ->filter()->all();
-            request()->attributes->set(self::MEMO, $times);
+        $saved = request()->attributes->get(self::MEMO);
+        if ($saved === null) {
+            $saved = ['names' => [], 'offered' => []];
+            foreach (self::query()->get(['weekday', 'session', 'start_time', 'end_time']) as $hour) {
+                $time = substr($hour->start_time, 0, 5).'-'.substr($hour->end_time, 0, 5);
+                $saved['names'][$time] = self::SESSIONS[$hour->session] ?? null;
+                $saved['offered'][$hour->weekday.' '.$time] = true;
+            }
+            request()->attributes->set(self::MEMO, $saved);
         }
 
-        return $times;
+        return $saved;
     }
 }

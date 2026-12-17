@@ -70,10 +70,17 @@ class Schedule extends Model
         return OfficeHour::sessionNameFor($this->start_time, $this->end_time);
     }
 
-    /** Open on other times than the current office hours, for example because people booked before the hours changed. */
+    /** Not a session the office hours offer on this weekday, for example because people booked before the hours changed. */
     public function hasSpecialHours(): bool
     {
-        return OfficeHour::isSpecialTime($this->start_time, $this->end_time);
+        return OfficeHour::isSpecialTime($this->date->dayOfWeek, $this->start_time, $this->end_time);
+    }
+
+    /** Why a session with active bookings cannot be turned off. */
+    public static function bookedLockMessage(int $booked): string
+    {
+        return $booked.' '.($booked === 1 ? 'resident is' : 'residents are')." booked. This session can't be turned off."
+            ." For an emergency, use 'Close this day' (residents will be notified).";
     }
 
     public function hasTimes(string $startTime, string $endTime): bool
@@ -214,6 +221,22 @@ class Schedule extends Model
     {
         return $query->when($from, fn ($query) => $query->whereDate('date', '>=', $from))
             ->when($to, fn ($query) => $query->whereDate('date', '<=', $to));
+    }
+
+    /**
+     * The id and status of every request on these slots. With $lock they are read with a lock, so a request
+     * committed a moment ago is counted too (a plain count could still use an older MySQL snapshot).
+     */
+    public function scopeWithRequestStatuses(Builder $query, bool $lock = false): Builder
+    {
+        return $query->with(['reservations' => fn ($reservations) => $reservations->select(['id', 'schedule_id', 'status'])
+            ->when($lock, fn ($query) => $query->lockForUpdate())]);
+    }
+
+    /** Active bookings among the requests loaded by withRequestStatuses(). */
+    public function loadedOccupancy(): int
+    {
+        return $this->reservations->whereIn('status', ReservationStatus::occupyingStatuses())->count();
     }
 
     public function scopeOnDate(Builder $query, ?string $date): Builder

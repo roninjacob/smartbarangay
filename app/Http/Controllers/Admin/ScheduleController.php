@@ -7,13 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\FilterSchedulesRequest;
 use App\Http\Requests\Admin\SaveScheduleRequest;
 use App\Http\Requests\Admin\UpdateScheduleStatusRequest;
-use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Services\AccountEligibility;
 use App\Services\ConfigurationAudit;
 use App\Services\ScheduleAvailability;
-use App\Services\ScheduleCalendarChanges;
-use App\Services\ScheduleChangeNotices;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -94,18 +91,18 @@ class ScheduleController extends Controller
                 $audit->requireRevision($locked, $request->input('edit_revision'));
                 $old = $audit->values($locked);
                 $data = $request->scheduleData();
-                if ($locked->reservations()->lockForUpdate()->first(['id'])
-                    && ($data['date'] !== $locked->date->toDateString() || $data['start_time'] !== $locked->start_time || $data['end_time'] !== $locked->end_time)) {
+                $moved = $data['date'] !== $locked->date->toDateString() || ! $locked->hasTimes($data['start_time'], $data['end_time']);
+                if ($moved && $locked->reservations()->lockForUpdate()->first(['id'])) {
                     throw ValidationException::withMessages(['date' => 'Date and time cannot be changed after a reservation is linked. Create another schedule instead.']);
                 }
                 if ($request->integer('capacity') < $locked->lockedOccupancy()) {
                     throw ValidationException::withMessages(['capacity' => 'Capacity cannot be lower than the number of occupying reservations.']);
                 }
-                if (($data['date'] !== $locked->date->toDateString() || $data['start_time'] !== $locked->start_time || $data['end_time'] !== $locked->end_time)
-                    && ! (new Schedule($data))->startsInFuture()) {
+                if ($moved && ! (new Schedule($data))->startsInFuture()) {
                     throw ValidationException::withMessages(['date' => 'Choose a future start time in Philippine time.']);
                 }
-                $locked->update($data);
+                // A session with its own date or time is made by hand now, so a later office hours change leaves it alone.
+                $locked->fill($data)->forceFill($moved ? ['source' => null] : [])->save();
                 $audit->record($request->user(), $locked, 'updated', $old, $audit->values($locked));
             });
         } catch (UniqueConstraintViolationException $exception) {
@@ -118,32 +115,24 @@ class ScheduleController extends Controller
     public function updateStatus(UpdateScheduleStatusRequest $request, Schedule $schedule): RedirectResponse
     {
         $context = $this->returnContext($request);
-        [$kept, $notified] = DB::transaction(function () use ($request, $schedule): array {
+        DB::transaction(function () use ($request, $schedule): void {
             app(AccountEligibility::class)->lock($request->user(), UserRole::Admin);
             $locked = Schedule::lockForUpdate()->findOrFail($schedule->id);
             if ($request->boolean('is_active') && ! $locked->startsInFuture()) {
-                throw ValidationException::withMessages(['is_active' => 'This slot has already started and cannot be activated. Create a new upcoming schedule instead.']);
+                throw ValidationException::withMessages(['is_active' => 'This session has already started and cannot be turned on. Add a new upcoming session instead.']);
             }
-            // Deactivating keeps existing bookings (unchanged behavior) but must be confirmed when there are any.
-            $bookings = $request->boolean('is_active') || ! $locked->is_active ? 0 : $locked->occupiedReservations()->count();
-            if ($bookings > 0 && ! $request->boolean('confirm_deactivate')) {
-                throw ValidationException::withMessages(['confirm_deactivate' => 'This schedule has '.$bookings.' active '
-                    .($bookings === 1 ? 'booking' : 'bookings').'. Tick the confirmation to deactivate it; existing bookings are kept.']);
+            // Booked residents are counted under the lock, so a booking made while the page was open is seen too.
+            if (! $request->boolean('is_active') && $locked->is_active && ($booked = $locked->lockedOccupancy()) > 0) {
+                throw ValidationException::withMessages(['is_active' => Schedule::bookedLockMessage($booked)]);
             }
             $audit = app(ConfigurationAudit::class);
             $old = $audit->values($locked);
             $locked->update(['is_active' => $request->boolean('is_active')]);
-            $availability = app(ScheduleAvailability::class);
-            $notified = $bookings > 0 && $locked->date->toDateString() >= $availability->today()->toDateString()
-                ? app(ScheduleChangeNotices::class)->notify(Reservation::onSchedules([$locked->id])->get(), $availability->closedDates($locked->date, $locked->date) !== []) : 0;
-            $audit->record($request->user(), $locked, 'updated', $old, [...$audit->values($locked), ...ScheduleCalendarChanges::notifiedValue($notified)]);
-
-            return [$bookings, $notified];
+            $audit->record($request->user(), $locked, 'updated', $old, $audit->values($locked));
         });
 
-        return redirect()->to($this->backUrl($context))->with('status', $request->boolean('is_active') ? 'Schedule activated.'
-            : ($kept > 0 ? 'Schedule deactivated. '.$kept.' existing booking(s) are kept; contact those residents if needed.'
-                .($notified > 0 ? ' '.$notified.' '.($notified === 1 ? 'resident was' : 'residents were').' notified.' : '') : 'Schedule deactivated. Existing records are preserved.'));
+        return redirect()->to($this->backUrl($context))->with('status', $request->boolean('is_active')
+            ? 'Session turned on.' : 'Session turned off. Residents can no longer choose it.');
     }
 
     public function destroy(Request $request, Schedule $schedule): RedirectResponse
@@ -166,7 +155,7 @@ class ScheduleController extends Controller
 
         return $deleted
             ? $redirect->with('status', 'Unused schedule deleted successfully.')
-            : $redirect->withErrors(['schedule' => 'This schedule is linked to an existing reservation and cannot be deleted. You can deactivate it instead.']);
+            : $redirect->withErrors(['schedule' => 'This schedule is linked to an existing reservation and cannot be deleted.']);
     }
 
     private function returnContext(Request $request): array

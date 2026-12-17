@@ -293,12 +293,6 @@ class Reservation extends Model
             ->where(fn (Builder $schedule) => $schedule->where('is_active', false)->orWhere(fn (Builder $closed) => $closed->onDates($closedDates))));
     }
 
-    /** Active requests booked on these sessions, with what a schedule-change notice needs. */
-    public function scopeOnSchedules(Builder $query, array $scheduleIds): Builder
-    {
-        return $query->occupyingSlot()->whereIn('schedule_id', $scheduleIds)->with(['schedule', 'service:id,name', 'user'])->orderBy('id');
-    }
-
     public function scopeOccupyingSlot(Builder $query): Builder
     {
         return $query->whereIn('status', array_map(fn ($status) => $status->value, ReservationStatus::occupyingStatuses()));

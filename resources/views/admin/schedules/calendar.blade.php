@@ -180,16 +180,13 @@
                 @unless($day['isPast'])
                     <div class="admin-cal-slot-actions">
                         @if($row['schedule']->is_active || ! $row['started'])
-                            @php($withBookings = $row['schedule']->is_active && $row['booked']->isNotEmpty())
-                            <form method="POST" action="{{ route('admin.schedules.status', $row['schedule']) }}"
-                                @if($withBookings) data-confirm="Turn off {{ $cal->slotLabel($row['schedule']) }}?" data-confirm-detail="Keep {{ $row['booked']->count() }} active {{ $row['booked']->count() === 1 ? 'booking' : 'bookings' }} and turn off this session. No new bookings are taken; contact these residents." data-confirm-action="Turn off" @endif>
+                            <form method="POST" action="{{ route('admin.schedules.status', $row['schedule']) }}">
                                 @csrf @method('PATCH')<input type="hidden" name="return_filters[calendar]" value="{{ $day['key'] }}"><input type="hidden" name="is_active" value="{{ $row['schedule']->is_active ? '0' : '1' }}">
-                                {{-- The server requires this confirmation when bookings exist; the confirm dialog fills it in. --}}
-                                @if($withBookings)<input type="hidden" name="confirm_deactivate" value="" data-confirm-value="1"><noscript><div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="day-confirm-{{ $row['schedule']->id }}" name="confirm_deactivate" value="1" required><label class="form-check-label small" for="day-confirm-{{ $row['schedule']->id }}">Keep {{ $row['booked']->count() }} active {{ $row['booked']->count() === 1 ? 'booking' : 'bookings' }} and turn off</label></div></noscript>@endif
-                                <button type="submit" class="btn btn-sm btn-secondary" aria-label="Turn {{ $row['schedule']->is_active ? 'off' : 'on' }} {{ $cal->slotLabel($row['schedule']) }}">{{ $row['schedule']->is_active ? 'Turn off' : 'Turn on' }}</button>
+                                <button type="submit" class="btn btn-sm btn-secondary" aria-label="Turn {{ $row['schedule']->is_active ? 'off' : 'on' }} {{ $cal->slotLabel($row['schedule']) }}" @if($lock = $cal->turnOffLock($row)) disabled aria-describedby="slot-lock-{{ $row['schedule']->id }}" @endif>{{ $row['schedule']->is_active ? 'Turn off' : 'Turn on' }}</button>
                             </form>
                         @endif
                     </div>
+                    @if($lock = $cal->turnOffLock($row))<p class="admin-cal-slot-lock" id="slot-lock-{{ $row['schedule']->id }}" data-slot-lock><x-app-icon name="lock"/><span>{{ $lock }}</span></p>@endif
                 @endunless
                 @if($row['booked']->isNotEmpty())
                     <ul class="admin-cal-bookings" aria-label="Booked residents">

@@ -82,8 +82,7 @@ class ScheduleCalendarController extends Controller
 
         return $this->back($request)->with('status', 'Office hours saved. '.$counts['open'].' '.($counts['open'] === 1 ? 'session is' : 'sessions are')
             .' open for the next '.config('scheduling.max_days_ahead', 60).' days.'
-            .($counts['turned_off'] > 0 ? ' '.$counts['turned_off'].' booked '.($counts['turned_off'] === 1 ? 'session was' : 'sessions were').' turned off and kept; see Needs action.' : '')
-            .($counts['old_times'] > 0 ? ' '.$counts['old_times'].' booked '.($counts['old_times'] === 1 ? 'session keeps its' : 'sessions keep their').' old times.' : '').self::notifiedText($counts['notified']));
+            .($counts['old_times'] > 0 ? ' '.$counts['old_times'].' booked '.($counts['old_times'] === 1 ? 'session stays on with its' : 'sessions stay on with their').' old times.' : ''));
     }
 
     /** The part of the confirm dialog that lists booked days; no content when nothing booked is affected. */
