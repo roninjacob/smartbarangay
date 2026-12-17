@@ -1,7 +1,7 @@
 @extends('layouts.authenticated')
 @section('dashboard')
 {{-- Every conversation with a resident: unread first, then those waiting for an office reply. Data: MessageInboxPresenter. --}}
-<x-ui.page-hero heading-id="messages-page-heading" eyebrow="Daily work" icon="mail" title="Questions and answers with residents" art="requests"
+<x-ui.page-hero heading-id="messages-page-heading" eyebrow="Daily work" icon="chat" title="Questions and answers with residents" art="messages"
     text="Each conversation belongs to one request or to a resident's residency review. Open it to read and reply."/>
 
 <nav class="rv-chips msg-filters" aria-label="Filter conversations">
@@ -10,9 +10,14 @@
     @endforeach
 </nav>
 
-<section class="ui-card is-flush msg-inbox" aria-label="Conversations">
+<section class="ui-card is-flush msg-inbox" aria-label="Conversations" data-reveal>
     @if($threads->isEmpty())
-        <x-ui.empty-state :title="$inbox->emptyState()['title']" icon="mail"><p>{{ $inbox->emptyState()['text'] }}</p></x-ui.empty-state>
+        <x-ui.empty-state :title="$inbox->emptyState()['title']" illustration="chat"><p>{{ $inbox->emptyState()['text'] }}</p>
+            <div class="msg-empty-actions">
+                <a class="btn btn-primary" href="{{ route('admin.reservations.index') }}"><x-app-icon name="inbox"/>Open requests</a>
+                <a class="btn btn-secondary" href="{{ route('admin.users.index') }}"><x-app-icon name="users"/>Open residents</a>
+            </div>
+        </x-ui.empty-state>
     @else
         <ul class="msg-threads">
             @foreach($inbox->rows() as $row)
@@ -21,7 +26,7 @@
                     <div class="msg-thread-text">
                         <h3><a href="{{ $row['url'] }}">{{ $row['resident']->name }}</a></h3>
                         <p class="msg-thread-about"><x-app-icon :name="$row['icon']"/>{{ $row['about'] }}</p>
-                        <p class="msg-thread-excerpt">{{ $row['excerpt'] }}</p>
+                        <p @class(['msg-thread-excerpt', 'is-office' => $row['office']])>{{ $row['excerpt'] }}</p>
                     </div>
                     <div class="msg-thread-state">
                         <time datetime="{{ $row['iso'] }}">{{ $row['time'] }}</time>

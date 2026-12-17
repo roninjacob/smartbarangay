@@ -795,8 +795,10 @@ tr:hover .recent-open .app-icon {
 .msg-threads { margin: 0; padding: 0; list-style: none; }
 .msg-thread { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: start; gap: 14px; padding: 16px 18px; transition: background-color var(--ds-dur) var(--ds-ease); }
 .msg-thread + .msg-thread { border-top: 1px solid var(--ds-border); }
-.msg-thread:hover { background: var(--ds-soft); }
-.msg-thread.is-unread { background: var(--ds-tint); box-shadow: inset 3px 0 0 var(--ds-accent); }
+.msg-thread:hover { background-color: var(--ds-hover); box-shadow: inset 3px 0 0 var(--ds-accent); }
+.msg-inbox .resident-avatar { width: 46px; height: 46px; flex-basis: 46px; }
+.msg-inbox > .ui-empty { padding: 30px 18px 40px; }
+.msg-thread.is-unread { background: linear-gradient(90deg, var(--ds-tint), transparent); box-shadow: inset 3px 0 0 var(--ds-accent); }
 .msg-thread-text { min-width: 0; overflow-wrap: anywhere; }
 .msg-thread h3 { margin: 0; font-size: 15px; font-weight: 700; }
 .msg-thread h3 a { color: var(--ds-ink); text-decoration: none; }
@@ -805,11 +807,15 @@ tr:hover .recent-open .app-icon {
 .msg-thread h3 a:focus-visible::after { outline: 3px solid var(--ds-focus); outline-offset: -3px; }
 .msg-thread-about { display: flex; align-items: center; gap: 6px; margin: 2px 0; color: var(--ds-muted); font-size: 13px; font-weight: 600; }
 .msg-thread-about .app-icon { width: 15px; height: 15px; flex: 0 0 15px; }
-.msg-thread-excerpt { margin: 0; color: var(--ds-text); font-size: 14px; }
+/* The newest words sit in a speech bubble: white from the resident, blue from the office. */
+.msg-thread-excerpt { width: fit-content; max-width: 100%; margin: 8px 0 0; padding: 8px 14px; border: 1px solid var(--ds-border); border-radius: 4px 16px 16px; background: var(--ds-surface); color: var(--ds-text); font-size: 14px; }
+.msg-thread-excerpt.is-office { border-color: var(--ds-tint-border); border-radius: 16px 4px 16px 16px; background: var(--ds-tint); color: var(--ds-primary-strong); }
 .msg-thread-excerpt.is-one-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .msg-thread-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ds-tint); color: var(--ds-primary); }
 .msg-thread-icon .app-icon { width: 20px; height: 20px; }
-.msg-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.msg-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+.msg-empty-actions .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.msg-empty-actions .app-icon { width: 17px; height: 17px; }
 .msg-thread.is-unread .msg-thread-excerpt { color: var(--ds-ink); font-weight: 600; }
 .msg-thread-state { display: grid; justify-items: end; gap: 6px; }
 .msg-thread-state time { color: var(--ds-muted); font-size: 12.5px; }

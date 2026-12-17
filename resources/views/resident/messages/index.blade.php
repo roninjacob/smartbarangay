@@ -2,12 +2,12 @@
 @section('dashboard')
 {{-- Every conversation of this resident with the office, unread first. A row opens the conversation on its request or
      profile page, which also marks it as read. Data: ResidentMessagesPresenter. --}}
-<x-ui.page-hero heading-id="messages-page-heading" eyebrow="Messages" icon="mail" title="Your messages with the barangay office" art="requests"
+<x-ui.page-hero heading-id="messages-page-heading" eyebrow="Messages" icon="chat" title="Your messages with the barangay office" art="messages"
     text="Each conversation is about one request or your residency review. Open it to read and reply."/>
 
 @if($threads->total() === 0)
     <x-ui.card class="rr-empty-card">
-        <x-ui.empty-state title="No messages yet" icon="mail">
+        <x-ui.empty-state title="No messages yet" illustration="chat">
             <p>You can message the office from any of your requests or your residency review.</p>
             <div class="msg-empty-actions">
                 <a href="{{ route('resident.reservations.index') }}" class="btn btn-primary">Go to My Requests</a>

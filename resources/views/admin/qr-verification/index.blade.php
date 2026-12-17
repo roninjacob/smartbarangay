@@ -3,42 +3,38 @@
 @if ($errors->has('checkin'))
     <div class="alert alert-danger qr-checkin-error" role="alert">{{ $errors->first('checkin') }} The reservation was not changed.</div>
 @endif
+<x-ui.page-hero heading-id="qr-page-heading" eyebrow="Verification" icon="qr" title="Check a ticket before you release a document" art="scanner"
+    text="Scan the resident's QR ticket. The system tells you if it is valid and who it belongs to."/>
+
 <div class="qr-verification" data-qr-verification data-verify-url="{{ route('admin.qr-verification.verify') }}"
      data-iot-url="{{ url('/admin/iot-scanner') }}">
-    <section class="dashboard-panel qr-scanner-panel" aria-labelledby="scanner-heading">
-        <div class="dashboard-panel-heading"><div><h2 id="scanner-heading">Scan a Resident ticket</h2><p class="panel-description">Position the complete ticket inside the camera view.</p></div></div>
-        <div class="px-4 pt-3 d-flex flex-wrap gap-2" role="group" aria-label="Scanner mode">
-            <button type="button" class="btn btn-primary" data-scanner-mode="laptop" aria-pressed="true">Laptop Camera</button>
-            <button type="button" class="btn btn-outline-primary" data-scanner-mode="iot" aria-pressed="false"
-                @disabled(! config('iot.enabled') || config('session.driver') !== 'database')>IoT Scanner</button>
-        </div>
-        <div class="qr-audio-controls px-4 pt-3" data-iot-audio data-audio-scope="{{ auth()->id() }}" role="group" aria-label="Verification sounds">
-            <div class="form-check form-switch m-0">
-                <input class="form-check-input" type="checkbox" role="switch" id="iot-audio-enabled" data-iot-audio-enabled>
-                <label class="form-check-label" for="iot-audio-enabled">Verification sounds</label>
+    <section class="dashboard-panel qr-scanner-panel" aria-labelledby="scanner-heading" data-reveal>
+        <div class="dashboard-panel-heading">
+            <span class="ui-card-icon" aria-hidden="true"><x-app-icon name="camera"/></span>
+            <div><h2 id="scanner-heading">Scan a Resident ticket</h2><p class="panel-description">Position the complete ticket inside the camera view.</p></div>
+            <div class="qr-modes" role="group" aria-label="Scanner mode">
+                <button type="button" class="btn btn-primary" data-scanner-mode="laptop" aria-pressed="true"><x-app-icon name="camera"/>Laptop Camera</button>
+                <button type="button" class="btn btn-outline-primary" data-scanner-mode="iot" aria-pressed="false"
+                    @disabled(! config('iot.enabled') || config('session.driver') !== 'database')><x-app-icon name="chip"/>IoT Scanner</button>
             </div>
-            <label class="visually-hidden" for="iot-audio-volume">Sound volume</label>
-            <input type="range" class="form-range qr-audio-volume" id="iot-audio-volume" min="0" max="100" step="5" data-iot-audio-volume>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-iot-audio-test>Test sound</button>
-            <button type="button" class="btn btn-sm btn-primary" data-iot-audio-activate hidden>Enable sound</button>
-            <p class="app-note m-0 qr-audio-status" data-iot-audio-status role="status" aria-live="polite"></p>
         </div>
         @if (! config('iot.enabled') || config('session.driver') !== 'database')
-            <p class="app-note px-4 pt-3 mb-0">IoT Scanner is unavailable in this environment. Laptop Camera remains available.</p>
+            <p class="qr-mode-note"><x-app-icon name="info"/>IoT Scanner is unavailable in this environment. Laptop Camera remains available.</p>
         @endif
         <div data-laptop-panel>
         <div class="qr-scanner-body">
             <div class="qr-camera-frame">
                 <video data-qr-video muted playsinline aria-label="QR camera preview" hidden></video>
                 <div class="qr-camera-placeholder" data-qr-placeholder><x-app-icon name="qr"/><p>Camera is off</p><small>Position the entire ticket QR code inside the camera preview.</small></div>
+                <span class="qr-finder" aria-hidden="true"><i></i></span>
             </div>
             <p class="qr-scan-status" data-qr-status role="status" aria-live="polite">Ready to scan. Start the camera when the Resident presents their ticket.</p>
-            <div class="qr-scanner-actions"><button type="button" class="btn btn-primary" data-qr-start>Start Camera</button><button type="button" class="btn btn-outline-secondary" data-qr-stop disabled>Stop Camera</button><button type="button" class="btn btn-outline-primary" data-qr-next hidden>Scan Next Ticket</button></div>
+            <div class="qr-scanner-actions"><button type="button" class="btn btn-primary" data-qr-start><x-app-icon name="camera"/>Start Camera</button><button type="button" class="btn btn-outline-secondary" data-qr-stop disabled>Stop Camera</button><button type="button" class="btn btn-outline-primary" data-qr-next hidden>Scan Next Ticket</button></div>
             <p class="app-note mt-3 mb-0">Camera access requires permission and HTTPS or localhost. Only the ticket credential is sent for verification; camera images are not uploaded.</p>
             <noscript><p class="alert alert-warning mt-3">Enable JavaScript to use QR camera scanning.</p></noscript>
         </div>
         </div>
-        <div class="qr-scanner-body pt-3" data-iot-panel hidden>
+        <div class="qr-scanner-body" data-iot-panel hidden>
             <div class="iot-device-controls">
                 <div><label class="form-label" for="iot-device">ESP32-CAM scanner</label>
                     <select class="form-select" id="iot-device" data-iot-device><option value="">Select a scanner</option></select></div>
@@ -61,9 +57,11 @@
             <p class="app-note mb-0">The camera opens automatically for your session. Keep the complete ticket QR visible. Each result stays on screen, and on the scanner's lights and display, until you select Done or confirm check-in.</p>
         </div>
     </section>
+    <div class="qr-side">
     <section class="dashboard-panel qr-result-panel" tabindex="-1" aria-labelledby="result-heading" aria-live="polite" aria-atomic="true" data-qr-result>
-        <div class="dashboard-panel-heading"><div><h2 id="result-heading"><span class="qr-success-icon" data-qr-success-icon hidden><x-app-icon name="check"/></span><span data-qr-result-title>Verification result</span></h2><p class="panel-description" data-qr-result-message>No ticket scanned yet.</p></div></div>
+        <div class="dashboard-panel-heading"><span class="ui-card-icon" aria-hidden="true"><x-app-icon name="qr"/></span><div><h2 id="result-heading"><span class="qr-success-icon" data-qr-success-icon hidden><x-app-icon name="check"/></span><span data-qr-result-title>Verification result</span></h2><p class="panel-description" data-qr-result-message>No ticket scanned yet.</p></div></div>
         <div class="qr-result-body">
+            <div class="qr-result-idle" aria-hidden="true"><span class="qr-idle-ticket"><i></i><b></b><b></b><b></b></span></div>
             <p class="qr-verification-note">Verification only. Scanning does not check in the Resident or change the reservation status.</p>
             <p class="qr-id-check" data-qr-id-check hidden><x-app-icon name="account"/><strong>Check a valid ID before releasing.</strong></p>
             <dl class="qr-result-details" data-qr-details hidden>
@@ -71,6 +69,20 @@
             </dl>
         </div>
     </section>
+    <section class="dashboard-panel qr-steps" aria-labelledby="steps-heading" data-reveal>
+        <h2 id="steps-heading">At the counter</h2>
+        <ol>
+            <li><b>Scan the ticket.</b> The resident shows it on a phone or on paper.</li>
+            <li><b>Check a valid ID.</b> The name and face must match the ticket.</li>
+            <li><b>Confirm the check-in.</b> Then release the document.</li>
+        </ol>
+    </section>
+    {{-- The beeps have no card of their own: iot-audio.js needs these controls to play them, so they stay hidden. --}}
+    <div data-iot-audio data-audio-scope="{{ auth()->id() }}" hidden>
+        <input type="checkbox" data-iot-audio-enabled><input type="range" min="0" max="100" step="5" data-iot-audio-volume>
+        <button type="button" data-iot-audio-test></button><button type="button" data-iot-audio-activate></button><span data-iot-audio-status></span>
+    </div>
+    </div>
     {{-- One result window for every outcome. It stays open until the Admin acts; the scanner's LED and OLED follow it. --}}
     <div class="modal qr-result-modal" tabindex="-1" aria-labelledby="qr-result-modal-title" aria-describedby="qr-result-modal-lead" data-qr-result-modal>
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">

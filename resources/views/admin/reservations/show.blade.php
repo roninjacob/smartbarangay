@@ -78,7 +78,7 @@
                     @if($detail->status() === \App\Enums\ReservationStatus::Approved)
                         @push('modals')
                         <div class="modal fade reservation-confirmation" id="ready-confirmation-modal" tabindex="-1" aria-labelledby="ready-modal-heading" aria-hidden="true">
-                            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h3 class="modal-title h5" id="ready-modal-heading">Mark this request as Ready for Pickup?</h3><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><span class="ui-confirm-icon" aria-hidden="true"><x-app-icon name="bag"/></span><h3 class="modal-title h5" id="ready-modal-heading">Mark this request as Ready for Pickup?</h3><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
                                 <div class="modal-body">
                                     @if(! $hasPreparedCertificate)<p>The certificate is not printed yet. You can still print it later. The resident is told the request is ready.</p>
                                     @else<p>The resident is told the request is ready.</p>@endif

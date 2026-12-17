@@ -100,6 +100,6 @@ class ResidentAttention
 
         return [new AttentionItem('messages', $count > 1 ? 'New messages from the office' : 'New message from the office', $count, AttentionItem::ACTION,
             'The barangay office wrote to you. Read it and reply if needed.',
-            $count > 1 ? route('resident.messages.index') : (string) $threads->first()?->residentUrl(), $count > 1 ? 'Open messages' : 'Read message', 'mail', showCount: $count > 1)];
+            $count > 1 ? route('resident.messages.index') : (string) $threads->first()?->residentUrl(), $count > 1 ? 'Open messages' : 'Read message', 'chat', showCount: $count > 1)];
     }
 }

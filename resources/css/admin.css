@@ -165,13 +165,14 @@
    The account access card is a compact danger card; its button opens the shared confirm dialog.
    ====================================================================================================== */
 .ra-page { display: grid; gap: 20px; }
-.ra-head { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; padding: 22px 24px; }
-.ra-head-text { flex: 1 1 320px; min-width: 0; }
-.ra-eyebrow { margin: 0 0 2px; color: var(--ds-muted); font-size: 12.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
-.ra-head h2 { margin: 0; color: var(--ds-ink); font-size: var(--ds-fs-h2); font-weight: 800; overflow-wrap: anywhere; }
+.ra-head { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; }
+.ra-head > .resident-avatar { width: 92px; height: 92px; flex: 0 0 92px; background: linear-gradient(145deg, #2C66AE, #16386B); color: #FFFFFF; font-size: 34px; box-shadow: 0 0 0 3px var(--ds-surface), 0 0 0 5px var(--ds-accent), 0 10px 26px rgb(8 20 48 / 30%); object-fit: cover; }
+.ra-head-text { flex: 1 1 320px; min-width: 0; padding-right: 96px; }
+.ra-eyebrow { margin: 0 0 4px; color: var(--ds-accent-text); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.ra-head h2 { margin: 0; color: var(--ds-ink); font-size: clamp(1.45rem, 1.15rem + 1.1vw, 1.95rem); font-weight: 800; letter-spacing: -.015em; overflow-wrap: anywhere; }
 .ra-head-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 0; color: var(--ds-text); font-size: 14px; }
 .ra-head-meta > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
-.ra-head-meta .app-icon { width: 16px; height: 16px; flex: 0 0 16px; color: var(--ds-muted); }
+.ra-head-meta .app-icon { width: 16px; height: 16px; flex: 0 0 16px; color: var(--ds-accent-text); }
 .ra-head-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .ra-access .ui-card-title { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .ra-access .ui-card-title .app-icon { width: 18px; height: 18px; flex: 0 0 18px; }
@@ -182,8 +183,8 @@
 /* Sitios: the add field keeps a readable width; the table stacks on phones, so it needs no minimum width. */
 
 /* ---------- Residency decision (08D): current status, what changed, quick decisions ---------- */
-.ra-current { display: flex; flex: 1 1 100%; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--b-fg, var(--ds-primary)) 30%, transparent); border-radius: var(--ds-radius); background: var(--b-bg, var(--ds-tint)); }
-.ra-current-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; background: var(--ds-surface); color: var(--b-fg, var(--ds-primary)); }
+.ra-current { display: flex; flex: 1 1 100%; align-items: center; gap: 14px; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--b-fg, var(--ds-primary)) 38%, transparent); border-radius: var(--ds-radius); background: linear-gradient(100deg, var(--b-bg, var(--ds-tint)), color-mix(in srgb, var(--b-bg, var(--ds-tint)) 35%, transparent)); box-shadow: inset 4px 0 0 var(--b-fg, var(--ds-primary)); }
+.ra-current-icon { position: relative; display: grid; place-items: center; width: 46px; height: 46px; flex: 0 0 46px; border-radius: 50%; background: var(--b-fg, var(--ds-primary)); color: var(--ds-surface); box-shadow: 0 0 0 5px color-mix(in srgb, var(--b-fg, var(--ds-primary)) 20%, transparent); }
 .ra-current-icon .app-icon { width: 21px; height: 21px; }
 .ra-current p { display: grid; min-width: 0; margin: 0; color: var(--ds-text); font-size: 14px; }
 .ra-current small { font-size: 12.5px; font-weight: 600; }
@@ -216,3 +217,7 @@
 .ra-missed-count.is-some { background: var(--ds-st-pending-bg); color: var(--ds-st-pending-fg); }
 .ra-missed b { display: block; color: var(--ds-ink); }
 .ra-missed small { color: var(--ds-muted); font-size: 13px; }
+@media (max-width: 767.98px) {
+    .ra-head > .resident-avatar { width: 72px; height: 72px; flex-basis: 72px; font-size: 27px; }
+    .ra-head-text { flex-basis: 100%; padding-right: 0; }
+}

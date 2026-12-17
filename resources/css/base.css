@@ -117,17 +117,22 @@ button, a, input, textarea, select { touch-action: manipulation; }
 
 /* ---------- Modals and dropdowns (styled overlays; Bootstrap keeps focus, Esc and dismissal) ---------- */
 .sb-app .modal { --bs-modal-bg: var(--ds-surface); --bs-modal-color: var(--ds-text); --bs-modal-border-color: var(--ds-border); --bs-modal-border-radius: var(--ds-radius-lg); --bs-modal-inner-border-radius: calc(var(--ds-radius-lg) - 1px); --bs-modal-box-shadow: var(--ds-shadow-lift); --bs-modal-header-border-color: var(--ds-border); --bs-modal-footer-border-color: var(--ds-border); --bs-modal-padding: 20px 24px; --bs-modal-header-padding: 18px 24px; }
-.sb-app .modal-content { border: 1px solid var(--ds-border); box-shadow: var(--ds-shadow-lift); }
+.sb-app .modal-content { border: 1px solid var(--ds-border); background: var(--ds-pop-line), radial-gradient(90% 220px at 0% 0%, var(--ds-tint), transparent 70%), var(--ds-gloss) var(--ds-surface); box-shadow: var(--ds-shadow-lift); }
+.sb-app .modal-header:has(> .ui-confirm-icon) { gap: 14px; }
+.sb-app .modal-header > .ui-confirm-icon { color: var(--ds-primary); }
 .sb-app .modal-title { color: var(--ds-ink); font-size: var(--ds-fs-h3); font-weight: 800; }
 .sb-app .modal-footer { gap: 10px; padding: 14px 24px 18px; }
 .sb-app .modal-footer > * { margin: 0; }
-.sb-app .modal-backdrop, .modal-backdrop { --bs-backdrop-bg: #0B1322; --bs-backdrop-opacity: .45; }
+.sb-app .modal-backdrop, .modal-backdrop { --bs-backdrop-bg: #0B1322; --bs-backdrop-opacity: .55; backdrop-filter: blur(3px); }
 .sb-app .btn-close { width: 40px; height: 40px; padding: 0; border-radius: 50%; background-size: 12px; opacity: .7; }
 .sb-app .btn-close:hover { background-color: var(--ds-hover); opacity: 1; }
-[data-bs-theme="dark"] .sb-app .btn-close { filter: invert(1) grayscale(1) brightness(1.8); }
+:is([data-bs-theme="dark"], [data-daypart="night"] .scene-sky) .btn-close { filter: invert(1) grayscale(1) brightness(1.8); }
 
-.sb-app .dropdown-menu { --bs-dropdown-bg: var(--ds-surface); --bs-dropdown-color: var(--ds-text); --bs-dropdown-border-color: var(--ds-border); --bs-dropdown-border-radius: var(--ds-radius-sm); --bs-dropdown-link-color: var(--ds-ink); --bs-dropdown-link-hover-bg: var(--ds-soft); --bs-dropdown-link-hover-color: var(--ds-ink); --bs-dropdown-link-active-bg: var(--ds-tint); --bs-dropdown-link-active-color: var(--ds-primary); padding: 6px; box-shadow: var(--ds-shadow-lift); }
-.sb-app .dropdown-item { padding: 9px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+.sb-app .dropdown-menu { --bs-dropdown-bg: var(--ds-surface); --bs-dropdown-color: var(--ds-text); --bs-dropdown-border-color: var(--ds-border); --bs-dropdown-border-radius: var(--ds-radius-sm); --bs-dropdown-link-color: var(--ds-ink); --bs-dropdown-link-hover-bg: var(--ds-soft); --bs-dropdown-link-hover-color: var(--ds-ink); --bs-dropdown-link-active-bg: var(--ds-tint); --bs-dropdown-link-active-color: var(--ds-primary); padding: 8px; background: var(--ds-pop-line), var(--ds-gloss) var(--ds-surface); box-shadow: var(--ds-shadow-lift); }
+.sb-app .dropdown-item { position: relative; padding: 9px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; transition: background-color var(--ds-dur) var(--ds-ease), color var(--ds-dur) var(--ds-ease); }
+/* A gold marker grows beside the item under the mouse or the keyboard. */
+.sb-app .dropdown-item::before { content: ""; position: absolute; top: 24%; bottom: 24%; left: 2px; width: 3px; border-radius: 3px; background: var(--ds-accent); transform: scaleY(0); transition: transform var(--ds-dur) var(--ds-ease-spring); }
+.sb-app .dropdown-item:is(:hover, :focus-visible, .is-current)::before { transform: none; }
 
 /* ---------- Lists, definition lists, code ---------- */
 .sb-app hr { border-color: var(--ds-border); opacity: 1; }

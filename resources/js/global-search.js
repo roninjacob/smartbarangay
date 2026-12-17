@@ -29,7 +29,7 @@ if (root) {
     const status = root.querySelector('[data-gs-status]');
     const spinner = root.querySelector('[data-gs-spinner]');
     const opener = document.querySelector('[data-gs-open]');
-    const quickLinks = [...root.querySelectorAll('[data-gs-quick] a')].map((link) => ({ title: link.textContent.trim(), url: link.href, meta: 'Open page' }));
+    const quickLinks = [...root.querySelectorAll('[data-gs-quick] a')].map((link) => ({ title: link.textContent.trim(), url: link.href, meta: link.dataset.hint, icon: link.dataset.icon }));
     const icon = (name) => root.querySelector(`template[data-gs-icon="${name}"]`)?.content.firstElementChild?.cloneNode(true) ?? null;
     const gate = createRequestGate();
     let options = [];
@@ -82,7 +82,7 @@ if (root) {
         const mark = document.createElement('span');
         mark.className = 'gs-option-icon';
         mark.setAttribute('aria-hidden', 'true');
-        const svg = icon(iconName);
+        const svg = icon(item.icon) ?? icon(iconName);
         if (svg) mark.append(svg);
         const text = document.createElement('span');
         text.className = 'gs-option-text';
@@ -131,6 +131,7 @@ if (root) {
         for (const group of groups) {
             if (!group.items.length) continue;
             const element = section(group.label, group.icon);
+            element.dataset.group = group.key;
             for (const item of group.items) {
                 const node = option(item, term, index++, group.itemIcon ?? group.icon);
                 element.append(node);

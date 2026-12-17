@@ -4,7 +4,7 @@
      in the query string; each entry opens to show old -> new values and, for sign-ins, the IP address and device.
      Data: paginated ActivityEntryPresenter arrays ($activities) and ActivityLogPagePresenter ($page). --}}
 <div class="report-page al-page" data-activity-log>
-    <x-ui.page-hero heading-id="activity-heading" eyebrow="Insights" icon="history" title="Everything that happened in SmartBarangay" :pill="$page->range()"
+    <x-ui.page-hero heading-id="activity-heading" eyebrow="Insights" icon="history" title="Everything that happened in SmartBarangay" :pill="$page->range()" art="history"
         text="Sign-ins, requests, payments, check-ins, certificates, settings, resident accounts and downloads in one timeline. Entries are permanent: nobody can edit or delete them.">
         <x-slot:actions><a class="btn btn-primary" href="{{ $page->csvUrl() }}"><x-app-icon name="download"/>Download CSV</a></x-slot:actions>
     </x-ui.page-hero>
@@ -44,7 +44,7 @@
         </div>
         <form method="GET" action="{{ route('admin.activity-log.index') }}" class="rp-log-form" data-activity-filter>
             @foreach($page->hidden(['search', 'category', 'actor']) as $name => $value)<input type="hidden" name="{{ $name }}" value="{{ $value }}">@endforeach
-            <div class="rp-custom-field rp-log-search"><label class="form-label" for="al-search">Search</label><input class="form-control" id="al-search" name="search" type="search" maxlength="100" value="{{ $page->filters()['search'] ?? '' }}" placeholder="Name, request #, service, IP or event"></div>
+            <div class="rp-custom-field rp-log-search"><label class="form-label" for="al-search">Search</label><div class="al-search"><x-app-icon name="search"/><input class="form-control" id="al-search" name="search" type="search" maxlength="100" value="{{ $page->filters()['search'] ?? '' }}" placeholder="Name, request #, service, IP or event"></div></div>
             <div class="rp-custom-field"><label class="form-label" for="al-category">Category</label><select class="form-select" id="al-category" name="category"><option value="">All categories</option>@foreach($page->categories() as $category)<option value="{{ $category->value }}" @selected(($page->filters()['category'] ?? '') === $category->value)>{{ $category->label() }}</option>@endforeach</select></div>
             <div class="rp-custom-field"><label class="form-label" for="al-actor">By admin</label><select class="form-select" id="al-actor" name="actor"><option value="">Anyone</option>@foreach($page->admins() as $admin)<option value="{{ $admin->id }}" @selected((string) ($page->filters()['actor'] ?? '') === (string) $admin->id)>{{ $admin->name }}</option>@endforeach</select></div>
             <button type="submit" class="btn btn-primary">Apply filters</button>

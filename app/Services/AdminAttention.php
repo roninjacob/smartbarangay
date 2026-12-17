@@ -54,7 +54,7 @@ class AdminAttention
             new AttentionItem('schedule_action', 'Bookings to handle on closed days', $this->count('schedule_action'), AttentionItem::ACTION,
                 'The office is closed that day (or the session is off), but these requests were not cancelled. Contact these residents.', route('admin.schedules.calendar'), 'Open calendar', 'calendar'),
             new AttentionItem('messages', 'Messages from residents', $this->count('messages'), AttentionItem::ACTION,
-                'Conversations that are unread or waiting for an office reply.', route('admin.messages.index'), 'Open messages', 'mail'),
+                'Conversations that are unread or waiting for an office reply.', route('admin.messages.index'), 'Open messages', 'chat'),
             new AttentionItem('residents_resubmitted', 'Resubmitted after corrections', $resubmitted, AttentionItem::ACTION,
                 'Residents who corrected their profile or asked for another review. Compare what changed and decide.', route('admin.users.index', ['review' => 'resubmitted']), 'Review', 'refresh'),
             new AttentionItem('residents_review', 'Residents waiting for residency review', $residents - $resubmitted, AttentionItem::ACTION,

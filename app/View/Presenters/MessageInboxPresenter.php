@@ -29,6 +29,7 @@ final class MessageInboxPresenter
             'about' => $thread->reservation ? $thread->reservation->service->name.' · Request #'.$thread->reservation_id : 'Residency review',
             'icon' => $thread->reservation ? 'document' : 'users',
             'excerpt' => ($thread->last_from_office ? 'Office: ' : '').Str::limit(Str::squish((string) $thread->latestMessage?->body), 120),
+            'office' => $thread->last_from_office,
             'iso' => $thread->last_message_at->toIso8601String(),
             'time' => ManilaDay::label($thread->last_message_at).', '.$thread->last_message_at->timezone('Asia/Manila')->format('g:i A'),
             'unread' => (int) $thread->unread_count,

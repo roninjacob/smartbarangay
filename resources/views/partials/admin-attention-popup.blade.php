@@ -5,7 +5,8 @@
     <div class="modal fade sb-attention-modal" id="attention-popup" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="attention-popup-title" aria-describedby="attention-popup-sub" data-attention-popup>
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <div class="sb-attention-hero">
+                <div class="sb-attention-hero scene-sky">
+                    <x-ui.sky-light class="sb-attention-sky"/>
                     <span class="sb-attention-hero-icon" aria-hidden="true"><x-app-icon name="bell"/></span>
                     <div class="min-w-0">
                         <h2 class="sb-attention-hero-title" id="attention-popup-title">Needs your attention</h2>

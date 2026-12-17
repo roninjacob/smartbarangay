@@ -25,6 +25,12 @@
 @keyframes ds-stamp { from { opacity: 0; transform: scale(.4) rotate(-25deg); } }
 @keyframes ds-spin { to { transform: rotate(360deg); } }
 @keyframes ds-feed { 0%, 8% { transform: translateY(-56px); } 55%, 88% { transform: none; } 100% { transform: translateY(58px); } }
+@keyframes ds-typing { 0%, 60%, 100% { opacity: .45; transform: none; } 30% { opacity: 1; transform: translateY(-4px); } }
+@keyframes ds-scan { from { transform: translateY(0); } to { transform: translateY(46px); } }
+@keyframes ds-beam { from { top: 8%; } to { top: 90%; } }
+@keyframes ds-signal { 0%, 100% { opacity: .15; } 40% { opacity: 1; } }
+@keyframes ds-swing { 0%, 60%, 100% { transform: none; } 8%, 24%, 40% { transform: rotate(9deg); } 16%, 32%, 48% { transform: rotate(-9deg); } }
+@keyframes ds-slide-in { from { opacity: 0; transform: translateX(-8px); } }
 @keyframes ds-blink { 50% { opacity: .25; } }
 @keyframes ds-slap { from { opacity: 0; transform: scale(2.1) rotate(-22deg); } }
 @keyframes ds-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
@@ -53,12 +59,36 @@
     html.js .sb-app :is(.rp-hero-text, .dash-banner-copy) > :nth-child(3) { animation-delay: 180ms; }
     html.js .sb-app :is(.rp-hero-text, .dash-banner-copy) > :nth-child(n + 4) { animation-delay: 270ms; }
     .dash-session-fill > span { animation: ds-grow var(--ds-dur-chart) var(--ds-ease) .4s backwards; transform-origin: left; }
+    html.js .is-revealed .st-share > span { animation: ds-grow var(--ds-dur-chart) var(--ds-ease) .25s backwards; transform-origin: left; }
     .civic-ui .waves { animation: ds-waves 14s linear infinite; }
     .sb-app .ui-illus .float { animation: ds-float 3.2s ease-in-out infinite alternate; }
     .sb-app .ui-illus .float.is-late { animation-delay: -1.6s; }
     /* Print today: one sheet after another comes out of the printer. */
     .ui-illus .printer-sheet { animation: ds-feed 4.6s var(--ds-ease) infinite; }
     .ui-illus .printer-light { animation: ds-blink 1.1s steps(2, jump-none) infinite; }
+    /* Messages: the office is typing. QR and IoT: the light passes over the ticket, the signal goes out. Updates: the bell rings. */
+    .ui-illus .typing circle { transform-box: fill-box; animation: ds-typing 1.5s ease-in-out infinite; }
+    .ui-illus .typing circle:nth-child(2) { animation-delay: .18s; }
+    .ui-illus .typing circle:nth-child(3) { animation-delay: .36s; }
+    .ui-illus .scan-beam { animation: ds-scan 2s ease-in-out infinite alternate; }
+    .ui-illus .signal { animation: ds-signal 2.1s ease-in-out infinite; }
+    .ui-illus .signal.is-late { animation-delay: .25s; }
+    .ui-illus .signal.is-later { animation-delay: .5s; }
+    .ui-illus .clock-hand { transform-box: fill-box; transform-origin: center; animation: ds-spin 12s linear infinite; }
+    html.js .is-revealed .al-category-icon { animation: ds-stamp .4s var(--ds-ease-reveal) backwards; }
+    html.js .is-revealed .al-item:nth-child(2) .al-category-icon { animation-delay: 70ms; }
+    html.js .is-revealed .al-item:nth-child(3) .al-category-icon { animation-delay: 140ms; }
+    html.js .is-revealed .al-item:nth-child(4) .al-category-icon { animation-delay: 210ms; }
+    html.js .is-revealed .al-item:nth-child(5) .al-category-icon { animation-delay: 280ms; }
+    html.js .is-revealed .al-item:nth-child(n+6) .al-category-icon { animation-delay: 350ms; }
+    .al-entry[open] > .al-panel { animation: ds-rise var(--ds-dur-slow) var(--ds-ease-reveal); }
+    .al-security.is-alert .al-security-icon::after { content: ""; position: absolute; inset: 0; border: 2px solid currentColor; border-radius: 50%; animation: ds-pulse 2.4s ease-out infinite; }
+    html.js .ra-head.is-revealed .ra-current-icon { animation: ds-stamp .45s var(--ds-ease-reveal) .35s backwards; }
+    .gs-popover:not([hidden]) .gs-option { animation: ds-slide-in var(--ds-dur-slow) var(--ds-ease) backwards; }
+    .gs-popover:not([hidden]) .gs-option:nth-child(3) { animation-delay: 45ms; }
+    .gs-popover:not([hidden]) .gs-option:nth-child(4) { animation-delay: 90ms; }
+    .gs-popover:not([hidden]) .gs-option:nth-child(5) { animation-delay: 135ms; }
+    .ui-illus .bell-swing { transform-box: fill-box; transform-origin: 50% 0; animation: ds-swing 4.5s ease-in-out 1s infinite; }
     /* The VOID stamp lands; a button the email suggested, and the open question, ask for a look. */
     html.js .is-revealed .rq-void-stamp { animation: ds-slap .4s var(--ds-ease-reveal) .35s backwards; }
     .rr-plan.is-ask .rr-plan-icon::after, .btn.is-suggested::after { animation: ds-pulse 2.4s ease-out infinite; }
@@ -77,9 +107,21 @@
     .rv-timeline > .is-current > .rv-timeline-dot::after, .sb-tl > .is-current:not(.is-stopped) > .sb-tl-dot::after { animation: ds-pulse 2.4s ease-out 1.6s infinite; }
 
     /* Native dialogs and Bootstrap modals ease in. */
+    .ui-toast.is-shown .ui-toast-icon { animation: ds-stamp .45s var(--ds-ease-reveal) .2s backwards; }
+    #idle-dialog[open] .ui-confirm-icon .app-icon { animation: ds-swing 2.4s ease-in-out .6s infinite; }
     .ui-draft { animation: ds-dialog-in var(--ds-dur-slow) var(--ds-ease-reveal) both; }
     .ui-confirm[open] { animation: ds-dialog-in var(--ds-dur-slow) var(--ds-ease-reveal) both; }
-    .ui-confirm[open]::backdrop { animation: ds-fade-in var(--ds-dur) var(--ds-ease) both; }
+    .st-dialog[open] { animation: ds-dialog-in var(--ds-dur-slow) var(--ds-ease-reveal) both; }
+    /* The icon of a question stamps in, then its ring asks twice. */
+    :is(.ui-confirm[open], .st-dialog[open], .modal.show) .ui-confirm-icon { animation: ds-stamp .4s var(--ds-ease-reveal) .12s backwards; }
+    :is(.ui-confirm[open], .st-dialog[open], .modal.show) .ui-confirm-icon::after { content: ""; position: absolute; inset: 0; border: 2px solid currentColor; border-radius: inherit; animation: ds-pulse 1.8s ease-out .5s 2 both; }
+    /* Account menu: the items slide in one after another. The bell rings when its menu opens, and now and then while something is unread. */
+    .app-account-dropdown.show li { animation: ds-slide-in var(--ds-dur-slow) var(--ds-ease) backwards; }
+    .app-account-dropdown.show li:nth-child(2) { animation-delay: 45ms; }
+    .app-account-dropdown.show li:nth-child(3) { animation-delay: 90ms; }
+    .app-account-dropdown.show li:nth-child(4) { animation-delay: 135ms; }
+    :is(.notification-preview.show .nf-menu-bell, .notification-bell:has(.notification-count)) .app-icon { transform-origin: 50% 10%; animation: ds-swing 2s ease-in-out .2s; }
+    :is(.ui-confirm, .st-dialog)[open]::backdrop { animation: ds-fade-in var(--ds-dur) var(--ds-ease) both; }
     .sb-app .modal.fade .modal-dialog { transform: translateY(14px) scale(.98); transition: transform var(--ds-dur-slow) var(--ds-ease-reveal); }
     .sb-app .modal.show .modal-dialog { transform: none; }
     .sb-app .dropdown-menu.show { animation: ds-menu-in var(--ds-dur) var(--ds-ease-reveal) both; }

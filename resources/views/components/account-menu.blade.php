@@ -27,13 +27,14 @@
         </button>
     @endif
     <div @class(['dropdown-menu app-account-dropdown', 'dropdown-menu-end' => ! $inSidebar])>
-        <div class="app-account-head">
+        <div class="app-account-head scene-sky">
+            <x-ui.sky-light class="app-account-sky"/>
             <span class="app-avatar" aria-hidden="true">{!! $avatar !!}</span>
             <span class="min-w-0"><strong>{{ $user->name }}</strong><small>{{ $user->email }}</small><small>{{ $roleLabel }} account</small></span>
         </div>
         <ul class="list-unstyled mb-0">
             <li><a @class(['dropdown-item', 'is-current' => request()->routeIs($prefix.'.profile.*')]) href="{{ route($prefix.'.profile.edit') }}" @if(request()->routeIs($prefix.'.profile.*')) aria-current="page" @endif><x-app-icon name="account"/>Profile / Account Settings</a></li>
-            <li><a @class(['dropdown-item', 'is-current' => request()->routeIs($prefix.'.settings.*')]) href="{{ route($prefix.'.settings.edit') }}" @if(request()->routeIs($prefix.'.settings.*')) aria-current="page" @endif><x-app-icon name="services"/>Settings</a></li>
+            <li><a @class(['dropdown-item', 'is-current' => request()->routeIs($prefix.'.settings.*')]) href="{{ route($prefix.'.settings.edit') }}" @if(request()->routeIs($prefix.'.settings.*')) aria-current="page" @endif><x-app-icon name="gear"/>Settings</a></li>
             <li><a class="dropdown-item" href="{{ route('home') }}"><x-app-icon name="globe"/>Public website</a></li>
             <li class="app-account-logout">
                 <form method="POST" action="{{ route('logout') }}">

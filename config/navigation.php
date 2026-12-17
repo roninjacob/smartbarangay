@@ -7,7 +7,7 @@ return [
             ['label' => 'Home', 'icon' => 'dashboard', 'route' => 'resident.home'],
             ['label' => 'Notifications', 'icon' => 'bell', 'route' => 'resident.notifications.index', 'active' => 'resident.notifications.*'],
             // 'live' items get their number from the 30 second update (notification-live.js).
-            ['label' => 'Messages', 'icon' => 'mail', 'route' => 'resident.messages.index', 'live' => 'messages'],
+            ['label' => 'Messages', 'icon' => 'chat', 'route' => 'resident.messages.index', 'live' => 'messages'],
         ],
         'My services' => [
             ['label' => 'New request', 'icon' => 'plus', 'route' => 'resident.reservations.create', 'active' => [
@@ -28,7 +28,7 @@ return [
             ['label' => 'Print today', 'icon' => 'print', 'route' => 'admin.print-queue.index', 'active' => 'admin.print-queue.*'],
             ['label' => 'Schedules', 'icon' => 'calendar', 'route' => 'admin.schedules.calendar', 'active' => 'admin.schedules.*'],
             ['label' => 'Residents', 'icon' => 'users', 'route' => 'admin.users.index', 'active' => 'admin.users.*'],
-            ['label' => 'Messages', 'icon' => 'mail', 'route' => 'admin.messages.index', 'active' => 'admin.messages.*', 'live' => 'messages'],
+            ['label' => 'Messages', 'icon' => 'chat', 'route' => 'admin.messages.index', 'active' => 'admin.messages.*', 'live' => 'messages'],
         ],
         'Settings' => [
             // The document builder is opened per service, so Services is its entry point.

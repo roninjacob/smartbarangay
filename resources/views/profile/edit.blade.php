@@ -4,7 +4,7 @@
      address, contact number, email, and for residents demographics). Data: ProfilePresenter ($profile). --}}
 @php($header = $profile->header())
 @php($hasPicture = (bool) $user->ownedProfilePicturePath())
-<section class="pf-hero" aria-labelledby="profile-name-heading">
+<section class="pf-hero scene-sky" aria-labelledby="profile-name-heading" data-ambient data-reveal>
     <div class="pf-hero-avatar">
         <span class="pf-avatar" aria-hidden="true">
             @if($hasPicture)<img src="{{ route($profileRoutePrefix.'.picture') }}" alt="" width="104" height="104">@else{{ $header['initial'] }}@endif
@@ -18,11 +18,12 @@
             @if($header['residency'])<x-ui.badge :tone="$header['residency']['tone']" :icon="$header['residency']['icon']">{{ $header['residency']['label'] }}</x-ui.badge>@endif
         </div>
         <ul class="pf-hero-meta">
-            <li><x-app-icon name="inbox"/><span>{{ $header['email'] }}</span></li>
-            <li><x-app-icon name="support"/><span>{{ $header['contact'] ?? 'No contact number yet' }}</span></li>
+            <li><x-app-icon name="mail"/><span>{{ $header['email'] }}</span></li>
+            <li><x-app-icon name="phone"/><span>{{ $header['contact'] ?? 'No contact number yet' }}</span></li>
             @if($profile->isResident())<li><x-app-icon name="pin"/><span>{{ $header['sitio'] ?? 'No sitio yet' }}</span></li>@endif
         </ul>
     </div>
+    <x-ui.illustration name="greeting" class="pf-hero-art"/>
 </section>
 
 @if($profile->isResident())
@@ -42,7 +43,7 @@
 @endif
 
 <div class="pf-layout">
-    <x-ui.card class="pf-photo" id="profile-photo" icon="account" title="Profile photo" heading-id="picture-heading" subtitle="Optional. You can use your account without one.">
+    <x-ui.card class="pf-photo" id="profile-photo" icon="account" title="Profile photo" heading-id="picture-heading" subtitle="Optional. You can use your account without one." data-reveal>
         <form method="POST" action="{{ route($profileRoutePrefix.'.picture.update') }}" enctype="multipart/form-data" data-profile-picture-form>
             @csrf
             <div class="pf-photo-stage">
@@ -99,7 +100,7 @@
             </x-ui.card>
         @else
             @foreach($profile->sections() as $section)
-                <x-ui.card :icon="$section['icon']" :class="'pf-section is-'.$section['key']" :title="$section['title']" :heading-id="$section['key'].'-heading'" :subtitle="$section['description']">
+                <x-ui.card :icon="$section['icon']" :class="'pf-section is-'.$section['key']" :title="$section['title']" :heading-id="$section['key'].'-heading'" :subtitle="$section['description']" data-reveal>
                     <form method="POST" action="{{ route($profileRoutePrefix.'.update') }}" data-profile-section="{{ $section['key'] }}">
                         @csrf @method('PUT')
                         @foreach($section['hidden'] as $name => $value)<input type="hidden" name="{{ $name }}" value="{{ $value }}">@endforeach
@@ -135,7 +136,7 @@
             @endforeach
         @endif
 
-        <x-ui.card class="pf-section is-email" icon="mail" title="Email address" heading-id="email-heading" subtitle="Used to sign in and to receive notices.">
+        <x-ui.card class="pf-section is-email" icon="mail" title="Email address" heading-id="email-heading" subtitle="Used to sign in and to receive notices." data-reveal>
             <div class="pf-email">
                 <span class="pf-email-value">{{ $user->email }}</span>
                 <x-ui.badge tone="ok" icon="check">Verified</x-ui.badge>

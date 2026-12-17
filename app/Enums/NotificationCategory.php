@@ -34,7 +34,7 @@ enum NotificationCategory: string
         return match ($this) {
             self::Reservations => 'document',
             self::Accounts => 'users',
-            self::Messages => 'mail',
+            self::Messages => 'chat',
             self::Followups => 'history',
             self::System => 'dashboard',
         };
