@@ -3,11 +3,13 @@
 namespace App\Services;
 
 use App\Enums\UserRole;
+use App\Models\BarangaySetting;
 use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\ScheduleClosure;
 use App\Models\ScheduleOpenDay;
 use App\Models\User;
+use App\Support\SameDayBooking;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -16,8 +18,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Admin changes to the appointment calendar: closures, open days, a day's capacity and opening a non-office
- * day. Each change runs in one transaction with the admin row lock and a ConfigurationAudit entry. Closing
+ * Admin changes to the appointment calendar: closures, open days, a day's capacity, opening a non-office
+ * day and the same-day closing time. Each change runs in one transaction with the admin row lock and a ConfigurationAudit entry. Closing
  * never cancels or edits bookings and never deletes slots.
  */
 class ScheduleCalendarChanges
@@ -82,6 +84,22 @@ class ScheduleCalendarChanges
             $locked->delete();
             $notified = $this->notices->notify($this->closedNow($this->availability->bookingsOn($date, $date)), true);
             $this->audit->record($admin, $locked, 'deleted', $old, self::notifiedValue($notified));
+        });
+    }
+
+    /** When booking for today closes. Without a saved row the default is in effect, so the log still shows old and new. */
+    public function updateSameDayBooking(User $admin, SameDayBooking $booking): void
+    {
+        DB::transaction(function () use ($admin, $booking): void {
+            app(AccountEligibility::class)->lock($admin, UserRole::Admin);
+            $setting = BarangaySetting::query()->where('key', BarangaySetting::SAME_DAY_BOOKING)->lockForUpdate()->first()
+                ?? (new BarangaySetting)->forceFill(['key' => BarangaySetting::SAME_DAY_BOOKING, 'value' => (new SameDayBooking)->stored()]);
+            if ($setting->value === $booking->stored()) {
+                return;
+            }
+            $old = $this->audit->values($setting);
+            $setting->forceFill(['value' => $booking->stored()])->save();
+            $this->audit->record($admin, $setting, 'updated', $old, $this->audit->values($setting));
         });
     }
 

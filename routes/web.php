@@ -243,6 +243,7 @@ Route::middleware('auth')->group(function () {
         Route::patch('/reservations/{reservation}/status', [AdminReservationController::class, 'updateStatus'])->whereNumber('reservation')->name('reservations.status');
         Route::get('/schedules/calendar', [ScheduleCalendarController::class, 'index'])->name('schedules.calendar');
         Route::put('/schedules/office-hours', [ScheduleCalendarController::class, 'saveOfficeHours'])->name('schedules.office-hours.update');
+        Route::put('/schedules/same-day-booking', [ScheduleCalendarController::class, 'saveSameDayBooking'])->name('schedules.same-day-booking.update');
         Route::patch('/schedules/days/{date}/capacity', [ScheduleCalendarController::class, 'updateDayCapacity'])->where('date', '\d{4}-\d{2}-\d{2}')->name('schedules.days.capacity');
         Route::post('/schedules/days/{date}/sessions', [ScheduleCalendarController::class, 'openDay'])->where('date', '\d{4}-\d{2}-\d{2}')->name('schedules.days.sessions');
         Route::post('/schedules/closures', [ScheduleCalendarController::class, 'storeClosure'])->name('schedules.closures.store');

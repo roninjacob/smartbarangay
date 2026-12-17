@@ -18,6 +18,7 @@ use App\Services\ReservationFileUploads;
 use App\Services\ReservationNotifications;
 use App\Services\ResidentSchedulePicker;
 use App\Services\ScheduleAvailability;
+use App\Support\SameDayBooking;
 use App\View\Presenters\ReservationWizardPresenter;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
@@ -176,7 +177,7 @@ class ReservationController extends Controller
                 if (! $schedule?->is_active) {
                     $this->restartAt('schedule', 'The selected schedule is no longer available. Please choose another schedule.', $schedule);
                 }
-                $this->requireUpcomingSchedule($schedule);
+                $this->requireUpcomingSchedule($schedule, lock: true);
                 // Locking read of closures: a closure saved at the same moment is either seen here or waits for this booking.
                 if ($problem = app(ScheduleAvailability::class)->bookingProblem($schedule, lock: true)) {
                     $request->session()->forget([self::SESSION_KEY.'.schedule_id', self::SESSION_KEY.'.confirmation_token']);
@@ -226,7 +227,7 @@ class ReservationController extends Controller
                 $information->store($reservation, $template, $answers, $profile, $storedPaths);
                 $uploads->store($reservation, $files, $storedPaths);
                 app(ReservationNotifications::class)->record('submitted', $reservation);
-                $this->requireUpcomingSchedule($schedule);
+                $this->requireUpcomingSchedule($schedule, lock: true);
             });
         } catch (Throwable $exception) {
             $uploads->cleanup($storedPaths);
@@ -361,10 +362,14 @@ class ReservationController extends Controller
         throw new HttpResponseException(to_route('resident.reservations.'.$step)->withErrors(['reservation' => $message]));
     }
 
-    private function requireUpcomingSchedule(Schedule $schedule): void
+    /** The session still takes bookings: it is on a later day, or its closing time today has not passed. */
+    private function requireUpcomingSchedule(Schedule $schedule, bool $lock = false): void
     {
-        if (! $schedule->startsInFuture()) {
-            $this->restartAt('schedule', 'This schedule has already started. Please choose a future schedule.', $schedule);
+        if (! app(ScheduleAvailability::class)->acceptsBooking($schedule, lock: $lock)) {
+            if (session(self::SESSION_KEY.'.schedule_id') === $schedule->id) {
+                session()->forget([self::SESSION_KEY.'.schedule_id', self::SESSION_KEY.'.confirmation_token']);
+            }
+            $this->restartAt('schedule', SameDayBooking::CLOSED_MESSAGE, $schedule);
         }
     }
 

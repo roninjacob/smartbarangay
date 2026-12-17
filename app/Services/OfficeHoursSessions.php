@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\UserRole;
+use App\Models\BarangaySetting;
 use App\Models\OfficeHour;
 use App\Models\Reservation;
 use App\Models\Schedule;
@@ -96,7 +97,7 @@ class OfficeHoursSessions
         $now = $this->availability->now($now);
         $last = $this->availability->lastBookableDate($now);
 
-        return Schedule::active()->timeView('upcoming', $now)->withinBookingWindow($last)
+        return Schedule::active()->acceptingBookings(BarangaySetting::sameDayBooking(), $now)->withinBookingWindow($last)
             ->excludingDates(array_keys($this->availability->closedDates($this->availability->today($now), $last)))->count();
     }
 
@@ -130,6 +131,27 @@ class OfficeHoursSessions
         })->all();
 
         return ['saved' => true, 'times' => $times, 'capacity' => $capacity, 'days' => $days];
+    }
+
+    /**
+     * The saved sessions the office offers on at least one day, with the shared times and the length in minutes.
+     *
+     * @param  ?array  $settings  settings(), when it is already loaded
+     * @return list<array{name: string, start: string, end: string, time: string, length: int}>
+     */
+    public function offeredSessions(?array $settings = null): array
+    {
+        $settings ??= $this->settings();
+        $sessions = [];
+        foreach ($settings['saved'] ? OfficeHour::SESSIONS : [] as $session => $name) {
+            if (collect($settings['days'])->contains(fn (array $day) => $day['open'] && $day[$session])) {
+                [$start, $end] = $settings['times'][$session];
+                $sessions[] = ['name' => $name, 'start' => $start, 'end' => $end, 'time' => Schedule::formatRange($start, $end),
+                    'length' => (int) CarbonImmutable::parse($start)->diffInMinutes(CarbonImmutable::parse($end))];
+            }
+        }
+
+        return $sessions;
     }
 
     /** One line, for example "Mon–Fri · Morning 8:00–12:00 · Afternoon 1:00–5:00 · 20 per session". */

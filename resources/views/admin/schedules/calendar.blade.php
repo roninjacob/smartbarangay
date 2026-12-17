@@ -208,6 +208,7 @@
 
 <div class="sched-cards">
     @include('admin.schedules.partials.office-hours')
+    @include('admin.schedules.partials.same-day-booking')
     @include('admin.schedules.partials.closed-days')
 </div>
 </div>

@@ -11,6 +11,7 @@ use App\Models\ScheduleClosure;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\ScheduleAvailability;
+use App\Support\SameDayBooking;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -192,7 +193,7 @@ class ResidentCalendarPickerTest extends TestCase
 
     // Session cards
 
-    public function test_session_cards_show_labels_places_and_disable_full_or_started_ones(): void
+    public function test_session_cards_show_labels_places_and_disable_full_ones_and_hide_started_ones(): void
     {
         $morning = $this->slot('2026-12-14');
         $afternoon = $this->slot('2026-12-14', '13:00', '17:00', 3);
@@ -212,8 +213,8 @@ class ResidentCalendarPickerTest extends TestCase
         $this->assertSame(['Morning, 8:00 AM – 12:00 PM', '9:30 AM – 10:30 AM'], [$cards[$morning->id]['label'], $cards[$odd->id]['label']]);
         $this->assertNull($cards[$odd->id]['session']);
 
-        $this->step(['date' => '2026-12-10'])->assertSee('Already started')
-            ->assertSee('id="schedule-'.$started->id.'" type="radio" name="schedule_id" value="'.$started->id.'" class="rv-option-input"  disabled', false)
+        $this->step(['date' => '2026-12-10'])->assertDontSee('Already started')
+            ->assertDontSee('data-rc-session="'.$started->id.'"', false)->assertSee('data-rc-session="'.$later->id.'"', false)
             ->assertDontSee('id="schedule-'.$later->id.'" type="radio" name="schedule_id" value="'.$later->id.'" class="rv-option-input"  disabled', false);
     }
 
@@ -253,7 +254,7 @@ class ResidentCalendarPickerTest extends TestCase
         $this->assertSame('2027-01', $this->picker()['month']->format('Y-m'));
         $select($inactive)->assertRedirect(route('resident.reservations.schedule', ['month' => '2027-01']))->assertSessionHasErrors('schedule_id');
         $select($started)->assertRedirect(route('resident.reservations.schedule'))
-            ->assertSessionHasErrors(['reservation' => 'This schedule has already started. Please choose a future schedule.']);
+            ->assertSessionHasErrors(['reservation' => SameDayBooking::CLOSED_MESSAGE]);
         $this->assertSame('2026-12', $this->picker()['month']->format('Y-m'));
         $select($beyond)->assertRedirect(route('resident.reservations.schedule'))->assertSessionHasErrors(['reservation' => ScheduleAvailability::NOT_OPEN_MESSAGE]);
         $this->assertSame('2027-02', $this->picker()['month']->format('Y-m'));

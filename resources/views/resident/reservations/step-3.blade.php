@@ -9,6 +9,13 @@
 <h2 id="reservation-step-heading">Choose your schedule</h2>
 <p class="rv-step-lead">Pick a day, then a session for <strong>{{ $service->name }}</strong>.</p>
 <p class="rc-info"><x-app-icon name="status"/><span>You can book up to {{ $picker['windowDays'] }} days ahead. Closed days can't be booked.</span></p>
+@if($picker['todayClosed'])
+    <p class="rc-today-note" data-today-closed><x-app-icon name="clock"/><span><b>Booking for today has closed.</b>
+        @if($next = $picker['nextOpenDay'])
+            The next available day is <a href="{{ route('resident.reservations.schedule', ['month' => substr($next['key'], 0, 7), 'date' => $next['key']]) }}#sessions">{{ $next['heading'] }}</a>.
+        @endif
+    </span></p>
+@endif
 
 <section class="rc-calendar" aria-labelledby="rc-month-heading" data-resident-calendar>
     <div class="rc-head">
@@ -85,6 +92,9 @@
             <x-ui.action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-secondary"><x-app-icon name="chevron-left"/>Back</a></x-ui.action-bar>
         @else
             @if(! $bookableSessions && $selected['note'])<p class="rc-note">{{ $selected['note'] }}</p>@endif
+            @if($picker['sameDayNote'])
+                <p class="rc-today-note" data-same-day-note><x-app-icon name="clock"/><span>{{ $picker['sameDayNote'] }}</span></p>
+            @endif
             <form method="POST" action="{{ route('resident.reservations.schedule.select') }}">
                 @csrf
                 <fieldset class="m-0 p-0 border-0"><legend class="visually-hidden">Choose a session on {{ $selected['heading'] }}</legend>

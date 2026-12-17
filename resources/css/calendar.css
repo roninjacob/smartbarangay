@@ -752,6 +752,21 @@
     gap: 8px;
     margin-top: 10px;
 }
+/* Same-day booking: three choices, the minutes, and the closing time of each session. */
+.same-day { display: grid; gap: 18px; }
+.same-day-choices { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.same-day-choices .rv-option { height: auto; }
+.same-day-choices .rv-option-body { gap: 2px; }
+.same-day:has([value="session_start"]:checked) .same-day-minutes { display: none; }
+.same-day-minutes-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.same-day-preview { padding: 16px; border: 1px solid var(--ds-tint-border); border-radius: var(--ds-radius-sm); background: var(--ds-tint); }
+.same-day-preview-title { margin: 0 0 6px; color: var(--ds-ink); font-size: 15px; font-weight: 800; }
+.same-day-preview ul { margin: 0 0 10px; padding: 0; list-style: none; }
+.same-day-preview li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--ds-tint-border); }
+.same-day-preview b { display: block; color: var(--ds-ink); }
+.same-day-preview small { color: var(--ds-text); font-size: 13px; }
+.same-day-preview strong { color: var(--ds-primary); font-size: 15px; }
+.same-day-preview .is-problem strong { color: var(--ds-danger-text); }
 .sched-close-form {
     display: grid;
     grid-template-columns: repeat(auto-fit,minmax(160px,1fr));
@@ -1015,6 +1030,9 @@ a.rc-day:hover { box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--ds-ink) 40
 .rc-sessions { display: grid; gap: 12px; margin-top: 20px; scroll-margin-top: calc(var(--ds-topbar-height) + 16px); }
 .rc-sessions:focus { outline: none; }
 .rc-sessions-heading { margin: 0; color: var(--ds-ink); font-size: 17px; font-weight: 800; }
+.rc-today-note { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 16px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--ds-accent) 45%, transparent); border-radius: var(--ds-radius-sm); background: var(--ds-accent-tint); color: var(--ds-text); font-size: 14px; }
+.rc-today-note .app-icon { width: 20px; height: 20px; flex: 0 0 20px; color: var(--ds-accent-text); }
+.rc-today-note a { color: var(--ds-primary); font-weight: 700; }
 .rc-note { margin: 0; padding: 12px 14px; border-radius: var(--ds-radius-sm); background: var(--ds-soft); color: var(--ds-text); font-size: 14px; }
 .rc-cards { display: grid; gap: 12px; }
 .rc-card-time { display: block; color: var(--ds-text); font-size: 14px; }

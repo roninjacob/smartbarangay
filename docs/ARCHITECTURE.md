@@ -106,6 +106,7 @@ and change nothing; the controller builds them and passes them to the view.
 | `ResidentListPresenter` | `admin/users/index` | active filter count and removable filter chips (each chip links to the list without that filter), the four totals above the list |
 | `ReservationDetailPresenter` | `admin/reservations/show` | header meta, the one main action per status or pickup step, pickup checklist steps, icon and colour of each activity entry, which "More actions" are shown |
 | `ScheduleCalendarPresenter` | `admin/schedules/calendar` | day links, status text, places left, fill bar, the four month totals, phone agenda |
+| `SameDayBookingPresenter` | `admin/schedules/partials/same-day-booking` | the choices, typed values after a failed save and the closing time per session |
 | `OfficeHoursFormPresenter` | `admin/schedules/partials/office-hours` | form values after a failed save (old input first) |
 | `ResidentDetailPresenter` | `admin/users/show` | sitio and contact lines with their fallbacks |
 | `ResidentHomePresenter` | `dashboards/resident` | Filipino greeting, newest request progress, next appointment, whether a new request is allowed |
@@ -159,7 +160,7 @@ existing rules are unchanged.
 
 ### Barangay officials and office fields (06C-2)
 
-- `barangay_settings` (key unique, value ≤ 120) holds `punong_barangay_name` and `barangay_secretary_name`;
+- `barangay_settings` (key unique, value ≤ 120) holds `punong_barangay_name` and `barangay_secretary_name` (and `same_day_booking`, see the schedules section);
   `App\Models\BarangaySetting::officialNames()` reads them. Saved from the Settings card through
   `PUT /admin/settings/officials` (`admin.settings.officials.update`, `UpdateBarangayOfficialsRequest`,
   `BarangayOfficialsController`), in one transaction with a `ConfigurationAudit` entry (`barangay_setting`).
@@ -403,6 +404,12 @@ entry is needed. Event keys make a repeated run safe.
   1–500; unique weekday + session). `App\Models\OfficeHour` has the defaults (Mon–Fri, 08:00–12:00 and
   13:00–17:00, 20 people) shown until the first save. The morning starts before noon and the afternoon at
   noon or later, so a time range names one session.
+- `App\Support\SameDayBooking` is the one rule for when booking a session of today closes: when it starts (the default),
+  0 to 480 minutes before it starts, or before it ends. An admin sets it on the Schedules page; it is stored in
+  `barangay_settings` (`same_day_booking`, for example `before_end:60`). `ScheduleAvailability` uses it for slots, days
+  and the locked check on submit, and `Schedule::acceptingBookings()` is the same rule in SQL, so change both together.
+  It never affects another day. Minutes longer than a session are refused on save; a shorter hand-made slot simply
+  closes when it starts.
 - `App\Services\OfficeHoursSessions` turns office hours into `schedules` rows with `source = office_hours`,
   from today through the last bookable date. Closed dates, dates that already have a slot with no source
   (made by hand or with "Open this day") and sessions that already started are skipped. `save()` (admin

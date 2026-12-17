@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Enums\AvailabilityStatus;
 use App\Enums\ReservationStatus;
 use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\ScheduleClosure;
+use App\Support\SameDayBooking;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -32,12 +34,12 @@ class ScheduleCalendar
     }
 
     /**
-     * Monday-first weeks for the month. Cells outside the month carry only their date. Three queries at most
+     * Monday-first weeks for the month. Cells outside the month carry only their date. Three queries
      * (closures, open days, slots with grouped occupancy counts), whatever the number of slots and bookings.
      *
      * @return array{days: array<string, array>, weeks: list<list<array{date: CarbonImmutable, day: ?array}>>}
      */
-    public function month(CarbonImmutable $first, ?CarbonInterface $now = null): array
+    public function month(CarbonImmutable $first, ?CarbonInterface $now = null, ?SameDayBooking $booking = null): array
     {
         $now = $this->availability->now($now);
         $today = $this->availability->today($now);
@@ -48,10 +50,11 @@ class ScheduleCalendar
         $slotsByDate = Schedule::betweenDates($first->toDateString(), $last->toDateString())->withCount('occupiedReservations')
             ->chronological()->get(['id', 'date', 'start_time', 'end_time', 'capacity', 'is_active'])
             ->groupBy(fn (Schedule $slot) => $slot->date->toDateString());
+        $booking ??= $this->availability->sameDayBookingFor($slotsByDate, $today);
         $days = [];
         for ($date = $first; $date->lte($last); $date = $date->addDay()) {
             $key = $date->toDateString();
-            $days[$key] = $this->summary($date, ($slotsByDate[$key] ?? collect())->values(), $closures[$key] ?? null, $now, $today, $lastBookable);
+            $days[$key] = $this->summary($date, ($slotsByDate[$key] ?? collect())->values(), $closures[$key] ?? null, $now, $today, $lastBookable, $booking);
         }
         $cells = [];
         for ($date = $first->startOfWeek(CarbonInterface::MONDAY); $date->lte($last->endOfWeek(CarbonInterface::SUNDAY)); $date = $date->addDay()) {
@@ -127,15 +130,17 @@ class ScheduleCalendar
     }
 
     /** One day's totals. Places and booked count active slots; "need action" counts bookings that cannot go ahead as booked. */
-    private function summary(CarbonImmutable $date, Collection $slots, ?ScheduleClosure $closure, CarbonImmutable $now, CarbonImmutable $today, CarbonImmutable $lastBookable): array
+    private function summary(CarbonImmutable $date, Collection $slots, ?ScheduleClosure $closure, CarbonImmutable $now, CarbonImmutable $today, CarbonImmutable $lastBookable, SameDayBooking $booking): array
     {
         $active = $slots->where('is_active', true)->values();
-        $slotData = $active->map(fn (Schedule $slot) => $this->availability->slot($slot, $now))->all();
+        $slotData = $active->map(fn (Schedule $slot) => $this->availability->slot($slot, $now, $booking))->all();
         $status = $this->availability->dayStatus($date, $today, $lastBookable, $closure !== null, $slotData, $active->pluck('capacity')->all());
         $bookings = (int) $slots->sum('occupied_reservations_count');
 
         return [
-            'date' => $date, 'key' => $date->toDateString(), 'status' => $status, 'label' => $status->label(),
+            'date' => $date, 'key' => $date->toDateString(), 'status' => $status,
+            // Today is not a past day yet; only its sessions stopped taking bookings.
+            'label' => $status === AvailabilityStatus::Past && $date->equalTo($today) ? 'Booking closed' : $status->label(),
             'reason' => $closure?->reason, 'closure' => $closure,
             'slots' => $active->count(), 'inactiveSlots' => $slots->count() - $active->count(),
             'places' => (int) $active->sum('capacity'), 'booked' => (int) $active->sum('occupied_reservations_count'),

@@ -73,6 +73,7 @@ final class ActivityEvents
         'document_configuration' => 'Document layout', 'official_template' => 'Certificate template file',
         'sitio' => 'Sitio', 'schedule_closure' => 'Closed dates', 'schedule_open_day' => 'Extra open day',
         'office_hour' => 'Office hours', 'barangay_setting' => 'Barangay officials',
+        'same_day_booking' => 'Same-day booking',
     ];
 
     public const SECURITY = [self::LOGIN_SUCCEEDED, self::LOGOUT, self::LOGIN_FAILED, self::LOGIN_THROTTLED,

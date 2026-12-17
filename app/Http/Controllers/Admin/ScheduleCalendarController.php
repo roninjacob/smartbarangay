@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\OpenScheduleDayRequest;
 use App\Http\Requests\Admin\SaveOfficeHoursRequest;
+use App\Http\Requests\Admin\SaveSameDayBookingRequest;
 use App\Http\Requests\Admin\SaveScheduleClosureRequest;
 use App\Http\Requests\Admin\SaveScheduleOpenDayRequest;
 use App\Http\Requests\Admin\ShowScheduleCalendarRequest;
 use App\Http\Requests\Admin\UpdateDayCapacityRequest;
+use App\Models\BarangaySetting;
 use App\Models\OfficeHour;
 use App\Models\Schedule;
 use App\Models\ScheduleClosure;
@@ -18,6 +20,7 @@ use App\Services\ScheduleAvailability;
 use App\Services\ScheduleCalendar;
 use App\Services\ScheduleCalendarChanges;
 use App\View\Presenters\OfficeHoursFormPresenter;
+use App\View\Presenters\SameDayBookingPresenter;
 use App\View\Presenters\ScheduleCalendarPresenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -36,7 +39,8 @@ class ScheduleCalendarController extends Controller
     {
         $today = $availability->today();
         $month = $request->month($today);
-        $grid = $calendar->month($month);
+        $sameDay = BarangaySetting::sameDayBooking();
+        $grid = $calendar->month($month, booking: $sameDay);
         $selected = $request->selectedDate($month, $today);
         $previous = $month->subMonth();
         $next = $month->addMonth();
@@ -56,6 +60,8 @@ class ScheduleCalendarController extends Controller
             'officeHours' => $officeHours, 'officeSummary' => $officeHours['saved'] ? $this->sessions->summary($officeHours) : null,
             'officeForm' => new OfficeHoursFormPresenter($officeHours, $request->session()->getOldInput(),
                 (bool) $request->session()->get('errors')?->getBag('officeHours')->any()),
+            'sameDay' => new SameDayBookingPresenter($sameDay, $this->sessions->offeredSessions($officeHours),
+                $request->session()->getOldInput(), (bool) $request->session()->get('errors')?->getBag('sameDay')->any()),
             'cal' => new ScheduleCalendarPresenter($grid['days']),
             'openChoices' => collect(OfficeHour::SESSIONS)->map(fn (string $name, string $session) => $name.' · '
                 .Schedule::formatRange($officeHours['times'][$session][0], $officeHours['times'][$session][1]))->all(),
@@ -74,6 +80,14 @@ class ScheduleCalendarController extends Controller
             .' open for the next '.config('scheduling.max_days_ahead', 60).' days.'
             .($counts['turned_off'] > 0 ? ' '.$counts['turned_off'].' booked '.($counts['turned_off'] === 1 ? 'session was' : 'sessions were').' turned off and kept; see Needs action.' : '')
             .($counts['old_times'] > 0 ? ' '.$counts['old_times'].' booked '.($counts['old_times'] === 1 ? 'session keeps its' : 'sessions keep their').' old times.' : '').self::notifiedText($counts['notified']));
+    }
+
+    public function saveSameDayBooking(SaveSameDayBookingRequest $request): RedirectResponse
+    {
+        $booking = $request->booking();
+        $this->changes->updateSameDayBooking($request->user(), $booking);
+
+        return $this->back($request)->withFragment('same-day-booking')->with('status', 'Saved. Booking for today closes '.lcfirst($booking->description()).'.');
     }
 
     public function updateDayCapacity(UpdateDayCapacityRequest $request, string $date): RedirectResponse

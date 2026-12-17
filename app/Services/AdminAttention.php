@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\BarangaySetting;
 use App\Models\MessageThread;
 use App\Models\OfficeHour;
 use App\Models\Reservation;
@@ -10,6 +11,7 @@ use App\Models\Service;
 use App\Models\Sitio;
 use App\Models\User;
 use App\Support\AttentionItem;
+use App\Support\SameDayBooking;
 use Carbon\CarbonImmutable;
 use Closure;
 
@@ -104,14 +106,23 @@ class AdminAttention
         ])) ?: 'Waiting for your residency review.';
     }
 
+    /** A bookable slot in the next 7 days. Slots on closed dates cannot be booked, so they do not count as open. */
+    private function hasOpenSlot(CarbonImmutable $now): bool
+    {
+        $until = $now->addDays(7);
+        $closed = array_keys(app(ScheduleAvailability::class)->closedDates($now, $until));
+        $open = fn (SameDayBooking $booking, CarbonImmutable $from): bool => Schedule::openForBooking($booking, $from, $until)->excludingDates($closed)->exists();
+
+        // From the end of today only later days count, and they do not need the same-day setting.
+        return $open(new SameDayBooking, $now->endOfDay()) || $open(BarangaySetting::sameDayBooking(), $now);
+    }
+
     private function count(string $key, ?CarbonImmutable $now = null): int
     {
         $now ??= CarbonImmutable::now('Asia/Manila');
 
         return $this->memo($key, fn (): int => match ($key) {
-            // Slots on closed dates cannot be booked, so they do not count as open.
-            'setup_schedule' => Schedule::openForBooking($now, $now->addDays(7))
-                ->excludingDates(array_keys(app(ScheduleAvailability::class)->closedDates($now, $now->addDays(7))))->exists() ? 0 : 1,
+            'setup_schedule' => $this->hasOpenSlot($now) ? 0 : 1,
             'office_hours_saved' => OfficeHour::query()->exists() ? 1 : 0,
             'setup_fee' => Service::active()->missingFee()->count(),
             'setup_sitio' => Sitio::active()->exists() ? 0 : 1,

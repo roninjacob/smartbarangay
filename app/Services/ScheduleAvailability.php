@@ -3,13 +3,16 @@
 namespace App\Services;
 
 use App\Enums\AvailabilityStatus;
+use App\Models\BarangaySetting;
 use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\ScheduleClosure;
 use App\Models\ScheduleOpenDay;
+use App\Support\SameDayBooking;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as SupportCollection;
 
 /**
  * One source of truth for booking availability (Philippine dates and times): closures, open days,
@@ -98,7 +101,13 @@ class ScheduleAvailability
         return array_keys($this->closedDates($this->today($now), $this->lastBookableDate($now)));
     }
 
-    /** Why this slot's date cannot be booked now, or null. Times (already started, full) are checked by the caller. */
+    /** Whether the session still takes bookings now (SameDayBooking). The submit transaction uses $lock to read the latest setting. */
+    public function acceptsBooking(Schedule $schedule, ?CarbonInterface $now = null, bool $lock = false): bool
+    {
+        return $schedule->takesBookingsAt(BarangaySetting::sameDayBooking($lock), $this->now($now));
+    }
+
+    /** Why this slot's date cannot be booked now, or null. The closing time and the places are checked by the caller. */
     public function bookingProblem(Schedule $schedule, ?CarbonInterface $now = null, bool $lock = false): ?string
     {
         $date = $this->day($schedule->date);
@@ -111,11 +120,12 @@ class ScheduleAvailability
 
     /**
      * Resident-safe availability for every date in the range: status, remaining places and slot times only.
-     * One query for slots with grouped occupancy counts, plus the two closure queries.
+     * One query for slots with grouped occupancy counts, plus the two closure queries; one more when today has slots
+     * and the caller did not pass the same-day rule.
      *
      * @return array<string, array{date: string, status: string, label: string, reason: ?string, remaining: int, slots: list<array{id: int, start_time: string, end_time: string, remaining: int, status: string, label: string}>}>
      */
-    public function days(CarbonInterface $from, CarbonInterface $to, ?CarbonInterface $now = null): array
+    public function days(CarbonInterface $from, CarbonInterface $to, ?CarbonInterface $now = null, ?SameDayBooking $booking = null): array
     {
         $now = $this->now($now);
         $from = $this->day($from);
@@ -126,11 +136,12 @@ class ScheduleAvailability
         $slotsByDate = Schedule::active()->betweenDates($from->toDateString(), $to->toDateString())
             ->withCount('occupiedReservations')->chronological()->get(['id', 'date', 'start_time', 'end_time', 'capacity'])
             ->groupBy(fn (Schedule $slot) => $slot->date->toDateString());
+        $booking ??= $this->sameDayBookingFor($slotsByDate, $today);
         $days = [];
         for ($date = $from; $date->lte($to); $date = $date->addDay()) {
             $key = $date->toDateString();
             $models = ($slotsByDate[$key] ?? collect())->values();
-            $slots = $models->map(fn (Schedule $slot) => $this->slot($slot, $now))->all();
+            $slots = $models->map(fn (Schedule $slot) => $this->slot($slot, $now, $booking))->all();
             $status = $this->dayStatus($date, $today, $lastDate, isset($closed[$key]), $slots, $models->pluck('capacity')->all());
             $open = in_array($status, [AvailabilityStatus::Full, AvailabilityStatus::FewLeft, AvailabilityStatus::Available], true);
             $days[$key] = [
@@ -145,19 +156,33 @@ class ScheduleAvailability
     }
 
     /** One calendar month, Philippine dates. */
-    public function month(int $year, int $month, ?CarbonInterface $now = null): array
+    public function month(int $year, int $month, ?CarbonInterface $now = null, ?SameDayBooking $booking = null): array
     {
         $first = CarbonImmutable::create($year, $month, 1, 0, 0, 0, 'Asia/Manila');
 
-        return $this->days($first, $first->endOfMonth(), $now);
+        return $this->days($first, $first->endOfMonth(), $now, $booking);
     }
 
-    /** @return array{id: int, start_time: string, end_time: string, remaining: int, status: string, label: string} */
-    public function slot(Schedule $slot, ?CarbonInterface $now = null): array
+    /**
+     * The same-day rule, read only when one of these slots is today; it changes nothing on any other date.
+     *
+     * @param  SupportCollection<string, mixed>  $slotsByDate  keyed by Y-m-d
+     */
+    public function sameDayBookingFor(SupportCollection $slotsByDate, CarbonImmutable $today): SameDayBooking
+    {
+        return $slotsByDate->has($today->toDateString()) ? BarangaySetting::sameDayBooking() : new SameDayBooking;
+    }
+
+    /**
+     * A slot that no longer takes bookings (it started, or its same-day closing time passed) is Past.
+     *
+     * @return array{id: int, start_time: string, end_time: string, remaining: int, status: string, label: string}
+     */
+    public function slot(Schedule $slot, ?CarbonInterface $now = null, ?SameDayBooking $booking = null): array
     {
         $remaining = max(0, $slot->capacity - (int) ($slot->occupied_reservations_count ?? $slot->occupiedReservations()->count()));
         $status = match (true) {
-            ! $slot->startsAfter($this->now($now)) => AvailabilityStatus::Past,
+            ! $slot->takesBookingsAt($booking ?? BarangaySetting::sameDayBooking(), $this->now($now)) => AvailabilityStatus::Past,
             $remaining === 0 => AvailabilityStatus::Full,
             self::isFewLeft($remaining, $slot->capacity) => AvailabilityStatus::FewLeft,
             default => AvailabilityStatus::Available,
@@ -201,7 +226,7 @@ class ScheduleAvailability
     }
 
     /**
-     * The date's status from its slots that have not started: Full when none has a place left, "Few left" by the same rule on the day's totals.
+     * The date's status from its slots that still take bookings: Full when none has a place left, "Few left" by the same rule on the day's totals.
      *
      * @param  list<array{remaining: int, status: string}>  $slots
      * @param  list<int>  $capacities  same order as $slots

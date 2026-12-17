@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use App\Enums\ReservationStatus;
+use App\Enums\SameDayBookingRule;
+use App\Support\SameDayBooking;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -54,6 +57,11 @@ class Schedule extends Model
     public function startsAfter(CarbonInterface $moment): bool
     {
         return Carbon::parse($this->date->toDateString().' '.$this->start_time, 'Asia/Manila')->gt($moment);
+    }
+
+    public function takesBookingsAt(SameDayBooking $booking, CarbonInterface $now): bool
+    {
+        return $booking->isOpen($this->date->toDateString(), $this->start_time, $this->end_time, $now);
     }
 
     /** "Morning" or "Afternoon" when the times are an office-hours session, otherwise null. */
@@ -119,10 +127,23 @@ class Schedule extends Model
         return $query->where('is_active', true);
     }
 
-    /** Active slots that start after $now, on or before $until, with at least one free place. */
-    public function scopeOpenForBooking(Builder $query, CarbonInterface $now, CarbonInterface $until): Builder
+    /** Slots that still take bookings: every later date, and today's until SameDayBooking::closesAt() (the same rule in SQL). */
+    public function scopeAcceptingBookings(Builder $query, SameDayBooking $booking, CarbonInterface $now): Builder
     {
-        return $query->active()->timeView('upcoming', $now)->whereDate('date', '<=', $until->toDateString())
+        $limit = CarbonImmutable::instance($now)->addMinutes($booking->minutes);
+        $column = $booking->rule === SameDayBookingRule::BeforeEnd ? 'end_time' : 'start_time';
+
+        return $query->where(fn (Builder $query) => $query->whereDate('date', '>', $now->toDateString())
+            ->when($limit->isSameDay($now), fn (Builder $query) => $query->orWhere(fn (Builder $today) => $today
+                ->whereDate('date', $now->toDateString())->where($column, '>', $limit->format('H:i:s'))))
+            ->when($booking->rule === SameDayBookingRule::BeforeEnd, fn (Builder $query) => $query->orWhere(fn (Builder $today) => $today
+                ->whereDate('date', $now->toDateString())->where('start_time', '>', $now->format('H:i:s')))));
+    }
+
+    /** Active slots that still take bookings at $now, on or before $until, with at least one free place. */
+    public function scopeOpenForBooking(Builder $query, SameDayBooking $booking, CarbonInterface $now, CarbonInterface $until): Builder
+    {
+        return $query->active()->acceptingBookings($booking, $now)->whereDate('date', '<=', $until->toDateString())
             ->where('capacity', '>', fn ($occupied) => $occupied->from('reservations')->selectRaw('COUNT(*)')
                 ->whereColumn('reservations.schedule_id', 'schedules.id')
                 ->whereIn('reservations.status', array_map(fn ($status) => $status->value, ReservationStatus::occupyingStatuses())));

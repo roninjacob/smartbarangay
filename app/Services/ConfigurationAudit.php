@@ -14,6 +14,7 @@ use App\Models\ServiceDocumentTemplate;
 use App\Models\ServiceRequirement;
 use App\Models\Sitio;
 use App\Models\User;
+use App\Support\SameDayBooking;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -54,6 +55,9 @@ class ConfigurationAudit
             BarangaySetting::class => ['key', 'value'],
             default => throw new LogicException('Unsupported audit target.'),
         };
+        if ($target instanceof BarangaySetting && $target->key === BarangaySetting::SAME_DAY_BOOKING) {
+            return ['booking_closes' => SameDayBooking::fromStored($target->value)->description()];
+        }
         $values = $target->only($fields);
         if ($target instanceof Schedule || $target instanceof ScheduleOpenDay) {
             $values['date'] = $target->date->toDateString();
@@ -88,7 +92,8 @@ class ConfigurationAudit
             User::class => 'resident_account', DocumentTemplate::class => 'document_configuration',
             ServiceDocumentTemplate::class => 'official_template', Sitio::class => 'sitio',
             ScheduleClosure::class => 'schedule_closure', ScheduleOpenDay::class => 'schedule_open_day',
-            OfficeHour::class => 'office_hour', BarangaySetting::class => 'barangay_setting',
+            OfficeHour::class => 'office_hour',
+            BarangaySetting::class => $target->key === BarangaySetting::SAME_DAY_BOOKING ? 'same_day_booking' : 'barangay_setting',
             default => throw new LogicException('Unsupported audit target.'),
         };
         $admin = User::findOrFail($actor->id);

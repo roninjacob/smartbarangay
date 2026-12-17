@@ -28,7 +28,7 @@ class ActivityEntryPresenter
         'date' => 'Date', 'start_time' => 'Starts', 'end_time' => 'Ends', 'capacity' => 'Capacity', 'service_id' => 'Service number',
         'is_required' => 'Required', 'mime_type' => 'File type', 'file_size' => 'File size (bytes)', 'version' => 'Version',
         'sort_order' => 'Order', 'type' => 'Type', 'start_date' => 'From', 'end_date' => 'To', 'weekdays' => 'Weekdays',
-        'reason' => 'Reason', 'weekday' => 'Weekday', 'session' => 'Session', 'key' => 'Setting', 'value' => 'Value',
+        'reason' => 'Reason', 'weekday' => 'Weekday', 'session' => 'Session', 'booking_closes' => 'Booking for today closes', 'key' => 'Setting', 'value' => 'Value',
         'residency_status' => 'Residency', 'fields' => 'Layout fields', 'identifier' => 'Email typed', 'remembered' => 'Remembered device',
         'report' => 'Report', 'rows' => 'Rows', 'filters' => 'Filters', 'reservation' => 'Request',
         'created' => 'Sessions created', 'updated' => 'Sessions updated', 'deactivated' => 'Sessions turned off', 'skipped' => 'Sessions skipped', 'turned_off' => 'Booked sessions turned off', 'residents_notified' => 'Residents notified',
@@ -144,6 +144,7 @@ class ActivityEntryPresenter
                 'service' => route('admin.services.edit', (int) $row->target_id),
                 'schedule' => route('admin.schedules.edit', (int) $row->target_id),
                 'sitio' => route('admin.sitios.index'),
+                'same_day_booking' => route('admin.schedules.calendar').'#same-day-booking',
                 'office_hour', 'schedule_closure', 'schedule_open_day' => route('admin.schedules.calendar'),
                 default => null,
             };
@@ -191,6 +192,7 @@ class ActivityEntryPresenter
             ActivityEvents::REQUEST_MESSAGE_SENT => $actor.' sent a message about '.$request.'.',
             ActivityEvents::RESIDENCY_MESSAGE_SENT => $actor.' sent a message about the residency of '.($row->subject_name ?? 'a resident').'.',
             ActivityEvents::OFFICE_HOURS_SYNCED => 'Office hours sessions updated: '.(int) ($new['created'] ?? 0).' created, '.(int) ($new['updated'] ?? 0).' changed.'.$this->notified($new),
+            'updated_same_day_booking' => 'Booking for today now closes '.lcfirst($this->text($new['booking_closes'] ?? '')).' (before: '.lcfirst($this->text($old['booking_closes'] ?? '')).').',
             default => $this->settingSummary($row, $event, $old, $new),
         };
     }

@@ -33,6 +33,7 @@ import './toast';
 import './confirm-dialog';
 import './idle-timeout';
 import './stepper';
+import './same-day-booking';
 import './notification-live';
 import './attention-popup';
 import './residency-review';
