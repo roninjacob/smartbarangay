@@ -11,9 +11,14 @@
                 <li @class(['is-open' => $officeHours['days'][$number]['open']])><span aria-hidden="true">{{ substr($name, 0, 3) }}</span><x-app-icon :name="$officeHours['days'][$number]['open'] ? 'check' : 'minus'"/><span class="visually-hidden">{{ $name }}, {{ $officeHours['days'][$number]['open'] ? 'open' : 'closed' }}</span></li>
             @endforeach
         </ul>
+        <ul class="sched-sessions" aria-label="Daily sessions">
+            @foreach($officeSessions as $session)
+                <li><span><b>{{ $session['name'] }}</b><small>{{ $session['time'] }}</small></span><strong>{{ $officeHours['capacity'] }} people</strong></li>
+            @endforeach
+        </ul>
     @endif
     <details class="sched-card-details" @if($officeForm->open()) open @endif data-office-editor>
-    <summary class="sched-card-edit">{{ $officeHours['saved'] ? 'Edit office hours' : 'Set up office hours' }}</summary>
+    <summary class="sched-card-edit"><span class="sched-card-edit-open">{{ $officeHours['saved'] ? 'Edit office hours' : 'Set up office hours' }}</span><span class="sched-card-edit-close">Close</span></summary>
     <form method="POST" action="{{ route('admin.schedules.office-hours.update') }}" class="sched-card-body" data-unsaved-warning>
         @csrf @method('PUT')
         @foreach($calendarReturn as $name => $return)@if($return !== null)<input type="hidden" name="{{ $name }}" value="{{ $return }}">@endif @endforeach
@@ -53,12 +58,16 @@
             @endforeach
             <div class="sched-time">
                 <label for="office-capacity" class="form-label">People per session</label>
-                <input id="office-capacity" name="capacity" type="number" min="1" max="{{ $maxCapacity }}" step="1" required value="{{ $officeForm->value('capacity', $officeHours['capacity']) }}" @class(['form-control', 'is-invalid' => $errors->officeHours->has('capacity')])>
+                <div><div class="ui-stepper" data-stepper>
+                <button type="button" class="ui-stepper-btn" data-stepper-step="-1" aria-label="One person fewer" aria-controls="office-capacity"><x-app-icon name="minus"/></button>
+                <input id="office-capacity" name="capacity" type="number" min="1" max="{{ $maxCapacity }}" step="1" required value="{{ $officeForm->value('capacity', $officeHours['capacity']) }}" @class(['form-control ui-stepper-input', 'is-invalid' => $errors->officeHours->has('capacity')])>
+                <button type="button" class="ui-stepper-btn" data-stepper-step="1" aria-label="One person more" aria-controls="office-capacity"><x-app-icon name="plus"/></button>
+                </div></div>
             </div>
         </div>
 
         <details class="sched-per-day" @if($officeForm->perDayOpen()) open @endif>
-            <summary>Different number per day</summary>
+            <summary><x-app-icon name="chevron"/>Different number per day</summary>
             <div class="sched-per-day-grid">
                 @foreach($weekdays as $number => $name)
                     <div><label for="day-{{ $number }}-capacity" class="form-label small">{{ substr($name, 0, 3) }}</label><input id="day-{{ $number }}-capacity" name="days[{{ $number }}][capacity]" type="number" min="1" max="{{ $maxCapacity }}" step="1" placeholder="Same" value="{{ $officeForm->value('days.'.$number.'.capacity', $officeHours['days'][$number]['capacity']) }}" @class(['form-control', 'is-invalid' => $errors->officeHours->has('days.'.$number.'.capacity')])></div>

@@ -405,10 +405,11 @@ entry is needed. Event keys make a repeated run safe.
   13:00–17:00, 20 people) shown until the first save. The morning starts before noon and the afternoon at
   noon or later, so a time range names one session.
 - `App\Support\SameDayBooking` is the one rule for when booking a session of today closes: when it starts (the default),
-  0 to 480 minutes before it starts, or before it ends. An admin sets it on the Schedules page; it is stored in
+  0 to 480 minutes before it starts, or 30 to 480 before it ends. An admin sets it on the Schedules page; it is stored in
   `barangay_settings` (`same_day_booking`, for example `before_end:60`). `ScheduleAvailability` uses it for slots, days
   and the locked check on submit, and `Schedule::acceptingBookings()` is the same rule in SQL, so change both together.
-  It never affects another day. Minutes longer than a session are refused on save; a shorter hand-made slot simply
+  "Before it ends" needs at least 30 minutes, and the card warns under 60. Residents see a note on a session that
+  closes in less than an hour. It never affects another day. Minutes longer than a session are refused on save; a shorter hand-made slot simply
   closes when it starts.
 - `App\Services\OfficeHoursSessions` turns office hours into `schedules` rows with `source = office_hours`,
   from today through the last bookable date. Closed dates, dates that already have a slot with no source

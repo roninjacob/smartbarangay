@@ -15,6 +15,16 @@ final readonly class SameDayBooking
 {
     public const MAX_MINUTES = 480;
 
+    /** "Before the session ends" needs this much, so residents have time to come. */
+    public const MIN_BEFORE_END = 30;
+
+    /** Under this much before the end, the admin sees a warning; this close to closing, the resident does. */
+    public const SHORT_NOTICE_MINUTES = 60;
+
+    public const MIN_BEFORE_END_NOTE = 'At least 30 minutes so residents have time to come.';
+
+    public const SHORT_NOTICE_WARNING = 'With less than an hour, residents may book when there is little time left to come. We recommend at least 60 minutes.';
+
     public const CLOSED_MESSAGE = 'Booking for this session has closed. Please choose another session or day.';
 
     public const PREPARE_NOTE = 'Same-day request — the office may need time to prepare your document.';
@@ -23,7 +33,12 @@ final readonly class SameDayBooking
 
     public function __construct(public SameDayBookingRule $rule = SameDayBookingRule::SessionStart, int $minutes = 0)
     {
-        $this->minutes = $rule === SameDayBookingRule::SessionStart ? 0 : max(0, min(self::MAX_MINUTES, $minutes));
+        $this->minutes = $rule === SameDayBookingRule::SessionStart ? 0 : max(self::minMinutes($rule), min(self::MAX_MINUTES, $minutes));
+    }
+
+    public static function minMinutes(SameDayBookingRule $rule): int
+    {
+        return $rule === SameDayBookingRule::BeforeEnd ? self::MIN_BEFORE_END : 0;
     }
 
     /** From the stored text, for example "before_end:60"; anything else is the default. */
@@ -60,6 +75,15 @@ final readonly class SameDayBooking
         return $this->closesAt($date, $startTime, $endTime)->gt($now);
     }
 
+    /** Said on a session that still takes bookings but closes in less than an hour; null otherwise. */
+    public function closingSoonNote(string $date, string $startTime, string $endTime, CarbonInterface $now): ?string
+    {
+        $closes = $this->closesAt($date, $startTime, $endTime);
+
+        return $closes->gt($now) && $closes->lt(CarbonImmutable::instance($now)->addMinutes(self::SHORT_NOTICE_MINUTES))
+            ? 'Closes at '.$closes->format('g:i A').' — less than 1 hour from now. If you can\'t make it today, choose another day.' : null;
+    }
+
     /** Booking during the session leaves the office little time, so residents are told. */
     public function needsPrepareNote(): bool
     {
@@ -71,7 +95,6 @@ final readonly class SameDayBooking
     {
         return match (true) {
             $this->minutes > 0 => self::duration($this->minutes).' '.lcfirst($this->rule->label()),
-            $this->rule === SameDayBookingRule::BeforeEnd => 'When the session ends',
             default => SameDayBookingRule::SessionStart->label(),
         };
     }

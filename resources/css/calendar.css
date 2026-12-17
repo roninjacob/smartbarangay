@@ -162,10 +162,6 @@
     padding-bottom: 8px;
     border-radius: var(--ds-radius-lg);
 }
-.sched-card {
-    margin-bottom: 20px;
-    min-width: 0;
-}
 .admin-cal-header {
     display: flex;
     flex-wrap: wrap;
@@ -245,13 +241,12 @@
     border-radius: 50%;
     background: var(--ds-accent);
 }
-/* The month, the chosen day and the office settings. On wide screens the day stands beside the other two. */
+/* The month and the chosen day. On wide screens the day stands beside the month. */
 .sched-board {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
-    align-items: start;
-    margin-bottom: 20px;
+    margin-bottom: 28px;
 }
 .sched-board > .dashboard-panel {
     margin: 0;
@@ -521,19 +516,32 @@
     background: var(--ds-surface);
     border-radius: var(--ds-radius);
 }
+/* One column beside the month, two where the day has the full width. */
+.admin-cal-slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    gap: 10px;
+    align-items: start;
+}
+/* Count and bar on the left, the on/off button beside them, bookings below. */
 .admin-cal-slot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
     padding: 12px;
-    margin-bottom: 10px;
     border: 1px solid var(--ds-border);
     border-radius: var(--ds-radius);
 }
 /* The strip on top separates the session's name from its numbers. */
+.admin-cal-slot > * { grid-column: 1 / -1; min-width: 0; }
+.admin-cal-slot > :is(.admin-cal-slot-count, .admin-cal-fill) { grid-column: 1; }
+.admin-cal-slot > .admin-cal-slot-actions { grid-area: 2 / 2 / span 2; align-self: center; margin: 0 0 10px; }
 .admin-cal-slot > .admin-cal-slot-head { margin: -12px -12px 10px; padding: 10px 12px; border-bottom: 1px solid var(--ds-border); border-radius: var(--ds-radius) var(--ds-radius) 0 0; background: linear-gradient(90deg, var(--ds-accent-tint), transparent 75%); color: var(--ds-ink); }
 .admin-cal-slot-count { margin: 0 0 6px; color: var(--ds-text); font-size: 13.5px; font-weight: 600; }
 .admin-cal-slot > .admin-cal-fill { height: 6px; margin: 0 0 12px; }
 .admin-cal-slot-head {
     display: flex;
-    flex-wrap: wrap;
+    font-size: 14.5px;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
@@ -642,6 +650,12 @@
 .sched-week li { display: grid; justify-items: center; gap: 4px; padding: 10px 2px; border: 1px dashed var(--ds-border-strong); border-radius: var(--ds-radius-sm); color: var(--ds-muted); font-size: 12.5px; font-weight: 700; }
 .sched-week .is-open { border: 1px solid color-mix(in srgb, var(--ds-av-available-fg) 25%, transparent); background: var(--ds-av-available-bg); color: var(--ds-av-available-fg); }
 .sched-week .app-icon { width: 15px; height: 15px; }
+/* One tile per session: its name and time, and one fact at the end. */
+.sched-sessions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.sched-sessions li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 12px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-sm); background: var(--ds-surface); }
+.sched-sessions b { display: block; color: var(--ds-ink); }
+.sched-sessions small { color: var(--ds-text); font-size: 13px; }
+.sched-sessions strong { color: var(--ds-primary); font-size: 14.5px; }
 .sched-card-details .sched-card-body {
     padding: 16px 0 0;
 }
@@ -659,7 +673,12 @@
     list-style: none;
 }
 .sched-card-edit::-webkit-details-marker,
-.sched-card-details[open] > .sched-card-edit {
+.sched-card-details[open] > .sched-card-edit > .sched-card-edit-open,
+.sched-card-details:not([open]) > .sched-card-edit > .sched-card-edit-close {
+    display: none;
+}
+/* The form shows the same days and times, so the overview steps aside. */
+.sched-card:has(.sched-card-details[open]) > :is(.sched-week, .sched-sessions) {
     display: none;
 }
 .sched-card-edit:hover {
@@ -667,11 +686,16 @@
 }
 .sched-days {
     display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
     gap: 8px;
     margin: 0 0 16px;
     padding: 0;
     border: 0;
     min-width: 0;
+}
+.sched-days > legend {
+    grid-column: 1 / -1;
+    margin: 0;
 }
 .sched-day {
     display: flex;
@@ -715,8 +739,8 @@
 }
 .sched-times {
     display: grid;
-    grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
-    gap: 12px 16px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    gap: 14px 20px;
 }
 .sched-time {
     min-width: 0;
@@ -726,11 +750,12 @@
 }
 .sched-time-inputs {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
 }
 .sched-time-inputs input {
-    min-width: 0;
+    min-width: 120px;
     flex: 1 1 0;
 }
 .sched-time-inputs span {
@@ -740,7 +765,23 @@
 .sched-per-day {
     margin-top: 16px;
 }
+.sched-per-day > summary::-webkit-details-marker {
+    display: none;
+}
+.sched-per-day > summary .app-icon {
+    width: 16px;
+    height: 16px;
+    transition: transform var(--ds-dur) var(--ds-ease);
+}
+.sched-per-day[open] > summary .app-icon {
+    transform: rotate(90deg);
+}
 .sched-per-day > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    list-style: none;
     cursor: pointer;
     color: var(--ds-solid);
     font-weight: 650;
@@ -755,18 +796,25 @@
 /* Same-day booking: three choices, the minutes, and the closing time of each session. */
 .same-day { display: grid; gap: 18px; }
 .same-day-choices { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.same-day-choices > legend { grid-column: 1 / -1; margin: 0; }
 .same-day-choices .rv-option { height: auto; }
 .same-day-choices .rv-option-body { gap: 2px; }
 .same-day:has([value="session_start"]:checked) .same-day-minutes { display: none; }
+.same-day:not(:has([value="before_end"]:checked)) .same-day-minimum { display: none; }
+.same-day-minimum { margin: 8px 0 0; }
+.same-day-warning { margin: 12px 0 0; }
 .same-day-minutes-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.same-day-result { display: grid; gap: 18px; }
 .same-day-preview { padding: 16px; border: 1px solid var(--ds-tint-border); border-radius: var(--ds-radius-sm); background: var(--ds-tint); }
-.same-day-preview-title { margin: 0 0 6px; color: var(--ds-ink); font-size: 15px; font-weight: 800; }
-.same-day-preview ul { margin: 0 0 10px; padding: 0; list-style: none; }
-.same-day-preview li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--ds-tint-border); }
-.same-day-preview b { display: block; color: var(--ds-ink); }
-.same-day-preview small { color: var(--ds-text); font-size: 13px; }
-.same-day-preview strong { color: var(--ds-primary); font-size: 15px; }
+.same-day-preview-title { margin: 0; color: var(--ds-ink); font-size: 15px; font-weight: 800; }
+.same-day-preview .sched-sessions { margin: 10px 0; }
 .same-day-preview .is-problem strong { color: var(--ds-danger-text); }
+@container (min-width: 760px) {
+    .same-day-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .same-day-choices .rv-option { height: 100%; }
+    .same-day-result { grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); align-items: start; }
+    .same-day:has([value="session_start"]:checked) .same-day-result { grid-template-columns: minmax(0, 1fr); }
+}
 .sched-close-form {
     display: grid;
     grid-template-columns: repeat(auto-fit,minmax(160px,1fr));
@@ -818,13 +866,19 @@
     --bs-btn-color: var(--ds-danger-text);
     --bs-btn-border-color: var(--ds-danger-text);
 }
+.sched-settings-head {
+    margin-bottom: 14px;
+}
 .sched-cards {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
-    align-items: start;
+    margin-bottom: 20px;
 }
+/* The inside of each card follows the card's own width, not the screen's. */
 .sched-cards > .sched-card {
+    container-type: inline-size;
+    min-width: 0;
     margin-bottom: 0;
     border-radius: var(--ds-radius-lg);
 }
@@ -955,10 +1009,20 @@
 @media (min-width: 1400px) {
     .sched-board {
         grid-template-columns: minmax(0, 1fr) clamp(330px, 23vw, 400px);
-        grid-template-rows: auto 1fr;
+    }
+    /* The month grows to the height of the day beside it; a busy day scrolls inside its own card. */
+    .admin-cal {
+        display: flex;
+        flex-direction: column;
+    }
+    .admin-cal-grid {
+        flex: 1 1 auto;
+        grid-auto-rows: minmax(88px, 1fr);
     }
     .sched-board > .admin-cal-day {
-        grid-area: 1 / 2 / span 2;
+        max-height: 900px;
+        overflow-y: auto;
+        scrollbar-width: thin;
     }
 }
 
@@ -969,10 +1033,14 @@
 }
 
 
-/* Side by side when the month card above is wide enough for two. */
-@media (min-width: 1200px) and (max-width: 1399.98px), (min-width: 1700px) {
+/* Office hours and closed days share a row; same-day booking takes the next one. While office hours are edited, each card has its own row. */
+@media (min-width: 992px) {
     .sched-cards {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sched-cards > .is-wide,
+    .sched-cards:has(.sched-card-details[open]) > .sched-card {
+        grid-column: 1 / -1;
     }
 }
 
@@ -1032,6 +1100,7 @@ a.rc-day:hover { box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--ds-ink) 40
 .rc-sessions-heading { margin: 0; color: var(--ds-ink); font-size: 17px; font-weight: 800; }
 .rc-today-note { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 16px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--ds-accent) 45%, transparent); border-radius: var(--ds-radius-sm); background: var(--ds-accent-tint); color: var(--ds-text); font-size: 14px; }
 .rc-today-note .app-icon { width: 20px; height: 20px; flex: 0 0 20px; color: var(--ds-accent-text); }
+.rc-card .rc-closing { display: block; margin-top: 4px; padding: 8px 12px; border-radius: var(--ds-radius-sm); background: var(--ds-accent-tint); color: var(--ds-text); font-size: 14px; }
 .rc-today-note a { color: var(--ds-primary); font-weight: 700; }
 .rc-note { margin: 0; padding: 12px 14px; border-radius: var(--ds-radius-sm); background: var(--ds-soft); color: var(--ds-text); font-size: 14px; }
 .rc-cards { display: grid; gap: 12px; }

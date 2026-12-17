@@ -8,7 +8,7 @@ use App\Support\SameDayBooking;
 /** The Same-day booking card: its choices, the typed values after a failed save, and the closing time per session. Runs no queries. */
 final class SameDayBookingPresenter
 {
-    private const DEFAULT_MINUTES = 30;
+    private const DEFAULT_MINUTES = SameDayBooking::SHORT_NOTICE_MINUTES;
 
     /**
      * @param  list<array{name: string, start: string, end: string, time: string, length: int}>  $sessions  OfficeHoursSessions::offeredSessions()
@@ -19,10 +19,8 @@ final class SameDayBookingPresenter
     /** @return list<array{value: string, label: string, hint: string, checked: bool}> */
     public function choices(): array
     {
-        $chosen = $this->failed && is_string($this->old['same_day_rule'] ?? null) ? $this->old['same_day_rule'] : $this->saved->rule->value;
-
         return array_map(fn (SameDayBookingRule $rule) => ['value' => $rule->value, 'label' => $rule->label(), 'hint' => $rule->hint(),
-            'checked' => $rule->value === $chosen], SameDayBookingRule::cases());
+            'checked' => $rule->value === $this->chosen()], SameDayBookingRule::cases());
     }
 
     public function minutes(): string
@@ -32,6 +30,22 @@ final class SameDayBookingPresenter
             $this->saved->rule === SameDayBookingRule::SessionStart => (string) self::DEFAULT_MINUTES,
             default => (string) $this->saved->minutes,
         };
+    }
+
+    /** The smallest number the field accepts for the chosen rule. */
+    public function minimum(): int
+    {
+        return SameDayBooking::minMinutes(SameDayBookingRule::tryFrom($this->chosen()) ?? SameDayBookingRule::SessionStart);
+    }
+
+    public function showsShortNotice(): bool
+    {
+        return $this->chosen() === SameDayBookingRule::BeforeEnd->value && (int) $this->minutes() < SameDayBooking::SHORT_NOTICE_MINUTES;
+    }
+
+    private function chosen(): string
+    {
+        return $this->failed && is_string($this->old['same_day_rule'] ?? null) ? $this->old['same_day_rule'] : $this->saved->rule->value;
     }
 
     /** The saved rule in one line. */

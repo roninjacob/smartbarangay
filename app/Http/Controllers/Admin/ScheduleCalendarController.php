@@ -45,6 +45,7 @@ class ScheduleCalendarController extends Controller
         $previous = $month->subMonth();
         $next = $month->addMonth();
         $officeHours = $this->sessions->settings();
+        $offeredSessions = $this->sessions->offeredSessions($officeHours);
 
         return view('admin.schedules.calendar', [
             'roleLabel' => 'Admin', 'navigation' => config('navigation.admin'), 'dashboardDate' => now('Asia/Manila'),
@@ -58,9 +59,10 @@ class ScheduleCalendarController extends Controller
             'needsAction' => $calendar->needsAction(),
             'calendarReturn' => ['calendar_month' => $month->format('Y-m'), 'calendar_date' => $selected?->toDateString()],
             'officeHours' => $officeHours, 'officeSummary' => $officeHours['saved'] ? $this->sessions->summary($officeHours) : null,
+            'officeSessions' => $offeredSessions,
             'officeForm' => new OfficeHoursFormPresenter($officeHours, $request->session()->getOldInput(),
                 (bool) $request->session()->get('errors')?->getBag('officeHours')->any()),
-            'sameDay' => new SameDayBookingPresenter($sameDay, $this->sessions->offeredSessions($officeHours),
+            'sameDay' => new SameDayBookingPresenter($sameDay, $offeredSessions,
                 $request->session()->getOldInput(), (bool) $request->session()->get('errors')?->getBag('sameDay')->any()),
             'cal' => new ScheduleCalendarPresenter($grid['days']),
             'openChoices' => collect(OfficeHour::SESSIONS)->map(fn (string $name, string $session) => $name.' · '

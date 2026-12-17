@@ -1,5 +1,5 @@
 {{-- When a session of today stops taking bookings. Data: SameDayBookingPresenter; same-day-booking.js updates the preview. --}}
-<section id="same-day-booking" class="dashboard-panel sched-card" aria-labelledby="same-day-heading" data-same-day>
+<section id="same-day-booking" class="dashboard-panel sched-card is-wide" aria-labelledby="same-day-heading" data-same-day>
     <div class="sched-card-summary">
         <span class="sched-card-icon" aria-hidden="true"><x-app-icon name="history"/></span>
         <span class="sched-card-title"><h2 id="same-day-heading" class="h5 mb-0">Same-day booking</h2>
@@ -20,20 +20,23 @@
                 </x-ui.option-card>
             @endforeach
         </fieldset>
+        <div class="same-day-result">
         <div class="same-day-minutes">
             <label for="same-day-minutes" class="form-label">How many minutes before?</label>
             <div class="same-day-minutes-row">
                 <div class="ui-stepper" data-stepper>
                     <button type="button" class="ui-stepper-btn" data-stepper-step="-15" aria-label="15 minutes fewer" aria-controls="same-day-minutes"><x-app-icon name="minus"/></button>
-                    <input id="same-day-minutes" name="same_day_minutes" type="number" min="0" max="480" step="1" inputmode="numeric" value="{{ $sameDay->minutes() }}" aria-describedby="same-day-duration{{ $sameDay->failed ? ' same-day-error' : '' }}" @class(['form-control ui-stepper-input', 'is-invalid' => $errors->sameDay->has('same_day_minutes')])>
+                    <input id="same-day-minutes" name="same_day_minutes" type="number" min="{{ $sameDay->minimum() }}" max="480" step="1" inputmode="numeric" value="{{ $sameDay->minutes() }}" aria-describedby="same-day-duration same-day-minimum{{ $sameDay->failed ? ' same-day-error' : '' }}" @class(['form-control ui-stepper-input', 'is-invalid' => $errors->sameDay->has('same_day_minutes')])>
                     <button type="button" class="ui-stepper-btn" data-stepper-step="15" aria-label="15 minutes more" aria-controls="same-day-minutes"><x-app-icon name="plus"/></button>
                 </div>
-                <span class="app-note" id="same-day-duration" data-same-day-duration>From 0 to 480 minutes (8 hours)</span>
+                <span class="app-note" id="same-day-duration" data-same-day-duration>Up to 480 minutes (8 hours)</span>
             </div>
+            <p class="app-note same-day-minimum" id="same-day-minimum">{{ \App\Support\SameDayBooking::MIN_BEFORE_END_NOTE }}</p>
+            <div role="status"><p class="alert alert-warning same-day-warning" data-same-day-warning @if(! $sameDay->showsShortNotice()) hidden @endif>{{ \App\Support\SameDayBooking::SHORT_NOTICE_WARNING }}</p></div>
         </div>
         <div class="same-day-preview">
             <h3 class="same-day-preview-title">Last time residents can book for today</h3>
-            <ul aria-live="polite">
+            <ul class="sched-sessions" aria-live="polite">
                 @forelse($sameDay->preview() as $session)
                     <li data-same-day-session data-start="{{ $session['start'] }}" data-end="{{ $session['end'] }}">
                         <span><b>{{ $session['name'] }}</b><small>{{ $session['time'] }}</small></span>
@@ -44,6 +47,7 @@
                 @endforelse
             </ul>
             <p class="app-note mb-0">Philippine time. After closing, the session is hidden for today. Other days are not affected.</p>
+        </div>
         </div>
         <div><button type="submit" class="btn btn-primary" data-saving-label="Saving…">Save same-day booking</button></div>
     </form>

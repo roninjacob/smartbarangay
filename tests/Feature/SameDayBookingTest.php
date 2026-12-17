@@ -104,7 +104,8 @@ class SameDayBookingTest extends TestCase
             'when it starts' => ['session_start:0', '07:59:59', '08:00:00'],
             '30 minutes before it starts' => ['before_start:30', '07:29:59', '07:30:00'],
             '60 minutes before it ends' => ['before_end:60', '10:59:59', '11:00:00'],
-            'when it ends' => ['before_end:0', '11:59:59', '12:00:00'],
+            '30 minutes before it ends' => ['before_end:30', '11:29:59', '11:30:00'],
+            'saved before the 30-minute minimum' => ['before_end:0', '11:29:59', '11:30:00'],
             'longer than this session' => ['before_end:300', '07:59:59', '08:00:00'],
             'unreadable value' => ['something', '07:59:59', '08:00:00'],
         ];
@@ -257,7 +258,8 @@ class SameDayBookingTest extends TestCase
 
         return ['no rule' => [null, 30, 'Choose when booking for today closes.'], 'unknown rule' => ['later', 30, 'Choose when booking for today closes.'],
             'no minutes' => ['before_start', null, 'Enter how many minutes before.'], 'negative' => ['before_start', -1, $range],
-            'too many' => ['before_start', 481, $range], 'not whole' => ['before_end', '1.5', $range],
+            'under 30 before the end' => ['before_end', 29, 'Enter whole minutes from 30 to 480 (8 hours). At least 30 minutes so residents have time to come.'],
+            'too many' => ['before_start', 481, $range], 'not whole' => ['before_start', '1.5', $range],
             'longer than a session' => ['before_end', 241, 'The Morning session is only 4 hours long. Enter 240 minutes or less, or choose "Before the session starts".']];
     }
 
@@ -273,10 +275,54 @@ class SameDayBookingTest extends TestCase
 
     public function test_the_limits_themselves_are_accepted(): void
     {
-        foreach ([['before_start', 0], ['before_start', 480], ['before_end', 0], ['before_end', 240]] as [$rule, $minutes]) {
+        foreach ([['before_start', 0], ['before_start', 480], ['before_end', 30], ['before_end', 240]] as [$rule, $minutes]) {
             $this->save($rule, $minutes)->assertSessionHasNoErrors();
             $this->assertSame([SameDayBookingRule::from($rule), $minutes], [BarangaySetting::sameDayBooking()->rule, BarangaySetting::sameDayBooking()->minutes]);
         }
+    }
+
+    public function test_under_an_hour_before_the_end_is_allowed_with_a_warning(): void
+    {
+        $warning = 'data-same-day-warning >'.SameDayBooking::SHORT_NOTICE_WARNING;
+        $page = fn () => preg_replace('/\s+>/', ' >', $this->actingAs($this->admin)->get(route('admin.schedules.calendar'))->assertOk()->assertSee(SameDayBooking::MIN_BEFORE_END_NOTE)->getContent());
+        foreach ([['session_start', null, false, 0], ['before_start', 30, false, 0], ['before_end', 30, true, 30], ['before_end', 59, true, 30], ['before_end', 60, false, 30]] as [$rule, $minutes, $shown, $minimum]) {
+            $this->save($rule, $minutes)->assertSessionHasNoErrors();
+            $this->assertSame($shown, str_contains($page(), $warning), $rule.' '.$minutes);
+            $this->assertStringContainsString('name="same_day_minutes" type="number" min="'.$minimum.'"', $page());
+        }
+    }
+
+    public function test_a_session_shorter_than_the_minimum_needs_another_choice(): void
+    {
+        OfficeHour::query()->where('session', OfficeHour::MORNING)->update(['end_time' => '08:20:00']);
+        $this->assertSame('The Morning session is only 20 minutes long. Choose "Before the session starts".',
+            $this->save('before_end', 30)->getSession()->get('errors')->sameDay->first());
+    }
+
+    public function test_residents_are_told_when_a_session_closes_within_the_hour(): void
+    {
+        $this->rule('before_end:30');
+        $morning = $this->slot();
+        $this->slot('2026-12-10', '13:00', '17:00');
+        $this->slot('2026-12-11');
+        $this->at('10:30:00');
+        $this->startWizard();
+        $page = fn (string $date = '2026-12-10') => $this->get(route('resident.reservations.schedule', ['date' => $date]))->assertOk();
+        $page()->assertDontSee('data-closing-soon', false);
+        $this->at('10:31:00');
+        $note = 'Closes at 11:30 AM — less than 1 hour from now. If you can\'t make it today, choose another day.';
+        $this->assertSame(1, substr_count($page()->assertSeeInOrder(['data-rc-session="'.$morning->id.'"', 'data-closing-soon'], false)->assertSee($note)->getContent(), 'data-closing-soon'));
+        $page('2026-12-11')->assertDontSee('data-closing-soon', false);
+        $this->at('11:30:00');
+        $this->flushSession(); // the jump in time signs the resident out
+        $this->startWizard();
+        $page()->assertDontSee('data-closing-soon', false)->assertDontSee('data-rc-session="'.$morning->id.'"', false);
+
+        $this->rule('session_start:0');
+        $this->at('12:01:00');
+        $this->flushSession();
+        $this->startWizard();
+        $page()->assertSee('Closes at 1:00 PM — less than 1 hour from now.');
     }
 
     public function test_only_admins_can_change_it(): void

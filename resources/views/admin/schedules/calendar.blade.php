@@ -6,6 +6,7 @@
     text="Open or close days, set how many people each session takes, and see who is coming.">
     <x-slot:actions>
         <a class="btn btn-secondary" href="#office-hours"><x-app-icon name="clock"/>Office hours</a>
+        <a class="btn btn-secondary" href="#same-day-booking"><x-app-icon name="history"/>Same-day booking</a>
         <a class="btn btn-secondary" href="#closed-days"><x-app-icon name="ban"/>Holidays and closed days</a>
     </x-slot:actions>
 </x-ui.page-hero>
@@ -163,6 +164,7 @@
         @endif
 
         <h4 class="h6 mt-3 mb-2">Sessions</h4>
+        <div class="admin-cal-slots">
         @forelse($daySlots as $row)
             <article class="admin-cal-slot" aria-label="{{ $cal->slotLabel($row['schedule']) }}" data-day-slot="{{ $row['schedule']->id }}">
                 <div class="admin-cal-slot-head">
@@ -203,13 +205,20 @@
         @empty
             <x-ui.nothing icon="clock">No sessions on this day.</x-ui.nothing>
         @endforelse
+        </div>
     @endif
 </section>
+</div>
 
-<div class="sched-cards">
-    @include('admin.schedules.partials.office-hours')
-    @include('admin.schedules.partials.same-day-booking')
-    @include('admin.schedules.partials.closed-days')
-</div>
-</div>
+<section class="sched-settings" aria-labelledby="schedule-settings-heading">
+    <div class="sched-settings-head">
+        <h2 id="schedule-settings-heading" class="ui-section-title">Booking settings</h2>
+        <p class="app-note mb-0">These apply to every day. To change only one day, choose it in the calendar.</p>
+    </div>
+    <div class="sched-cards">
+        @include('admin.schedules.partials.office-hours')
+        @include('admin.schedules.partials.closed-days')
+        @include('admin.schedules.partials.same-day-booking')
+    </div>
+</section>
 @endsection

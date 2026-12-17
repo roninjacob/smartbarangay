@@ -25,7 +25,7 @@ class SaveSameDayBookingRequest extends FormRequest
         return [
             'same_day_rule' => ['bail', 'required', 'string', Rule::enum(SameDayBookingRule::class)],
             'same_day_minutes' => ['bail', 'nullable', 'required_unless:same_day_rule,'.SameDayBookingRule::SessionStart->value,
-                'integer', 'min:0', 'max:'.SameDayBooking::MAX_MINUTES],
+                'integer', 'min:'.$this->minimum(), 'max:'.SameDayBooking::MAX_MINUTES],
         ];
     }
 
@@ -34,7 +34,8 @@ class SaveSameDayBookingRequest extends FormRequest
         return [
             'same_day_rule.*' => 'Choose when booking for today closes.',
             'same_day_minutes.required_unless' => 'Enter how many minutes before.',
-            'same_day_minutes.*' => 'Enter whole minutes from 0 to '.SameDayBooking::MAX_MINUTES.' (8 hours).',
+            'same_day_minutes.*' => 'Enter whole minutes from '.$this->minimum().' to '.SameDayBooking::MAX_MINUTES.' (8 hours).'
+                .($this->minimum() > 0 ? ' '.SameDayBooking::MIN_BEFORE_END_NOTE : ''),
         ];
     }
 
@@ -47,12 +48,20 @@ class SaveSameDayBookingRequest extends FormRequest
             foreach (app(OfficeHoursSessions::class)->offeredSessions() as $session) {
                 if ($this->booking()->minutes > $session['length']) {
                     $validator->errors()->add('same_day_minutes', 'The '.$session['name'].' session is only '.SameDayBooking::duration($session['length'])
-                        .' long. Enter '.$session['length'].' minutes or less, or choose "'.SameDayBookingRule::BeforeStart->label().'".');
+                        .' long. '.($session['length'] < SameDayBooking::MIN_BEFORE_END ? 'Choose "' : 'Enter '.$session['length'].' minutes or less, or choose "')
+                        .SameDayBookingRule::BeforeStart->label().'".');
 
                     return;
                 }
             }
         }];
+    }
+
+    private function minimum(): int
+    {
+        $rule = $this->input('same_day_rule');
+
+        return SameDayBooking::minMinutes((is_string($rule) ? SameDayBookingRule::tryFrom($rule) : null) ?? SameDayBookingRule::SessionStart);
     }
 
     public function booking(): SameDayBooking

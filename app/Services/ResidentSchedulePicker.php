@@ -65,7 +65,7 @@ class ResidentSchedulePicker
         foreach ($days as $key => $day) {
             $cells[$key] = $this->cell(CarbonImmutable::parse($key, 'Asia/Manila'), $day, $key === $today, $key === $selected);
         }
-        $sessions = $selected ? $this->sessions($days[$selected]['slots'], $chosen?->id) : [];
+        $sessions = $selected ? $this->sessions($selected, $days[$selected]['slots'], $chosen?->id, $booking, $now) : [];
         $leading = array_fill(0, $month->dayOfWeekIso - 1, null);
         $weeks = array_chunk([...$leading, ...array_values($cells)], 7);
         $weeks[] = array_pad(array_pop($weeks), 7, null);
@@ -116,9 +116,9 @@ class ResidentSchedulePicker
      *
      * @param  list<array{id: int, start_time: string, end_time: string, remaining: int, status: string}>  $slots
      */
-    private function sessions(array $slots, ?int $chosenId): array
+    private function sessions(string $date, array $slots, ?int $chosenId, SameDayBooking $booking, CarbonImmutable $now): array
     {
-        return array_map(function (array $slot) use ($chosenId) {
+        return array_map(function (array $slot) use ($date, $chosenId, $booking, $now) {
             $status = AvailabilityStatus::from($slot['status']);
             $places = $slot['remaining'].' '.($slot['remaining'] === 1 ? 'place' : 'places').' left';
 
@@ -132,6 +132,8 @@ class ResidentSchedulePicker
                     AvailabilityStatus::FewLeft => 'Few left · '.$places,
                     default => $places,
                 },
+                // Only a session of today can be this close to its closing time.
+                'closingSoon' => $status->isBookable() ? $booking->closingSoonNote($date, $slot['start_time'], $slot['end_time'], $now) : null,
                 'chosen' => $status->isBookable() && $slot['id'] === $chosenId,
             ];
         }, array_values(array_filter($slots, fn (array $slot) => $slot['status'] !== AvailabilityStatus::Past->value)));

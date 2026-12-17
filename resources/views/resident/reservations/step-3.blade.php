@@ -105,6 +105,7 @@
                                 <span class="rv-option-title">{{ $session['session'] ?? $session['time'] }}</span>
                                 @if($session['session'])<span class="rc-card-time">{{ $session['time'] }}</span>@endif
                                 <span class="rv-option-meta"><x-ui.availability-badge :status="\App\Enums\AvailabilityStatus::from($session['status'])" :label="$session['note']"/></span>
+                                @if($session['closingSoon'])<span class="rc-closing" data-closing-soon>{{ $session['closingSoon'] }}</span>@endif
                             </x-ui.option-card>
                         @endforeach
                     </div>

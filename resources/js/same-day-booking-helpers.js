@@ -11,15 +11,21 @@ export function duration(minutes) {
     return [hours ? `${hours} ${hours === 1 ? 'hour' : 'hours'}` : '', rest || !hours ? `${rest} ${rest === 1 ? 'minute' : 'minutes'}` : ''].filter(Boolean).join(' ');
 }
 
-/** Whole minutes from 0 to max, or null while the typed value is not valid. */
-export function validMinutes(value, max = 480) {
-    return /^\d{1,3}$/.test(String(value).trim()) && Number(value) <= max ? Number(value) : null;
+/** "Before the session ends" needs at least 30 minutes, so residents have time to come. */
+export const minimumFor = (rule) => (rule === 'before_end' ? 30 : 0);
+
+/** Under an hour before the end is allowed, but the admin is warned. */
+export const isShortNotice = (rule, minutes) => rule === 'before_end' && minutes !== null && minutes < 60;
+
+/** Whole minutes from min to max, or null while the typed value is not valid. */
+export function validMinutes(value, max = 480, min = 0) {
+    return /^\d{1,3}$/.test(String(value).trim()) && Number(value) >= min && Number(value) <= max ? Number(value) : null;
 }
 
 /** { text, problem } for one session; `start` and `end` are "HH:MM". */
 export function closingText(rule, minutes, start, end) {
     const length = toMinutes(end) - toMinutes(start);
-    if (rule !== 'session_start' && minutes === null) return { text: 'Enter the minutes', problem: true };
+    if (rule !== 'session_start' && minutes === null) return { text: rule === 'before_end' ? 'Enter at least 30 minutes' : 'Enter the minutes', problem: true };
     if (rule === 'before_end' && minutes > length) return { text: `Too long: this session is ${duration(length)}`, problem: true };
     const closes = { before_start: Math.max(0, toMinutes(start) - minutes), before_end: toMinutes(end) - minutes }[rule] ?? toMinutes(start);
 
