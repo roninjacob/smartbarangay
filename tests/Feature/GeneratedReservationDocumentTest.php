@@ -120,19 +120,19 @@ class GeneratedReservationDocumentTest extends TestCase
 
     public static function statuses(): array
     {
-        // [status, recorded check-in, allowed]: finalizing needs Ready for Pickup AND a recorded check-in.
-        return [['pending', true, false], ['under_review', true, false], ['approved', false, false], ['approved', true, false],
-            ['ready_for_pickup', false, false], ['ready_for_pickup', true, true], ['completed', true, false], ['rejected', true, false], ['cancelled', true, false]];
+        // [status, recorded check-in, allowed]. 08D-4A: Approved and Ready for Pickup may be prepared with or without a check-in.
+        return [['pending', true, false], ['under_review', true, false], ['approved', false, true], ['approved', true, true],
+            ['ready_for_pickup', false, true], ['ready_for_pickup', true, true], ['completed', true, false], ['rejected', true, false], ['cancelled', true, false]];
     }
 
     #[DataProvider('statuses')]
-    public function test_only_checked_in_ready_for_pickup_requests_can_generate(string $status, bool $checkedIn, bool $allowed): void
+    public function test_only_approved_and_ready_for_pickup_requests_can_generate(string $status, bool $checkedIn, bool $allowed): void
     {
         [, , , $reservation] = $this->fixture();
         $reservation->update(['status' => $status]);
         $this->actingAs($this->admin());
         if ($checkedIn) {
-            // Written directly so the status stays as given: a check-in alone never unlocks another status.
+            // Written directly so the status stays as given: a check-in never unlocks another status.
             $reservation->checkinLogs()->create(['verification_result' => CheckinLog::ARRIVAL, 'verified_at' => now('UTC'), 'verified_by' => auth()->id()]);
         }
         $response = $this->generate($reservation);

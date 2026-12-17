@@ -26,13 +26,18 @@ import './civic-interface';
 
 import './civic-interactions';
 import './landing';
+import './spotlight';
 import './theme-toggle';
 import './app-shell';
 import './toast';
 import './confirm-dialog';
 import './idle-timeout';
 import './stepper';
+import './same-day-booking';
+import './impact-confirm';
 import './notification-live';
 import './attention-popup';
+import './residency-review';
+import './message-thread';
 import './scrollbar-lock';
 

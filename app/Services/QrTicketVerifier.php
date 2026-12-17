@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\ReservationStatus;
+use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
 use App\Models\CheckinLog;
 use App\Models\QrTicket;
@@ -77,7 +78,10 @@ class QrTicketVerifier
             ]];
     }
 
-    /** Extra help to recognise the resident, only when there is something to show: the photo (admin-only route) and a changed name. */
+    /**
+     * Extra help for the admin window, only when there is something to show: the photo (admin-only route), a changed
+     * name and a rejected residency. The scanner device never receives it and its outcome stays the same.
+     */
     private function identity(Reservation $reservation): array
     {
         $path = $reservation->user->ownedProfilePicturePath();
@@ -85,6 +89,8 @@ class QrTicketVerifier
         return array_filter([
             'photo_url' => $path !== null && Storage::disk('local')->exists($path) ? route('admin.users.picture', $reservation->user) : null,
             'resident_now' => $reservation->renamed_to,
+            'residency_warning' => $reservation->user->residency_status === ResidencyStatus::Rejected
+                ? 'Residency rejected on '.($reservation->user->residency_reviewed_at?->timezone('Asia/Manila')->format('F j, Y') ?? 'an earlier date').'. Review this request before releasing the document.' : null,
         ]);
     }
 }

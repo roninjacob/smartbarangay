@@ -178,19 +178,13 @@ class WorkflowIntegrityCorrectionsTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 0);
     }
 
-    public function test_schedule_actions_preserve_only_validated_local_context(): void
+    public function test_session_actions_return_to_the_day_and_ignore_other_addresses(): void
     {
-        $admin = User::factory()->create(['role' => UserRole::Admin, 'is_active' => true]);
-        $this->actingAs($admin);
-        $context = ['view' => 'upcoming', 'status' => 'active', 'from' => '2026-11-01', 'to' => '2026-11-30', 'page' => 2];
-        $this->patch(route('admin.schedules.status', $this->slot), ['is_active' => false, 'return_filters' => $context])
-            ->assertRedirect(route('admin.schedules.index', $context));
-        $this->slot->refresh();
-        $this->patch(route('admin.schedules.status', $this->slot), ['is_active' => true, 'return_filters' => ['url' => 'https://example.com']])
-            ->assertSessionHasErrors('return_filters');
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin, 'is_active' => true]));
+        $date = $this->slot->date->toDateString();
+        $this->patch(route('admin.schedules.status', $this->slot), ['is_active' => false, 'return_filters' => ['url' => 'https://example.com'], 'calendar_date' => 'https://example.com'])
+            ->assertRedirect(route('admin.schedules.calendar', ['month' => substr($date, 0, 7), 'date' => $date]).'#day-panel');
         $this->assertFalse($this->slot->fresh()->is_active);
-        $this->get(route('admin.schedules.edit', ['schedule' => $this->slot, 'return_filters' => $context]))
-            ->assertOk()->assertSee('name="return_filters[page]" value="2"', false);
     }
 
     public function test_out_of_range_slot_page_has_recovery_without_false_empty_claim(): void

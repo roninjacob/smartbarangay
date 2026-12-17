@@ -137,14 +137,4 @@ class ModelScopesTest extends TestCase
         $this->assertFalse($this->resident->needsSitio());
         $this->assertTrue($legacy->needsSitio());
     }
-
-    public function test_schedule_time_view_splits_today_by_start_time(): void
-    {
-        $earlier = Schedule::create(['date' => '2026-11-20', 'start_time' => '14:00:00', 'end_time' => '15:00:00', 'capacity' => 5]);
-        $later = Schedule::create(['date' => '2026-11-20', 'start_time' => '14:00:01', 'end_time' => '15:00:00', 'capacity' => 5]);
-        $asOf = now('Asia/Manila');
-        $this->assertSame([$earlier->id], Schedule::timeView('past', $asOf)->pluck('id')->all());
-        $this->assertSame([$later->id], Schedule::timeView('upcoming', $asOf)->pluck('id')->all());
-        $this->assertSame([$earlier->id], Schedule::betweenDates('2026-11-20', '2026-11-20')->activeStatus(null)->chronological()->limit(1)->pluck('id')->all());
-    }
 }

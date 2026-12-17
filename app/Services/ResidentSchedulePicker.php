@@ -3,10 +3,13 @@
 namespace App\Services;
 
 use App\Enums\AvailabilityStatus;
+use App\Models\BarangaySetting;
 use App\Models\OfficeHour;
 use App\Models\Schedule;
+use App\Support\SameDayBooking;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The resident "Choose your schedule" step: a month grid and the session cards of one date. Every status
@@ -48,7 +51,8 @@ class ResidentSchedulePicker
         $now = $this->availability->now($now);
         $today = $this->availability->today($now)->toDateString();
         [$first, $last] = $this->monthRange($now);
-        $days = $this->availability->month($month->year, $month->month, $now);
+        $booking = BarangaySetting::sameDayBooking();
+        $days = $this->availability->month($month->year, $month->month, $now, $booking);
         $bookable = array_keys(array_filter($days, fn (array $day) => AvailabilityStatus::from($day['status'])->isBookable()));
         $chosenDate = $chosen?->date->toDateString();
         $selected = match (true) {
@@ -61,6 +65,7 @@ class ResidentSchedulePicker
         foreach ($days as $key => $day) {
             $cells[$key] = $this->cell(CarbonImmutable::parse($key, 'Asia/Manila'), $day, $key === $today, $key === $selected);
         }
+        $sessions = $selected ? $this->sessions($selected, $days[$selected]['slots'], $chosen?->id, $booking, $now) : [];
         $leading = array_fill(0, $month->dayOfWeekIso - 1, null);
         $weeks = array_chunk([...$leading, ...array_values($cells)], 7);
         $weeks[] = array_pad(array_pop($weeks), 7, null);
@@ -72,8 +77,12 @@ class ResidentSchedulePicker
             'weeks' => $weeks,
             'bookableDays' => array_map(fn (string $key) => $cells[$key], $bookable),
             'selected' => $selected ? $cells[$selected] : null,
-            'sessions' => $selected ? $this->sessions($days[$selected]['slots'], $chosen?->id) : [],
-            'emptyNote' => $bookable === [] ? $this->emptyNote($month->lt($last), $now) : null,
+            'sessions' => $sessions,
+            'sameDayNote' => $selected === $today && collect($sessions)->contains('bookable', true) && $booking->needsPrepareNote()
+                ? SameDayBooking::PREPARE_NOTE : null,
+            'todayClosed' => $cells[$today]['closedToday'] ?? false,
+            'nextOpenDay' => ($cells[$today]['closedToday'] ?? false) ? $this->nextOpenDay($cells, $bookable, $now, $booking) : null,
+            'emptyNote' => $bookable === [] ? $this->emptyNote($month->lt($last), $now, $booking) : null,
             'windowDays' => max(0, (int) config('scheduling.max_days_ahead', 60)),
         ];
     }
@@ -81,17 +90,20 @@ class ResidentSchedulePicker
     private function cell(CarbonImmutable $date, array $day, bool $isToday, bool $isSelected): array
     {
         $status = AvailabilityStatus::from($day['status']);
-        $text = $status->label().($day['reason'] ? ', '.$day['reason'] : '');
+        // Today is not over yet; only its sessions stopped taking bookings.
+        $closedToday = $isToday && $status === AvailabilityStatus::Past;
+        $label = $closedToday ? 'Unavailable' : $status->label();
+        $text = $label.($day['reason'] ? ', '.$day['reason'] : '');
 
         return [
-            'key' => $day['date'], 'number' => $date->day, 'status' => $day['status'], 'label' => $status->label(),
+            'key' => $day['date'], 'number' => $date->day, 'status' => $day['status'], 'label' => $label, 'closedToday' => $closedToday,
             'reason' => $day['reason'], 'bookable' => $status->isBookable(), 'today' => $isToday, 'selected' => $isSelected,
             'heading' => $date->format('l, F j, Y'), 'short' => $date->format('D, M j'),
             'aria' => $date->format('l, F j, Y').': '.$text.($isToday ? ', today' : '').($isSelected ? ', selected' : ''),
             'note' => match ($status) {
                 AvailabilityStatus::Closed => 'The office is closed on this day'.($day['reason'] ? ': '.$day['reason'] : '').'.',
                 AvailabilityStatus::Full => 'This day is full. Please choose another day.',
-                AvailabilityStatus::Past => 'This day has passed. Please choose another day.',
+                AvailabilityStatus::Past => $closedToday ? 'Booking for today has closed. Please choose another day.' : 'This day has passed. Please choose another day.',
                 AvailabilityStatus::NotOpenYet => 'This day is not open for booking yet.',
                 AvailabilityStatus::NoSlots => 'There are no sessions on this day.',
                 default => null,
@@ -99,34 +111,58 @@ class ResidentSchedulePicker
         ];
     }
 
-    /** @param  list<array{id: int, start_time: string, end_time: string, remaining: int, status: string}>  $slots */
-    private function sessions(array $slots, ?int $chosenId): array
+    /**
+     * Sessions that no longer take bookings are left out.
+     *
+     * @param  list<array{id: int, start_time: string, end_time: string, remaining: int, status: string}>  $slots
+     */
+    private function sessions(string $date, array $slots, ?int $chosenId, SameDayBooking $booking, CarbonImmutable $now): array
     {
-        return array_map(function (array $slot) use ($chosenId) {
+        $weekday = CarbonImmutable::parse($date)->dayOfWeek;
+
+        return array_map(function (array $slot) use ($date, $weekday, $chosenId, $booking, $now) {
             $status = AvailabilityStatus::from($slot['status']);
             $places = $slot['remaining'].' '.($slot['remaining'] === 1 ? 'place' : 'places').' left';
 
             return [
                 'id' => $slot['id'], 'status' => $slot['status'], 'bookable' => $status->isBookable(),
                 'session' => OfficeHour::sessionNameFor($slot['start_time'], $slot['end_time']),
+                'specialHours' => OfficeHour::isSpecialTime($weekday, $slot['start_time'], $slot['end_time']) ? OfficeHour::SPECIAL_HOURS_LABEL : null,
                 'time' => Schedule::formatRange($slot['start_time'], $slot['end_time']),
                 'label' => Schedule::labelFor($slot['start_time'], $slot['end_time']),
                 'note' => match ($status) {
-                    AvailabilityStatus::Past => 'Already started',
                     AvailabilityStatus::Full => 'Full',
                     AvailabilityStatus::FewLeft => 'Few left · '.$places,
                     default => $places,
                 },
+                // Only a session of today can be this close to its closing time.
+                'closingSoon' => $status->isBookable() ? $booking->closingSoonNote($date, $slot['start_time'], $slot['end_time'], $now) : null,
                 'chosen' => $status->isBookable() && $slot['id'] === $chosenId,
             ];
-        }, $slots);
+        }, array_values(array_filter($slots, fn (array $slot) => $slot['status'] !== AvailabilityStatus::Past->value)));
+    }
+
+    /** The next day with a free place, for a resident who wanted today; later months only when this one has none. */
+    private function nextOpenDay(array $cells, array $bookable, CarbonImmutable $now, SameDayBooking $booking): ?array
+    {
+        if ($bookable !== []) {
+            return ['key' => $bookable[0], 'heading' => $cells[$bookable[0]]['heading']];
+        }
+        $slot = $this->openSlots($now, $booking)->chronological()->first(['id', 'date']);
+
+        return $slot ? ['key' => $slot->date->toDateString(), 'heading' => $slot->date->format('l, F j, Y')] : null;
+    }
+
+    private function openSlots(CarbonImmutable $now, SameDayBooking $booking): Builder
+    {
+        return Schedule::openForBooking($booking, $now, $this->availability->lastBookableDate($now))
+            ->excludingDates($this->availability->closedDatesInWindow($now));
     }
 
     /** Only looked up when the shown month has no open date. */
-    private function emptyNote(bool $hasNext, CarbonImmutable $now): string
+    private function emptyNote(bool $hasNext, CarbonImmutable $now, SameDayBooking $booking): string
     {
-        $anyOpen = Schedule::openForBooking($now, $this->availability->lastBookableDate($now))
-            ->excludingDates($this->availability->closedDatesInWindow($now))->exists();
+        $anyOpen = $this->openSlots($now, $booking)->exists();
 
         return match (true) {
             ! $anyOpen => 'No schedules are open yet. Please check again later.',

@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use App\Enums\ReservationStatus;
+use App\Enums\SameDayBookingRule;
+use App\Support\SameDayBooking;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -36,16 +39,6 @@ class Schedule extends Model
         return $this->hasMany(Reservation::class);
     }
 
-    public function scopeUpcoming(Builder $query): Builder
-    {
-        $now = now('Asia/Manila');
-
-        return $query->where(function (Builder $query) use ($now) {
-            $query->whereDate('date', '>', $now->toDateString())
-                ->orWhere(fn (Builder $today) => $today->whereDate('date', $now->toDateString())->where('start_time', '>', $now->format('H:i:s')));
-        });
-    }
-
     public function startsInFuture(): bool
     {
         return $this->startsAfter(now('Asia/Manila'));
@@ -56,10 +49,39 @@ class Schedule extends Model
         return Carbon::parse($this->date->toDateString().' '.$this->start_time, 'Asia/Manila')->gt($moment);
     }
 
+    /** The session's end time has passed (Philippine time). */
+    public function endedBy(CarbonInterface $moment): bool
+    {
+        return Carbon::parse($this->date->toDateString().' '.$this->end_time, 'Asia/Manila')->lte($moment);
+    }
+
+    public function takesBookingsAt(SameDayBooking $booking, CarbonInterface $now): bool
+    {
+        return $booking->isOpen($this->date->toDateString(), $this->start_time, $this->end_time, $now);
+    }
+
     /** "Morning" or "Afternoon" when the times are an office-hours session, otherwise null. */
     public function sessionName(): ?string
     {
         return OfficeHour::sessionNameFor($this->start_time, $this->end_time);
+    }
+
+    /** Not a session the office hours offer on this weekday, for example because people booked before the hours changed. */
+    public function hasSpecialHours(): bool
+    {
+        return OfficeHour::isSpecialTime($this->date->dayOfWeek, $this->start_time, $this->end_time);
+    }
+
+    /** Why a session with active bookings cannot be turned off. */
+    public static function bookedLockMessage(int $booked): string
+    {
+        return $booked.' '.($booked === 1 ? 'resident is' : 'residents are')." booked. This session can't be turned off."
+            ." To stop this day for an emergency, use 'Close this day'.";
+    }
+
+    public function hasTimes(string $startTime, string $endTime): bool
+    {
+        return $this->start_time === $startTime && $this->end_time === $endTime;
     }
 
     /** "9:00 AM – 10:00 AM". */
@@ -104,13 +126,13 @@ class Schedule extends Model
         return $this->occupiedReservations()->lockForUpdate()->get(['id'])->count();
     }
 
-    /** "past" or "upcoming" relative to the given Philippine time; today's slots split by start time. */
-    public function scopeTimeView(Builder $query, string $view, CarbonInterface $asOf): Builder
+    public function scopeUpcoming(Builder $query): Builder
     {
-        return $query->where(function ($query) use ($view, $asOf) {
-            $query->whereDate('date', $view === 'past' ? '<' : '>', $asOf->toDateString())
-                ->orWhere(fn ($today) => $today->whereDate('date', $asOf->toDateString())
-                    ->where('start_time', $view === 'past' ? '<=' : '>', $asOf->format('H:i:s')));
+        $now = now('Asia/Manila');
+
+        return $query->where(function (Builder $query) use ($now) {
+            $query->whereDate('date', '>', $now->toDateString())
+                ->orWhere(fn (Builder $today) => $today->whereDate('date', $now->toDateString())->where('start_time', '>', $now->format('H:i:s')));
         });
     }
 
@@ -119,10 +141,23 @@ class Schedule extends Model
         return $query->where('is_active', true);
     }
 
-    /** Active slots that start after $now, on or before $until, with at least one free place. */
-    public function scopeOpenForBooking(Builder $query, CarbonInterface $now, CarbonInterface $until): Builder
+    /** Slots that still take bookings: every later date, and today's until SameDayBooking::closesAt() (the same rule in SQL). */
+    public function scopeAcceptingBookings(Builder $query, SameDayBooking $booking, CarbonInterface $now): Builder
     {
-        return $query->active()->timeView('upcoming', $now)->whereDate('date', '<=', $until->toDateString())
+        $limit = CarbonImmutable::instance($now)->addMinutes($booking->minutes);
+        $column = $booking->rule === SameDayBookingRule::BeforeEnd ? 'end_time' : 'start_time';
+
+        return $query->where(fn (Builder $query) => $query->whereDate('date', '>', $now->toDateString())
+            ->when($limit->isSameDay($now), fn (Builder $query) => $query->orWhere(fn (Builder $today) => $today
+                ->whereDate('date', $now->toDateString())->where($column, '>', $limit->format('H:i:s'))))
+            ->when($booking->rule === SameDayBookingRule::BeforeEnd, fn (Builder $query) => $query->orWhere(fn (Builder $today) => $today
+                ->whereDate('date', $now->toDateString())->where('start_time', '>', $now->format('H:i:s')))));
+    }
+
+    /** Active slots that still take bookings at $now, on or before $until, with at least one free place. */
+    public function scopeOpenForBooking(Builder $query, SameDayBooking $booking, CarbonInterface $now, CarbonInterface $until): Builder
+    {
+        return $query->active()->acceptingBookings($booking, $now)->whereDate('date', '<=', $until->toDateString())
             ->where('capacity', '>', fn ($occupied) => $occupied->from('reservations')->selectRaw('COUNT(*)')
                 ->whereColumn('reservations.schedule_id', 'schedules.id')
                 ->whereIn('reservations.status', array_map(fn ($status) => $status->value, ReservationStatus::occupyingStatuses())));
@@ -173,15 +208,26 @@ class Schedule extends Model
         return $query->active()->onDate($day->toDateString())->withCount('occupiedReservations')->chronological();
     }
 
-    public function scopeActiveStatus(Builder $query, ?string $status): Builder
-    {
-        return $query->when($status, fn ($query) => $query->where('is_active', $status === 'active'));
-    }
-
     public function scopeBetweenDates(Builder $query, ?string $from, ?string $to): Builder
     {
         return $query->when($from, fn ($query) => $query->whereDate('date', '>=', $from))
             ->when($to, fn ($query) => $query->whereDate('date', '<=', $to));
+    }
+
+    /**
+     * The id and status of every request on these slots. With $lock they are read with a lock, so a request
+     * committed a moment ago is counted too (a plain count could still use an older MySQL snapshot).
+     */
+    public function scopeWithRequestStatuses(Builder $query, bool $lock = false): Builder
+    {
+        return $query->with(['reservations' => fn ($reservations) => $reservations->select(['id', 'schedule_id', 'status'])
+            ->when($lock, fn ($query) => $query->lockForUpdate())]);
+    }
+
+    /** Active bookings among the requests loaded by withRequestStatuses(). */
+    public function loadedOccupancy(): int
+    {
+        return $this->reservations->whereIn('status', ReservationStatus::occupyingStatuses())->count();
     }
 
     public function scopeOnDate(Builder $query, ?string $date): Builder

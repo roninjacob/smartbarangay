@@ -156,7 +156,7 @@ class ResidentRequestsRedesignTest extends TestCase
             'approved' => ['approved', 'Show QR ticket', 'qr'],
             'ready for pickup' => ['ready_for_pickup', 'Show QR ticket', 'qr'],
             'rejected' => ['rejected', 'Start a new request', 'create'],
-            'cancelled' => ['cancelled', 'Start a new request', 'create'],
+            'cancelled' => ['cancelled', 'Book again', 'book-again'],
         ];
     }
 
@@ -175,6 +175,7 @@ class ResidentRequestsRedesignTest extends TestCase
         $href = match ($target) {
             'qr' => route('resident.qr-tickets.show', $reservation->qrTicket),
             'create' => route('resident.reservations.create'),
+            'book-again' => route('resident.reservations.book-again', $reservation),
             default => $target,
         };
         $this->assertMatchesRegularExpression('#<a href="'.preg_quote($href, '#').'"[^>]*data-next-action>.*?'.preg_quote($label, '#').'</a>#s', $html);
@@ -201,7 +202,7 @@ class ResidentRequestsRedesignTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.reservations.office-cancel.store', $officeCancelled),
             ['reason' => 'The office is closed for repairs.', 'expected_status' => 'approved', 'confirm_office_cancel' => '1'])->assertSessionHasNoErrors();
         $this->actingAs($this->resident)->get(route('resident.reservations.show', $officeCancelled))->assertOk()
-            ->assertSee('Message from the office: The office is closed for repairs.')->assertSee('Start a new request');
+            ->assertSee('Message from the office: The office is closed for repairs.')->assertSee('Book again');
 
         $missed = $this->reservation('ready_for_pickup');
         $missed->statusHistories()->create(['from_status' => 'approved', 'to_status' => 'ready_for_pickup', 'changed_by' => $this->admin->id, 'changed_at' => '2026-10-26 01:00:00']);

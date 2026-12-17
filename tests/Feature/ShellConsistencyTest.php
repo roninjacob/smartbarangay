@@ -136,7 +136,7 @@ class ShellConsistencyTest extends TestCase
         $html = $this->actingAs($this->admin())->get(route('admin.schedules.calendar', ['month' => '2026-12', 'date' => '2026-12-14']))->assertOk()->getContent();
 
         $this->assertSame(1, preg_match('#<details class="admin-cal-expand" data-day-close-toggle\s*>\s*<summary class="btn btn-sm btn-secondary">.*?Close this day</summary>#s', $html));
-        $this->assertSame(1, preg_match('#<form [^>]*data-day-close\s+data-confirm="Close Monday, December 14\?"[^>]*data-confirm-action="Close this day">#s', $html));
+        $this->assertSame(1, preg_match('#<form [^>]*data-day-close\s+data-impact="[^"]+"\s+data-impact-confirm="Close Monday, December 14\?"[^>]*data-impact-action="Close this day">#s', $html));
         $this->assertStringContainsString('name="reason"', $html);
         $this->assertStringContainsString('data-confirm-dialog', $html);
     }

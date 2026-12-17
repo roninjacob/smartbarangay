@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\BarangaySetting;
+use App\Models\MessageThread;
 use App\Models\OfficeHour;
 use App\Models\Reservation;
 use App\Models\Schedule;
@@ -9,6 +11,7 @@ use App\Models\Service;
 use App\Models\Sitio;
 use App\Models\User;
 use App\Support\AttentionItem;
+use App\Support\SameDayBooking;
 use Carbon\CarbonImmutable;
 use Closure;
 
@@ -31,6 +34,9 @@ class AdminAttention
         $reservations = fn (array $filter) => route('admin.reservations.index', $filter);
         $residents = $this->count('residents_review');
         $changed = $residents > 0 ? $this->count('residents_changed') : 0;
+        $resubmitted = $residents > 0 ? $this->count('residents_resubmitted') : 0;
+        $review = $this->count('requests_review');
+        $corrected = $review > 0 ? $this->count('requests_corrected') : 0;
         $setup = $this->count('setup_schedule');
         // Only looked up when nothing is open, so a normal page load costs no extra query.
         $noHours = $setup > 0 && $this->count('office_hours_saved') === 0;
@@ -45,12 +51,16 @@ class AdminAttention
                 'Residents cannot choose a sitio for their address.', route('admin.sitios.index'), 'Fix setup', 'globe', showCount: false),
             new AttentionItem('payment_check', 'Payment needs checking', $this->count('payment_check'), AttentionItem::URGENT,
                 'The recorded payment does not match the request\'s fee.', $reservations(['followup' => 'payment_check']), 'Review', 'cash'),
-            new AttentionItem('schedule_action', 'Bookings on closed dates or inactive slots', $this->count('schedule_action'), AttentionItem::ACTION,
-                'Active requests whose date was closed or whose slot was deactivated. Contact these residents.', route('admin.schedules.calendar'), 'Open calendar', 'calendar'),
-            new AttentionItem('residents_review', 'Residents waiting for residency review', $residents, AttentionItem::ACTION,
-                self::residentReason($residents - $changed, $changed), route('admin.users.index', ['review' => 'waiting']), 'Review', 'users'),
-            new AttentionItem('requests_review', 'Requests waiting for review', $this->count('requests_review'), AttentionItem::ACTION,
-                'Pending and Under Review requests.', $reservations(['followup' => 'awaiting_review']), 'Open list', 'document'),
+            new AttentionItem('schedule_action', 'Bookings to handle on closed days', $this->count('schedule_action'), AttentionItem::ACTION,
+                'The office is closed that day (or the session is off), but these requests were not cancelled. Contact these residents.', route('admin.schedules.calendar'), 'Open calendar', 'calendar'),
+            new AttentionItem('messages', 'Messages from residents', $this->count('messages'), AttentionItem::ACTION,
+                'Conversations that are unread or waiting for an office reply.', route('admin.messages.index'), 'Open messages', 'mail'),
+            new AttentionItem('residents_resubmitted', 'Resubmitted after corrections', $resubmitted, AttentionItem::ACTION,
+                'Residents who corrected their profile or asked for another review. Compare what changed and decide.', route('admin.users.index', ['review' => 'resubmitted']), 'Review', 'refresh'),
+            new AttentionItem('residents_review', 'Residents waiting for residency review', $residents - $resubmitted, AttentionItem::ACTION,
+                self::residentReason($residents - $changed - $resubmitted, $changed), route('admin.users.index', ['review' => 'waiting']), 'Review', 'users'),
+            new AttentionItem('requests_review', 'Requests waiting for review', $review, AttentionItem::ACTION,
+                'Pending and Under Review requests.'.($corrected > 0 ? ' '.$corrected.' '.($corrected === 1 ? 'was' : 'were').' corrected by the resident.' : ''), $reservations(['followup' => 'awaiting_review']), 'Open list', 'document'),
             new AttentionItem('past_not_reviewed', 'Past appointment, not reviewed', $this->count('past_not_reviewed'), AttentionItem::ACTION,
                 'The appointment has passed but the request is still Pending or Under Review.', $reservations(['followup' => 'past_not_reviewed']), 'Open list', 'history'),
             new AttentionItem('past_not_ready', 'Past appointment, not ready', $this->count('past_not_ready'), AttentionItem::ACTION,
@@ -59,10 +69,14 @@ class AdminAttention
                 'Ready for Pickup, the appointment has ended and no check-in is recorded.', $reservations(['followup' => 'past_appointment']), 'Open list', 'services'),
             new AttentionItem('pickup_unfinished', 'Pickup not finished', $this->count('pickup_unfinished'), AttentionItem::ACTION,
                 'The resident checked in, but payment, printing or completion is still open.', $reservations(['followup' => 'pickup_unfinished']), 'Open list', 'check'),
-            new AttentionItem('prepare', 'Prepare document', $this->count('prepare'), AttentionItem::ACTION,
-                'Approved requests with an appointment today or tomorrow.', $reservations(['followup' => 'prepare']), 'Open list', 'document'),
+            new AttentionItem('print', 'Print today', $this->count('print', $now), AttentionItem::ACTION,
+                'Certificates for residents who will come today and are not printed yet.', route('admin.print-queue.index'), 'Open print list', 'print'),
             new AttentionItem('cancellations', 'Cancellation requests', $this->count('cancellations'), AttentionItem::ACTION,
                 'Residents asked to cancel. Review each request.', $reservations(['followup' => 'cancellation']), 'Review', 'status'),
+            new AttentionItem('rejected_residents', 'Active requests of rejected residents', $this->count('rejected_residents'), AttentionItem::ACTION,
+                'These requests stay open. Review each one before you release anything.', $reservations(['followup' => 'rejected_resident']), 'Open list', 'x-circle'),
+            new AttentionItem('deactivated_residents', 'Active requests of deactivated residents', $this->count('deactivated_residents'), AttentionItem::ACTION,
+                'The resident cannot sign in and their QR ticket is denied.', $reservations(['followup' => 'deactivated_resident']), 'Open list', 'ban'),
             new AttentionItem('today', 'Appointments today', $this->count('today', $now), AttentionItem::INFO,
                 'Active requests with an appointment today, Philippine time.', $reservations(['followup' => 'today']), 'Open list', 'calendar'),
         ]);
@@ -80,6 +94,12 @@ class AdminAttention
         return $this->count('residents_review');
     }
 
+    /** Conversations that are unread or waiting for an office reply (Messages nav badge). */
+    public function messagesToAnswer(): int
+    {
+        return $this->count('messages');
+    }
+
     public static function residentReason(int $new, int $changed): string
     {
         return implode(' · ', array_filter([
@@ -88,14 +108,23 @@ class AdminAttention
         ])) ?: 'Waiting for your residency review.';
     }
 
+    /** A bookable slot in the next 7 days. Slots on closed dates cannot be booked, so they do not count as open. */
+    private function hasOpenSlot(CarbonImmutable $now): bool
+    {
+        $until = $now->addDays(7);
+        $closed = array_keys(app(ScheduleAvailability::class)->closedDates($now, $until));
+        $open = fn (SameDayBooking $booking, CarbonImmutable $from): bool => Schedule::openForBooking($booking, $from, $until)->excludingDates($closed)->exists();
+
+        // From the end of today only later days count, and they do not need the same-day setting.
+        return $open(new SameDayBooking, $now->endOfDay()) || $open(BarangaySetting::sameDayBooking(), $now);
+    }
+
     private function count(string $key, ?CarbonImmutable $now = null): int
     {
         $now ??= CarbonImmutable::now('Asia/Manila');
 
         return $this->memo($key, fn (): int => match ($key) {
-            // Slots on closed dates cannot be booked, so they do not count as open.
-            'setup_schedule' => Schedule::openForBooking($now, $now->addDays(7))
-                ->excludingDates(array_keys(app(ScheduleAvailability::class)->closedDates($now, $now->addDays(7))))->exists() ? 0 : 1,
+            'setup_schedule' => $this->hasOpenSlot($now) ? 0 : 1,
             'office_hours_saved' => OfficeHour::query()->exists() ? 1 : 0,
             'setup_fee' => Service::active()->missingFee()->count(),
             'setup_sitio' => Sitio::active()->exists() ? 0 : 1,
@@ -103,12 +132,17 @@ class AdminAttention
             'schedule_action' => app(ScheduleCalendar::class)->needsActionCount($now),
             'residents_review' => User::awaitingResidencyReview()->count(),
             'residents_changed' => User::awaitingResidencyReview('changed')->count(),
+            'residents_resubmitted' => User::awaitingResidencyReview('resubmitted')->count(),
+            'messages' => MessageThread::needsOffice()->count(),
+            'rejected_residents' => Reservation::ofRejectedResidents()->count(),
+            'deactivated_residents' => Reservation::ofDeactivatedResidents()->count(),
             'requests_review' => Reservation::awaitingReview()->count(),
+            'requests_corrected' => Reservation::correctedByResident()->count(),
             'past_not_reviewed' => Reservation::pastNotReviewed($now)->count(),
             'past_not_ready' => Reservation::pastNotReady($now)->count(),
             'not_collected' => Reservation::pastAppointmentWithoutArrival($now)->count(),
             'pickup_unfinished' => Reservation::pickupNotFinished()->count(),
-            'prepare' => Reservation::toPrepare($now)->count(),
+            'print' => app(PrintQueue::class)->waiting($now),
             'cancellations' => Reservation::withPendingCancellation()->count(),
             'today' => Reservation::appointmentsOn($now)->count(),
         });

@@ -45,11 +45,13 @@ class CheckReporting extends Command
             $required = [
                 'reservations' => ['id', 'user_id', 'service_id', 'schedule_id', 'created_at', 'status', 'fee_snapshot'],
                 'users' => ['id', 'name'], 'services' => ['id', 'name'], 'schedules' => ['id'],
-                'reservation_payments' => ['id', 'reservation_id', 'amount', 'paid_at', 'recorded_by'],
+                'reservation_payments' => ['id', 'reservation_id', 'amount', 'paid_at', 'recorded_by', 'voided_at'],
                 'checkin_logs' => ['id', 'reservation_id', 'verification_result', 'verified_at', 'verified_by'],
                 'reservation_documents' => ['id', 'reservation_id', 'generated_at', 'generated_by', 'mime_type',
                     'stored_path', 'file_size', 'template_version', 'content_hash', 'template_revision',
-                    'template_filename', 'original_filename'],
+                    'template_filename', 'original_filename', 'printed_at', 'voided_at'],
+                'reservation_status_histories' => ['reservation_id', 'from_status', 'to_status', 'notes', 'changed_at'],
+                'audit_logs' => ['action', 'created_at'],
             ];
             foreach ($required as $table => $columns) {
                 if (! Schema::hasTable($table) || ! Schema::hasColumns($table, $columns)) {

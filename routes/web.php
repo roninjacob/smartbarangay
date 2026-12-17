@@ -5,11 +5,15 @@ use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\BarangayOfficialsController;
 use App\Http\Controllers\Admin\CertificatePrintController;
 use App\Http\Controllers\Admin\CollectionReportController;
+use App\Http\Controllers\Admin\DetailCorrectionController;
 use App\Http\Controllers\Admin\DocumentFieldController;
 use App\Http\Controllers\Admin\DocumentLayoutController;
 use App\Http\Controllers\Admin\DocumentTemplateController;
 use App\Http\Controllers\Admin\IotDashboardController;
 use App\Http\Controllers\Admin\IotScannerController;
+use App\Http\Controllers\Admin\MessageController as AdminMessageController;
+use App\Http\Controllers\Admin\PayFirstController;
+use App\Http\Controllers\Admin\PrintQueueController;
 use App\Http\Controllers\Admin\QrVerificationController;
 use App\Http\Controllers\Admin\RecordedEventReportController;
 use App\Http\Controllers\Admin\ReportExportController;
@@ -19,7 +23,6 @@ use App\Http\Controllers\Admin\ReservationDocumentController;
 use App\Http\Controllers\Admin\ReservationPaymentController;
 use App\Http\Controllers\Admin\ReservationReportController;
 use App\Http\Controllers\Admin\ScheduleCalendarController;
-use App\Http\Controllers\Admin\ScheduleController;
 use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\ServiceCertificateController;
 use App\Http\Controllers\Admin\ServiceController;
@@ -42,11 +45,16 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReservationAttachmentController;
 use App\Http\Controllers\ReservationDocumentPreviewController;
 use App\Http\Controllers\ReservationFollowupController;
+use App\Http\Controllers\Resident\EmailPreferencesController;
+use App\Http\Controllers\Resident\MessageController;
+use App\Http\Controllers\Resident\PickupPlanController;
 use App\Http\Controllers\Resident\QrTicketController;
+use App\Http\Controllers\Resident\RequestCorrectionController;
 use App\Http\Controllers\Resident\RequestStatusController;
 use App\Http\Controllers\Resident\ReservationCancellationController;
 use App\Http\Controllers\Resident\ReservationController;
 use App\Http\Controllers\Resident\ReservationViewController;
+use App\Http\Controllers\Resident\ResidencyReviewController;
 use App\Http\Controllers\UserPreferencesController;
 use App\Http\Middleware\EnsureResidencyApproved;
 use Illuminate\Support\Facades\Route;
@@ -79,6 +87,8 @@ Route::middleware('auth')->group(function () {
                 Route::post('/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('read');
             });
     }
+    Route::post('/resident/notifications/acknowledge', [NotificationController::class, 'acknowledge'])
+        ->middleware(['role:'.UserRole::Resident->value, 'verified'])->name('resident.notifications.acknowledge');
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->block(10, 10)->name('logout');
     Route::get('/session/activity', SessionActivityController::class)->middleware('throttle:session-activity')->name('session.activity');
     Route::post('/session/activity', SessionActivityController::class)->middleware('throttle:session-activity')->name('session.activity.extend');
@@ -107,15 +117,26 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [ProfileController::class, 'edit'])->name('edit');
             Route::put('/', [ProfileController::class, 'update'])->block(10, 10)->name('update');
             Route::put('/password', [PasswordController::class, 'update'])->middleware('throttle:password-change')->name('password.update');
+            Route::put('/email-preferences', [EmailPreferencesController::class, 'update'])->name('email-preferences.update');
             Route::get('/picture', [ProfileController::class, 'picture'])->name('picture');
             Route::post('/picture', [ProfileController::class, 'updatePicture'])->block(10, 10)->name('picture.update');
             Route::delete('/picture', [ProfileController::class, 'destroyPicture'])->block(10, 10)->name('picture.destroy');
+        });
+    Route::get('/resident/messages', [MessageController::class, 'index'])
+        ->middleware(['role:'.UserRole::Resident->value, 'verified'])->name('resident.messages.index');
+    Route::prefix('resident/residency')->name('resident.residency.')
+        ->middleware(['role:'.UserRole::Resident->value, 'verified'])->group(function () {
+            Route::post('/review', [ResidencyReviewController::class, 'store'])->middleware('throttle:6,1')->block(10, 10)->name('review.store');
+            Route::get('/messages', [MessageController::class, 'residency'])->middleware('throttle:message-updates')->name('messages.poll');
+            Route::post('/messages', [MessageController::class, 'storeForResidency'])->middleware('throttle:message-send')->block(10, 10)->name('messages.store');
         });
     Route::prefix('resident/reservations')->name('resident.reservations.')
         ->middleware(['role:'.UserRole::Resident->value, 'verified'])->group(function () {
             Route::get('/{reservation}/attachments/{attachment}', [ReservationAttachmentController::class, 'resident'])
                 ->whereNumber(['reservation', 'attachment'])->name('attachments.download');
             Route::get('/', [ReservationViewController::class, 'index'])->name('index');
+            // Opened from the email too, so a resident who may not book yet is told why on the old request instead of a 403 page.
+            Route::get('/{reservation}/book-again', [ReservationController::class, 'bookAgain'])->whereNumber('reservation')->block(10, 10)->name('book-again');
             Route::middleware(EnsureResidencyApproved::class)->group(function () {
                 Route::get('/create', [ReservationController::class, 'create'])->block(10, 10)->name('create');
                 Route::post('/service', [ReservationController::class, 'selectService'])->block(10, 10)->name('service');
@@ -132,8 +153,15 @@ Route::middleware('auth')->group(function () {
             Route::get('/{reservation}/document-preview', [ReservationDocumentPreviewController::class, 'show'])->whereNumber('reservation')->name('document-preview.show');
             Route::get('/{reservation}/document-preview/pdf', [ReservationDocumentPreviewController::class, 'pdf'])->whereNumber('reservation')->name('document-preview.pdf');
             Route::get('/{reservation}', [ReservationViewController::class, 'show'])->whereNumber('reservation')->name('show');
+            Route::get('/{reservation}/messages', [MessageController::class, 'reservation'])->whereNumber('reservation')->middleware('throttle:message-updates')->name('messages.poll');
+            Route::post('/{reservation}/messages', [MessageController::class, 'storeForReservation'])->whereNumber('reservation')->middleware('throttle:message-send')->block(10, 10)->name('messages.store');
             Route::post('/{reservation}/cancel', ReservationCancellationController::class)->whereNumber('reservation')->block(10, 10)->name('cancel');
+            Route::post('/{reservation}/pickup-answer', [PickupPlanController::class, 'answer'])->whereNumber('reservation')->middleware('throttle:10,1')->block(10, 10)->name('pickup.answer');
+            Route::post('/{reservation}/pickup-day', [PickupPlanController::class, 'chooseDay'])->whereNumber('reservation')->middleware('throttle:10,1')->block(10, 10)->name('pickup.day');
             Route::post('/{reservation}/cancellation-requests', [ReservationFollowupController::class, 'requestCancellation'])->whereNumber('reservation')->middleware('throttle:6,1')->block(10, 10)->name('cancellation-requests.store');
+            Route::post('/{reservation}/cancellation-requests/withdraw', [ReservationFollowupController::class, 'withdrawCancellation'])->whereNumber('reservation')->middleware('throttle:6,1')->block(10, 10)->name('cancellation-requests.withdraw');
+            Route::get('/{reservation}/edit', [RequestCorrectionController::class, 'edit'])->whereNumber('reservation')->block(10, 10)->name('edit');
+            Route::put('/{reservation}', [RequestCorrectionController::class, 'update'])->whereNumber('reservation')->middleware('throttle:10,1')->block(10, 10)->name('update');
         });
     Route::prefix('resident/qr-tickets')->name('resident.qr-tickets.')
         ->middleware(['role:'.UserRole::Resident->value, 'verified'])->group(function () {
@@ -193,8 +221,15 @@ Route::middleware('auth')->group(function () {
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::get('/users/{user}', [AdminUserController::class, 'show'])->whereNumber('user')->name('users.show');
         Route::patch('/users/{user}/status', [AdminUserController::class, 'updateStatus'])->whereNumber('user')->name('users.status');
+        Route::patch('/users/{user}/pay-first', [PayFirstController::class, 'update'])->whereNumber('user')->middleware('throttle:30,1')->name('users.pay-first');
         Route::patch('/users/{user}/residency', [AdminUserController::class, 'reviewResidency'])
             ->whereNumber('user')->middleware('throttle:residency-review')->name('users.residency');
+        Route::get('/users/{user}/messages', [AdminMessageController::class, 'residency'])->whereNumber('user')->middleware('throttle:message-updates')->name('users.messages.poll');
+        Route::post('/users/{user}/messages', [AdminMessageController::class, 'storeForResidency'])->whereNumber('user')->middleware('throttle:message-send')->name('users.messages.store');
+        Route::get('/messages', [AdminMessageController::class, 'index'])->name('messages.index');
+        Route::post('/messages/{thread}/handled', [AdminMessageController::class, 'handled'])->whereNumber('thread')->name('messages.handled');
+        Route::get('/reservations/{reservation}/messages', [AdminMessageController::class, 'reservation'])->whereNumber('reservation')->middleware('throttle:message-updates')->name('reservations.messages.poll');
+        Route::post('/reservations/{reservation}/messages', [AdminMessageController::class, 'storeForReservation'])->whereNumber('reservation')->middleware('throttle:message-send')->name('reservations.messages.store');
         Route::get('/reservations', [AdminReservationController::class, 'index'])->name('reservations.index');
         Route::get('/activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');
         Route::get('/activity-log/export', [ActivityLogController::class, 'export'])->middleware('throttle:10,1')->name('activity-log.export');
@@ -208,6 +243,17 @@ Route::middleware('auth')->group(function () {
         Route::post('/reservations/{reservation}/office-cancel', [ReservationFollowupController::class, 'officeCancel'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.office-cancel.store');
         Route::post('/reservations/{reservation}/close-without-release', [ReservationFollowupController::class, 'closeWithoutRelease'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.close-without-release.store');
         Route::get('/reservations/{reservation}/certificate/print', [ReservationDocumentController::class, 'print'])->whereNumber('reservation')->name('reservations.document.print');
+        Route::post('/reservations/{reservation}/certificate/print', [ReservationDocumentController::class, 'printNow'])->whereNumber('reservation')->middleware('throttle:30,1')->name('reservations.document.print-now');
+        Route::post('/reservations/{reservation}/reopen', [ReservationFollowupController::class, 'reopen'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.reopen.store');
+        Route::post('/reservations/{reservation}/return', [ReservationFollowupController::class, 'returnForCorrection'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.return.store');
+        Route::post('/reservations/{reservation}/pickup-day', [ReservationFollowupController::class, 'setPickupDay'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.pickup-day.store');
+        Route::post('/reservations/{reservation}/payment/void', [ReservationPaymentController::class, 'void'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.payment.void');
+        Route::get('/reservations/{reservation}/details/edit', [DetailCorrectionController::class, 'edit'])->whereNumber('reservation')->name('reservations.details.edit');
+        Route::put('/reservations/{reservation}/details', [DetailCorrectionController::class, 'update'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.details.update');
+        Route::post('/reservations/{reservation}/certificate/replace', [DetailCorrectionController::class, 'reprint'])->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.certificate.replace');
+        Route::get('/print-queue', [PrintQueueController::class, 'index'])->name('print-queue.index');
+        Route::post('/print-queue/print', [PrintQueueController::class, 'print'])->middleware('throttle:10,1')->name('print-queue.print');
+        Route::post('/print-queue/ready', [PrintQueueController::class, 'ready'])->middleware('throttle:10,1')->name('print-queue.ready');
         Route::get('/certificates/print/{token}', [CertificatePrintController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->name('certificates.print.show');
         Route::get('/certificates/print/{token}/pdf', [CertificatePrintController::class, 'pdf'])->where('token', '[A-Za-z0-9]{40}')->name('certificates.print.pdf');
         Route::post('/reservations/{reservation}/generated-document', [GeneratedReservationDocumentController::class, 'store'])->whereNumber('reservation')->middleware('throttle:6,1')->name('reservations.generated.store');
@@ -220,14 +266,17 @@ Route::middleware('auth')->group(function () {
         Route::patch('/reservations/{reservation}/status', [AdminReservationController::class, 'updateStatus'])->whereNumber('reservation')->name('reservations.status');
         Route::get('/schedules/calendar', [ScheduleCalendarController::class, 'index'])->name('schedules.calendar');
         Route::put('/schedules/office-hours', [ScheduleCalendarController::class, 'saveOfficeHours'])->name('schedules.office-hours.update');
+        Route::put('/schedules/office-hours/impact', [ScheduleCalendarController::class, 'officeHoursImpact'])->name('schedules.office-hours.impact');
+        Route::put('/schedules/same-day-booking', [ScheduleCalendarController::class, 'saveSameDayBooking'])->name('schedules.same-day-booking.update');
         Route::patch('/schedules/days/{date}/capacity', [ScheduleCalendarController::class, 'updateDayCapacity'])->where('date', '\d{4}-\d{2}-\d{2}')->name('schedules.days.capacity');
         Route::post('/schedules/days/{date}/sessions', [ScheduleCalendarController::class, 'openDay'])->where('date', '\d{4}-\d{2}-\d{2}')->name('schedules.days.sessions');
         Route::post('/schedules/closures', [ScheduleCalendarController::class, 'storeClosure'])->name('schedules.closures.store');
+        Route::post('/schedules/closures/impact', [ScheduleCalendarController::class, 'closureImpact'])->name('schedules.closures.impact');
         Route::delete('/schedules/closures/{closure}', [ScheduleCalendarController::class, 'destroyClosure'])->whereNumber('closure')->name('schedules.closures.destroy');
         Route::post('/schedules/open-days', [ScheduleCalendarController::class, 'storeOpenDay'])->name('schedules.open-days.store');
         Route::delete('/schedules/open-days/{openDay}', [ScheduleCalendarController::class, 'destroyOpenDay'])->whereNumber('openDay')->name('schedules.open-days.destroy');
-        Route::patch('/schedules/{schedule}/status', [ScheduleController::class, 'updateStatus'])->name('schedules.status');
-        Route::resource('schedules', ScheduleController::class)->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
+        Route::delete('/schedules/open-days/{openDay}/impact', [ScheduleCalendarController::class, 'openDayImpact'])->whereNumber('openDay')->name('schedules.open-days.impact');
+        Route::patch('/schedules/{schedule}/status', [ScheduleCalendarController::class, 'updateStatus'])->whereNumber('schedule')->name('schedules.status');
         Route::patch('/services/{service}/status', [ServiceController::class, 'updateStatus'])->name('services.status');
         Route::get('/services/{service}/document-layout', [DocumentLayoutController::class, 'edit'])->whereNumber('service')->name('services.document-layout.edit');
         Route::put('/services/{service}/document-layout', [DocumentLayoutController::class, 'update'])->whereNumber('service')->name('services.document-layout.update');

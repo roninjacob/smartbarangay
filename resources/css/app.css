@@ -4,7 +4,8 @@
    2. the protected and frozen stylesheets (QR verification, landing, sign-in pages), unchanged, in the same
       position relative to the system as before so they render exactly as they did;
    3. the system: layout (shell), components, motion, utilities;
-   4. page stylesheets, which only arrange system components for one area.
+   4. page stylesheets, which only arrange system components for one area;
+   5. surfaces.css, the glossy surface of every card, then spotlight.css, the mouse-following light, after every card background it is drawn on.
    document-designer.css stays before Bootstrap: its print and paper rules must not be overridden by it. */
 @import '@fontsource-variable/plus-jakarta-sans';
 @import './document-designer.css';
@@ -32,3 +33,5 @@
 @import './notifications.css';
 @import './document-builder.css';
 @import './setup.css';
+@import './surfaces.css';
+@import './spotlight.css';

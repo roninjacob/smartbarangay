@@ -1,0 +1,42 @@
+/* Glossy surfaces: one list of everything that is a card, so the whole system shines the same way (--ds-gloss,
+   --ds-gloss-tile and --ds-shine in tokens.css). Loaded after the page styles; spotlight.css then adds its light on
+   top of --spot-wash. States with their own colour (chosen, unread, next step) are left out on purpose. */
+:is(.ui-card, .dashboard-panel, .rq-card, .rr-card, .rr-hero, .rr-ticket-card, .sv-card, .sv-steps, .sv-file, .rr-review-block, .rq-more, .dz-panel:where(:not(:disabled)), .rc-calendar, .admin-cal-day, .nf-item:where(:not(.is-unread)), .sb-notice, .lp-service, .lp-step-card, .lp-timeline-card) {
+    --spot-wash: var(--ds-gloss);
+    background: var(--spot-wash) var(--ds-surface);
+}
+/* Small boxes inside a card. */
+:is(.dash-session, .admin-cal-slot, .admin-cal-form, .sched-day, .rq-step:where(:not(.is-next, .is-locked)), .rq-more-item, .rv-file, .rr-need-card, .rv-option:where(:not(.is-disabled, :has(:checked))), .adm-appointment, .ui-tile) {
+    --spot-wash: var(--ds-gloss-tile);
+    background: var(--spot-wash) var(--ds-surface);
+    box-shadow: var(--ds-shine);
+}
+.dash-quick a { --spot-wash: var(--ds-gloss-tile); }
+:is(.rv-facts.is-tiles > div, dl.sg-about div) { background: var(--ds-gloss-tile) var(--ds-surface); box-shadow: var(--ds-shine); }
+/* Other items inside a card start plain and show their own colour. */
+:where(.ui-card, .dashboard-panel) :where(.u-spot) { --spot-wash: linear-gradient(transparent, transparent); }
+/* A card inside a card keeps only the quiet surface, so glosses never pile up. */
+:is(.ui-card, .dashboard-panel) :is(.admin-cal-day, .rc-calendar, .rr-review-block, .sb-notice) { --spot-wash: var(--ds-gloss-tile); }
+/* Number cards and notices add the colour of what they count. */
+.ui-stat { --spot-wash: radial-gradient(120% 150% at 100% 0%, color-mix(in srgb, var(--b-bg, var(--ds-tint)) 70%, transparent), transparent 66%), var(--ds-gloss); }
+.sb-notice { --spot-wash: radial-gradient(90% 130% at 0% 0%, color-mix(in srgb, var(--nc-bg) 85%, transparent), transparent 66%), var(--ds-gloss); }
+.lp-service-featured { --spot-wash: radial-gradient(70% 100% at 100% 0%, color-mix(in srgb, var(--ds-accent) 22%, transparent), transparent 70%), var(--ds-gloss); }
+/* Icon tiles get a thin line of their own colour, so a blue tile still shows on the blue corner of a card. */
+:is(.sv-card-icon, .sv-row-icon, .sv-file-icon, .panel-icon, .sb-notice-icon, .ui-stat-icon) { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent), 0 4px 10px -6px currentColor; }
+/* Tables lie on the card: the header is a band of glass, the rows let the card through. */
+:is(.ui-card, .dashboard-panel) .ui-table { background: transparent; }
+.sb-app :is(.ui-card, .dashboard-panel) .table { --bs-table-bg: transparent; }
+
+/* The header of a list is its own band of glass. */
+.sb-app .dashboard-table > thead > tr > th { background: linear-gradient(180deg, color-mix(in srgb, var(--ds-tint) 70%, var(--ds-surface)), var(--ds-tint)); border-block: 1px solid var(--ds-tint-border); color: var(--ds-primary-strong); }
+
+/* Small cards that open something: a glint crosses them once when the mouse arrives. It runs under the words. */
+:is(a.ui-stat, .rr-card, .rr-ticket-card, .sv-card, .dash-quick a, .lp-service) { isolation: isolate; }
+:is(a.ui-stat, .rr-card, .rr-ticket-card, .sv-card, .dash-quick a, .lp-service)::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(112deg, transparent 40%, var(--ds-sheen) 50%, transparent 60%) 140% 0 / 280% 100% no-repeat; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) {
+    :is(a.ui-stat, .rr-card, .rr-ticket-card, .sv-card, .dash-quick a, .lp-service):hover::before { background-position: -60% 0; transition: background-position .9s var(--ds-ease); }
+}
+
+@media print {
+    :is(.ui-card, .dashboard-panel, .rq-card, .sb-notice, .rv-facts.is-tiles > div) { background: #FFFFFF; box-shadow: none; }
+}

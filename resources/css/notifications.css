@@ -6,6 +6,7 @@
 .nf-icon .app-icon { width: 18px; height: 18px; flex-basis: 18px; }
 .cat-accounts .nf-icon { background: var(--ds-accent-tint); color: var(--ds-accent-text); }
 .cat-followups .nf-icon { background: var(--ds-st-rejected-bg); color: var(--ds-st-rejected-fg); }
+.cat-messages .nf-icon { background: var(--ds-st-approved-bg); color: var(--ds-st-approved-fg); }
 .cat-system .nf-icon { background: var(--ds-st-completed-bg); color: var(--ds-st-completed-fg); }
 .cat-other .nf-icon { background: var(--ds-soft); color: var(--ds-muted); }
 .nf-dot { position: relative; display: inline-block; width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: var(--ds-danger-solid); box-shadow: 0 0 0 3px var(--ds-surface); }
@@ -94,3 +95,6 @@
     .sb-app .notification-preview.show, .nf-live-banner, .notification-preview.show .nf-menu-list li, .nf-list > li, .nf-dot::after { animation: none; }
     .nf-item:hover, .sb-app .nf-menu-item:hover .nf-icon, .nf-item:hover .nf-icon { transform: none; }
 }
+
+/* "Will you come?" answered straight from the notice. */
+.sb-ask { display: flex; flex-wrap: wrap; gap: 10px; }

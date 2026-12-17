@@ -100,10 +100,11 @@ class ResidentReservationViewingTest extends TestCase
             ->assertSeeInOrder(['Own document 11', 'Own document 10', 'Own document 02'])->assertDontSee('Own document 01')
             ->assertDontSee('Foreign newest record');
         $queries = array_filter(DB::getQueryLog(), fn ($query) => str_starts_with(strtolower($query['query']), 'select'));
-        $this->assertCount(2, array_filter($queries, fn ($query) => str_contains($query['query'], '"notifications"')));
+        $this->assertCount(3, array_filter($queries, fn ($query) => str_contains($query['query'], '"notifications"')));
         // Prompt 04b: session labels read the office-hours times once per request (4 -> 5).
         // Prompt 06D: one grouped count per status feeds the My Requests filter chips (5 -> 6).
-        $this->assertLessThanOrEqual(6, count($queries) - 2);
+        // Prompt 08D: the important updates pop-up, the My Requests badge and unread messages per request (6 -> 8).
+        $this->assertLessThanOrEqual(8, count($queries) - 3);
         DB::disableQueryLog();
         $this->get('/resident/reservations?page=2')->assertOk()->assertSee('Showing 11–11 of 11 requests')
             ->assertSee('Own document 01')->assertDontSee('Own document 11')->assertDontSee('Foreign newest record');

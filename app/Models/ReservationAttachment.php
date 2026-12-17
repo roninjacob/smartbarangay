@@ -23,6 +23,7 @@ class ReservationAttachment extends Model
     {
         return [
             'file_size' => 'integer',
+            'replaced_at' => 'immutable_datetime',
         ];
     }
 

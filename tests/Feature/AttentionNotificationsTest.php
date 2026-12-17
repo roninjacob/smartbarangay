@@ -16,6 +16,7 @@ use App\Models\Sitio;
 use App\Models\User;
 use App\Services\AccountNotifications;
 use App\Services\AdminAttention;
+use App\Services\MessageNotifications;
 use App\Services\ReservationNotifications;
 use App\Services\ScheduledNotifications;
 use App\Support\AttentionItem;
@@ -109,11 +110,13 @@ class AttentionNotificationsTest extends TestCase
         $this->healthySetup();
         $expected = [
             'requests_review' => [$this->reservation(ReservationStatus::Pending, '2026-12-10', '15:00:00', '16:00:00')->id],
-            'prepare' => [$this->reservation(ReservationStatus::Approved, '2026-12-10', '16:00:00', '17:00:00')->id,
-                $this->reservation(ReservationStatus::Approved, '2026-12-11')->id],
             'pickup_unfinished' => [],
             'not_collected' => [],
         ];
+        // 08D-4A: "Prepare document" became "Print today": today's certificates for residents who will surely come.
+        $today = $this->reservation(ReservationStatus::Approved, '2026-12-10', '16:00:00', '17:00:00');
+        $today->forceFill(['document_template_snapshot' => ['version' => 1]])->save();
+        $this->reservation(ReservationStatus::Approved, '2026-12-11')->forceFill(['document_template_snapshot' => ['version' => 1]])->save();
         $past = $this->reservation(ReservationStatus::UnderReview, '2026-12-08');
         $expected['requests_review'][] = $past->id;
         $expected['past_not_reviewed'] = [$past->id];
@@ -133,12 +136,13 @@ class AttentionNotificationsTest extends TestCase
         $payment->forceFill(['reservation_id' => $mismatch->id, 'amount' => '40.00', 'paid_at' => now('UTC'), 'recorded_by' => $this->admin->id])->save();
         $expected['payment_check'] = [$mismatch->id];
         $this->reservation(ReservationStatus::Cancelled, '2026-12-10', '13:00:00', '14:00:00');
-        $expected['today'] = [$expected['requests_review'][0], $expected['prepare'][0], $endedToday->id];
+        $expected['today'] = [$expected['requests_review'][0], $today->id, $endedToday->id];
 
         $counts = $this->counts();
         foreach ($expected as $key => $ids) {
             $this->assertSame(count($ids), $counts[$key] ?? 0, $key);
         }
+        $this->assertSame(1, $counts['print']);
         $this->assertArrayNotHasKey('setup_schedule', $counts);
         $this->assertArrayNotHasKey('setup_fee', $counts);
         $this->assertArrayNotHasKey('setup_sitio', $counts);
@@ -250,7 +254,9 @@ class AttentionNotificationsTest extends TestCase
         // Prompt 06B: the redesigned dashboard reads this month's requests, today's sessions and today's agenda
         // (with its resident, service, slot and arrival) instead of the recent list and resident total (30 -> 31).
         // Prompt 08B: one more attention count, "Past appointment, not ready" (31 -> 32).
-        $this->assertLessThanOrEqual(32, $small);
+        // Prompt 08D: four more counts (messages, resubmitted, requests of rejected and of deactivated residents) (32 -> 36).
+        // 08D-4B: how many of the waiting requests were corrected by their resident (36 -> 37).
+        $this->assertLessThanOrEqual(37, $small);
     }
 
     // 3. Login popup
@@ -307,7 +313,7 @@ class AttentionNotificationsTest extends TestCase
         $this->reservation(ReservationStatus::Pending, '2026-12-11');
         $this->reservation(ReservationStatus::UnderReview, '2026-12-11');
         $this->resident(['residency_status' => ResidencyStatus::Pending]);
-        $response = $this->signIn($this->admin)->withSession([AttentionComposer::POPUP_SESSION_KEY => true])->get(route('admin.schedules.index'))->assertOk();
+        $response = $this->signIn($this->admin)->withSession([AttentionComposer::POPUP_SESSION_KEY => true])->get(route('admin.schedules.calendar'))->assertOk();
         $response->assertSee(', 2 waiting for review', false)->assertSee(', 1 waiting for review', false);
         $this->assertSame(2, substr_count($response->getContent(), 'data-nav-badge'));
         $this->signIn($this->resident())->get(route('resident.home'))->assertOk()->assertDontSee('data-nav-badge', false);
@@ -348,7 +354,7 @@ class AttentionNotificationsTest extends TestCase
     public function test_every_notification_type_has_exactly_one_category(): void
     {
         $types = [...ReservationNotifications::typesFor($this->admin), ...ReservationNotifications::typesFor($this->resident()),
-            ...AccountNotifications::RESIDENT_TYPES, ...AccountNotifications::ADMIN_TYPES,
+            ...AccountNotifications::RESIDENT_TYPES, ...AccountNotifications::ADMIN_TYPES, ...MessageNotifications::TYPES,
             ScheduledNotifications::ADMIN_DAILY_SUMMARY, ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER, ScheduledNotifications::RESIDENT_PICKUP_REMINDER];
         foreach (array_unique($types) as $type) {
             $matches = array_filter(NotificationCategory::cases(), fn ($category) => in_array($type, $category->types(), true));
@@ -356,7 +362,7 @@ class AttentionNotificationsTest extends TestCase
         }
         $this->assertSame(NotificationCategory::Followups, NotificationCategory::forType('admin.cancellation_requested'));
         $this->assertSame(NotificationCategory::System, NotificationCategory::forType(ScheduledNotifications::ADMIN_DAILY_SUMMARY));
-        $this->assertSame(['Reservations', 'Accounts', 'Follow-ups', 'System'], array_map(fn ($c) => $c->label(), NotificationCategory::cases()));
+        $this->assertSame(['Reservations', 'Accounts', 'Messages', 'Follow-ups', 'System'], array_map(fn ($c) => $c->label(), NotificationCategory::cases()));
     }
 
     public function test_notifications_page_filters_by_category_and_keeps_all_and_unread(): void
@@ -478,7 +484,7 @@ class AttentionNotificationsTest extends TestCase
         $messages = $owner->notifications()->get()->mapWithKeys(fn ($n) => [$n->data['reservation_id'] => [$n->type, $n->data['message']]]);
         $this->assertSame([ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER,
             'Reminder: your Report Service appointment is tomorrow, December 11, 2026 at 9:00 AM. Your document is still being prepared. You will be notified when it is ready for pickup.'], $messages[$approved->id]);
-        $this->assertSame('Reminder: your Report Service appointment is tomorrow, December 11, 2026 at 2:30 PM. Bring your QR ticket.', $messages[$ready->id][1]);
+        $this->assertSame('Reminder: your Report Service appointment is tomorrow, December 11, 2026 at 2:30 PM. Bring your QR ticket and a valid ID. Will you come?', $messages[$ready->id][1]);
         $this->assertSame([ScheduledNotifications::RESIDENT_PICKUP_REMINDER,
             'Your Report Service document is waiting at the Barangay Calayo hall. Please collect it during office hours. Bring your QR ticket and a valid ID.'], $messages[$uncollected->id]);
         $this->assertCount(3, $messages);
@@ -524,7 +530,7 @@ class AttentionNotificationsTest extends TestCase
         $review->forceFill(['user_id' => $correction->id, 'reviewed_by' => $this->admin->id, 'from_status' => ResidencyStatus::Pending,
             'to_status' => ResidencyStatus::NeedsCorrection, 'resident_message' => 'Please add your house number.', 'reviewed_at' => now('UTC')])->save();
         $this->signIn($correction)->get(route('resident.home'))->assertOk()->assertSee('Profile corrections requested')
-            ->assertSee('Please add your house number.')->assertSee('Update profile')->assertSee('Choose your sitio')
+            ->assertSee('Please add your house number.')->assertSee('Correct my profile')->assertSee('Choose your sitio')
             ->assertSee('Choose your sitio in your profile so your address is complete.')->assertDontSee('Pending residency review');
 
         $pending = $this->resident(['residency_status' => ResidencyStatus::Pending]);

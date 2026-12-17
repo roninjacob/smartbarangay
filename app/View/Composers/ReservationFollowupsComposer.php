@@ -25,7 +25,9 @@ class ReservationFollowupsComposer
         $attendanceReview = $reservation->attendanceReview()
             ->when(! $isOffice, fn ($query) => $query->select(['id', 'reservation_id', 'recorded_at']))->first();
         $hasArrival = $reservation->arrival()->exists();
-        $appointmentEnd = $reservation->appointment_ends_at;
+        $appointmentEnd = $reservation->visit_ends_at;
+        // A reopened request was missed once, but the office agreed to a late pickup.
+        $reopened = $attendanceReview !== null && $isOpen && $reservation->wasReopened();
 
         $view->with([
             'isOffice' => $isOffice,
@@ -36,6 +38,7 @@ class ReservationFollowupsComposer
             'lapsedCancellation' => ! $isOpen && $pending !== null,
             'readyLate' => $reservation->becameReadyAfterAppointment(),
             'attendanceReview' => $attendanceReview,
+            'reopened' => $reopened,
             'hasArrival' => $hasArrival,
             'pastAppointment' => $appointmentEnd && $appointmentEnd->isPast(),
             'reviewBlock' => $isOffice ? $this->followups->attendanceBlock($reservation) : null,

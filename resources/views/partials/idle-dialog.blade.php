@@ -15,5 +15,5 @@
             <button type="button" class="btn btn-primary" data-idle-stay>Stay signed in</button>
         </div>
     </div>
-    <form id="idle-sign-out" method="POST" action="{{ route('logout') }}" hidden>@csrf</form>
+    <form id="idle-sign-out" method="POST" action="{{ route('logout') }}" data-unsaved-skip hidden>@csrf</form>
 </dialog>

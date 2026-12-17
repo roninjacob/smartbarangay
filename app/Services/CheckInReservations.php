@@ -54,8 +54,11 @@ class CheckInReservations
                     return $existing;
                 }
 
-                return $locked->checkinLogs()->create(['verification_result' => CheckinLog::ARRIVAL,
+                $arrival = $locked->checkinLogs()->create(['verification_result' => CheckinLog::ARRIVAL,
                     'verified_at' => now('UTC'), 'verified_by' => $admin->id]);
+                app(ReservationNotifications::class)->checkedIn($locked, $arrival);
+
+                return $arrival;
             });
         } catch (UniqueConstraintViolationException) {
             return $reservation->checkinLogs()->where('verification_result', CheckinLog::ARRIVAL)->sole();

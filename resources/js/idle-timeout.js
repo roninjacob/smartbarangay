@@ -11,8 +11,6 @@ let ended = false;
 function leave(idle) {
     if (ended) return;
     ended = true;
-    // The session is over, so an "unsaved changes" question must not keep private data on the screen.
-    window.addEventListener('beforeunload', (event) => event.stopImmediatePropagation(), { capture: true });
     window.location.assign(signInUrl(dialog?.dataset.idleLogin ?? '/login', window.location.origin, idle));
 }
 

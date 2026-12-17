@@ -1,5 +1,3 @@
-import { protectUnsavedDocument } from './unsaved-document-guard';
-
 // Presentation-only enhancements. Only the explicitly marked GET filter form is submitted.
 const summary = document.querySelector('[data-validation-summary]');
 if (summary) summary.focus({ preventScroll: false });
@@ -33,6 +31,3 @@ if (statusInput && rejectionPanel) {
     statusInput.addEventListener('change', update);
     update();
 }
-
-// Protect custom answers when navigating to Profile or another page before Continue.
-document.querySelectorAll('[data-unsaved-document-form]').forEach((form) => protectUnsavedDocument(form));

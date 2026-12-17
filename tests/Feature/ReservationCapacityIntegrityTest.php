@@ -8,8 +8,9 @@ use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
-use App\Services\ConfigurationAudit;
+use App\Services\NotificationStore;
 use App\Services\ReservationNotifications;
+use App\Services\ResidentEmails;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -83,12 +84,9 @@ class ReservationCapacityIntegrityTest extends TestCase
                 'service_id' => $service->id, 'schedule_id' => $slot->id, 'status' => $status]);
         }
         $this->actingAs(User::factory()->create(['role' => UserRole::Admin, 'is_active' => true]));
-        $response = $this->put('/admin/schedules/'.$slot->id, [
-            'date' => $slot->date->toDateString(), 'start_time' => '09:00', 'end_time' => '10:00',
-            'capacity' => 1, 'edit_revision' => app(ConfigurationAudit::class)->revision($slot),
-        ]);
+        $response = $this->patch(route('admin.schedules.days.capacity', $slot->date->toDateString()), ['capacities' => [$slot->id => 1]]);
         if ($occupies) {
-            $response->assertSessionHasErrors('capacity');
+            $response->assertSessionHasErrorsIn('dayCapacity', ['capacities.'.$slot->id]);
         } else {
             $response->assertSessionHasNoErrors();
         }
@@ -122,7 +120,7 @@ class ReservationCapacityIntegrityTest extends TestCase
         $slot = $this->slot(1);
         $service = Service::create(['name' => 'Synthetic rollback', 'fee_amount' => '0.00']);
         $token = $this->prepare(User::factory()->residencyApproved()->create(['role' => UserRole::Resident, 'is_active' => true]), $service, $slot);
-        $this->app->bind(ReservationNotifications::class, fn () => new class extends ReservationNotifications
+        $this->app->bind(ReservationNotifications::class, fn ($app) => new class($app->make(NotificationStore::class), $app->make(ResidentEmails::class)) extends ReservationNotifications
         {
             public function record(string $event, Reservation $reservation, ?Model $source = null): void
             {

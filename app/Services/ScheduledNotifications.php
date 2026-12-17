@@ -2,16 +2,16 @@
 
 namespace App\Services;
 
+use App\Enums\PickupResponse;
 use App\Enums\ReservationStatus;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Support\AttentionItem;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Str;
 
 /**
  * Notifications created by the two daily commands. Each has a unique event_key per recipient, so a re-run
- * never adds a second copy. Never sends email; queries are chunked.
+ * never adds a second copy. Only the appointment-tomorrow reminder is also emailed; queries are chunked.
  */
 class ScheduledNotifications
 {
@@ -28,18 +28,25 @@ class ScheduledNotifications
         private readonly ScheduleAvailability $availability,
         private readonly ScheduleChangeNotices $scheduleNotices,
         private readonly ReservationFollowups $followups,
+        private readonly NotificationStore $store,
+        private readonly ResidentEmails $emails,
+        private readonly PickupPlans $plans,
     ) {}
 
     /** Summary wording per attention item, in display order (appointments first). */
     private const SUMMARY_PARTS = [
         'today' => ['appointment', 'appointments'],
+        'print' => ['certificate to print', 'certificates to print'],
         'requests_review' => ['request to review', 'requests to review'],
+        'residents_resubmitted' => ['resubmitted residency', 'resubmitted residencies'],
         'residents_review' => ['resident to review', 'residents to review'],
+        'messages' => ['conversation waiting for the office', 'conversations waiting for the office'],
+        'rejected_residents' => ['active request of a rejected resident', 'active requests of rejected residents'],
+        'deactivated_residents' => ['active request of a deactivated resident', 'active requests of deactivated residents'],
         'not_collected' => ['document not collected', 'documents not collected'],
         'past_not_reviewed' => ['past appointment not reviewed', 'past appointments not reviewed'],
         'past_not_ready' => ['past appointment not ready', 'past appointments not ready'],
         'pickup_unfinished' => ['pickup not finished', 'pickups not finished'],
-        'prepare' => ['document to prepare', 'documents to prepare'],
         'cancellations' => ['cancellation request', 'cancellation requests'],
         'payment_check' => ['payment to check', 'payments to check'],
         'setup_schedule' => 'no open schedule in the next 7 days',
@@ -57,10 +64,8 @@ class ScheduledNotifications
         $message = self::summaryMessage($items);
         $key = 'system:daily-summary:'.$now->toDateString();
         $created = 0;
-        User::notifiableAdmins()->chunkById(100, function ($admins) use ($key, $message, &$created) {
-            foreach ($admins as $admin) {
-                $created += (int) $this->persist($admin, $key, self::ADMIN_DAILY_SUMMARY, 'operational_update', 'Daily Summary', $message, []);
-            }
+        $this->store->eachAdmin(function (User $admin) use ($key, $message, &$created): void {
+            $created += (int) $this->store->put($admin, $key, self::ADMIN_DAILY_SUMMARY, 'operational_update', 'Daily Summary', $message);
         });
 
         return $created;
@@ -83,16 +88,19 @@ class ScheduledNotifications
     }
 
     /**
-     * Appointment-tomorrow reminders (once per reservation) and document-not-collected reminders (day 3 and day 7).
+     * Appointment-tomorrow reminders (once per reservation, also for another pickup day) and document-not-collected reminders (day 3 and day 7).
      *
      * @return array{tomorrow: int, uncollected: int}
      */
     public function residentReminders(CarbonImmutable $now): array
     {
-        return ['tomorrow' => $this->appointmentReminders($now->addDay()), 'uncollected' => $this->pickupReminders($now)];
+        return ['tomorrow' => $this->appointmentReminders($now->addDay()) + $this->pickupDayReminders($now->addDay()), 'uncollected' => $this->pickupReminders($now)];
     }
 
-    /** A closed date or a turned-off session gets the schedule-change notice instead of "your appointment is tomorrow". */
+    /**
+     * A closed date or a turned-off session gets the schedule-change notice instead of "your appointment is tomorrow". A
+     * resident who has not said whether they will come is asked, in the pop-up and the email; one who can't come is left alone.
+     */
     private function appointmentReminders(CarbonImmutable $tomorrow): int
     {
         $created = 0;
@@ -104,14 +112,46 @@ class ScheduledNotifications
 
                     continue;
                 }
+                if ($reservation->pickup_response === PickupResponse::CannotAttend) {
+                    continue;
+                }
+                $ask = $reservation->pickup_response === null && $this->plans->canAnswer($reservation);
                 $start = $reservation->appointment_starts_at;
                 $ready = $reservation->status === ReservationStatus::ReadyForPickup;
-                $created += (int) $this->persist($reservation->user, 'reminder:appointment:'.$reservation->id,
+                $stored = $this->store->put($reservation->user, 'reminder:appointment:'.$reservation->id,
                     self::RESIDENT_APPOINTMENT_REMINDER, $ready ? 'action_required' : 'status_update', 'Appointment Tomorrow',
                     'Reminder: your '.$reservation->service->name.' appointment is tomorrow, '.$start->format('F j, Y')
                         .($reservation->appointment_session ? ', '.$reservation->appointment_time_range : ' at '.$start->format('g:i A')).'. '
-                        .($ready ? 'Bring your QR ticket.' : 'Your document is still being prepared. You will be notified when it is ready for pickup.'),
+                        .($ready ? 'Bring your QR ticket and a valid ID.' : 'Your document is still being prepared. You will be notified when it is ready for pickup.')
+                        .($ask ? ' Will you come?' : ''),
+                    ['reservation_id' => $reservation->id, 'service_label' => $reservation->service->name,
+                        ...($ask ? ['ask_until' => $this->plans->answersUntil($reservation)->toIso8601String()] : [])], important: $ask);
+                if ($stored) {
+                    $created++;
+                    $this->emails->appointmentTomorrow($reservation, $ready, $ask);
+                }
+            }
+        });
+
+        return $created;
+    }
+
+    /** The day before another pickup day, chosen by the resident or set by the office. A closed day was already announced (PickupPlans::closeChosenDays). */
+    private function pickupDayReminders(CarbonImmutable $tomorrow): int
+    {
+        $created = 0;
+        Reservation::otherPickupDayOn($tomorrow)->with(['service:id,name', 'user', 'schedule'])->chunkById(100, function ($reservations) use ($tomorrow, &$created) {
+            foreach ($reservations as $reservation) {
+                $ready = $reservation->status === ReservationStatus::ReadyForPickup;
+                $stored = $this->store->put($reservation->user, 'reminder:pickup-day:'.$reservation->id.':'.$tomorrow->toDateString(),
+                    self::RESIDENT_APPOINTMENT_REMINDER, $ready ? 'action_required' : 'status_update', 'Pickup Day Tomorrow',
+                    'Reminder: you will pick up your '.$reservation->service->name.' tomorrow, '.$tomorrow->format('F j, Y').'. '
+                        .($ready ? 'Bring your QR ticket and a valid ID.' : 'Your document is still being prepared. You will be notified when it is ready for pickup.'),
                     ['reservation_id' => $reservation->id, 'service_label' => $reservation->service->name]);
+                if ($stored) {
+                    $created++;
+                    $this->emails->pickupDayTomorrow($reservation, $ready);
+                }
             }
         });
 
@@ -125,7 +165,7 @@ class ScheduledNotifications
     private function pickupReminders(CarbonImmutable $now): int
     {
         $created = 0;
-        Reservation::uncollectedBefore($now)->withReadyAt()->with(['service:id,name', 'user'])->chunkById(100, function ($reservations) use ($now, &$created) {
+        Reservation::uncollectedBefore($now)->withReadyAt()->withExists(['statusHistories as reopened' => fn ($history) => $history->reopened()])->with(['service:id,name', 'user'])->chunkById(100, function ($reservations) use ($now, &$created) {
             foreach ($reservations as $reservation) {
                 $readyOn = $reservation->ready_at !== null ? CarbonImmutable::parse($reservation->ready_at, 'UTC')->setTimezone('Asia/Manila')
                     : CarbonImmutable::parse($reservation->appointment_date->toDateString(), 'Asia/Manila');
@@ -134,7 +174,7 @@ class ScheduledNotifications
                 if ($due === null) {
                     continue;
                 }
-                $created += (int) $this->persist($reservation->user, 'reminder:uncollected:'.$reservation->id.':day'.$due,
+                $created += (int) $this->store->put($reservation->user, 'reminder:uncollected:'.$reservation->id.':day'.$due.($reservation->reopened ? ':'.$readyOn->toDateString() : ''),
                     self::RESIDENT_PICKUP_REMINDER, 'action_required', 'Document Waiting for Pickup',
                     'Your '.$reservation->service->name.' document is waiting at the Barangay Calayo hall. '
                         .($this->followups->markMissedBlock($reservation) === null
@@ -145,15 +185,5 @@ class ScheduledNotifications
         });
 
         return $created;
-    }
-
-    /** True when a new notification was stored; false when this recipient already has this event. */
-    private function persist(User $recipient, string $key, string $type, string $category, string $title, string $message, array $context): bool
-    {
-        return $recipient->notifications()->firstOrCreate(['event_key' => $key], [
-            'id' => (string) Str::uuid(), 'type' => $type,
-            'data' => [...$context, 'category' => $category, 'title' => $title, 'message' => $message],
-            'read_at' => null,
-        ])->wasRecentlyCreated;
     }
 }

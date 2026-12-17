@@ -6,10 +6,13 @@
 @php($latest = $home->latest())
 @php($next = $home->nextAppointment())
 @php($readyCount = $counts[\App\Enums\ReservationStatus::ReadyForPickup->value])
-<div class="rh-hello" data-reveal>
-    <h2 id="welcome-heading">{{ $home->greeting() }}</h2>
-    <p>{{ $home->subline() }}</p>
-</div>
+<section class="dash-banner scene-sky" aria-labelledby="welcome-heading" data-ambient data-reveal>
+    <div class="dash-banner-copy">
+        <h2 id="welcome-heading">{{ $home->greeting() }}</h2>
+        <p>{{ $home->subline() }}</p>
+    </div>
+    <x-ui.illustration name="greeting" class="dash-banner-illus"/>
+</section>
 @if($showResidencyBanner)
     @include('partials.residency-status', ['resident' => auth()->user()])
 @endif
@@ -18,7 +21,7 @@
 <div class="rh-grid">
     <div class="u-stack">
         @if($latest)
-            <article class="ui-card rh-request" aria-labelledby="rh-request-title" data-reveal>
+            <article class="ui-card rh-request u-spot" aria-labelledby="rh-request-title" data-reveal>
                 <div class="rh-request-top">
                     <div class="min-w-0"><p class="ui-card-sub">Request #{{ $latest->id }}</p><h3 id="rh-request-title">{{ $latest->service->name }}</h3></div>
                     <x-ui.status-badge :status="$latest->status"/>
@@ -29,7 +32,7 @@
                         <div class="rh-step-labels" aria-hidden="true"><span>Submitted</span><span>Approved</span><span>Completed</span></div>
                     </div>
                 @endif
-                <p class="rh-request-text">{{ $latest->status->residentMessage() }}</p>
+                <p class="rh-request-text">{{ \App\View\Presenters\ResidentRequestCopy::meaning($latest) }}</p>
                 <a class="btn btn-ghost rh-request-link" href="{{ route('resident.reservations.show', $latest) }}">Open request<x-app-icon name="arrow"/></a>
             </article>
         @endif
@@ -37,7 +40,7 @@
     </div>
     <div class="u-stack">
         @if($next)
-            <article class="ui-card rh-next" aria-labelledby="rh-next-heading" data-reveal>
+            <article class="ui-card rh-next u-spot" aria-labelledby="rh-next-heading" data-reveal>
                 <p class="ui-stat-label" id="rh-next-heading"><x-app-icon name="calendar"/>Next appointment</p>
                 <div class="rh-next-body">
                     <span class="rh-date-chip" aria-hidden="true"><small>{{ $next->appointment->date->format('M') }}</small>{{ $next->appointment->date->format('j') }}</span>

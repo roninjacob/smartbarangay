@@ -29,7 +29,6 @@ class EmptyStatesTest extends TestCase
             'residents' => ['admin.users.index', []],
             'services' => ['admin.services.index', []],
             'sitios' => ['admin.sitios.index', []],
-            'schedules list' => ['admin.schedules.index', []],
             'notifications' => ['admin.notifications.index', []],
             'activity log' => ['admin.activity-log.index', []],
             'search results' => ['admin.search.index', ['q' => 'zzqx']],

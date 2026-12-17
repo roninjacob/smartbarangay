@@ -2,7 +2,7 @@
 @section('dashboard')
 <x-ui.page-header subtitle="The sitios residents choose for their address."/>
 
-<x-ui.card title="Sitios of Barangay Calayo" :subtitle="$summary" heading-id="sitios-heading" :padded="false" class="st-card" data-sitio-list>
+<x-ui.card icon="pin" title="Sitios of Barangay Calayo" :subtitle="$summary" heading-id="sitios-heading" :padded="false" class="st-card" data-sitio-list>
     <x-slot:actions>
         <form method="GET" action="{{ route('admin.sitios.index') }}" class="sv-search st-search" role="search">
             <label class="visually-hidden" for="sitio-search">Search sitios</label>

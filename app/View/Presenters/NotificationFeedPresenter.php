@@ -3,9 +3,13 @@
 namespace App\View\Presenters;
 
 use App\Enums\NotificationCategory;
+use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
 use App\Services\AccountNotifications;
+use App\Services\MessageNotifications;
+use App\Services\PickupPlans;
 use App\Services\ScheduledNotifications;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Collection;
@@ -28,7 +32,7 @@ class NotificationFeedPresenter
 
     /**
      * @return array{id: string, title: string, message: string, category: ?NotificationCategory, icon: string,
-     *     unread: bool, time: CarbonInterface, when: string, exact: string, openLabel: string, openUrl: string, readUrl: string}
+     *     unread: bool, time: CarbonInterface, when: string, exact: string, openLabel: string, officeMessage: ?string, fields: list<string>, bookAgain: list<array{label: string, url: string}>, askComing: ?string, openUrl: string, readUrl: string}
      */
     public function item(DatabaseNotification $notification): array
     {
@@ -46,7 +50,11 @@ class NotificationFeedPresenter
             'time' => $time,
             'when' => $this->when($time),
             'exact' => $time->format('M j, Y · g:i A').' PHT',
-            'openLabel' => $this->openLabel($notification->type),
+            'openLabel' => $this->openLabel($notification->type, $data['decision'] ?? null),
+            'officeMessage' => filled($data['office_message'] ?? null) ? (string) $data['office_message'] : null,
+            'fields' => is_array($data['fields'] ?? null) ? $data['fields'] : [],
+            'bookAgain' => $this->bookAgain($data['book_again'] ?? []),
+            'askComing' => $this->askComing($notification, $data),
             'openUrl' => route($this->routes.'open', $notification->id),
             'readUrl' => route($this->routes.'read', $notification->id),
         ];
@@ -142,8 +150,31 @@ class NotificationFeedPresenter
         };
     }
 
-    private function openLabel(string $type): string
+    /** Where "I'll be there" and "I can't make it" are sent, while the question is open and can still be answered. */
+    private function askComing(DatabaseNotification $notification, array $data): ?string
     {
+        return is_string($data['ask_until'] ?? null) && $notification->getAttribute('acknowledged_at') === null && CarbonImmutable::parse($data['ask_until'])->isFuture()
+            ? route('resident.reservations.pickup.answer', (int) $data['reservation_id']) : null;
+    }
+
+    /** One button per request the office cancelled with a closed day. */
+    private function bookAgain(array $requests): array
+    {
+        return array_map(fn (array $request) => ['label' => count($requests) === 1 ? 'Book again' : 'Book '.$request['service'].' again',
+            'url' => route('resident.reservations.book-again', (int) $request['id'])], $requests);
+    }
+
+    private function openLabel(string $type, ?string $decision): string
+    {
+        if (in_array($type, MessageNotifications::TYPES, true)) {
+            return 'Read message';
+        }
+        if ($type === PickupPlans::DAY_CLOSED_TYPE) {
+            return 'Choose another day';
+        }
+        if ($decision === ResidencyStatus::NeedsCorrection->value) {
+            return 'Correct my profile';
+        }
         if ($type === ScheduledNotifications::ADMIN_DAILY_SUMMARY) {
             return 'Open dashboard';
         }

@@ -117,9 +117,10 @@ class ServiceCertificateTest extends TestCase
         $reservation->attachments()->create(['service_requirement_id' => $requirement->id, 'original_filename' => 'ID.pdf',
             'stored_path' => $path, 'mime_type' => 'application/pdf', 'file_size' => 17]);
         $before = $this->records();
-        $this->get(route('admin.reservations.show', $reservation))->assertSee('no saved personalized PDF')
+        $this->get(route('admin.reservations.show', $reservation))->assertSee('Generation is unavailable')
             ->assertDontSee('href="'.route('admin.reservations.document.print', $reservation).'"', false);
-        $this->get(route('admin.reservations.document.print', $reservation))->assertForbidden();
+        // 08D-4A: no longer refused for the missing check-in; there is simply no certificate to print.
+        $this->get(route('admin.reservations.document.print', $reservation))->assertSessionHasErrors('document');
         $this->assertSame($before, $this->records());
         $this->assertSame('Resident evidence', Storage::disk('local')->get($path));
         $this->assertSame(Status::Approved, $reservation->fresh()->status);
@@ -145,12 +146,12 @@ class ServiceCertificateTest extends TestCase
         $this->get(route('admin.reservations.document.print', $reservation))->assertForbidden();
     }
 
-    public function test_ready_for_pickup_needs_no_reason_and_printing_does_not_bypass_check_in(): void
+    public function test_ready_for_pickup_needs_no_reason_with_or_without_a_certificate(): void
     {
-        // The certificate is finalized after check-in, so Ready for Pickup never has one yet: no reason is asked.
+        // 08D-4A: the office prints before or after it marks the request Ready for Pickup, so no reason is asked.
         $reservation = $this->reservation($this->service());
-        $this->get(route('admin.reservations.document.print', $reservation))->assertForbidden();
-        $this->get(route('admin.reservations.show', $reservation))->assertSee('Certificate is finalized after check-in.')
+        $this->get(route('admin.reservations.document.print', $reservation))->assertSessionHasErrors('document');
+        $this->get(route('admin.reservations.show', $reservation))->assertDontSee('Certificate is finalized after check-in.')
             ->assertSee('Confirm Ready for Pickup')->assertSee('data-certificate-prepared="0"', false)
             ->assertDontSee('No prepared certificate/document was found')->assertDontSee('Continue Anyway')
             ->assertDontSee('data-ready-reason', false);
@@ -158,7 +159,7 @@ class ServiceCertificateTest extends TestCase
         $this->patch(route('admin.reservations.status', $reservation), $data)->assertSessionHasNoErrors()->assertSessionHas('status');
         $this->assertSame(Status::ReadyForPickup, $reservation->fresh()->status);
         $this->assertNull($reservation->statusHistories()->sole()->notes);
-        $this->get(route('admin.reservations.document.print', $reservation))->assertForbidden();
+        $this->get(route('admin.reservations.document.print', $reservation))->assertSessionHasErrors('document');
     }
 
     public function test_optional_ready_for_pickup_note_is_still_recorded(): void
@@ -196,6 +197,9 @@ class ServiceCertificateTest extends TestCase
         $before = $this->records();
         $this->get(route('admin.reservations.show', $reservation))->assertSee('Print Certificate')->assertSee('Preview Generated Document');
         $this->assertPrint(route('admin.reservations.document.print', $reservation), $bytes);
+        // 08D-4A: the first print is recorded on the certificate. Nothing else may change.
+        $this->assertNotNull($reservation->document()->sole()->printed_at);
+        DB::table('reservation_documents')->update(['printed_at' => null, 'printed_by' => null, 'updated_at' => $reservation->document()->sole()->created_at]);
         $this->assertSame($before, $this->records());
         $this->assertSame($status, $reservation->fresh()->status);
         $this->assertFalse($reservation->qrTicket()->sole()->isUsed());
@@ -259,8 +263,6 @@ class ServiceCertificateTest extends TestCase
         $template->update(['stored_path' => $legacy, 'mime_type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']);
         $this->get(route('admin.services.template.preview', $service))->assertNotFound();
         $this->get(route('admin.services.template.download', $service))->assertNotFound();
-        $this->get(route('admin.reservations.document.print', $reservation))->assertForbidden(); // Approved: check-in gate
-        $this->recordCheckIn($reservation);
         $this->get(route('admin.reservations.document.print', $reservation))->assertSessionHasErrors('document');
         $this->assertSame('Historical document', Storage::disk('local')->get($legacy));
         $this->assertDatabaseCount('service_document_templates', 1);
@@ -323,12 +325,12 @@ class ServiceCertificateTest extends TestCase
         $before = $this->records();
         $this->get(route('admin.reservations.show', $reservation))->assertSee('data-certificate-prepared="1"', false)
             ->assertDontSee('Historical.docx')->assertDontSee('Print prepared certificate');
-        $this->get(route('admin.reservations.document.print', $reservation))->assertForbidden(); // Approved: check-in gate
+        $this->get(route('admin.reservations.document.print', $reservation))->assertNotFound(); // a DOCX is never a print source
         $this->assertSame($before, $this->records());
         $this->assertSame($bytes, Storage::disk('local')->get($path));
         Storage::disk('local')->put($path, str_repeat('x', strlen($bytes)));
         $this->get(route('admin.reservations.show', $reservation))->assertSee('data-certificate-prepared="0"', false);
-        $this->assertEquals($document->getAttributes(), $document->fresh()->getAttributes());
+        $this->assertEquals($document->getAttributes(), array_intersect_key($document->fresh()->getAttributes(), $document->getAttributes()));
         $this->recordCheckIn($reservation);
         $this->get(route('admin.reservations.document.print', $reservation))->assertNotFound();
     }

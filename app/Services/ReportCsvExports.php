@@ -158,7 +158,7 @@ class ReportCsvExports
             'reservations' => ['Request', 'Resident', 'Service', 'Submitted At (Asia/Manila)', 'Current Reservation Status'],
             'collections' => ['Request', 'Resident', 'Service', 'Recorded Amount (PHP)', 'Paid At (Asia/Manila)', 'Recorded By', 'Payment Classification'],
             'checkins' => ['Request', 'Resident', 'Service', 'Checked In At (Asia/Manila)', 'Recorded By'],
-            'documents' => ['Request', 'Resident', 'Service', 'Finalized At (Asia/Manila)', 'Recorded By'],
+            'documents' => ['Request', 'Resident', 'Service', 'Finalized At (Asia/Manila)', 'Recorded By', 'Certificate Status'],
             default => throw new \InvalidArgumentException('Unknown report kind.'),
         };
     }
@@ -185,6 +185,7 @@ class ReportCsvExports
                 $this->date($row->paid_at), $this->text($row->recorder?->name ?? 'Former account'), ($integrity ? 'Payment integrity issue' : 'Paid').($row->reservation?->closed_without_release ? ' (request closed without release)' : '')];
         }
 
-        return ['Request #'.$row->reservation_id, $this->text($row->resident_name), $this->text($row->service_name), $this->date($row->occurred_at), $this->text($row->actor_name ?? 'Former account')];
+        return ['Request #'.$row->reservation_id, $this->text($row->resident_name), $this->text($row->service_name), $this->date($row->occurred_at), $this->text($row->actor_name ?? 'Former account'),
+            ...($kind === 'documents' ? [$row->voided_at === null ? 'Valid' : 'Void'] : [])];
     }
 }

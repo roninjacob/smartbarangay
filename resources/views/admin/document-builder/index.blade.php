@@ -2,7 +2,7 @@
 @section('setup')
 @if($errors->any())<div class="alert alert-danger" role="alert"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 
-<x-ui.card title="Certificate PDF" subtitle="The blank official document. The master PDF is separate from the files a resident submits." heading-id="certificate-pdf-heading">
+<x-ui.card icon="document" title="Certificate PDF" subtitle="The blank official document. The master PDF is separate from the files a resident submits." heading-id="certificate-pdf-heading">
     @if($service->documentTemplate)
         <div class="sv-file">
             <span class="sv-file-icon" aria-hidden="true"><x-app-icon name="document"/></span>
@@ -54,7 +54,7 @@
     @endif
 </x-ui.card>
 
-<x-ui.card title="Automatic filling" subtitle="Fill the resident’s details into the certificate when you print it." heading-id="builder-heading">
+<x-ui.card icon="edit" title="Automatic filling" subtitle="Fill the resident’s details into the certificate when you print it." heading-id="builder-heading">
     @if($template)<p @class(['sv-callout', 'is-ok' => $readiness === 'Ready for new document requests.']) role="status">{{ $readiness }}</p>@endif
     @if($template && ! $template->matchesCurrentPdf())<p class="sv-callout is-warn" role="status">The official PDF has changed, was removed, or its original integrity evidence is unavailable. Needs reconfiguration. New document requests are blocked until this configuration is reviewed against the current master.</p>@endif
     @if($template && ! $template->matchesCurrentPdf() && $pdfAvailable)
@@ -92,7 +92,7 @@
 </x-ui.card>
 
 @if($template)
-<x-ui.card title="Details on the certificate" :subtitle="$fields->count().' '.\Illuminate\Support\Str::plural('detail', $fields->count()).' · what prints and who provides it'" heading-id="builder-fields-heading" :padded="false" class="sv-list-card">
+<x-ui.card icon="list" title="Details on the certificate" :subtitle="$fields->count().' '.\Illuminate\Support\Str::plural('detail', $fields->count()).' · what prints and who provides it'" heading-id="builder-fields-heading" :padded="false" class="sv-list-card">
     <x-slot:actions>
         @if($pdfAvailable && $template->matchesCurrentPdf())<a class="btn btn-primary btn-sm" href="{{ route('admin.services.document-layout.edit', $service) }}"><x-app-icon name="move"/>Design Document Layout</a>@endif
         <a class="btn btn-secondary btn-sm" href="{{ route('admin.services.document-fields.create', $service) }}"><x-app-icon name="plus"/>Add Field</a>

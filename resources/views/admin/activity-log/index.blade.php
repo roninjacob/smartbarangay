@@ -4,17 +4,10 @@
      in the query string; each entry opens to show old -> new values and, for sign-ins, the IP address and device.
      Data: paginated ActivityEntryPresenter arrays ($activities) and ActivityLogPagePresenter ($page). --}}
 <div class="report-page al-page" data-activity-log>
-    <header class="rp-hero" aria-labelledby="activity-heading" data-reveal>
-        <div class="rp-hero-text">
-            <p class="rp-eyebrow"><x-app-icon name="history"/>Insights</p>
-            <h2 class="rp-title" id="activity-heading">Everything that happened in SmartBarangay</h2>
-            <p class="rp-explain">Sign-ins, requests, payments, check-ins, certificates, settings, resident accounts and downloads in one timeline. Entries are permanent: nobody can edit or delete them.</p>
-            <p class="rp-range-pill"><x-app-icon name="calendar"/><span>{{ $page->range() }}</span></p>
-        </div>
-        <div class="rp-hero-actions">
-            <a class="btn btn-primary" href="{{ $page->csvUrl() }}"><x-app-icon name="download"/>Download CSV</a>
-        </div>
-    </header>
+    <x-ui.page-hero heading-id="activity-heading" eyebrow="Insights" icon="history" title="Everything that happened in SmartBarangay" :pill="$page->range()"
+        text="Sign-ins, requests, payments, check-ins, certificates, settings, resident accounts and downloads in one timeline. Entries are permanent: nobody can edit or delete them.">
+        <x-slot:actions><a class="btn btn-primary" href="{{ $page->csvUrl() }}"><x-app-icon name="download"/>Download CSV</a></x-slot:actions>
+    </x-ui.page-hero>
 
     <section @class(['ui-card', 'al-security', 'is-alert' => $problems['alert']]) aria-labelledby="al-security-title" data-reveal>
         <span class="al-security-icon" aria-hidden="true"><x-app-icon :name="$problems['alert'] ? 'alert' : 'lock'"/></span>
@@ -72,7 +65,7 @@
         </div>
     </section>
 
-    <x-ui.card title="Timeline" heading-id="al-list-title" subtitle="Newest first. Open an entry to see what changed, who did it and, for sign-ins, the IP address and device." :padded="false" class="al-card" data-reveal>
+    <x-ui.card icon="history" title="Timeline" heading-id="al-list-title" subtitle="Newest first. Open an entry to see what changed, who did it and, for sign-ins, the IP address and device." :padded="false" class="al-card" data-reveal>
         <div class="al-results" data-activity-results aria-live="polite">
             @if($activities->isEmpty())
                 <x-ui.empty-state title="No matching activity" illustration="inbox"><p>Try another date, category or search. Clearing the filters shows every entry ever recorded.</p><a href="{{ route('admin.activity-log.index') }}" class="btn btn-outline-primary">Show all activity</a></x-ui.empty-state>

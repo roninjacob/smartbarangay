@@ -60,7 +60,7 @@
 
     <main id="main-content">
         {{-- Hero --}}
-        <section class="lp-hero" aria-labelledby="hero-title">
+        <section class="lp-hero" aria-labelledby="hero-title" data-ambient data-tilt-stage>
             <div class="lp-hero-bg" aria-hidden="true"></div>
             <div class="lp-container lp-hero-grid">
                 <div class="lp-hero-copy">
@@ -83,7 +83,7 @@
                 </div>
 
                 <div class="lp-preview" aria-hidden="true">
-                    <div class="lp-preview-stack">
+                    <div class="lp-preview-stack" data-tilt>
                         <div class="lp-glass lp-card-request">
                             <div class="lp-card-row">
                                 <span class="lp-tile"><x-app-icon name="document"/></span>
@@ -120,7 +120,7 @@
                             $fee = $service->fee_amount === null ? null : ((float) $service->fee_amount === 0.0 ? 'Free' : ServiceFee::format($service->fee_amount));
                             $requirements = $service->service_requirements_count;
                         @endphp
-                        <article @class(['lp-service', 'lp-service-featured' => $featured]) data-lp-reveal data-lp-spotlight style="--lp-delay: {{ min($loop->index, 5) * 60 }}ms">
+                        <article @class(['lp-service', 'u-spot', 'lp-service-featured' => $featured]) data-lp-reveal style="--lp-delay: {{ min($loop->index, 5) * 60 }}ms">
                             <div class="lp-service-top">
                                 <span class="lp-tile"><x-app-icon name="document"/></span>
                                 @if($fee)<span @class(['lp-fee', 'lp-fee-free' => $fee === 'Free'])>{{ $fee }}</span>@endif
@@ -156,9 +156,11 @@
                     ] as [$title, $copy, $icon])
                         <li class="lp-step" data-lp-reveal style="--lp-delay: {{ $loop->index * 90 }}ms">
                             <span class="lp-step-num">{{ $loop->iteration }}</span>
-                            <span class="lp-step-icon"><x-app-icon :name="$icon"/></span>
-                            <h3>{{ $title }}</h3>
-                            <p>{{ $copy }}</p>
+                            <div class="lp-step-card u-spot">
+                                <span class="lp-tile"><x-app-icon :name="$icon"/></span>
+                                <h3>{{ $title }}</h3>
+                                <p>{{ $copy }}</p>
+                            </div>
                         </li>
                     @endforeach
                 </ol>
@@ -176,17 +178,19 @@
                     @foreach($flow as $status)
                         <li class="lp-timeline-item" style="--lp-i: {{ $loop->index }}">
                             <span class="lp-timeline-dot" aria-hidden="true"></span>
-                            <h3>{{ $status->label() }}</h3>
-                            <p>{{ $statusMeaning[$status->value] }}</p>
+                            <div class="lp-timeline-card u-spot tone-{{ $status->value }}">
+                                <h3>{{ $status->label() }}</h3>
+                                <p>{{ $statusMeaning[$status->value] }}</p>
+                            </div>
                         </li>
                     @endforeach
                 </ol>
-                <p class="lp-note" data-lp-reveal><strong>{{ ReservationStatus::Rejected->label() }}</strong> means the office could not approve the request and will explain why. <strong>{{ ReservationStatus::Cancelled->label() }}</strong> means the request was withdrawn and will not be processed.</p>
+                <p class="lp-note u-spot" data-lp-reveal><strong>{{ ReservationStatus::Rejected->label() }}</strong> means the office could not approve the request and will explain why. <strong>{{ ReservationStatus::Cancelled->label() }}</strong> means the request was withdrawn and will not be processed.</p>
             </div>
         </section>
 
         {{-- QR pickup and IoT --}}
-        <section class="lp-section lp-dark" id="qr-pickup" aria-labelledby="qr-title">
+        <section class="lp-section lp-dark" id="qr-pickup" aria-labelledby="qr-title" data-ambient>
             <div class="lp-dark-glow" aria-hidden="true"></div>
             <div class="lp-container lp-qr-grid-layout">
                 <div class="lp-qr-copy" data-lp-reveal>
@@ -231,7 +235,7 @@
                         ['When do I get my QR ticket?', 'As soon as your request is approved. It appears in your account under QR tickets. Bring it when your request is Ready for Pickup.'],
                         ['What if I miss my schedule?', 'Your request is not cancelled automatically. It stays Ready for Pickup, and the office may note the missed visit. You can still check in later with your QR ticket.'],
                     ] as [$question, $answer])
-                        <div class="accordion-item">
+                        <div class="accordion-item u-spot">
                             <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-{{ $loop->iteration }}" aria-expanded="false" aria-controls="faq-{{ $loop->iteration }}">{{ $question }}</button></h3>
                             <div id="faq-{{ $loop->iteration }}" class="accordion-collapse collapse" data-bs-parent="#faq-list"><div class="accordion-body">{{ $answer }}</div></div>
                         </div>
@@ -243,7 +247,7 @@
         {{-- Final call to action --}}
         <section class="lp-cta-wrap" aria-labelledby="cta-title">
             <div class="lp-container">
-                <div class="lp-cta" data-lp-reveal>
+                <div class="lp-cta" data-ambient data-lp-reveal>
                     <div>
                         <h2 id="cta-title">{{ $viewer ? 'Continue in your account.' : 'Ready to request a document?' }}</h2>
                         <p>{{ $viewer ? 'See your requests, statuses and QR tickets.' : 'Create a free Resident account to get started.' }}</p>

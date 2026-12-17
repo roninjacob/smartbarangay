@@ -26,8 +26,8 @@ class DashboardController extends Controller
         return view('dashboards.resident', [
             ...$this->shellData($request),
             'attention' => app(ResidentAttention::class)->items($request->user()),
-            // Pending and Needs correction are shown in the attention panel instead of the residency banner.
-            'showResidencyBanner' => in_array($request->user()->residency_status, [ResidencyStatus::Approved, ResidencyStatus::Rejected], true),
+            // Every other residency status is an item of the attention panel, with its next step.
+            'showResidencyBanner' => $request->user()->residency_status === ResidencyStatus::Approved,
             'statuses' => ReservationStatus::cases(),
             'counts' => $counts,
             'totalReservations' => array_sum($counts),

@@ -67,7 +67,7 @@ final class AdminDashboardPresenter
     /**
      * The four stat cards (mockup screen 1). "prefix" and "decimals" let the count-up print the same text as the server.
      *
-     * @return list<array{label: string, value: int|float, formatted: ?string, prefix: string, decimals: int, icon: string, note: string, href: string}>
+     * @return list<array{label: string, value: int|float, formatted: ?string, prefix: string, decimals: int, icon: string, tone: string, note: string, href: string}>
      */
     public function stats(): array
     {
@@ -76,14 +76,14 @@ final class AdminDashboardPresenter
         $ready = $this->counts[ReservationStatus::ReadyForPickup->value];
 
         return [
-            ['label' => 'Requests this month', 'value' => $this->monthRequests, 'formatted' => null, 'prefix' => '', 'decimals' => 0, 'icon' => 'inbox',
+            ['label' => 'Requests this month', 'value' => $this->monthRequests, 'formatted' => null, 'prefix' => '', 'decimals' => 0, 'icon' => 'inbox', 'tone' => 'approved',
                 'note' => 'Submitted since '.$this->now->copy()->startOfMonth()->format('F j'), 'href' => route('admin.reservations.index')],
-            ['label' => 'Waiting for review', 'value' => $pending + $review, 'formatted' => null, 'prefix' => '', 'decimals' => 0, 'icon' => 'search',
+            ['label' => 'Waiting for review', 'value' => $pending + $review, 'formatted' => null, 'prefix' => '', 'decimals' => 0, 'icon' => 'search', 'tone' => 'pending',
                 'note' => $pending.' Pending · '.$review.' Under Review', 'href' => route('admin.reservations.index', ['followup' => 'awaiting_review'])],
-            ['label' => 'Ready for pickup', 'value' => $ready, 'formatted' => null, 'prefix' => '', 'decimals' => 0, 'icon' => 'bag',
+            ['label' => 'Ready for pickup', 'value' => $ready, 'formatted' => null, 'prefix' => '', 'decimals' => 0, 'icon' => 'bag', 'tone' => 'ready_for_pickup',
                 'note' => $this->collections['ready_unpaid'].' with a fee still unpaid', 'href' => route('admin.reservations.index', ['status' => ReservationStatus::ReadyForPickup->value])],
             ['label' => 'Collected this month', 'value' => (float) $this->collections['month'], 'formatted' => ServiceFee::format($this->collections['month']),
-                'prefix' => '₱', 'decimals' => 2, 'icon' => 'cash', 'note' => 'Paid on-site, recorded by Admin', 'href' => route('admin.reports.collections')],
+                'prefix' => '₱', 'decimals' => 2, 'icon' => 'cash', 'tone' => 'completed', 'note' => 'Paid on-site, recorded by Admin', 'href' => route('admin.reports.collections')],
         ];
     }
 
@@ -116,24 +116,32 @@ final class AdminDashboardPresenter
      * Today's sessions in time order with their requests; requests on another slot (made by hand, turned off or legacy)
      * follow under their own time.
      *
-     * @return list<array{title: string, range: string, booked: ?string, rows: list<Row>}>
+     * @return list<array{title: string, booked: ?string, percent?: int, left?: string, rows: list<Row>}>
      */
     public function appointmentGroups(): array
     {
         $bySlot = $this->appointments->groupBy('schedule_id');
         $groups = [];
         foreach ($this->sessions as $session) {
-            $groups[] = ['title' => $session->sessionName() ?? $session->timeRange(), 'range' => $session->timeRange(),
+            $left = max(0, $session->capacity - $session->occupied_reservations_count);
+            $groups[] = ['title' => $this->sessionTitle($session),
                 'booked' => $session->occupied_reservations_count.' of '.$session->capacity.' places booked',
+                'percent' => $session->capacity > 0 ? (int) min(100, round($session->occupied_reservations_count * 100 / $session->capacity)) : 0,
+                'left' => $left === 0 ? 'Full' : $left.' '.Str::plural('place', $left).' left',
                 'rows' => $this->rows($bySlot->pull($session->id, collect()))];
         }
         foreach ($bySlot as $rows) {
-            $appointment = $rows->first()->appointment;
-            $groups[] = ['title' => $appointment->sessionName() ?? $appointment->timeRange(), 'range' => $appointment->timeRange(),
+            $groups[] = ['title' => $this->sessionTitle($rows->first()->appointment),
                 'booked' => null, 'rows' => $this->rows($rows)];
         }
 
         return $groups;
+    }
+
+    /** "Morning · 8:00 AM – 12:00 PM", or only the time when the session has no name. */
+    private function sessionTitle(Schedule $session): string
+    {
+        return $session->sessionName() === null ? $session->timeRange() : $session->sessionName().' · '.$session->timeRange();
     }
 
     /** @return list<array{label: string, note: string, icon: string, href: string}> */

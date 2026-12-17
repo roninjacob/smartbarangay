@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    busyLabel, errorSummaryTitle, formSnapshot, isDirty, isLockableForm, isTrackedField, leavesPage, needsErrorSummary,
+    busyLabel, errorSummaryTitle, isLockableForm, leavesPage, needsErrorSummary,
 } from '../../resources/js/form-helpers.js';
 import { MIN_LENGTH, STRENGTH_LABELS, passwordChecks, passwordStrength } from '../../resources/js/password-helpers.js';
 import { ACCOUNT_THEME_STORAGE_KEY, THEME_STORAGE_KEY, errorPageTheme } from '../../resources/js/theme-toggle-helpers.js';
@@ -22,19 +22,6 @@ test('busy labels follow the action, and an explicit label wins', () => {
     assert.equal(busyLabel('', 'DELETE'), 'Removing…');
     assert.equal(busyLabel('', ''), 'Submitting…');
     assert.equal(busyLabel('Changing password…', 'PUT'), 'Changing password…');
-});
-
-test('snapshots ignore the CSRF token, the method override and files', () => {
-    assert.equal(isTrackedField('_token'), false);
-    assert.equal(isTrackedField('_method'), false);
-    assert.equal(isTrackedField('photo', 'file'), false);
-    assert.equal(isTrackedField(''), false);
-    assert.equal(isTrackedField('name'), true);
-    const before = formSnapshot([['_token', 'a'], ['name', 'Clearance'], ['fee', '50']]);
-    assert.equal(formSnapshot([['_token', 'b'], ['name', 'Clearance'], ['fee', '50']]), before, 'a new token is not a change');
-    assert.equal(formSnapshot([['name', 'Clearance'], ['fee', '50'], ['upload', { name: 'scan.pdf' }]]), before, 'files are not tracked');
-    assert.equal(isDirty(before, formSnapshot([['name', 'Clearance'], ['fee', '75']])), true);
-    assert.equal(isDirty(before, before), false);
 });
 
 test('the unsaved-changes question only appears when the page really changes', () => {

@@ -41,6 +41,12 @@ class AuditLog extends Model
         return ['failed' => (int) ($counts[ActivityEvents::LOGIN_FAILED] ?? 0), 'throttled' => (int) ($counts[ActivityEvents::LOGIN_THROTTLED] ?? 0)];
     }
 
+    /** Pickups that residents moved to another day in a period (from/until in UTC, end exclusive). */
+    public function scopePickupDayChangesIn(Builder $query, array $period): Builder
+    {
+        return $query->where('action', ActivityEvents::PICKUP_DAY_CHANGED)->where('created_at', '>=', $period['from'])->where('created_at', '<', $period['until']);
+    }
+
     /** Identity / address changes a resident made, newest first. */
     public function scopeResidencyChangesFor(Builder $query, User $resident): Builder
     {

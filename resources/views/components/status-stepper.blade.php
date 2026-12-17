@@ -18,14 +18,14 @@
     <ol {{ $attributes->class(['sb-tl', 'is-terminal' => $terminal]) }} aria-label="Request progress">
         @if($terminal)
             <li class="is-current is-stopped">
-                <span class="sb-tl-dot" aria-hidden="true"><x-app-icon :name="$status === ReservationStatus::Rejected ? 'close' : 'ban'"/></span>
+                <span class="sb-tl-dot" aria-hidden="true"><x-app-icon :name="$status->icon()"/></span>
                 <div><b>{{ $status->label() }}</b> <span class="visually-hidden">(final status)</span><small>{{ $status === ReservationStatus::Rejected ? 'This request was not approved.' : 'This request was cancelled and will not be processed.' }}</small></div>
             </li>
         @else
             @foreach($flow as $step)
                 @php($state = $loop->index < $currentIndex ? 'is-done' : ($loop->index === $currentIndex ? 'is-current' : 'is-todo'))
-                <li class="{{ $state }}" @if($state === 'is-current') aria-current="step" @endif>
-                    <span class="sb-tl-dot" aria-hidden="true">@if($state === 'is-done')<x-app-icon name="check"/>@elseif($state === 'is-current')<x-app-icon :name="match($step) { ReservationStatus::Pending => 'clock', ReservationStatus::UnderReview => 'search', ReservationStatus::Approved => 'check', ReservationStatus::ReadyForPickup => 'bag', default => 'check-circle' }"/>@endif</span>
+                <li class="{{ $state }}" style="--tl-i: {{ $loop->index }}" @if($state === 'is-current') aria-current="step" @endif>
+                    <span class="sb-tl-dot" aria-hidden="true">@if($state === 'is-done')<x-app-icon name="check"/>@elseif($state === 'is-current')<x-app-icon :name="$step->icon()"/>@endif</span>
                     <div><b>@if($state === 'is-current')<span class="visually-hidden">Current status: </span>@endif{{ $step->label() }}</b> <span class="visually-hidden">({{ ['is-done' => 'done', 'is-current' => 'current status', 'is-todo' => 'not yet'][$state] }})</span><small>{{ ['is-done' => 'Done', 'is-current' => 'Current status', 'is-todo' => 'Not yet'][$state] }}</small></div>
                 </li>
             @endforeach

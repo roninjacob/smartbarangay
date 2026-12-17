@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\NotificationCategory;
+use App\Enums\ResidencyPendingReason;
 use App\Enums\ResidencyStatus;
 use App\Enums\UserRole;
 use App\Services\AccountNotifications;
@@ -24,12 +25,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public const UNVERIFIED_RETENTION_DAYS = 7;
 
     /** Residents list "Residency review" filter (scopeReviewQueue) and its labels. */
-    public const REVIEW_QUEUES = ['waiting' => 'Waiting for review', 'new' => 'New accounts', 'changed' => 'Changed profiles'];
+    public const REVIEW_QUEUES = ['waiting' => 'Waiting for review', 'new' => 'New accounts', 'changed' => 'Changed profiles', 'resubmitted' => 'Resubmitted'];
 
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    protected $attributes = ['residency_status' => 'pending', 'residency_revision' => 0];
+    protected $attributes = ['residency_status' => 'pending', 'residency_revision' => 0, 'pay_first_before_printing' => false, 'email_reminders' => true, 'email_office_messages' => true];
 
     /**
      * The attributes that are mass assignable.
@@ -70,6 +71,9 @@ class User extends Authenticatable implements MustVerifyEmail
             'residency_revision' => 'integer',
             'residency_reviewed_at' => 'immutable_datetime',
             'privacy_consented_at' => 'immutable_datetime',
+            'email_reminders' => 'boolean',
+            'email_office_messages' => 'boolean',
+            'pay_first_before_printing' => 'boolean',
         ];
     }
 
@@ -78,9 +82,38 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Reservation::class);
     }
 
+    /** How often the office marked this resident's pickup as missed, reopened requests included. Information only. */
+    public function missedPickups(): int
+    {
+        return ReservationStatusHistory::missed()->whereHas('reservation', fn (Builder $request) => $request->where('user_id', $this->id))->count();
+    }
+
     public function residencyReviews(): HasMany
     {
         return $this->hasMany(ResidencyReview::class);
+    }
+
+    public function residencyResubmissions(): HasMany
+    {
+        return $this->hasMany(ResidencyResubmission::class);
+    }
+
+    public function messageThreads(): HasMany
+    {
+        return $this->hasMany(MessageThread::class);
+    }
+
+    /** Conversations that wait for this person: the number on the Messages menu item. */
+    public function waitingConversations(): int
+    {
+        return $this->role === UserRole::Admin ? MessageThread::needsOffice()->count()
+            : $this->messageThreads()->unreadBy(UserRole::Resident)->count();
+    }
+
+    /** The conversation about one of this resident's requests, or about their residency; null before the first message. */
+    public function messageThread(?Reservation $reservation): ?MessageThread
+    {
+        return $this->messageThreads()->where('thread_key', MessageThread::keyFor($this, $reservation))->first();
     }
 
     public function canSubmitReservations(): bool
@@ -221,8 +254,9 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Active, email-verified residents whose residency is Pending. "changed" keeps those approved before
-     * (their profile change moved them back to review); "new" keeps those never approved.
+     * Active, email-verified residents whose residency is Pending. "resubmitted" keeps those who answered a
+     * correction request or a rejection; of the others, "changed" keeps those approved before (their profile
+     * change moved them back to review) and "new" those never approved.
      */
     public function scopeAwaitingResidencyReview(Builder $query, ?string $kind = null): Builder
     {
@@ -230,11 +264,46 @@ class User extends Authenticatable implements MustVerifyEmail
 
         return $query->residents()->where('residency_status', ResidencyStatus::Pending->value)
             ->where('is_active', true)->whereNotNull('email_verified_at')
+            ->when($kind === 'resubmitted', fn (Builder $query) => $query->whereHas('residencyResubmissions', fn (Builder $sent) => $sent->unanswered()))
+            ->when(in_array($kind, ['new', 'changed'], true), fn (Builder $query) => $query->whereDoesntHave('residencyResubmissions', fn (Builder $sent) => $sent->unanswered()))
             ->when($kind === 'changed', fn (Builder $query) => $query->whereHas('residencyReviews', $approved))
             ->when($kind === 'new', fn (Builder $query) => $query->whereDoesntHave('residencyReviews', $approved));
     }
 
-    /** Residents list filter: "waiting" (all), "new" or "changed"; null leaves the list unfiltered. */
+    /** Adds what pendingReason() needs, so a list runs no query per row. Call it after select(). */
+    public function scopeWithPendingReason(Builder $query): Builder
+    {
+        return $query->addSelect(['open_resubmission_kind' => ResidencyResubmission::select('kind')->unanswered()
+            ->whereColumn('residency_resubmissions.user_id', 'users.id')->orderByDesc('residency_resubmissions.id')->limit(1)])
+            ->withExists(['residencyReviews as was_approved' => fn (Builder $review) => $review->where('to_status', ResidencyStatus::Approved->value)]);
+    }
+
+    /** Why this resident waits for a decision; null when the residency is not Pending. */
+    public function pendingReason(): ?ResidencyPendingReason
+    {
+        if ($this->residency_status !== ResidencyStatus::Pending) {
+            return null;
+        }
+        $row = array_key_exists('was_approved', $this->attributes) ? $this
+            : self::query()->select('id')->withPendingReason()->findOrFail($this->id);
+
+        return ResidencyPendingReason::tryFrom((string) $row->open_resubmission_kind)
+            ?? ($row->was_approved ? ResidencyPendingReason::Changed : ResidencyPendingReason::NewAccount);
+    }
+
+    /** Resident totals for the Residents page, in one query; "awaiting_review" follows scopeAwaitingResidencyReview(). */
+    public static function residentOverview(): self
+    {
+        return self::query()->residents()->selectRaw(
+            'COUNT(*) AS total,
+             COALESCE(SUM(CASE WHEN residency_status = ? AND is_active = ? AND email_verified_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS awaiting_review,
+             COALESCE(SUM(CASE WHEN residency_status = ? THEN 1 ELSE 0 END), 0) AS approved,
+             COALESCE(SUM(CASE WHEN email_verified_at IS NULL THEN 1 ELSE 0 END), 0) AS unverified',
+            [ResidencyStatus::Pending->value, true, ResidencyStatus::Approved->value]
+        )->firstOrFail();
+    }
+
+    /** Residents list filter: "waiting" (all), "new", "changed" or "resubmitted"; null leaves the list unfiltered. */
     public function scopeReviewQueue(Builder $query, ?string $filter): Builder
     {
         return $query->when($filter, fn (Builder $query) => $query->awaitingResidencyReview($filter === 'waiting' ? null : $filter));
@@ -278,6 +347,20 @@ class User extends Authenticatable implements MustVerifyEmail
     public function residencyReviewHistory(): HasMany
     {
         return $this->residencyReviews()->latest('id');
+    }
+
+    /** Important notifications this resident has not acknowledged yet, newest first (pop-up and Home banners). */
+    public function unacknowledgedNotices(): MorphMany
+    {
+        return $this->notifications()->where('important', true)->whereNull('acknowledged_at')
+            ->reorder()->orderByDesc('created_at')->orderByDesc('id');
+    }
+
+    /** Unacknowledged important notices about one request, also when one notice covers several requests. */
+    public function noticesAbout(int $reservationId): MorphMany
+    {
+        return $this->unacknowledgedNotices()->where(fn ($query) => $query->where('data->reservation_id', $reservationId)
+            ->orWhereJsonContains('data->reservation_ids', $reservationId));
     }
 
     /** This admin's contact-number and profile-photo notices about one resident, newest first. */

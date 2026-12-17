@@ -4,11 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Enums\NotificationCategory;
 use App\Enums\UserRole;
+use App\Http\Requests\Resident\AcknowledgeNoticesRequest;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Services\AccountNotifications;
+use App\Services\MessageNotifications;
+use App\Services\NotificationStore;
 use App\Services\ReservationNotifications;
 use App\Services\ScheduledNotifications;
+use App\View\Composers\AttentionComposer;
 use App\View\Presenters\NotificationFeedPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -39,7 +43,7 @@ class NotificationController extends Controller
         ]);
     }
 
-    /** Live-update summary: unread count and the 5 newest unread items. No other personal data. */
+    /** Live-update summary: unread count, the 5 newest unread items and the Messages menu number. No other personal data. */
     public function summary(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -49,17 +53,20 @@ class NotificationController extends Controller
                 'title' => (string) ($notification->data['title'] ?? 'Notification'),
                 'message' => (string) ($notification->data['message'] ?? ''),
                 'created_at' => $notification->created_at->toIso8601String(),
-                'reservation_id' => is_int($notification->data['reservation_id'] ?? null) ? $notification->data['reservation_id'] : null,
+                // A message does not change the request, so it must not raise the "reload" banner on its page.
+                'reservation_id' => ! in_array($notification->type, MessageNotifications::TYPES, true) && is_int($notification->data['reservation_id'] ?? null) ? $notification->data['reservation_id'] : null,
             ])->values();
 
-        return response()->json(['unread' => $user->unreadNotifications()->count(), 'items' => $items])
+        return response()->json(['unread' => $user->unreadNotifications()->count(), 'items' => $items,
+            'messages' => ['count' => $user->waitingConversations(), 'label' => AttentionComposer::MESSAGES_LABEL[$user->role->value]]])
             ->header('Cache-Control', 'private, no-store');
     }
 
-    public function open(Request $request, string $notification): RedirectResponse
+    public function open(Request $request, string $notification, NotificationStore $store): RedirectResponse
     {
         $owned = $this->owned($request, $notification);
         $owned->markAsRead();
+        $store->acknowledge($request->user()->unacknowledgedNotices()->whereKey($owned->id));
         $data = $owned->data;
         $id = $data['reservation_id'] ?? null;
         $user = $request->user();
@@ -78,20 +85,33 @@ class NotificationController extends Controller
 
             return to_route('admin.users.index');
         }
-        if (in_array($owned->type, ReservationNotifications::typesFor($user), true) && is_int($id) && $id > 0) {
+        $message = in_array($owned->type, MessageNotifications::TYPES, true);
+        if ($message && $id === null) {
+            return redirect()->to(($user->role === UserRole::Resident ? route('resident.profile.edit') : route('admin.users.show', (int) ($data['resident_user_id'] ?? 0))).'#messages');
+        }
+        if (($message || in_array($owned->type, ReservationNotifications::typesFor($user), true)) && is_int($id) && $id > 0) {
             $target = Reservation::whereKey($id)
                 ->when($user->role === UserRole::Resident, fn ($query) => $query->where('user_id', $user->id))->first(['id']);
             if ($target) {
-                return to_route($user->role->value.'.reservations.show', $target);
+                return redirect()->to(route($user->role->value.'.reservations.show', $target).($message ? '#messages' : ''));
             }
         }
 
         return to_route($user->role->value.'.notifications.index')->with('status', 'This request is no longer available. Your notification has been kept in history.');
     }
 
-    public function read(Request $request, string $notification): RedirectResponse
+    /** "Got it" in the one-time pop-up: the notices do not open again. They stay in the history, unread ones included. */
+    public function acknowledge(AcknowledgeNoticesRequest $request, NotificationStore $store): JsonResponse|RedirectResponse
+    {
+        $store->acknowledge($request->user()->unacknowledgedNotices()->whereKey($request->validated('ids')));
+
+        return $request->expectsJson() ? response()->json(['ok' => true]) : to_route('resident.home');
+    }
+
+    public function read(Request $request, string $notification, NotificationStore $store): RedirectResponse
     {
         $this->owned($request, $notification)->markAsRead();
+        $store->acknowledge($request->user()->unacknowledgedNotices()->whereKey($notification));
 
         return to_route($request->user()->role->value.'.notifications.index')->with('status', 'Notification marked as read.');
     }

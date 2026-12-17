@@ -1,6 +1,6 @@
 {{-- Resident Home: the latest requests as compact rows (mockup .req-card language). --}}
 @props(['reservations'])
-<x-ui.card title="Recent requests" headingId="recent-reservations-heading" data-reveal>
+<x-ui.card icon="document" title="Recent requests" headingId="recent-reservations-heading" data-reveal>
     <x-slot:actions><a class="btn btn-ghost" href="{{ route('resident.reservations.index') }}">View all<x-app-icon name="arrow"/></a></x-slot:actions>
     @if($reservations->isEmpty())
         <x-ui.empty-state title="No reservations yet" illustration="documents">

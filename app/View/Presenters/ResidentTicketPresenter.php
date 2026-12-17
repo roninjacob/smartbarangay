@@ -11,8 +11,6 @@ use App\Models\QrTicket;
  */
 final class ResidentTicketPresenter
 {
-    public function __construct(private readonly bool $readyLate = false) {}
-
     public function card(QrTicket $ticket): array
     {
         $reservation = $ticket->reservation;
@@ -48,7 +46,7 @@ final class ResidentTicketPresenter
 
             return ['tone' => $ready ? 'is-ready' : 'is-info', 'icon' => $ready ? 'check-circle' : 'qr',
                 'title' => $ready ? 'Your document is ready for pickup' : 'Your QR ticket is available',
-                'text' => $this->readyLate ? ResidentRequestCopy::READY_AFTER_APPOINTMENT : $status->residentMessage(), 'showCode' => true, 'active' => true];
+                'text' => ResidentRequestCopy::meaning($ticket->reservation), 'showCode' => true, 'active' => true];
         }
 
         return ['tone' => 'is-problem', 'icon' => 'ban', 'title' => 'QR ticket unavailable',

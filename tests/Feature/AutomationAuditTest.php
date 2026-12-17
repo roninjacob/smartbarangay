@@ -133,9 +133,10 @@ class AutomationAuditTest extends TestCase
 
     public function test_schedule_capacity_and_requirement_updates_are_audited(): void
     {
+        $this->travelTo('2026-11-20 08:00:00');
         $this->actingAs($this->admin());
         $schedule = Schedule::create(['date' => '2026-12-01', 'start_time' => '09:00:00', 'end_time' => '10:00:00', 'capacity' => 5, 'is_active' => true]);
-        $this->put(route('admin.schedules.update', $schedule), ['edit_revision' => app(ConfigurationAudit::class)->revision($schedule->fresh()), 'date' => '2026-12-01', 'start_time' => '09:00', 'end_time' => '10:00', 'capacity' => 8])->assertRedirect();
+        $this->patch(route('admin.schedules.days.capacity', '2026-12-01'), ['capacities' => [$schedule->id => 8]])->assertSessionHasNoErrors();
         $log = AuditLog::sole();
         $this->assertSame('updated_schedule', $log->action);
         $this->assertSame(5, $log->old_values['capacity']);

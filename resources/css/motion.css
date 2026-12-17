@@ -11,18 +11,73 @@
 /* Menus are placed by Popper with an inline transform, so their entrance animates "translate" instead. */
 @keyframes ds-menu-in { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
 @keyframes ds-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ds-float { from { transform: translateY(2px); } to { transform: translateY(-5px); } }
+@keyframes ds-waves { to { transform: translateX(100px); } }
+@keyframes ds-rock { from { transform: translateY(1.5px) rotate(-3deg); } to { transform: translateY(-2px) rotate(3deg); } }
+@keyframes ds-twinkle { from { opacity: .35; transform: scale(.7); } to { opacity: 1; transform: scale(1.1); } }
+@keyframes ds-glow { from { transform: scale(.92); } to { transform: scale(1.12); } }
+@keyframes ds-fall { 0%, 4% { opacity: 0; transform: translate(40px, -18px); } 6% { opacity: .9; } 11%, 100% { opacity: 0; transform: translate(-40px, 18px); } }
+@keyframes ds-drift { from { transform: translateX(-6px); } to { transform: translateX(14px); } }
+@keyframes ds-grow { from { transform: scaleX(0); } }
+@keyframes ds-pop { from { opacity: 0; transform: translateY(10px) scale(.94); } }
+@keyframes ds-pulse { from { opacity: .7; } 70%, 100% { opacity: 0; transform: scale(1.9); } }
+@keyframes ds-draw { from { transform: scaleY(0); } }
+@keyframes ds-stamp { from { opacity: 0; transform: scale(.4) rotate(-25deg); } }
 @keyframes ds-spin { to { transform: rotate(360deg); } }
+@keyframes ds-feed { 0%, 8% { transform: translateY(-56px); } 55%, 88% { transform: none; } 100% { transform: translateY(58px); } }
+@keyframes ds-blink { 50% { opacity: .25; } }
+@keyframes ds-slap { from { opacity: 0; transform: scale(2.1) rotate(-22deg); } }
 @keyframes ds-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 @media (prefers-reduced-motion: no-preference) {
     /* Staggered reveal (.rv): hidden only while JavaScript runs, and never past the safety timeout. */
     html.js:not(.reveal-timeout) .sb-app [data-reveal]:not(.is-revealed) { opacity: 0; transform: translateY(var(--ds-rise)); }
-    html.js .sb-app [data-reveal].is-revealed { animation: ds-rise var(--ds-dur-reveal) var(--ds-ease-reveal) both; animation-delay: calc(var(--reveal-i, 0) * var(--ds-stagger)); }
+    html.js .sb-app [data-reveal].is-revealed { animation: ds-rise var(--ds-dur-reveal) var(--ds-ease-reveal) backwards; animation-delay: calc(var(--reveal-i, 0) * var(--ds-stagger)); }
 
     /* Banner illustration: the sun rises once. */
     html.js .sb-app .ui-illus .sunrise { animation: ds-sunrise 1.2s var(--ds-ease-reveal) .3s both; }
+    /* Banner drawings stay alive: the sun's rays turn, clouds drift, the boat rocks on the sea, the papers, calendar and neighbours float. */
+    /* At night the stars twinkle, the moon breathes and now and then a star falls. */
+    .civic-ui .star { transform-box: fill-box; transform-origin: center; animation: ds-twinkle 2.8s ease-in-out infinite alternate; }
+    .civic-ui .star.is-late { animation-delay: -1.1s; }
+    .civic-ui .star.is-later { animation-delay: -2s; }
+    .civic-ui .moon-glow { transform-box: fill-box; transform-origin: center; animation: ds-glow 5s ease-in-out infinite alternate; }
+    .civic-ui .shooting-star { animation: ds-fall 9s ease-in 2s infinite; }
+    .civic-ui .sun-rays { transform-box: fill-box; transform-origin: center; animation: ds-spin 60s linear infinite; }
+    .civic-ui .boat { transform-box: fill-box; transform-origin: 50% 90%; animation: ds-rock 3.6s ease-in-out infinite alternate; }
+    .civic-ui .cloud { animation: ds-drift 9s ease-in-out infinite alternate; }
+    .civic-ui .cloud.is-late { animation-delay: -5s; }
+    /* Banner words come in one after another; the bars of today's sessions fill. */
+    html.js .sb-app :is(.rp-hero-text, .dash-banner-copy) > * { animation: ds-rise var(--ds-dur-reveal) var(--ds-ease-reveal) backwards; }
+    html.js .sb-app :is(.rp-hero-text, .dash-banner-copy) > :nth-child(2) { animation-delay: 90ms; }
+    html.js .sb-app :is(.rp-hero-text, .dash-banner-copy) > :nth-child(3) { animation-delay: 180ms; }
+    html.js .sb-app :is(.rp-hero-text, .dash-banner-copy) > :nth-child(n + 4) { animation-delay: 270ms; }
+    .dash-session-fill > span { animation: ds-grow var(--ds-dur-chart) var(--ds-ease) .4s backwards; transform-origin: left; }
+    .civic-ui .waves { animation: ds-waves 14s linear infinite; }
+    .sb-app .ui-illus .float { animation: ds-float 3.2s ease-in-out infinite alternate; }
+    .sb-app .ui-illus .float.is-late { animation-delay: -1.6s; }
+    /* Print today: one sheet after another comes out of the printer. */
+    .ui-illus .printer-sheet { animation: ds-feed 4.6s var(--ds-ease) infinite; }
+    .ui-illus .printer-light { animation: ds-blink 1.1s steps(2, jump-none) infinite; }
+    /* The VOID stamp lands; a button the email suggested, and the open question, ask for a look. */
+    html.js .is-revealed .rq-void-stamp { animation: ds-slap .4s var(--ds-ease-reveal) .35s backwards; }
+    .rr-plan.is-ask .rr-plan-icon::after, .btn.is-suggested::after { animation: ds-pulse 2.4s ease-out infinite; }
+
+    /* Requests: the status bar fills. Calendar: days pop in, their bars fill, today pulses. */
+    .rv-flow > span { animation: ds-grow var(--ds-dur-chart) var(--ds-ease) backwards; transform-origin: left; }
+    .admin-cal-grid.is-entering > li { animation: ds-pop var(--ds-dur-reveal) var(--ds-ease-reveal) calc(var(--cal-i, 0) * 28ms) backwards; }
+    .admin-cal-grid.is-entering .admin-cal-fill > span { animation: ds-grow var(--ds-dur-chart) var(--ds-ease) calc(var(--cal-i, 0) * 28ms + 200ms) backwards; transform-origin: left; }
+    .admin-cal-link.is-today .admin-cal-number::after { animation: ds-pulse 2.2s ease-out infinite; }
+
+    /* A request's process: once the card shows, the steps stamp in one after another and the line draws down to the
+       current step, which keeps pulsing. At most ten steps wait for each other. */
+    html.js .is-revealed :is(.rv-timeline, .sb-tl) > li { --tl-wait: calc(min(var(--tl-i, 0), 10) * 130ms + 250ms); }
+    html.js .is-revealed :is(.rv-timeline, .sb-tl) > li > :is(.rv-timeline-dot, .sb-tl-dot) { animation: ds-stamp .45s var(--ds-ease-reveal) var(--tl-wait) backwards; }
+    html.js .is-revealed :is(.rv-timeline, .sb-tl) > li::before { transform-origin: top; animation: ds-draw .4s var(--ds-ease) calc(var(--tl-wait) + 120ms) backwards; }
+    .rv-timeline > .is-current > .rv-timeline-dot::after, .sb-tl > .is-current:not(.is-stopped) > .sb-tl-dot::after { animation: ds-pulse 2.4s ease-out 1.6s infinite; }
 
     /* Native dialogs and Bootstrap modals ease in. */
+    .ui-draft { animation: ds-dialog-in var(--ds-dur-slow) var(--ds-ease-reveal) both; }
     .ui-confirm[open] { animation: ds-dialog-in var(--ds-dur-slow) var(--ds-ease-reveal) both; }
     .ui-confirm[open]::backdrop { animation: ds-fade-in var(--ds-dur) var(--ds-ease) both; }
     .sb-app .modal.fade .modal-dialog { transform: translateY(14px) scale(.98); transition: transform var(--ds-dur-slow) var(--ds-ease-reveal); }
@@ -35,8 +90,9 @@
 .u-lift:hover { transform: translateY(calc(var(--ds-lift) * -1)); box-shadow: var(--ds-shadow-lift); }
 .civic-ui .btn { transition: transform var(--ds-dur-fast) var(--ds-ease-spring), background-color var(--ds-dur-fast) var(--ds-ease-spring), box-shadow var(--ds-dur-fast) var(--ds-ease-spring), border-color var(--ds-dur) var(--ds-ease), color var(--ds-dur) var(--ds-ease); }
 .sb-app .btn:where(:not(:disabled, .disabled, .btn-close)):hover { transform: translateY(-1px); }
+.sb-app .btn-primary:where(:not(:disabled, .disabled)):hover { box-shadow: 0 10px 22px -12px var(--ds-solid), 0 0 0 3px color-mix(in srgb, var(--ds-accent) 32%, transparent); }
 .civic-ui :is(.btn-primary, .btn-danger, .btn-light):where(:not(:disabled, .disabled)):hover { transform: translateY(-1px); }
-.u-press:active, .civic-ui .btn:where(:not(:disabled, .disabled)):active { transform: translateY(0); }
+.u-press:active, .civic-ui .btn:where(:not(:disabled, .disabled)):active { transform: scale(.97); }
 .rv-option:where(:not(.is-disabled)):hover { transform: translateY(-2px); }
 
 /* Charts draw in (.chart.drawn): bars grow, the line draws, labels fade in after. */

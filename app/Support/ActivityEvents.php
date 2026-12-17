@@ -41,14 +41,43 @@ final class ActivityEvents
 
     public const CERTIFICATE_DOWNLOADED = 'certificate_downloaded';
 
+    public const CERTIFICATE_PRINTED = 'certificate_printed';
+
+    public const CERTIFICATE_VOIDED = 'certificate_voided';
+
+    /** The resident told the office about another day; the booked session stays the same. */
+    public const PICKUP_DAY_CHANGED = 'pickup_day_changed';
+
+    /** The office corrected the saved details; the old and new values are kept here. */
+    public const DETAILS_CORRECTED = 'details_corrected';
+
+    /** "Reprint without changes". */
+    public const CERTIFICATE_REPLACED = 'certificate_replaced';
+
+    /** The resident changed a Pending request. */
+    public const REQUEST_EDITED = 'request_edited';
+
+    public const PAYMENT_VOIDED = 'payment_voided';
+
+    public const PAY_FIRST_CHANGED = 'pay_first_changed';
+
     public const OFFICE_HOURS_SYNCED = 'synced_office_hours_sessions';
 
     public const RESIDENCY_PROFILE_CHANGED = 'residency_profile_changed';
+
+    public const RESIDENCY_RESUBMITTED = 'residency_resubmitted';
+
+    /** Who wrote in which conversation; the message text is never logged. */
+    public const REQUEST_MESSAGE_SENT = 'request_message_sent';
+
+    public const RESIDENCY_MESSAGE_SENT = 'residency_message_sent';
 
     /** Read from other tables; never written to audit_logs. */
     public const REQUEST_SUBMITTED = 'request_submitted';
 
     public const STATUS_CHANGED = 'status_changed';
+
+    public const REQUEST_REOPENED = 'request_reopened';
 
     public const QR_ISSUED = 'qr_issued';
 
@@ -66,6 +95,7 @@ final class ActivityEvents
         'document_configuration' => 'Document layout', 'official_template' => 'Certificate template file',
         'sitio' => 'Sitio', 'schedule_closure' => 'Closed dates', 'schedule_open_day' => 'Extra open day',
         'office_hour' => 'Office hours', 'barangay_setting' => 'Barangay officials',
+        'same_day_booking' => 'Same-day booking',
     ];
 
     public const SECURITY = [self::LOGIN_SUCCEEDED, self::LOGOUT, self::LOGIN_FAILED, self::LOGIN_THROTTLED,
@@ -82,10 +112,16 @@ final class ActivityEvents
         self::ADMIN_ACTIVATED => 'Admin reactivated', self::ADMIN_DEACTIVATED => 'Admin deactivated',
         self::UNVERIFIED_CLEANUP => 'Unverified accounts removed',
         self::CSV_EXPORTED => 'CSV downloaded', self::CERTIFICATE_DOWNLOADED => 'Certificate downloaded',
+        self::CERTIFICATE_PRINTED => 'Certificate printed', self::CERTIFICATE_VOIDED => 'Certificate voided',
+        self::DETAILS_CORRECTED => 'Details corrected', self::CERTIFICATE_REPLACED => 'Certificate replaced',
+        self::REQUEST_EDITED => 'Resident changed the request', self::PAYMENT_VOIDED => 'Payment voided',
+        self::PICKUP_DAY_CHANGED => 'Pickup day changed', self::PAY_FIRST_CHANGED => 'Pay first before printing changed',
         self::OFFICE_HOURS_SYNCED => 'Office hours sessions updated', self::RESIDENCY_PROFILE_CHANGED => 'Resident changed profile details',
-        self::REQUEST_SUBMITTED => 'Request submitted', self::STATUS_CHANGED => 'Status changed', self::QR_ISSUED => 'QR ticket issued',
+        self::REQUEST_SUBMITTED => 'Request submitted', self::STATUS_CHANGED => 'Status changed', self::REQUEST_REOPENED => 'Request reopened', self::QR_ISSUED => 'QR ticket issued',
         self::CHECKED_IN => 'Resident checked in', self::PAYMENT_RECORDED => 'Payment recorded',
         self::CERTIFICATE_GENERATED => 'Certificate generated', self::RESIDENCY_REVIEWED => 'Residency reviewed',
+        self::RESIDENCY_RESUBMITTED => 'Residency resubmitted', self::REQUEST_MESSAGE_SENT => 'Request message sent',
+        self::RESIDENCY_MESSAGE_SENT => 'Residency message sent',
     ];
 
     public static function category(string $event): ActivityCategory
@@ -93,11 +129,11 @@ final class ActivityEvents
         return match (true) {
             in_array($event, self::SECURITY, true) => ActivityCategory::Security,
             $event === self::CSV_EXPORTED => ActivityCategory::Exports,
-            in_array($event, [self::CERTIFICATE_DOWNLOADED, self::CERTIFICATE_GENERATED], true) => ActivityCategory::Certificates,
-            in_array($event, [self::REQUEST_SUBMITTED, self::STATUS_CHANGED], true) => ActivityCategory::Requests,
+            in_array($event, [self::CERTIFICATE_DOWNLOADED, self::CERTIFICATE_GENERATED, self::CERTIFICATE_PRINTED, self::CERTIFICATE_VOIDED, self::CERTIFICATE_REPLACED], true) => ActivityCategory::Certificates,
+            in_array($event, [self::REQUEST_SUBMITTED, self::STATUS_CHANGED, self::REQUEST_REOPENED, self::REQUEST_MESSAGE_SENT, self::PICKUP_DAY_CHANGED, self::DETAILS_CORRECTED, self::REQUEST_EDITED], true) => ActivityCategory::Requests,
             in_array($event, [self::QR_ISSUED, self::CHECKED_IN], true) => ActivityCategory::Pickup,
-            $event === self::PAYMENT_RECORDED => ActivityCategory::Payments,
-            in_array($event, [self::RESIDENCY_PROFILE_CHANGED, self::RESIDENCY_REVIEWED], true),
+            in_array($event, [self::PAYMENT_RECORDED, self::PAYMENT_VOIDED], true) => ActivityCategory::Payments,
+            in_array($event, [self::RESIDENCY_PROFILE_CHANGED, self::RESIDENCY_REVIEWED, self::RESIDENCY_RESUBMITTED, self::RESIDENCY_MESSAGE_SENT, self::PAY_FIRST_CHANGED], true),
             (bool) preg_match('/\A(created|updated|deleted)_resident_account\z/', $event) => ActivityCategory::Accounts,
             $event === self::OFFICE_HOURS_SYNCED, self::settingKind($event) !== null => ActivityCategory::Settings,
             default => ActivityCategory::System,

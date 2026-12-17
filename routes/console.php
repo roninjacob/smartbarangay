@@ -37,3 +37,11 @@ Schedule::command('smartbarangay:prune-iot-nonces')->hourly()->withoutOverlappin
 
 Schedule::command('smartbarangay:prune-iot-scanner-state')->everyMinute()->withoutOverlapping()
     ->when(fn () => (bool) config('iot.enabled'));
+
+// Last on purpose: sends the waiting emails (ResidentEmails) for at most 50 seconds, then stops. No worker has to
+// keep running, which shared hosting does not allow.
+Schedule::command('queue:work database --queue=emails --stop-when-empty --tries=3 --max-time=50')
+    ->everyMinute()->withoutOverlapping(5);
+
+Schedule::command('queue:prune-failed --hours=720')
+    ->dailyAt('02:30')->timezone('Asia/Manila')->withoutOverlapping();

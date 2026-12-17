@@ -191,7 +191,7 @@ class ReportsLayoutTest extends TestCase
         $this->assertStringNotContainsString('class="chart"', $html);
         $this->assertStringContainsString('data-report-print-head', $html);
         $this->assertStringContainsString('data-report-print>', $html);
-        $this->assertStringContainsString('class="rp-hero"', $html);
+        $this->assertStringContainsString('class="rp-hero scene-sky"', $html);
     }
 
     #[DataProvider('kinds')]

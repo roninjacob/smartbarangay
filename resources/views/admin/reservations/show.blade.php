@@ -5,12 +5,15 @@
 @if($errors->any())<div class="alert alert-danger" role="alert"><strong>Please check your request.</strong><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 
 @if($detail->residentDeactivated())<div class="alert alert-warning" role="alert" data-resident-deactivated><strong>This resident's account is deactivated.</strong> Their QR ticket is denied at the scanner. Confirm with the office before you release anything.</div>@endif
+@if($detail->residencyRejectedOn())<div class="alert alert-danger" role="alert" data-residency-rejected><strong>Resident's residency was rejected on {{ $detail->residencyRejectedOn() }}.</strong> Review before releasing. You can continue this request, or cancel it with a reason under More actions. <a class="alert-link" href="{{ route('admin.users.show', $reservation->user) }}">Open resident profile</a></div>@endif
+@include('messages.new-notice')
 
 <section class="rq-head" aria-labelledby="admin-request-heading" data-request-header data-reveal>
     <div class="rq-head-text">
         <h2 id="admin-request-heading">{{ $reservation->service->name }}</h2>
         <div class="rq-head-meta">
             <x-ui.status-badge :status="$detail->status()"/>
+            @if($reservation->needsCorrection())<x-ui.badge tone="warn" icon="clock">Waiting for the resident's correction</x-ui.badge>@elseif($reservation->wasCorrected())<x-ui.badge tone="ok" icon="check">Corrected by the resident</x-ui.badge>@endif
             @if($detail->closedWithoutRelease())<x-ui.badge tone="danger" icon="ban">Closed without release</x-ui.badge>@endif
             <span>{{ $detail->headerMeta() }}</span>
             <span aria-hidden="true">·</span>
@@ -26,13 +29,14 @@
 
 <div class="rq-grid">
     <div class="rq-main">
+        @if($reopen)@include('admin.reservations.reopen')@endif
         @if($detail->status() === \App\Enums\ReservationStatus::ReadyForPickup)
-            <x-ui.card title="Pickup checklist" heading-id="pickup-heading" :subtitle="$detail->pickupProgress()" class="rq-card" data-reveal>
+            <x-ui.card icon="bag" title="Pickup checklist" heading-id="pickup-heading" :subtitle="$detail->pickupProgress()" class="rq-card" data-reveal>
                 @include('admin.reservations.pickup-checklist')
             </x-ui.card>
         @endif
 
-        <x-ui.card title="Process this request" heading-id="process-heading" class="rq-card" data-reveal>
+        <x-ui.card icon="edit" title="Process this request" heading-id="process-heading" class="rq-card" data-reveal>
             <div class="rv-callout tone-{{ $detail->status()->value }}">
                 <span class="rv-callout-icon" aria-hidden="true"><x-app-icon name="bell"/></span>
                 <div>
@@ -44,6 +48,7 @@
             <div class="mt-3">
                 @if($completionBlockReason)
                     <p class="alert alert-warning mb-0" role="alert">{{ $completionBlockReason }}</p>
+                    @if($detail->canPrintAtCounter())@include('admin.reservations.print-now', ['class' => 'mt-3'])@endif
                 @elseif($detail->transitions() === [])
                     <p class="mb-0 app-note">This request is {{ strtolower($detail->status()->label()) }}. No further status changes are available.</p>
                 @else
@@ -53,28 +58,30 @@
                     <form method="POST" action="{{ route('admin.reservations.status', $reservation) }}" @if($detail->status() === \App\Enums\ReservationStatus::Approved) data-ready-modal @endif>
                         @csrf @method('PATCH')
                         <input type="hidden" name="expected_status" value="{{ $detail->status()->value }}">
+                        @if($detail->status() === \App\Enums\ReservationStatus::ReadyForPickup)<p class="alert alert-warning" data-id-check><strong>Check a valid ID before releasing.</strong></p>@endif
                         <label class="form-label" for="next-status">Next status</label>
                         <select id="next-status" name="status" class="form-select" required data-reservation-status><option value="">Choose a status</option>@foreach($detail->transitions() as $next)<option value="{{ $next->value }}" @selected(old('status') === $next->value)>{{ $next->label() }}</option>@endforeach</select>
                         @if($detail->status() === \App\Enums\ReservationStatus::Approved)
                             <div class="mt-3" data-ready-confirmation data-certificate-prepared="{{ $hasPreparedCertificate ? '1' : '0' }}" @if(old('status') !== 'ready_for_pickup') hidden @endif>
-                                @if(! $hasPreparedCertificate)<p class="app-note">Certificate is finalized after check-in.</p>@endif
+                                @if(! $hasPreparedCertificate)<p class="app-note">The certificate is not printed yet. You can still print it later.</p>@endif
                                 <div class="form-check"><input class="form-check-input" type="checkbox" id="confirm-ready" name="confirm_ready" value="1" data-ready-accepted><label class="form-check-label" for="confirm-ready">Mark this request as Ready for Pickup?</label></div>
                                 @error('confirm_ready')<p class="text-danger mb-0" role="alert">{{ $message }}</p>@enderror
                             </div>
-                            <noscript><p class="app-note mt-3">Before marking Ready for Pickup, confirm the action below. Certificate is finalized after check-in.</p><div class="form-check"><input class="form-check-input" type="checkbox" id="confirm-ready-noscript" name="confirm_ready" value="1"><label class="form-check-label" for="confirm-ready-noscript">Mark this request as Ready for Pickup?</label></div></noscript>
+                            <noscript><p class="app-note mt-3">Before marking Ready for Pickup, confirm the action below.</p><div class="form-check"><input class="form-check-input" type="checkbox" id="confirm-ready-noscript" name="confirm_ready" value="1"><label class="form-check-label" for="confirm-ready-noscript">Mark this request as Ready for Pickup?</label></div></noscript>
                         @endif
                         <label class="form-label mt-3" for="processing-notes">Processing note</label>
                         <textarea class="form-control" id="processing-notes" name="notes" rows="3" maxlength="2000" aria-describedby="notes-help" data-reservation-notes>{{ old('status') !== 'rejected' ? old('notes') : '' }}</textarea>
                         <p id="notes-help" class="form-text">Optional. Visible to Admin users only. Each change is recorded with your name and time.</p>
                         <button type="submit" class="btn btn-primary w-100 mt-2" data-saving-label="Saving…">{{ $detail->status() === \App\Enums\ReservationStatus::ReadyForPickup ? 'Mark as Completed' : 'Update status' }}</button>
                     </form>
+                    @if($canReturn)@include('admin.reservations.return-for-correction')@endif
                     @if($detail->status() === \App\Enums\ReservationStatus::Approved)
                         @push('modals')
                         <div class="modal fade reservation-confirmation" id="ready-confirmation-modal" tabindex="-1" aria-labelledby="ready-modal-heading" aria-hidden="true">
                             <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h3 class="modal-title h5" id="ready-modal-heading">Mark this request as Ready for Pickup?</h3><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
                                 <div class="modal-body">
-                                    @if(! $hasPreparedCertificate)<p>Certificate is finalized after check-in. This status change will be recorded in history.</p>
-                                    @else<p>The prepared certificate is available. This status change will be recorded in history.</p>@endif
+                                    @if(! $hasPreparedCertificate)<p>The certificate is not printed yet. You can still print it later. The resident is told the request is ready.</p>
+                                    @else<p>The resident is told the request is ready.</p>@endif
                                 </div>
                                 <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="button" data-ready-continue>Confirm Ready for Pickup</button></div>
                             </div></div>
@@ -85,14 +92,16 @@
             </div>
         </x-ui.card>
 
+        @include('messages.thread')
+
         @include('admin.reservations.document-preparation')
 
-        <x-ui.card title="Requirements and attachments" heading-id="requirements-heading" class="rq-card" data-reveal>
+        <x-ui.card icon="upload" title="Requirements and attachments" heading-id="requirements-heading" class="rq-card" data-reveal>
             @include('resident.reservations.historical-requirements')
             @include('resident.reservations.attachments', ['attachmentRoute' => 'admin.reservations.attachments.download'])
         </x-ui.card>
 
-        <x-ui.card title="Status timeline" heading-id="status-timeline-heading" class="rq-card" data-reveal>
+        <x-ui.card icon="status" title="Status timeline" heading-id="status-timeline-heading" class="rq-card" data-reveal>
             <x-status-stepper :status="$detail->status()"/>
         </x-ui.card>
 
@@ -100,7 +109,7 @@
     </div>
 
     <aside class="rq-side" aria-label="Resident, appointment and payment">
-        <x-ui.card title="Resident" heading-id="resident-card-heading" class="rq-card" data-reveal>
+        <x-ui.card icon="account" title="Resident" heading-id="resident-card-heading" class="rq-card" data-reveal>
             <div class="rv-person"><x-resident-avatar :user="$reservation->user" :initials="true"/><div><span class="rv-person-name">{{ $detail->residentName() }}</span><span class="reservation-reference">{{ $reservation->user->email }}</span></div></div>
             <dl class="rv-facts mt-3">
                 <div><dt>Resident</dt><dd>{{ $detail->residentName() }}@if($detail->renamedTo())<small class="d-block app-note">Now: {{ $detail->renamedTo() }}</small>@endif</dd></div>
@@ -112,7 +121,7 @@
 
         @include('admin.reservations.check-in')
 
-        <x-ui.card title="Fee and payment" heading-id="fee-heading" class="rq-card" data-reveal>
+        <x-ui.card icon="cash" title="Fee and payment" heading-id="fee-heading" class="rq-card" data-reveal>
             <dl class="rv-facts">
                 <div><dt>Service Fee</dt><dd>{{ $detail->fee() }}</dd></div>
             </dl>
@@ -120,7 +129,7 @@
         </x-ui.card>
 
         @if($reservation->qrTicket)
-            <x-ui.card title="QR Ticket" heading-id="qr-lifecycle-heading" class="rq-card" data-reveal>
+            <x-ui.card icon="qr" title="QR Ticket" heading-id="qr-lifecycle-heading" class="rq-card" data-reveal>
                 <dl class="rv-facts">
                     <div><dt>Status</dt><dd>{{ $reservation->qrTicket->isUsed() || $detail->status() === \App\Enums\ReservationStatus::Completed ? 'Used / Historical' : ($detail->status()->canReceiveQrTicket() ? 'Active' : 'Unavailable') }}</dd></div>
                     <div><dt>QR ticket issued</dt><dd>{{ $reservation->qrTicket->generated_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }}</dd></div>
@@ -134,12 +143,13 @@
             </x-ui.card>
         @endif
 
-        <x-ui.card title="Request information" heading-id="request-info-heading" class="rq-card" data-reveal>
+        <x-ui.card icon="info" title="Request information" heading-id="request-info-heading" class="rq-card" data-reveal>
             <dl class="rv-facts">
                 <div><dt>Submitted</dt><dd>{{ $reservation->created_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }}</dd></div>
                 <div><dt>Last updated</dt><dd>{{ $reservation->updated_at->timezone('Asia/Manila')->format('F j, Y, g:i A') }}</dd></div>
             </dl>
             @include('resident.reservations.document-information')
+            @if($canCorrect && ! $reservation->document)<a class="btn btn-secondary mt-3" href="{{ route('admin.reservations.details.edit', $reservation) }}" data-correct-details><x-app-icon name="edit"/>Correct details</a>@endif
             @if($documentPreviewAvailable && ! $detail->status()->canPrepareDocument())<a class="btn btn-outline-primary mt-3" href="{{ route('admin.reservations.document-preview.show', $reservation) }}">Preview Document</a>@endif
         </x-ui.card>
 

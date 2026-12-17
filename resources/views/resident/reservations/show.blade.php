@@ -12,6 +12,9 @@
 <a href="{{ route('resident.reservations.index') }}" class="rv-back" aria-label="Back to My Requests"><x-app-icon name="chevron-left"/>My Requests</a>
 
 @if($scheduleNotice)<div class="alert alert-warning" role="alert" data-schedule-notice><strong>Your appointment needs attention.</strong> {{ $scheduleNotice }}</div>@endif
+@if($residencyRejectedOn)<div class="alert alert-danger" role="alert" data-residency-rejected><strong>Your residency was not approved on {{ $residencyRejectedOn->timezone('Asia/Manila')->format('F j, Y') }}.</strong> This request stays open while the office decides. It can still continue, or the office can cancel it and tell you why. <a class="alert-link" href="{{ route('resident.profile.edit') }}#resubmit">Request review again</a></div>@endif
+@error('correction')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
+@include('messages.new-notice')
 
 <section class="rr-hero tone-{{ $status->value }}" aria-labelledby="request-heading" data-reveal>
     <div class="rr-hero-top">
@@ -34,7 +37,6 @@
             <strong>What this means</strong>
             <p>{{ $details->meaning() }}</p>
             @if($residentMessage)<p class="rr-office-message"><strong>Message from the office:</strong> {{ $residentMessage }}</p>@endif
-            @if($status === \App\Enums\ReservationStatus::ReadyForPickup)<p>Review the payment details below before visiting. Follow the office collection instructions.</p>@endif
         </div>
     </div>
     @if($action)
@@ -45,12 +47,15 @@
     @endif
 </section>
 
+@if($details->payFirstNote())<p class="rr-pay-first" role="status" data-pay-first><span class="rr-pay-first-icon" aria-hidden="true"><x-app-icon name="cash"/></span><span>{{ $details->payFirstNote() }}</span></p>@endif
+@include('resident.reservations.pickup-plan')
+
 <div class="rr-detail-grid">
     <div class="rr-detail-main">
-        <x-ui.card title="Status timeline" heading-id="timeline-heading" subtitle="Oldest first, in Philippine time." data-reveal>
+        <x-ui.card icon="status" title="Status timeline" heading-id="timeline-heading" subtitle="Oldest first, in Philippine time." data-reveal>
             <ol class="sb-tl">
                 @foreach($details->timeline() as $row)
-                    <li class="is-{{ $row['state'] }}" @if($row['step'] ?? false) aria-current="step" @endif>
+                    <li class="is-{{ $row['state'] }}" style="--tl-i: {{ $loop->index }}" @if($row['step'] ?? false) aria-current="step" @endif>
                         <span class="sb-tl-dot" aria-hidden="true">@if($row['state'] !== 'todo')<x-app-icon :name="$row['state'] === 'current' ? 'status' : 'check'"/>@endif</span>
                         <div class="min-w-0">
                             <div class="rr-tl-head">
@@ -73,21 +78,24 @@
             {{ $histories->links('pagination.civic', ['showSummary' => true]) }}
         </x-ui.card>
 
-        <x-ui.card title="Files and requirements" heading-id="requirements-heading" class="rr-files-card" data-reveal>
+        @include('messages.thread')
+
+        <x-ui.card icon="upload" title="Files and requirements" heading-id="requirements-heading" class="rr-files-card" data-reveal>
             @include('resident.reservations.historical-requirements')
             @include('resident.reservations.attachments', ['attachmentRoute' => 'resident.reservations.attachments.download'])
+            @if($canEdit && ! $reservation->needsCorrection())<a class="btn btn-secondary mt-3" href="{{ route('resident.reservations.edit', $reservation) }}" data-edit-request><x-app-icon name="edit"/>Change my answers or files</a>@endif
             @if($details->canPreviewDocument())<a class="btn btn-secondary mt-3" href="{{ route('resident.reservations.document-preview.show', $reservation) }}"><x-app-icon name="eye"/>Preview Document</a>@endif
         </x-ui.card>
 
         @if($reservation->resident_snapshot || $reservation->documentAnswers->isNotEmpty())
-            <x-ui.card title="Your answers" heading-id="answers-heading" class="rr-answers-card" data-reveal>
+            <x-ui.card icon="list" title="Your answers" heading-id="answers-heading" class="rr-answers-card" data-reveal>
                 @include('resident.reservations.document-information')
             </x-ui.card>
         @endif
     </div>
 
     <aside class="rr-detail-aside" aria-label="Appointment, payment and actions">
-        <x-ui.card title="Appointment" heading-id="appointment-heading" data-reveal>
+        <x-ui.card icon="calendar" title="Appointment" heading-id="appointment-heading" data-reveal>
             <div class="rr-appt">
                 <span class="rr-date-chip is-lg" aria-hidden="true"><small>{{ $date->format('M') }}</small>{{ $date->format('j') }}</span>
                 <div class="min-w-0"><b><time datetime="{{ $date->toDateString() }}">{{ $date->format('l, F j, Y') }}</time></b><span>{{ $details->session() }}</span></div>
@@ -100,7 +108,7 @@
             <p class="app-note mt-2 mb-0">Times are shown in Philippine time.</p>
         </x-ui.card>
 
-        <x-ui.card title="Fee and payment" heading-id="fee-heading" class="rr-fee-card" data-reveal>
+        <x-ui.card icon="cash" title="Fee and payment" heading-id="fee-heading" class="rr-fee-card" data-reveal>
             <x-slot:actions><span class="rr-pay-badge {{ $details->paymentTone() }}">{{ $paymentStatus->label() }}</span></x-slot:actions>
             <dl class="rr-kv">
                 <dt>Service Fee</dt><dd>{{ \App\Support\ServiceFee::format($reservation->fee_snapshot) }}</dd>

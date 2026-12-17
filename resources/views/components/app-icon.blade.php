@@ -3,6 +3,7 @@
 @php
     $iconPaths = [
     'check' => 'M5 12.5l4.5 4.5L19 7',                                                              // mockup
+    'mail' => 'M3 5h18v14H3z M3.500 7l8.500 6 8.500-6',
     'lock' => 'M6 11h12v10H6z M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',                                     // mockup
     'inbox' => 'M4 4h16v10h-4l-2 3h-4l-2-3H4z M4 14v6h16v-6',                                        // mockup
     'arrow' => 'M5 12h14 M13 6l6 6-6 6',                                                             // mockup

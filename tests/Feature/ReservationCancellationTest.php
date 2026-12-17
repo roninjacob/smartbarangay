@@ -174,7 +174,6 @@ class ReservationCancellationTest extends TestCase
         $this->actingAs($resident)->post($this->path($pending), ['reason' => 'No longer needed'])->assertSessionHas('status');
         $this->assertSame(3, $schedule->occupiedReservations()->count());
         $this->assertSame(5, $schedule->fresh()->capacity);
-        $this->actingAs($this->user(UserRole::Admin))->delete(route('admin.schedules.destroy', $schedule))->assertSessionHasErrors('schedule');
         $this->assertDatabaseCount('reservations', 7);
     }
 

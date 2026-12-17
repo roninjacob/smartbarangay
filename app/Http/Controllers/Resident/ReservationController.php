@@ -12,12 +12,15 @@ use App\Models\DocumentTemplate;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Services\AccountEligibility;
+use App\Services\BookAgainDraft;
+use App\Services\NotificationStore;
 use App\Services\RequirementChecklist;
 use App\Services\ReservationDocumentInformation;
 use App\Services\ReservationFileUploads;
 use App\Services\ReservationNotifications;
 use App\Services\ResidentSchedulePicker;
 use App\Services\ScheduleAvailability;
+use App\Support\SameDayBooking;
 use App\View\Presenters\ReservationWizardPresenter;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
@@ -57,6 +60,26 @@ class ReservationController extends Controller
         ]);
 
         return to_route('resident.reservations.requirements');
+    }
+
+    /** A new request from a cancelled one: same service, answers filled in, a new schedule. It creates only a draft. */
+    public function bookAgain(Request $request, string $reservation, BookAgainDraft $bookAgain, NotificationStore $notices): RedirectResponse
+    {
+        $cancelled = $request->user()->reservations()->whereKey($reservation)->with(['documentAnswers', 'requirementSnapshots'])->firstOrFail();
+        $notices->acknowledge($request->user()->noticesAbout($cancelled->id));
+        if ($cancelled->status !== ReservationStatus::Cancelled) {
+            return to_route('resident.reservations.show', $cancelled)->withErrors(['reservation' => 'Only a cancelled request can be booked again.']);
+        }
+        if (! $request->user()->canSubmitReservations()) {
+            return to_route('resident.reservations.show', $cancelled)->withErrors(['reservation' => ResidencyStatus::BLOCKED_MESSAGE]);
+        }
+        $this->blockActiveRequest($request, $cancelled->service_id);
+        $service = $this->service($request, ['service_id' => $cancelled->service_id]);
+        $template = $this->currentDocumentConfiguration($request, [], $service, app(ReservationDocumentInformation::class));
+        $draft = $bookAgain->build($request->user(), $cancelled, $service, $template);
+        $request->session()->put(self::SESSION_KEY, $draft);
+
+        return to_route(($draft['requirements_reviewed'] ?? false) ? 'resident.reservations.schedule' : 'resident.reservations.requirements');
     }
 
     public function requirements(Request $request): View
@@ -176,7 +199,7 @@ class ReservationController extends Controller
                 if (! $schedule?->is_active) {
                     $this->restartAt('schedule', 'The selected schedule is no longer available. Please choose another schedule.', $schedule);
                 }
-                $this->requireUpcomingSchedule($schedule);
+                $this->requireUpcomingSchedule($schedule, lock: true);
                 // Locking read of closures: a closure saved at the same moment is either seen here or waits for this booking.
                 if ($problem = app(ScheduleAvailability::class)->bookingProblem($schedule, lock: true)) {
                     $request->session()->forget([self::SESSION_KEY.'.schedule_id', self::SESSION_KEY.'.confirmation_token']);
@@ -226,7 +249,7 @@ class ReservationController extends Controller
                 $information->store($reservation, $template, $answers, $profile, $storedPaths);
                 $uploads->store($reservation, $files, $storedPaths);
                 app(ReservationNotifications::class)->record('submitted', $reservation);
-                $this->requireUpcomingSchedule($schedule);
+                $this->requireUpcomingSchedule($schedule, lock: true);
             });
         } catch (Throwable $exception) {
             $uploads->cleanup($storedPaths);
@@ -361,10 +384,14 @@ class ReservationController extends Controller
         throw new HttpResponseException(to_route('resident.reservations.'.$step)->withErrors(['reservation' => $message]));
     }
 
-    private function requireUpcomingSchedule(Schedule $schedule): void
+    /** The session still takes bookings: it is on a later day, or its closing time today has not passed. */
+    private function requireUpcomingSchedule(Schedule $schedule, bool $lock = false): void
     {
-        if (! $schedule->startsInFuture()) {
-            $this->restartAt('schedule', 'This schedule has already started. Please choose a future schedule.', $schedule);
+        if (! app(ScheduleAvailability::class)->acceptsBooking($schedule, lock: $lock)) {
+            if (session(self::SESSION_KEY.'.schedule_id') === $schedule->id) {
+                session()->forget([self::SESSION_KEY.'.schedule_id', self::SESSION_KEY.'.confirmation_token']);
+            }
+            $this->restartAt('schedule', SameDayBooking::CLOSED_MESSAGE, $schedule);
         }
     }
 
@@ -382,7 +409,7 @@ class ReservationController extends Controller
             'roleLabel' => 'Resident', 'navigation' => config('navigation.resident'),
             'dashboardDate' => now('Asia/Manila'), 'pageTitle' => 'New request',
             'pageHeading' => 'New request', 'pageSection' => 'My services', 'step' => $step,
-            'wizard' => new ReservationWizardPresenter($step),
+            'wizard' => new ReservationWizardPresenter($step, $data['draft']['book_again_of'] ?? null),
             ...$data,
         ]);
     }

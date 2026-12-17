@@ -6,7 +6,6 @@ use App\Enums\UserRole;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
-use App\Services\ConfigurationAudit;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -88,7 +87,7 @@ class ReservationCapacityMariaDbTest extends TestCase
                 $this->assertSame(0, $process->getExitCode(), $process->getOutput());
                 $result = json_decode($process->getOutput(), true, 8, JSON_THROW_ON_ERROR);
                 if ($actors[$index]['operation'] === 'reduce' && $result['outcome'] === 'rejected') {
-                    $this->assertSame(['capacity'], $result['fields'], 'Reduction must be rejected by the occupancy floor, not a stale fixture.');
+                    $this->assertSame(['capacities.'.$actors[$index]['schedule']], $result['fields'], 'Reduction must be rejected by the occupancy floor, not a stale fixture.');
                 }
                 $results[] = $result['outcome'];
             }
@@ -143,10 +142,7 @@ class ReservationCapacityMariaDbTest extends TestCase
         $resident = User::factory()->residencyApproved()->create();
         $admin = User::factory()->create(['role' => UserRole::Admin]);
         $results = $this->race($slot, [$this->booking($resident, $service, $slot), [
-            'operation' => 'reduce', 'user' => $admin->id, 'schedule' => $slot->id, 'data' => [
-                'date' => $slot->date->toDateString(), 'start_time' => '09:00', 'end_time' => '10:00',
-                'capacity' => 1, 'edit_revision' => app(ConfigurationAudit::class)->revision($slot),
-            ],
+            'operation' => 'reduce', 'user' => $admin->id, 'schedule' => $slot->id, 'date' => $slot->date->toDateString(), 'capacity' => 1,
         ]]);
         sort($results);
         $this->assertSame(['accepted', 'rejected'], $results);

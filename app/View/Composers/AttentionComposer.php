@@ -7,10 +7,13 @@ use App\Services\AdminAttention;
 use App\Support\AttentionItem;
 use Illuminate\View\View;
 
-/** Admin nav badges and the once-per-session "Needs your attention" popup. Counts come from AdminAttention. */
+/** Nav badges (both roles) and the once-per-session "Needs your attention" popup. Counts come from AdminAttention. */
 class AttentionComposer
 {
     public const POPUP_SESSION_KEY = 'admin_attention_popup_pending';
+
+    /** Read after the number on the Messages menu item; the 30 second update uses the same words. */
+    public const MESSAGES_LABEL = ['admin' => 'unread or waiting for a reply', 'resident' => 'with new messages'];
 
     /** The popup never opens over the camera and scanner pages. */
     private const POPUP_EXCLUDED_ROUTES = ['admin.qr-verification.*', 'admin.iot-dashboard.*', 'admin.iot-scanner.*'];
@@ -20,14 +23,16 @@ class AttentionComposer
     public function navigation(View $view): void
     {
         $badges = [];
-        if (auth()->user()?->role === UserRole::Admin) {
-            foreach (['admin.reservations.index' => $this->attention->requestsToReview(), 'admin.users.index' => $this->attention->residentsToReview()] as $route => $count) {
-                if ($count > 0) {
-                    $badges[$route] = ['count' => $count, 'label' => $count.' waiting for review'];
-                }
-            }
+        $user = auth()->user();
+        if ($user?->role === UserRole::Admin) {
+            $badges = ['admin.reservations.index' => [$this->attention->requestsToReview(), 'waiting for review'],
+                'admin.users.index' => [$this->attention->residentsToReview(), 'waiting for review'],
+                'admin.messages.index' => [$this->attention->messagesToAnswer(), self::MESSAGES_LABEL[UserRole::Admin->value]]];
+        } elseif ($user?->role === UserRole::Resident) {
+            $badges = ['resident.messages.index' => [$user->waitingConversations(), self::MESSAGES_LABEL[UserRole::Resident->value]]];
         }
-        $view->with('navBadges', $badges);
+        $view->with('navBadges', array_map(fn (array $badge) => ['count' => $badge[0], 'label' => $badge[0].' '.$badge[1]],
+            array_filter($badges, fn (array $badge) => $badge[0] > 0)));
     }
 
     /**

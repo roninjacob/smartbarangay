@@ -1,7 +1,7 @@
 @extends('admin.services.setup')
 @section('setup')
 @if($errors->has('requirement'))<div class="alert alert-danger" role="alert">{{ $errors->first('requirement') }}</div>@endif
-<x-ui.card title="Files residents upload" :subtitle="number_format($requirements->total()).' '.\Illuminate\Support\Str::plural('requirement', $requirements->total()).' · listed A to Z'" heading-id="requirements-heading" :padded="false" class="sv-list-card">
+<x-ui.card icon="upload" title="Files residents upload" :subtitle="number_format($requirements->total()).' '.\Illuminate\Support\Str::plural('requirement', $requirements->total()).' · listed A to Z'" heading-id="requirements-heading" :padded="false" class="sv-list-card">
     @if($requirements->isEmpty())
         <x-ui.empty-state icon="document"><x-slot:title>{{ $requirements->total() ? 'No requirements on this page' : 'No requirements yet' }}</x-slot:title>
             @if($requirements->total())<a href="{{ route('admin.services.requirements.index', $service) }}">Back to the first page</a>@else<p>Add the files residents upload with their request, such as a valid ID. A service can also have none.</p>@endif
@@ -38,7 +38,7 @@
     @endif
 </x-ui.card>
 
-<x-ui.card title="Add a requirement" subtitle="It appears for new requests right away." heading-id="add-requirement-heading">
+<x-ui.card icon="plus" title="Add a requirement" subtitle="It appears for new requests right away." heading-id="add-requirement-heading">
     <form method="POST" action="{{ route('admin.services.requirements.store', $service) }}">
         @csrf
         @include('admin.requirements.fields', ['prefix' => 'requirement'])

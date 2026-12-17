@@ -1,11 +1,11 @@
 @extends('admin.services.setup')
 @section('setup')
-<form method="POST" action="{{ $field->exists ? route('admin.services.document-fields.update', [$service, $field]) : route('admin.services.document-fields.store', $service) }}" class="sv-field-form" data-builder-field data-unsaved-warning>
+<form method="POST" action="{{ $field->exists ? route('admin.services.document-fields.update', [$service, $field]) : route('admin.services.document-fields.store', $service) }}" class="sv-field-form" data-builder-field autocomplete="off" data-unsaved="Certificate detail" data-draft="detail">
     @csrf @if($field->exists) @method('PUT') @endif
     <input type="hidden" name="version" value="{{ $template->version }}">
     @if($errors->any())<div class="alert alert-danger" role="alert"><strong>Please correct these settings.</strong><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 
-    <x-ui.card :title="$field->exists ? 'Edit a detail' : 'Add a detail'" subtitle="A detail is one piece of information printed on the certificate." heading-id="field-heading">
+    <x-ui.card icon="edit" :title="$field->exists ? 'Edit a detail' : 'Add a detail'" subtitle="A detail is one piece of information printed on the certificate." heading-id="field-heading">
         <fieldset class="ui-field">
             <legend class="form-label">Who provides it?</legend>
             <div class="sv-seg-cards">
@@ -51,7 +51,7 @@
         </fieldset>
     </x-ui.card>
 
-    <x-ui.card title="Kind of answer" subtitle="This sets the input residents see." heading-id="field-type-heading">
+    <x-ui.card icon="text" title="Kind of answer" subtitle="This sets the input residents see." heading-id="field-type-heading">
         <fieldset class="rv-options sv-type-grid" aria-labelledby="field-type-heading">
             @foreach($types as $value => $type)
                 <x-ui.option-card name="field_type" :value="$value" :id="'field-type-'.$value" :checked="old('field_type', $field->field_type->value) === $value" data-builder-type>

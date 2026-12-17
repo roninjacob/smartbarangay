@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ReservationPayment;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\DB;
@@ -94,7 +95,9 @@ class CollectionReports
                 throw new RuntimeException(ReportQueries::RECONCILIATION_FAILED);
             }
 
-            return ['amount' => $amount, 'count' => $count, 'integrity_count' => $issues,
+            $voided = ReservationPayment::whereNotNull('voided_at')->where('paid_at', '>=', $period['from'])->where('paid_at', '<', $period['until'])->count();
+
+            return ['voided_count' => $voided, 'amount' => $amount, 'count' => $count, 'integrity_count' => $issues,
                 'series' => $series, 'bucket' => $bucket, 'peak' => (string) $peak->toScale(2), 'points' => implode(' ', $points),
                 'services' => $services, 'ranking' => $ranking, 'payments' => $payments];
         });

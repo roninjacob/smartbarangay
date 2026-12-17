@@ -72,8 +72,9 @@ class ResidencyApprovalTest extends TestCase
     public function test_verified_unapproved_residents_keep_dashboard_profile_and_history_access(string $state): void
     {
         $resident = User::factory()->state(['role' => UserRole::Resident, 'is_active' => true])->create(['residency_status' => $state]);
-        $this->actingAs($resident)->get(route('resident.home'))->assertOk()->assertSee($resident->residency_status->label());
-        $this->get(route('resident.profile.edit'))->assertOk();
+        $this->actingAs($resident)->get(route('resident.home'))->assertOk()
+            ->assertSee($state === 'rejected' ? 'Your residency was not approved' : $resident->residency_status->label());
+        $this->get(route('resident.profile.edit'))->assertOk()->assertSee($resident->residency_status->label());
         $this->get(route('resident.reservations.index'))->assertOk();
         foreach ([['GET', '/resident/reservations/create'], ['POST', '/resident/reservations/service'],
             ['GET', '/resident/reservations/requirements'], ['POST', '/resident/reservations/requirements'],

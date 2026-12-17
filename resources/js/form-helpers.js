@@ -21,26 +21,6 @@ export function busyLabel(explicit, spoofedMethod = '') {
     }
 }
 
-/** Ignore fields that change on their own (CSRF token, method override) and file inputs. */
-export function isTrackedField(name, type = '') {
-    if (!name) return false;
-    if (name === '_token' || name === '_method') return false;
-    return String(type).toLowerCase() !== 'file';
-}
-
-/** A stable text snapshot of [name, value] pairs, used to tell whether a form changed since the page opened. */
-export function formSnapshot(entries) {
-    return JSON.stringify(
-        [...entries]
-            .filter(([name, value]) => isTrackedField(name, typeof value === 'string' ? '' : 'file'))
-            .map(([name, value]) => [name, String(value)])
-    );
-}
-
-export function isDirty(initialSnapshot, currentSnapshot) {
-    return initialSnapshot !== currentSnapshot;
-}
-
 /** Only real page changes need the unsaved-changes question: not new tabs, downloads, same-page anchors or other links' modifiers. */
 export function leavesPage({ href = '', currentHref = '', target = '', download = false, modified = false } = {}) {
     if (!href || download || modified || String(target).toLowerCase() === '_blank') return false;

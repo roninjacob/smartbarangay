@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Models\Reservation;
 use App\Models\ReservationAttendanceReview;
 use App\Models\ReservationCancellationRequest;
+use App\Models\ReservationStatusHistory;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -20,8 +21,14 @@ class ReservationFollowups
 
     public const CLOSED_WITHOUT_RELEASE = 'Closed without release';
 
+    /** The status notes of requests the office ended itself. */
+    public const OFFICE_ENDINGS = [self::MISSED, self::OFFICE_CANCELLED, self::CLOSED_WITHOUT_RELEASE];
+
     /** A cancellation request that ended because its reservation did, without an office decision. */
     public const REQUEST_CLOSED = 'closed';
+
+    /** The resident took the cancellation request back before the office decided. */
+    public const REQUEST_WITHDRAWN = 'withdrawn';
 
     public function cancellationBlock(Reservation $reservation): ?string
     {
@@ -30,9 +37,6 @@ class ReservationFollowups
         }
         if ($reservation->payment()->exists()) {
             return 'A payment record exists. Contact the office for a separate financial review; cancellation cannot refund or overwrite payments.';
-        }
-        if ($reservation->document()->exists()) {
-            return 'A finalized document exists. Contact the office for a separate document correction review.';
         }
         if ($reservation->arrival()->exists()) {
             return 'Arrival is already recorded. Contact the office for a separate transaction review.';
@@ -59,6 +63,22 @@ class ReservationFollowups
             app(ReservationNotifications::class)->cancellationReview($reservation, $request);
 
             return $request;
+        });
+    }
+
+    /** "I still need this document": the request continues as if the resident had not asked to cancel. */
+    public function withdrawCancellation(User $resident, int $reservationId): void
+    {
+        DB::transaction(function () use ($resident, $reservationId) {
+            app(AccountEligibility::class)->lock($resident, UserRole::Resident);
+            $reservation = Reservation::where('user_id', $resident->id)->lockForUpdate()->findOrFail($reservationId);
+            $request = $reservation->cancellationRequests()->pending()->lockForUpdate()->first();
+            if ($request === null || ! in_array($reservation->status, ReservationStatus::occupyingStatuses(), true)) {
+                $this->reject('There is no cancellation request waiting for the office.');
+            }
+            $request->update(['status' => self::REQUEST_WITHDRAWN, 'open_reservation_id' => null,
+                'decision_message' => 'The resident withdrew this request.', 'reviewed_at' => now('UTC')]);
+            app(ReservationNotifications::class)->cancellationReview($reservation, $request);
         });
     }
 
@@ -96,7 +116,7 @@ class ReservationFollowups
 
     public function attendanceBlock(Reservation $reservation): ?string
     {
-        $end = $reservation->appointment_ends_at;
+        $end = $reservation->visit_ends_at;
         if (! $end || $end->greaterThanOrEqualTo(now('Asia/Manila'))) {
             return 'A preserved appointment must have ended before a missed appointment can be confirmed.';
         }
@@ -138,21 +158,18 @@ class ReservationFollowups
         if (app(GeneratedReservationDocuments::class)->checkedIn($reservation)) {
             return 'Check-in is already recorded.';
         }
-        $end = $reservation->appointment_ends_at;
+        $end = $reservation->visit_ends_at;
         if (! $end) {
             return 'This request has no preserved appointment.';
         }
         if ($end->greaterThanOrEqualTo(now('Asia/Manila'))) {
-            return 'Available after the appointment ends.';
+            return $reservation->hasOtherPickupDay() ? 'The resident will pick it up on '.$reservation->expected_date->format('F j, Y').'.' : 'Available after the appointment ends.';
         }
         if (! $reservation->wasReadyByAppointmentEnd()) {
             return 'It was not ready before the appointment ended.';
         }
         if ($reservation->payment()->exists()) {
             return 'A payment is recorded.';
-        }
-        if ($reservation->document()->exists()) {
-            return 'A finalized certificate exists.';
         }
 
         return null;
@@ -193,9 +210,6 @@ class ReservationFollowups
         if ($reservation->payment()->exists()) {
             return 'A payment is recorded.';
         }
-        if ($reservation->document()->exists()) {
-            return 'A finalized certificate exists.';
-        }
 
         return null;
     }
@@ -222,8 +236,7 @@ class ReservationFollowups
         if ($reservation->status !== ReservationStatus::ReadyForPickup) {
             return 'Available only for a Ready for Pickup request.';
         }
-        if (! $reservation->payment()->exists() && ! $reservation->document()->exists()
-            && ! app(GeneratedReservationDocuments::class)->checkedIn($reservation)) {
+        if (! $reservation->payment()->exists() && ! app(GeneratedReservationDocuments::class)->checkedIn($reservation)) {
             return 'Only for a request that is already paid or checked in. Use Mark as missed or Cancel by office instead.';
         }
 
@@ -231,8 +244,8 @@ class ReservationFollowups
     }
 
     /**
-     * Ends an abandoned request that is paid or checked in. The payment, arrival and any saved certificate stay exactly
-     * as recorded; the Cancelled status frees the slot, denies the QR ticket and blocks printing.
+     * Ends an abandoned request that is paid or checked in. The payment and arrival stay exactly as recorded; the
+     * Cancelled status frees the slot and denies the QR ticket, and a certificate that was not released becomes void.
      */
     public function closeWithoutRelease(User $admin, int $reservationId, string $reason, string $expectedStatus): void
     {
@@ -264,16 +277,34 @@ class ReservationFollowups
                 'reviewed_by' => $actor->id, 'decision_message' => 'No decision was needed because '.$because.'.', 'reviewed_at' => now('UTC')]));
     }
 
+    /**
+     * "Close this day" cancels the booking with the office's reason. ClosedDayBookings locks the request, checks its records
+     * and tells the resident once for all their cancelled bookings.
+     */
+    public function cancelForClosedDay(User $admin, Reservation $reservation, string $reason): void
+    {
+        $this->closePendingCancellation($reservation, $admin, 'the office closed on the day of the appointment');
+        $this->recordCancellation($admin, $reservation, self::OFFICE_CANCELLED, $reason);
+    }
+
     // Shared cancellation step: status, history and the existing "cancelled" notification, inside the caller's locked transaction.
     private function cancel(User $admin, Reservation $reservation, string $notes, string $residentMessage): void
     {
+        $history = $this->recordCancellation($admin, $reservation, $notes, $residentMessage);
+        app(ReservationNotifications::class)->record('cancelled', $reservation, $history);
+    }
+
+    private function recordCancellation(User $admin, Reservation $reservation, string $notes, string $residentMessage): ReservationStatusHistory
+    {
         $previous = $reservation->status;
         $reservation->update(['status' => ReservationStatus::Cancelled]);
-        $history = $reservation->statusHistories()->create([
+        app(CertificatePrints::class)->void($reservation, $admin, $notes === self::MISSED ? 'Missed pickup'
+            : (in_array($notes, [self::OFFICE_CANCELLED, self::CLOSED_WITHOUT_RELEASE], true) ? $notes : 'Cancelled as the resident asked'));
+
+        return $reservation->statusHistories()->create([
             'from_status' => $previous, 'to_status' => ReservationStatus::Cancelled,
             'changed_by' => $admin->id, 'notes' => $notes, 'resident_message' => $residentMessage, 'changed_at' => now('UTC'),
         ]);
-        app(ReservationNotifications::class)->record('cancelled', $reservation, $history);
     }
 
     private function reject(string $message): never

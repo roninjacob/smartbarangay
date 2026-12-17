@@ -1,7 +1,7 @@
 {{-- Resident cancellation of a Pending request: the same route, field and rules as before; the shared confirm
      dialog asks before sending (without JavaScript the form submits directly and the server rules apply). --}}
 @if($reservation->status->canBeCancelledByResident())
-<x-ui.card title="Cancel this request" heading-id="cancellation-heading" id="cancel-request" class="rr-cancel-card">
+<x-ui.card icon="ban" title="Cancel this request" heading-id="cancellation-heading" id="cancel-request" class="rr-cancel-card">
     <p class="app-note">You can cancel while your request is Pending. Cancellation stops processing and keeps your request history.</p>
     <form method="POST" action="{{ route('resident.reservations.cancel', $reservation) }}"
         data-confirm="Cancel this request?" data-confirm-detail="This Pending request will stop processing. Your request and cancellation reason will remain in its history."

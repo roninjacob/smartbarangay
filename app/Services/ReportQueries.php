@@ -3,9 +3,12 @@
 namespace App\Services;
 
 use App\Enums\ReservationStatus;
+use App\Models\AuditLog;
 use App\Models\CheckinLog;
 use App\Models\Reservation;
+use App\Models\ReservationDocument;
 use App\Models\ReservationPayment;
+use App\Models\ReservationStatusHistory;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -30,7 +33,8 @@ class ReportQueries
                 'time' => 'reservations.created_at', 'id' => 'reservations.id'];
         }
         if ($kind === 'collections') {
-            $base = ReservationPayment::where('reservation_payments.paid_at', '>=', $period['from'])->where('reservation_payments.paid_at', '<', $period['until']);
+            // A void payment was recorded by mistake, so it is in neither part.
+            $base = ReservationPayment::valid()->where('reservation_payments.paid_at', '>=', $period['from'])->where('reservation_payments.paid_at', '<', $period['until']);
             $valid = (clone $base)->consistent();
             $invalid = (clone $base)->whereNotIn('reservation_payments.id', ReservationPayment::consistent()->select('id'));
 
@@ -88,6 +92,31 @@ class ReportQueries
         return $counts;
     }
 
+    /**
+     * What happened in the period, whenever the request was submitted. Each figure is counted on the day of the event, so
+     * a request that was missed, reopened and then released adds one to each of the three. One query for all of them.
+     *
+     * @return array<string, int>
+     */
+    public function events(array $period): array
+    {
+        $events = [
+            'printed' => ReservationDocument::printedIn($period),
+            'released' => ReservationStatusHistory::released()->changedIn($period),
+            'payments' => $this->build('collections', $period)['valid'],
+            'day_changed' => AuditLog::pickupDayChangesIn($period),
+            'missed' => ReservationStatusHistory::missed()->changedIn($period),
+            'reopened' => ReservationStatusHistory::reopened()->changedIn($period),
+            'voided' => ReservationDocument::printoutsVoidedIn($period),
+        ];
+        $query = DB::query();
+        foreach ($events as $name => $event) {
+            $query->selectSub($event->selectRaw('COUNT(*)'), $name);
+        }
+
+        return array_map('intval', (array) $query->first());
+    }
+
     public function details(string $kind, Builder|QueryBuilder $query): Builder|QueryBuilder
     {
         if ($kind === 'reservations') {
@@ -105,7 +134,8 @@ class ReportQueries
         return (clone $query)->leftJoin('users as actor', 'actor.id', '=', 'event.'.$actor)
             ->select('event.id', 'event.reservation_id', 'event.'.$time.' as occurred_at',
                 // The name saved with the request, like every other place that shows it.
-                DB::raw('COALESCE('.Reservation::snapshotResidentNameSql('r').', resident.name) AS resident_name'), 's.name as service_name', 'actor.name as actor_name');
+                DB::raw('COALESCE('.Reservation::snapshotResidentNameSql('r').', resident.name) AS resident_name'), 's.name as service_name', 'actor.name as actor_name')
+            ->when($kind === 'documents', fn (QueryBuilder $documents) => $documents->addSelect('event.voided_at'));
     }
 
     public function sumExpression(): string

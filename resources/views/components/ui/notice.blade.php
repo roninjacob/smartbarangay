@@ -3,7 +3,7 @@
      the icon tile, never by colour alone. --}}
 @props(['severity' => 'info', 'icon' => 'status', 'title', 'count' => null, 'reason' => null, 'href' => null, 'action' => null, 'headingLevel' => 3])
 @php($severityLabel = ['urgent' => 'Urgent', 'action' => 'Action needed', 'info' => 'For your information', 'success' => 'Done'][$severity] ?? 'Notice')
-<article {{ $attributes->class(['sb-notice', 'is-'.$severity]) }} data-notice="{{ $severity }}">
+<article {{ $attributes->class(['sb-notice', 'u-spot', 'is-'.$severity]) }} data-notice="{{ $severity }}">
     <div class="sb-notice-top">
         <span class="sb-notice-icon" aria-hidden="true"><x-app-icon :name="$icon"/></span>
         @if($count !== null)<span class="sb-notice-count">{{ number_format($count) }}</span>@endif

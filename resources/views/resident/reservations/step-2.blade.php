@@ -21,7 +21,7 @@
     <div class="rv-upload-rules" aria-label="Upload rules"><span class="rv-badge is-muted"><x-app-icon name="upload"/>Upload files on the confirmation step</span><span class="rv-badge is-muted">PDF, JPG/JPEG or PNG</span><span class="rv-badge is-muted">Up to 5 MB per file</span></div>
 </div>
 
-<form method="POST" action="{{ route('resident.reservations.requirements.review') }}" data-unsaved-document-form>
+<form method="POST" action="{{ route('resident.reservations.requirements.review') }}" autocomplete="off" data-unsaved="Document details">
     @csrf
     <input type="hidden" name="requirement_signature" value="{{ $requirementSignature }}">
     @include('resident.reservations.document-form')

@@ -52,11 +52,10 @@
     --ds-disabled-border: var(--ds-border);
 
     /* Wordmark signature: "Smart" in primary blue, "Barangay" in gold (3:1 or more for the large bold wordmark).
-       Light: a deep gold derived from the logo gold (#A8740C, 4.06:1 on white). On the blue brand panel of the
-       sign-in pages the bright logo gold is used in both themes. */
+       Light: a deep gold derived from the logo gold (#A8740C, 4.06:1 on white). On dark, the
+       bright logo gold. */
     --ds-brand-blue-text: #1E4E8C;
     --ds-brand-gold-text: #A8740C;
-    --ds-brand-gold-on-brand: #F4CD6B;
 
     /* Sidebar (--side-*) */
     --ds-side-bg: #FFFFFF;
@@ -102,9 +101,28 @@
     --ds-radius-lg: 22px;
     --ds-radius-input: 14px;
     --ds-radius-pill: 999px;
-    --ds-shadow: 0 1px 2px rgb(20 33 61 / 4%), 0 10px 30px rgb(20 33 61 / 6%);
-    --ds-shadow-lift: 0 2px 6px rgb(20 33 61 / 6%), 0 20px 44px rgb(30 78 140 / 14%);
+    --ds-shine: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgb(255 255 255 / 55%);
+    --ds-shadow: var(--ds-shine), 0 1px 2px rgb(20 33 61 / 4%), 0 10px 30px rgb(20 33 61 / 7%);
+    --ds-shadow-lift: var(--ds-shine), 0 2px 6px rgb(20 33 61 / 6%), 0 20px 44px rgb(30 78 140 / 15%);
     --ds-shadow-frame: 0 30px 60px -30px rgb(0 0 0 / 30%);
+
+    /* Glossy surfaces (surfaces.css): --ds-gloss is a pearl finish over a whole card, lit from the top left with warm
+       gold at the far corner. Every layer fades out softly, so no line ever cuts across a card; --ds-gloss-tile is the quieter one for small boxes inside a card. --ds-sheen is the moving glint. */
+    --ds-gloss:
+        radial-gradient(90% 130% at 0% 0%, #FFFFFF 0%, rgb(255 255 255 / 0%) 62%),
+        radial-gradient(75% 120% at 100% 100%, rgb(250 228 176 / 46%) 0%, rgb(250 226 165 / 0%) 70%),
+        linear-gradient(120deg, #FFFFFF 0%, #FDFCF9 45%, #FFFFFF 62%, #FEFAF0 100%);
+    --ds-gloss-tile: linear-gradient(165deg, #FFFFFF 0%, #FFFFFF 45%, #FAF8F2 100%);
+    --ds-sheen: rgb(255 255 255 / 85%);
+    /* Small still stars; the few that twinkle are drawn in the scene. */
+    --ds-stars:
+        radial-gradient(1.2px 1.2px at 20px 30px, rgb(255 255 255 / 75%), transparent), radial-gradient(1px 1px at 90px 64px, rgb(255 255 255 / 50%), transparent),
+        radial-gradient(1.4px 1.4px at 150px 22px, rgb(255 236 190 / 70%), transparent), radial-gradient(1px 1px at 205px 96px, rgb(255 255 255 / 45%), transparent);
+
+    /* Spotlight: the light that follows the mouse (spotlight.css), gold in the middle, blue around it. */
+    --ds-cloud: #FFFFFF;
+    --ds-spot-core: #FFC23D; --ds-spot-edge: #3E7FCB;
+    --ds-spot-core-strength: 24%;
 
     /* Spacing (8px base: 4 8 12 16 24 32 48) */
     --ds-space-1: 4px; --ds-space-2: 8px; --ds-space-3: 12px; --ds-space-4: 16px; --ds-space-5: 20px;
@@ -168,10 +186,21 @@
     --bs-link-hover-color: var(--ds-primary-strong);
     --bs-border-color: var(--ds-border);
     --bs-secondary-color: var(--ds-muted);
+    --bs-secondary-rgb: 86, 100, 121;
     --bs-tertiary-bg: var(--ds-soft);
 }
 
+/* The night sky behind a page banner or the sign-in words (.scene-sky, App\Support\DayPart) uses the dark palette in
+   the light theme too, so everything written on it stays readable. */
+[data-daypart="night"] .scene-sky,
 :root[data-bs-theme="dark"] {
+    --ds-shine: inset 0 1px 0 rgb(255 255 255 / 10%);
+    --ds-gloss:
+        radial-gradient(100% 140% at 0% 0%, rgb(62 104 172 / 26%) 0%, rgb(62 104 172 / 0%) 68%),
+        radial-gradient(70% 120% at 100% 100%, rgb(232 192 104 / 7%) 0%, rgb(232 192 104 / 0%) 72%),
+        linear-gradient(180deg, #152139 0%, #111B2F 100%);
+    --ds-gloss-tile: linear-gradient(180deg, #192640 0%, #131E34 100%);
+    --ds-sheen: rgb(170 205 255 / 16%);
     --ds-page: #0B1322;
     --ds-surface: #121C30;
     --ds-soft: #0F182A;
@@ -183,6 +212,7 @@
     --ds-ink: #EEF3FA;
     --ds-text: #C9D4E3;
     --ds-muted: #A1AFC4;
+    --bs-secondary-rgb: 161, 175, 196;
 
     --ds-primary: #9CC0F2;
     --ds-primary-strong: #C2D8F7;
@@ -198,6 +228,9 @@
     --ds-danger-solid: #C8372B;
     --ds-danger-text: #FFB0A8;
     --ds-on-danger: #FFFFFF;
+    --ds-cloud: #24395C;
+    --ds-spot-core: #E8C068; --ds-spot-edge: #5B93E0;
+    --ds-spot-core-strength: 17%;
     --ds-focus: #9CC0F2;
 
     --ds-brand-blue-text: #8DB8F2;

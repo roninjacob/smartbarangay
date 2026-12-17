@@ -2,8 +2,9 @@
 @section('dashboard')
 {{-- Screen 1 of docs/design/direction-d.html: greeting banner with the drawn illustration, attention items,
      four stats, today's appointments by session, quick actions. Data: AdminDashboardPresenter. --}}
-<section class="dash-banner" aria-labelledby="welcome-heading" data-reveal>
+<section class="dash-banner scene-sky" aria-labelledby="welcome-heading" data-ambient data-reveal>
     <div class="dash-banner-copy">
+        <p class="rp-eyebrow"><x-app-icon name="dashboard"/>Daily work</p>
         <h2 id="welcome-heading">{{ $home->greeting() }}</h2>
         <p><time datetime="{{ $home->date()->toDateString() }}">{{ $home->date()->format('l, F j, Y') }}</time> · Philippine time · <span data-office-line>{{ $home->officeLine() }}</span></p>
         <div class="dash-banner-actions">
@@ -18,23 +19,23 @@
 
 <section class="ui-stats" aria-label="This month at a glance" data-reveal-group>
     @foreach($home->stats() as $stat)
-        <x-ui.stat :label="$stat['label']" :value="$stat['value']" :formatted="$stat['formatted']" :icon="$stat['icon']" :note="$stat['note']" :prefix="$stat['prefix']" :decimals="$stat['decimals']" data-reveal data-dashboard-stat/>
+        <x-ui.stat :label="$stat['label']" :value="$stat['value']" :formatted="$stat['formatted']" :icon="$stat['icon']" :note="$stat['note']" :prefix="$stat['prefix']" :decimals="$stat['decimals']" :href="$stat['href']" :class="'tone-'.$stat['tone']" data-reveal data-dashboard-stat/>
     @endforeach
 </section>
 <p class="dash-collections" data-reveal>{{ $home->collectionsToday() }}</p>
 @if($home->integrityIssues() > 0)<p class="alert alert-danger" role="alert">Payment integrity issues detected ({{ $home->integrityIssues() }}). Collections exclude inconsistent payment records. Review Reservation Details.</p>@endif
 
-<div class="u-grid-2">
-    <x-ui.card title="Today's appointments" :subtitle="$home->appointmentSummary()" data-reveal>
+<div class="u-grid-2 dash-grid">
+    <x-ui.card class="dash-day" icon="calendar" title="Today's appointments" :subtitle="$home->appointmentSummary()" data-reveal>
         <x-slot:actions><a class="btn btn-ghost" href="{{ route('admin.schedules.calendar') }}">Open calendar<x-app-icon name="arrow"/></a></x-slot:actions>
         @forelse($home->appointmentGroups() as $group)
             <section class="dash-session" aria-labelledby="dash-session-{{ $loop->index }}" data-appointment-group>
                 <header class="dash-session-head">
-                    <h3 id="dash-session-{{ $loop->index }}">{{ $group['title'] }} · {{ $group['range'] }}</h3>
+                    <h3 id="dash-session-{{ $loop->index }}">{{ $group['title'] }}</h3>
                     @if($group['booked'])<span>{{ $group['booked'] }}</span>@endif
                 </header>
                 @if($group['rows'] === [])
-                    <p class="dash-appt-empty">No appointments in this session.</p>
+                    <x-ui.nothing>No appointments in this session.</x-ui.nothing>
                 @else
                     <ul class="dash-appts">
                         @foreach($group['rows'] as $row)
@@ -49,15 +50,16 @@
                         @endforeach
                     </ul>
                 @endif
+                @if($group['booked'])<div class="dash-session-foot"><span class="dash-session-fill" aria-hidden="true"><span style="--fill:{{ $group['percent'] }}%"></span></span>{{ $group['left'] }}</div>@endif
             </section>
         @empty
             <x-ui.empty-state title="No appointments today" illustration="calendar"><p>No office sessions or bookings are on today's calendar.</p></x-ui.empty-state>
         @endforelse
     </x-ui.card>
-    <x-ui.card title="Quick actions" data-reveal>
+    <x-ui.card icon="dashboard" title="Quick actions" data-reveal>
         <nav class="dash-quick" aria-label="Quick actions">
             @foreach($home->quickActions() as $action)
-                <a class="u-lift" href="{{ $action['href'] }}"><span class="dash-quick-icon" aria-hidden="true"><x-app-icon :name="$action['icon']"/></span><span class="min-w-0">{{ $action['label'] }}<small>{{ $action['note'] }}</small></span><x-app-icon name="arrow" class="dash-quick-arrow"/></a>
+                <a class="u-lift u-spot" href="{{ $action['href'] }}"><span class="dash-quick-icon" aria-hidden="true"><x-app-icon :name="$action['icon']"/></span><span class="min-w-0">{{ $action['label'] }}<small>{{ $action['note'] }}</small></span><x-app-icon name="arrow" class="dash-quick-arrow"/></a>
             @endforeach
         </nav>
     </x-ui.card>

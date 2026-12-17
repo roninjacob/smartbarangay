@@ -61,6 +61,9 @@ if (root) {
         element('modal-no-photo').hidden = Boolean(photoUrl);
         if (photoUrl) { photo.src = photoUrl.href; photo.alt = `Photo of ${reservation.resident}`; }
         else { photo.removeAttribute('src'); photo.alt = ''; }
+        const warning = element('modal-residency-warning');
+        warning.hidden = ! reservation?.residency_warning;
+        warning.textContent = reservation?.residency_warning ?? '';
         const now = element('modal-resident-now');
         now.hidden = ! reservation?.resident_now;
         now.textContent = reservation?.resident_now ? `Now: ${reservation.resident_now}` : '';

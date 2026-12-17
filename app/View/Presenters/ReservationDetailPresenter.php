@@ -4,10 +4,11 @@ namespace App\View\Presenters;
 
 use App\Enums\PaymentStatus;
 use App\Enums\ReservationStatus;
-use App\Http\Controllers\Admin\ReservationController;
+use App\Enums\ResidencyStatus;
 use App\Models\CheckinLog;
 use App\Models\Reservation;
 use App\Services\GeneratedReservationDocuments;
+use App\Services\ReservationTransitions;
 use App\Support\ServiceFee;
 use Carbon\CarbonInterface;
 
@@ -39,6 +40,7 @@ final class ReservationDetailPresenter
         private readonly ?string $officeCancelBlock,
         private readonly ?string $closeBlock,
         private readonly bool $closedWithoutRelease,
+        private readonly bool $markedMissed = false,
     ) {}
 
     public function status(): ReservationStatus
@@ -55,6 +57,15 @@ final class ReservationDetailPresenter
     public function renamedTo(): ?string
     {
         return $this->reservation->renamed_to;
+    }
+
+    /** The date the resident's residency was rejected, while this request is still open; otherwise null. */
+    public function residencyRejectedOn(): ?string
+    {
+        $resident = $this->reservation->user;
+
+        return $resident->residency_status === ResidencyStatus::Rejected && in_array($this->reservation->status, ReservationStatus::occupyingStatuses(), true)
+            ? ($resident->residency_reviewed_at?->timezone('Asia/Manila')->format('F j, Y') ?? 'an earlier date') : null;
     }
 
     public function residentDeactivated(): bool
@@ -82,9 +93,10 @@ final class ReservationDetailPresenter
     public function currentTask(): string
     {
         return match ($this->status()) {
-            ReservationStatus::Pending => 'Review the submitted requirements, then move this request to Under Review.',
+            ReservationStatus::Pending => $this->reservation->needsCorrection() ? 'Returned to the resident. Wait for their correction, or continue the review yourself.'
+                : 'Review the submitted requirements, then move this request to Under Review.',
             ReservationStatus::UnderReview => 'Check the recorded information and supporting files before approving or rejecting.',
-            ReservationStatus::Approved => 'Mark Ready for Pickup when the resident can collect. The certificate is finalized after check-in.',
+            ReservationStatus::Approved => 'Print the certificate when you want to, then mark Ready for Pickup when the resident can come.',
             ReservationStatus::ReadyForPickup => 'At the hall, follow these steps in order.',
             ReservationStatus::Cancelled => $this->closedWithoutRelease
                 ? 'This request was closed without release. Its QR ticket and certificate cannot be used.'
@@ -120,6 +132,16 @@ final class ReservationDetailPresenter
     public function canReject(): bool
     {
         return in_array(ReservationStatus::Rejected, $this->status()->allowedTransitions(), true);
+    }
+
+    /** Title of the "Reopen request" card. */
+    public function reopenTitle(): string
+    {
+        return match (true) {
+            $this->status() === ReservationStatus::Rejected => 'Rejected by mistake?',
+            $this->markedMissed => 'Did the resident come after all?',
+            default => 'Closed by mistake?',
+        };
     }
 
     public function canMarkMissed(): bool
@@ -166,7 +188,30 @@ final class ReservationDetailPresenter
         return $this->paymentStatus->label();
     }
 
-    /** "Step 2 of 4. Only the next step can be done." */
+    /** @return array{label: string, tone: string, icon: string, note: ?string}|null */
+    public function pickupPlan(): ?array
+    {
+        return in_array($this->status(), [ReservationStatus::Approved, ReservationStatus::ReadyForPickup], true) && $this->checkin === null
+            ? PickupPlanSummary::for($this->reservation) : null;
+    }
+
+    /** The resident is at the counter and the certificate still has to be printed. */
+    public function canPrintAtCounter(): bool
+    {
+        return $this->printsAtCounter() && $this->finalizeBlock === null && ($this->canGenerateCertificate || $this->certificateState['can_print']);
+    }
+
+    public function counterPrintLock(): ?string
+    {
+        return $this->printsAtCounter() ? $this->friendly($this->finalizeBlock) : null;
+    }
+
+    private function printsAtCounter(): bool
+    {
+        return $this->checkin !== null && $this->status() === ReservationStatus::ReadyForPickup && $this->reservation->document?->printed_at === null;
+    }
+
+    /** "Step 2 of 4. You can print before or after check-in." */
     public function pickupProgress(): string
     {
         $steps = $this->pickupSteps();
@@ -174,7 +219,7 @@ final class ReservationDetailPresenter
 
         return $open === false
             ? 'All '.count($steps).' steps are done.'
-            : 'Step '.($open + 1).' of '.count($steps).'. Only the next step can be done.';
+            : 'Step '.($open + 1).' of '.count($steps).'. You can print before or after check-in.';
     }
 
     /**
@@ -192,6 +237,7 @@ final class ReservationDetailPresenter
             if ($step['state'] === 'next' && isset($step['action']['href'])) {
                 $label = match ($i) {
                     1 => 'Record payment '.$this->fee(),
+                    2 => 'Print certificate',
                     3 => 'Mark as Completed',
                     default => $step['action']['label'],
                 };
@@ -228,11 +274,13 @@ final class ReservationDetailPresenter
             default => ['title' => $paymentTitle, 'state' => 'next', 'action' => ['href' => '#payment-heading', 'label' => 'Go to payment']],
         };
 
-        // Print certificate: finalize first when there is no saved certificate yet.
+        // Printing does not wait for the steps before it; only a lock (pay first, payment details, officials) stops it.
         $printBlock = $state['print_block'] ?? null;
         $steps[] = match (true) {
+            $document && $state['available'] && $state['can_print'] && $document->printed_at === null => ['title' => 'Print certificate', 'state' => 'next',
+                'action' => ['href' => '#certificate-heading', 'label' => 'Print now', 'print' => true]],
             $document && $state['available'] && $state['can_print'] => ['title' => 'Print certificate', 'state' => 'done',
-                'note' => 'Finalized '.$this->at($document->generated_at).' by '.($document->generator?->name ?? 'Former Admin').'. You can print it again.',
+                'note' => 'Printed '.$this->at($document->printed_at).' by '.($document->printer?->name ?? 'Former Admin').'. You can print it again.',
                 'action' => ['href' => route('admin.reservations.document.print', $reservation), 'label' => 'Print Certificate']],
             $document && ! $state['available'] => ['title' => 'Print certificate', 'state' => 'locked', 'action' => ['label' => 'Print certificate'], 'reason' => $state['message']],
             (bool) $document => ['title' => 'Print certificate', 'state' => 'locked', 'action' => ['label' => 'Print certificate'], 'reason' => $this->friendly($printBlock)],
@@ -240,7 +288,7 @@ final class ReservationDetailPresenter
                 'link' => GeneratedReservationDocuments::needsOfficials($this->finalizeBlock)
                     ? ['href' => route('admin.settings.edit').'#barangay-officials', 'label' => 'Open Barangay officials'] : null],
             $this->canGenerateCertificate => ['title' => 'Print certificate', 'state' => 'next',
-                'action' => ['href' => route('admin.reservations.document-preview.show', $reservation), 'label' => 'Preview & Finalize Certificate']],
+                'action' => ['href' => '#certificate-heading', 'label' => 'Print now', 'print' => true]],
             default => ['title' => 'Print certificate', 'state' => 'locked', 'action' => ['label' => 'Print certificate'],
                 'reason' => 'A certificate cannot be generated for this request. See the Certificate section.'],
         };
@@ -263,10 +311,43 @@ final class ReservationDetailPresenter
         return $steps;
     }
 
+    /** @param  array<string, mixed>  $activity  One entry of ReservationActivityTimeline. */
+    public function activityIcon(array $activity): string
+    {
+        return $activity['to_status']?->icon() ?? match ($activity['type']) {
+            'submitted' => 'document',
+            'qr_issued' => 'qr',
+            'document_finalized' => 'document',
+            'document_printed' => 'print',
+            'document_voided' => 'ban',
+            'pickup_day' => 'calendar',
+            'checked_in' => 'pin',
+            'payment_recorded' => 'cash',
+            'payment_voided' => 'ban',
+            'details_corrected', 'request_edited' => 'edit',
+            default => 'history',
+        };
+    }
+
+    /**
+     * The status whose colour the entry takes.
+     *
+     * @param  array<string, mixed>  $activity
+     */
+    public function activityTone(array $activity): string
+    {
+        return ($activity['to_status'] ?? match ($activity['type']) {
+            'submitted' => ReservationStatus::Pending,
+            'payment_recorded' => ReservationStatus::Completed,
+            'checked_in' => ReservationStatus::ReadyForPickup,
+            default => ReservationStatus::Approved,
+        })->value;
+    }
+
     private function friendly(?string $reason): ?string
     {
         return match ($reason) {
-            GeneratedReservationDocuments::CHECKIN_REQUIRED, ReservationController::COMPLETION_CHECKIN_REQUIRED => 'Check in the resident first.',
+            ReservationTransitions::CHECKIN_REQUIRED => 'Check in the resident first.',
             'Payment must be recorded before this paid reservation can be completed.' => 'Record the payment first.',
             default => $reason,
         };

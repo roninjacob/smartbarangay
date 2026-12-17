@@ -3,12 +3,19 @@
 namespace App\Http\Controllers\Resident;
 
 use App\Enums\ReservationStatus;
+use App\Enums\ResidencyStatus;
+use App\Enums\UserRole;
+use App\Http\Controllers\Concerns\ShowsMessages;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Resident\FilterReservationsRequest;
 use App\Models\Reservation;
+use App\Services\NotificationStore;
+use App\Services\PickupPlans;
 use App\Services\ReservationFollowups;
 use App\Services\ReservationPayments;
+use App\Services\ResidentCorrections;
 use App\Services\ScheduleChangeNotices;
+use App\View\Presenters\PickupPlanPresenter;
 use App\View\Presenters\ResidentRequestListPresenter;
 use App\View\Presenters\ResidentRequestPresenter;
 use Illuminate\Http\Request;
@@ -17,12 +24,14 @@ use Illuminate\View\View;
 /** My Requests (06D): one list and one details page for every request of the signed-in Resident. */
 class ReservationViewController extends Controller
 {
+    use ShowsMessages;
+
     public function index(FilterReservationsRequest $request): View
     {
         $filters = $request->validated();
         $view = $filters['view'] ?? '';
         $search = trim($filters['search'] ?? '');
-        $reservations = $request->user()->reservations()->with(['service', 'schedule'])
+        $reservations = $request->user()->reservations()->with(['service', 'schedule', 'messageThread' => fn ($thread) => $thread->withUnreadCount(UserRole::Resident)])
             ->inResidentView($view)
             ->withStatus($filters['status'] ?? null)
             ->searchServiceOrNumber($search)
@@ -34,29 +43,43 @@ class ReservationViewController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $reservation): View
+    public function show(Request $request, string $reservation, NotificationStore $notices, PickupPlans $plans, ResidentCorrections $corrections): View
     {
         // Scope the lookup before loading related information. Foreign and missing IDs both return 404.
         $ownedReservation = $request->user()->reservations()->whereKey($reservation)->firstOrFail();
-        $ownedReservation->load(['service.serviceRequirements', 'schedule', 'attachments.requirementSnapshot', 'requirementSnapshots', 'documentAnswers', 'document.generator', 'payment', 'qrTicket']);
+        $ownedReservation->load(['service.serviceRequirements', 'schedule', 'attachments.requirementSnapshot', 'replacedAttachments.requirementSnapshot', 'requirementSnapshots', 'documentAnswers', 'document.generator', 'payment', 'qrTicket', 'arrival', 'user']);
         $histories = $ownedReservation->residentVisibleHistories($request->user())->paginate(10);
+        // This page shows everything these notices say, so they do not open again as a pop-up.
+        $notices->acknowledge($request->user()->noticesAbout($ownedReservation->id));
         $paymentStatus = app(ReservationPayments::class)->status($ownedReservation);
 
         return view('resident.reservations.show', [
             ...$this->shellData('Request #'.$ownedReservation->id), 'reservation' => $ownedReservation,
             'scheduleNotice' => app(ScheduleChangeNotices::class)->notice($ownedReservation),
+            'residencyRejectedOn' => $request->user()->residency_status === ResidencyStatus::Rejected && in_array($ownedReservation->status, ReservationStatus::occupyingStatuses(), true)
+                ? $request->user()->residency_reviewed_at : null,
+            'conversation' => $this->conversation($request->user(), $request->user(), $ownedReservation),
             'residentMessage' => $this->officeMessage($ownedReservation),
+            'canEdit' => $corrections->editBlock($ownedReservation) === null,
             'paymentStatus' => $paymentStatus, 'histories' => $histories,
-            'details' => new ResidentRequestPresenter($ownedReservation, $histories, $paymentStatus,
-                $ownedReservation->becameReadyAfterAppointment()),
+            'details' => new ResidentRequestPresenter($ownedReservation, $histories, $paymentStatus),
+            'plan' => $this->pickupPlan($request, $ownedReservation, $plans),
         ]);
     }
 
-    /** Office message for Rejected, and for Cancelled only when the office cancelled or closed it. */
+    private function pickupPlan(Request $request, Reservation $reservation, PickupPlans $plans): PickupPlanPresenter
+    {
+        $canChooseDay = $plans->canChooseDay($reservation);
+
+        return new PickupPlanPresenter($reservation, $plans->canAnswer($reservation), $canChooseDay,
+            $canChooseDay ? $plans->days($reservation) : [], $plans->answersUntil($reservation), $request->string('coming')->value() ?: null);
+    }
+
+    /** Office message for a returned or rejected request, and for Cancelled only when the office cancelled or closed it. */
     private function officeMessage(Reservation $reservation): ?string
     {
         if (! in_array($reservation->status, [ReservationStatus::Rejected, ReservationStatus::Cancelled], true)) {
-            return null;
+            return $reservation->correctionMessage();
         }
         $latest = $reservation->latestHistoryTo($reservation->status, ['notes', 'resident_message']);
         if ($reservation->status === ReservationStatus::Cancelled && ! in_array($latest?->notes, [ReservationFollowups::OFFICE_CANCELLED, ReservationFollowups::CLOSED_WITHOUT_RELEASE], true)) {

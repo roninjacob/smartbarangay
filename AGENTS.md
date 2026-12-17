@@ -153,16 +153,29 @@ ready-made admin dashboards or extra auth frameworks.
   no personal data. QR is used only on Ready for Pickup -> Completed.
   Scanning, verification, preview and printing do not consume it.
 - Check-in is a separate, explicit Admin action and does not complete a request.
+- A resident may change the answers and files of their own Pending request. The
+  office may return an Under Review request to Pending with a message; there is
+  no separate status for it and the slot is kept.
+- Reopening is for mistakes of the office only, within 30 days and with a reason
+  (`ReopenRequests`). What the resident cancelled stays cancelled, and Approved,
+  Ready for Pickup, Completed and check-in are never undone.
 - Payments are manual and on-site. Reservations keep their fee snapshot; never
   recalculate history from the current service fee. Paid services require a
   recorded payment before Completed.
 - Documents: resident attachments, the blank service master PDF, the
   personalized preview and the generated final PDF are separate things.
   Historical reservations keep their historical source and snapshots.
-  Generated certificates are never silently regenerated or overwritten.
+  Generated certificates are never silently regenerated or overwritten. A wrong
+  or damaged one is replaced only by "Correct details" or "Reprint without
+  changes" (`CertificateCorrections`): reason required, old and new values
+  logged, the old certificate marked void and kept, one valid certificate at a
+  time, no new fee, up to 30 days after release.
 - Notifications reflect events; they never change status, payment, check-in or QR use.
-- Do not invent policies for `date_issued`, certificate correction or
-  regeneration, waivers, refunds or partial payments.
+- A payment recorded by mistake may be voided by an active verified Admin with
+  their own password and a reason, until the document is released. The record is
+  kept, it is in no total, and the correct payment can then be recorded. This is
+  not a refund.
+- Do not invent policies for waivers, refunds, partial payments or typed amounts.
 
 ## 8. Security rules
 

@@ -43,7 +43,7 @@
     @else
         <ul class="sv-grid list-unstyled" aria-label="Services">
             @foreach($cards as ['service' => $service, 'setup' => $setup])
-                <li class="sv-card" data-service-card>
+                <li class="sv-card u-spot" data-service-card>
                     <header class="sv-card-head">
                         <span class="sv-card-icon" aria-hidden="true"><x-app-icon name="document"/></span>
                         <div class="min-w-0">

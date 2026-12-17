@@ -1,6 +1,6 @@
 @props(['groups', 'roleLabel'])
 {{-- Sidebar navigation built from config/navigation.php. An item may carry 'active' (route patterns that mark it
-     current) or 'children' (a disclosure submenu). --}}
+     current), 'children' (a disclosure submenu) or 'live' (its number updates every 30 seconds). --}}
 <nav class="app-navigation" aria-label="{{ $roleLabel }} navigation">
     @foreach($groups as $heading => $items)
         <div class="app-nav-group">
@@ -24,7 +24,7 @@
                             </details>
                         @else
                             @php($current = request()->routeIs($item['active'] ?? $item['route']))
-                            <a href="{{ route($item['route']) }}" @class(['app-nav-link', 'is-current' => $current]) @if($current) aria-current="page" @endif data-app-nav-link>
+                            <a href="{{ route($item['route']) }}" @class(['app-nav-link', 'is-current' => $current]) @if($current) aria-current="page" @endif data-app-nav-link @isset($item['live']) data-nav-live="{{ $item['live'] }}" @endisset>
                                 <span class="app-nav-icon" aria-hidden="true"><x-app-icon :name="$item['icon']"/></span><span class="app-nav-label">{{ $item['label'] }}</span>
                                 @if($badge = ($navBadges ?? [])[$item['route']] ?? null)<span class="app-nav-badge" data-nav-badge><span aria-hidden="true">{{ $badge['count'] > 99 ? '99+' : $badge['count'] }}</span><span class="visually-hidden">, {{ $badge['label'] }}</span></span>@endif
                             </a>

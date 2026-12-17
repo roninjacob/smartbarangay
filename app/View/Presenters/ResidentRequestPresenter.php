@@ -6,6 +6,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\ReservationStatus;
 use App\Models\Reservation;
 use App\Models\ReservationStatusHistory;
+use App\Support\PickupWording;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
@@ -18,7 +19,7 @@ final class ResidentRequestPresenter
     private const TODO_HINTS = [
         'under_review' => 'The office checks your request and files.',
         'approved' => 'You get a QR ticket.',
-        'ready_for_pickup' => 'Go to the barangay hall to pay and pick up.',
+        'ready_for_pickup' => 'Come with your QR ticket and a valid ID.',
         'completed' => 'Your document is released.',
     ];
 
@@ -26,7 +27,6 @@ final class ResidentRequestPresenter
         private readonly Reservation $reservation,
         private readonly LengthAwarePaginator $histories,
         private readonly PaymentStatus $paymentStatus,
-        private readonly bool $readyLate = false,
     ) {}
 
     public function status(): ReservationStatus
@@ -34,20 +34,27 @@ final class ResidentRequestPresenter
         return $this->reservation->status;
     }
 
-    /** "What this means". A document that became ready after the appointment is never described as a possible missed one. */
+    /** "What this means". For a ready document it also says when to come. */
     public function meaning(): string
     {
-        return $this->readyLate ? ResidentRequestCopy::READY_AFTER_APPOINTMENT : $this->reservation->status->residentMessage();
+        return ResidentRequestCopy::meaning($this->reservation);
+    }
+
+    /** The office asked this resident to pay before it prints. Said only while a payment is still to be made. */
+    public function payFirstNote(): ?string
+    {
+        return $this->paymentStatus === PaymentStatus::Unpaid && $this->reservation->user->pay_first_before_printing
+            && in_array($this->reservation->status, ReservationStatus::occupyingStatuses(), true) ? PickupWording::PAY_FIRST : null;
     }
 
     public function nextStep(): string
     {
-        return ResidentRequestCopy::nextStep($this->reservation->status);
+        return ResidentRequestCopy::nextStepFor($this->reservation);
     }
 
     /**
      * The single main action of the header, only where the resident may do it today:
-     * open the QR ticket, cancel a Pending request, or start again after a closed one.
+     * open the QR ticket, cancel a Pending request, book a cancelled one again, or start over after a rejected one.
      */
     public function nextAction(): ?array
     {
@@ -56,10 +63,16 @@ final class ResidentRequestPresenter
             return ['label' => $status === ReservationStatus::Completed ? 'View historical QR ticket' : 'Show QR ticket', 'icon' => 'qr',
                 'href' => route('resident.qr-tickets.show', $this->reservation->qrTicket), 'tone' => 'primary'];
         }
+        if ($this->reservation->needsCorrection()) {
+            return ['label' => 'Correct my request', 'icon' => 'edit', 'href' => route('resident.reservations.edit', $this->reservation), 'tone' => 'primary'];
+        }
         if ($status->canBeCancelledByResident()) {
             return ['label' => 'Cancel request', 'icon' => 'x-circle', 'href' => '#cancel-request', 'tone' => 'danger'];
         }
-        if (in_array($status, [ReservationStatus::Rejected, ReservationStatus::Cancelled], true)) {
+        if ($status === ReservationStatus::Cancelled) {
+            return ['label' => 'Book again', 'icon' => 'refresh', 'href' => route('resident.reservations.book-again', $this->reservation), 'tone' => 'primary'];
+        }
+        if ($status === ReservationStatus::Rejected) {
             return ['label' => 'Start a new request', 'icon' => 'plus', 'href' => route('resident.reservations.create'), 'tone' => 'secondary'];
         }
 
@@ -119,7 +132,7 @@ final class ResidentRequestPresenter
                 'time' => $this->reservation->created_at, 'messages' => [], 'hint' => null];
         }
         foreach ($this->histories as $history) {
-            $rows[] = ['state' => 'done', 'title' => $history->to_status->label(), 'status' => $history->to_status, 'from' => $history->from_status,
+            $rows[] = ['state' => 'done', 'title' => $this->changeTitle($history), 'status' => $history->to_status, 'from' => $history->from_status,
                 'time' => $history->changed_at, 'hint' => null, 'messages' => array_values(array_filter([
                     $history->resident_message ? $this->messageLabel($history).$history->resident_message : null,
                     $history->cancellation_reason ? 'Your cancellation reason: '.$history->cancellation_reason : null,
@@ -142,13 +155,22 @@ final class ResidentRequestPresenter
         return $rows;
     }
 
+    private function changeTitle(ReservationStatusHistory $history): string
+    {
+        return match (true) {
+            in_array($history->from_status, [ReservationStatus::Cancelled, ReservationStatus::Rejected], true) => 'Reopened — '.$history->to_status->label(),
+            $history->from_status === ReservationStatus::UnderReview && $history->to_status === ReservationStatus::Pending => 'Returned for correction',
+            default => $history->to_status->label(),
+        };
+    }
+
     /**
-     * "Message from the office" is kept for rejections and office cancellations, as on the request page before;
+     * "Message from the office" is kept for rejections, returned requests and office cancellations, as on the request page before;
      * other office notes (missed appointment, a decided cancellation request) read as a plain note.
      */
     private function messageLabel(ReservationStatusHistory $history): string
     {
-        $official = $history->to_status === ReservationStatus::Rejected || (bool) $history->office_cancelled;
+        $official = in_array($history->to_status, [ReservationStatus::Rejected, ReservationStatus::Pending], true) || (bool) $history->office_cancelled;
 
         return $official ? 'Message from the office: ' : 'Note from the office: ';
     }

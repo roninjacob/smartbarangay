@@ -24,15 +24,22 @@ class ActivityEntryPresenter
     /** Values that only identify a stored revision; they mean nothing to a reader. */
     private const HIDDEN_FIELDS = ['revision', 'source_revision', 'source_content_hash', 'residency_revision'];
 
+    /** What a change caused, not what was changed. */
+    private const EFFECT_FIELDS = ['residents_notified', 'bookings_cancelled', 'cancelled_requests', 'kept_requests'];
+
     private const FIELD_LABELS = ['name' => 'Name', 'description' => 'Description', 'fee_amount' => 'Fee', 'is_active' => 'Active',
         'date' => 'Date', 'start_time' => 'Starts', 'end_time' => 'Ends', 'capacity' => 'Capacity', 'service_id' => 'Service number',
         'is_required' => 'Required', 'mime_type' => 'File type', 'file_size' => 'File size (bytes)', 'version' => 'Version',
         'sort_order' => 'Order', 'type' => 'Type', 'start_date' => 'From', 'end_date' => 'To', 'weekdays' => 'Weekdays',
-        'reason' => 'Reason', 'weekday' => 'Weekday', 'session' => 'Session', 'key' => 'Setting', 'value' => 'Value',
+        'reason' => 'Reason', 'weekday' => 'Weekday', 'session' => 'Session', 'booking_closes' => 'Booking for today closes', 'key' => 'Setting', 'value' => 'Value',
         'residency_status' => 'Residency', 'fields' => 'Layout fields', 'identifier' => 'Email typed', 'remembered' => 'Remembered device',
         'report' => 'Report', 'rows' => 'Rows', 'filters' => 'Filters', 'reservation' => 'Request',
-        'created' => 'Sessions created', 'updated' => 'Sessions updated', 'deactivated' => 'Sessions turned off', 'skipped' => 'Sessions skipped', 'turned_off' => 'Booked sessions turned off', 'residents_notified' => 'Residents notified',
-        'removed' => 'Accounts removed', 'kept' => 'Accounts kept', 'sessions_ended' => 'Signed out everywhere'];
+        'created' => 'Sessions created', 'updated' => 'Sessions updated', 'deactivated' => 'Sessions turned off', 'skipped' => 'Sessions skipped', 'turned_off' => 'Sessions turned off', 'residents_notified' => 'Residents notified',
+        'bookings_cancelled' => 'Bookings cancelled', 'cancelled_requests' => 'Cancelled requests', 'kept_requests' => 'Requests left for the office',
+        'removed' => 'Accounts removed', 'kept' => 'Accounts kept', 'sessions_ended' => 'Signed out everywhere',
+        'pickup_day' => 'Pickup day', 'pay_first' => 'Pay first before printing', 'note' => 'Note', 'again' => 'Printed before',
+        'files' => 'Replaced files', 'amount' => 'Amount',
+        'office_hours' => 'Office hours', 'locked_days' => 'Booked days that kept their times', 'old_times' => 'Booked sessions that kept their times'];
 
     public static function make(object $row): array
     {
@@ -142,8 +149,9 @@ class ActivityEntryPresenter
             $label = ActivityEvents::SETTING_KINDS[$kind].($name !== null ? ': '.$this->text($name) : '');
             $url = str_starts_with($event, 'deleted_') || $row->target_id === null ? null : match ($kind) {
                 'service' => route('admin.services.edit', (int) $row->target_id),
-                'schedule' => route('admin.schedules.edit', (int) $row->target_id),
+                'schedule' => $this->calendarDay($values['date'] ?? null),
                 'sitio' => route('admin.sitios.index'),
+                'same_day_booking' => route('admin.schedules.calendar').'#same-day-booking',
                 'office_hour', 'schedule_closure', 'schedule_open_day' => route('admin.schedules.calendar'),
                 default => null,
             };
@@ -155,6 +163,19 @@ class ActivityEntryPresenter
         }
 
         return null;
+    }
+
+    /** "December 22, 2026" from a Y-m-d value. */
+    private function day(mixed $date): string
+    {
+        return is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? CarbonImmutable::parse($date)->format('F j, Y') : 'another day';
+    }
+
+    /** The schedules calendar on the session's day, or the calendar itself when the entry has no usable date. */
+    private function calendarDay(mixed $date): string
+    {
+        return is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
+            ? route('admin.schedules.calendar', ['month' => substr($date, 0, 7), 'date' => $date]).'#day-panel' : route('admin.schedules.calendar');
     }
 
     private function summary(object $row, string $event, array $old, array $new): string
@@ -179,6 +200,16 @@ class ActivityEntryPresenter
             ActivityEvents::EMAIL_VERIFIED => $actor.' verified their email address.',
             ActivityEvents::CSV_EXPORTED => 'Downloaded the '.(self::REPORTS[$new['report'] ?? ''] ?? 'report').' CSV ('.number_format((int) ($new['rows'] ?? 0)).' '.((int) ($new['rows'] ?? 0) === 1 ? 'row' : 'rows').').',
             ActivityEvents::CERTIFICATE_DOWNLOADED => 'Downloaded the final certificate PDF for '.$request.'.',
+            ActivityEvents::CERTIFICATE_PRINTED => (($new['again'] ?? false) ? 'Opened the certificate again for printing: ' : 'Printed the certificate for ').$request.'.',
+            ActivityEvents::CERTIFICATE_VOIDED => 'The certificate for '.$request.' is void'.(isset($new['reason']) ? ': '.lcfirst($this->text($new['reason'])).'.' : '.'),
+            ActivityEvents::DETAILS_CORRECTED => 'The office corrected '.$this->profileFields($old, $new).' in '.$request.'.',
+            ActivityEvents::CERTIFICATE_REPLACED => 'A new copy of the certificate was made for '.$request.', with the same details.',
+            ActivityEvents::REQUEST_EDITED => ($row->subject_name ?? 'The resident').' changed '.$request.': '.$this->editedParts($old, $new).'.',
+            ActivityEvents::PAYMENT_VOIDED => 'The payment of '.ServiceFee::format($this->text($old['amount'] ?? '') ?: null).' for '.$request.' was recorded by mistake and is void. It is in no total.',
+            ActivityEvents::PICKUP_DAY_CHANGED => ($row->actor_role ?? null) === 'admin' ? 'The office set the pickup day of '.$request.' to '.$this->day($new['pickup_day'] ?? null).' (before: '.$this->day($old['pickup_day'] ?? null).').'
+                : ($row->subject_name ?? 'The resident').' will pick up '.$request.' on '.$this->day($new['pickup_day'] ?? null).' (changed from '.$this->day($old['pickup_day'] ?? null).').',
+            ActivityEvents::PAY_FIRST_CHANGED => 'Pay first before printing was turned '.(($new['pay_first'] ?? false) ? 'on' : 'off').' for '.($row->subject_name ?? 'a resident').'.',
+            ActivityEvents::REQUEST_REOPENED => $request.' was reopened. It is '.$this->reservationStatus($row->to_status, 'open').' again.',
             ActivityEvents::CERTIFICATE_GENERATED => 'Generated the final certificate for '.$request.'.',
             ActivityEvents::REQUEST_SUBMITTED => ($row->subject_name ?? 'A resident').' submitted '.($row->service_name ? 'a '.$row->service_name.' request' : 'a request').'.',
             ActivityEvents::STATUS_CHANGED => $request.': '.$this->reservationStatus($row->from_status, 'New').' → '.$this->reservationStatus($row->to_status, 'Unknown').'.',
@@ -187,18 +218,46 @@ class ActivityEntryPresenter
             ActivityEvents::PAYMENT_RECORDED => 'On-site payment of '.ServiceFee::format($row->amount === null ? null : (string) $row->amount).' recorded for '.$request.'.',
             ActivityEvents::RESIDENCY_REVIEWED => 'Residency of '.($row->subject_name ?? 'a resident').': '.$this->residencyStatus($row->from_status).' → '.$this->residencyStatus($row->to_status).'.',
             ActivityEvents::RESIDENCY_PROFILE_CHANGED => ($row->subject_name ?? 'A resident').' changed '.$this->profileFields($old, $new).'.',
-            ActivityEvents::OFFICE_HOURS_SYNCED => 'Office hours sessions updated: '.(int) ($new['created'] ?? 0).' created, '.(int) ($new['updated'] ?? 0).' changed.'.$this->notified($new),
+            ActivityEvents::RESIDENCY_RESUBMITTED => ($row->subject_name ?? 'A resident').' submitted their profile for review again (it was '.$this->residencyStatus($old['residency_status'] ?? null).').',
+            ActivityEvents::REQUEST_MESSAGE_SENT => $actor.' sent a message about '.$request.'.',
+            ActivityEvents::RESIDENCY_MESSAGE_SENT => $actor.' sent a message about the residency of '.($row->subject_name ?? 'a resident').'.',
+            ActivityEvents::OFFICE_HOURS_SYNCED => $this->officeHoursChange($old, $new).'Office hours sessions updated: '.(int) ($new['created'] ?? 0).' created, '.(int) ($new['updated'] ?? 0).' changed.'.$this->notified($new),
+            'updated_same_day_booking' => 'Booking for today now closes '.lcfirst($this->text($new['booking_closes'] ?? '')).' (before: '.lcfirst($this->text($old['booking_closes'] ?? '')).').',
             default => $this->settingSummary($row, $event, $old, $new),
         };
+    }
+
+    /** "Office hours changed from … to …. 2 booked days kept their times. " or nothing when the hours stayed the same. */
+    private function officeHoursChange(array $old, array $new): string
+    {
+        $days = (int) ($new['locked_days'] ?? 0);
+        $kept = $days > 0 ? $days.' booked '.($days === 1 ? 'day kept its times. ' : 'days kept their times. ') : '';
+        $hours = $new['office_hours'] ?? null;
+        if ($hours === null || $hours === ($old['office_hours'] ?? null)) {
+            return $kept;
+        }
+
+        return (isset($old['office_hours']) ? 'Office hours changed from '.$old['office_hours'].' to '.$hours : 'Office hours set to '.$hours).'. '.$kept;
     }
 
     private function settingSummary(object $row, string $event, array $old, array $new): string
     {
         $label = $this->label($event, $old, $new);
         $target = $this->target($row, $event, $old, $new)['label'] ?? null;
-        $changed = count(array_diff($this->diff($old, $new), ['residents_notified']));
+        $changed = count(array_diff($this->diff($old, $new), self::EFFECT_FIELDS));
 
-        return $label.($target ? ' ('.$target.')' : '').($changed > 0 && str_starts_with($event, 'updated_') ? ': '.$changed.' '.($changed === 1 ? 'value' : 'values').' changed.' : '.').$this->notified($new);
+        return $label.($target ? ' ('.$target.')' : '').($changed > 0 && str_starts_with($event, 'updated_') ? ': '.$changed.' '.($changed === 1 ? 'value' : 'values').' changed.' : '.').$this->cancelled($new).$this->notified($new);
+    }
+
+    /** " Reason: … 3 bookings cancelled. 1 left for the office to handle." when a closed day had bookings. */
+    private function cancelled(array $new): string
+    {
+        $count = (int) ($new['bookings_cancelled'] ?? 0);
+        $kept = count((array) ($new['kept_requests'] ?? []));
+
+        return (filled($new['reason'] ?? null) && $count + $kept > 0 ? ' Reason: '.rtrim($this->text($new['reason']), '.').'.' : '')
+            .($count > 0 ? ' '.$count.' '.($count === 1 ? 'booking' : 'bookings').' cancelled.' : '')
+            .($kept > 0 ? ' '.$kept.' left for the office to handle.' : '');
     }
 
     /** " 3 residents notified." when a schedule change told booked residents. */
@@ -212,7 +271,7 @@ class ActivityEntryPresenter
     /** @return list<array{field: string, old: ?string, new: ?string}> */
     private function details(object $row, string $event, array $old, array $new): array
     {
-        if ($event === ActivityEvents::STATUS_CHANGED) {
+        if (in_array($event, [ActivityEvents::STATUS_CHANGED, ActivityEvents::REQUEST_REOPENED], true)) {
             return [['field' => 'Status', 'old' => $this->reservationStatus($row->from_status, 'New'), 'new' => $this->reservationStatus($row->to_status, 'Unknown')]];
         }
         if ($event === ActivityEvents::RESIDENCY_REVIEWED) {
@@ -221,7 +280,7 @@ class ActivityEntryPresenter
         if ($event === ActivityEvents::PAYMENT_RECORDED) {
             return [['field' => 'Amount', 'old' => null, 'new' => ServiceFee::format($row->amount === null ? null : (string) $row->amount)]];
         }
-        if ($event === ActivityEvents::RESIDENCY_PROFILE_CHANGED) {
+        if (in_array($event, [ActivityEvents::RESIDENCY_PROFILE_CHANGED, ActivityEvents::DETAILS_CORRECTED, ActivityEvents::REQUEST_EDITED], true)) {
             $rows = [];
             foreach ($this->diff($old['fields'] ?? [], $new['fields'] ?? []) as $field) {
                 $rows[] = ['field' => ResidencyProfileChanges::LABELS[$field] ?? $this->fieldLabel($field),
@@ -229,6 +288,9 @@ class ActivityEntryPresenter
             }
             if (($old['residency_status'] ?? null) !== ($new['residency_status'] ?? null)) {
                 $rows[] = ['field' => 'Residency', 'old' => $this->residencyStatus($old['residency_status'] ?? null), 'new' => $this->residencyStatus($new['residency_status'] ?? null)];
+            }
+            foreach (array_intersect(['files', 'reason'], array_keys($new)) as $extra) {
+                $rows[] = ['field' => $this->fieldLabel($extra), 'old' => null, 'new' => $this->value($new[$extra])];
             }
 
             return $rows;
@@ -259,6 +321,11 @@ class ActivityEntryPresenter
         $fields = array_map(fn ($field) => ResidencyProfileChanges::LABELS[$field] ?? $this->fieldLabel($field), $this->diff($old['fields'] ?? [], $new['fields'] ?? []));
 
         return $fields === [] ? 'no profile values' : implode(', ', $fields);
+    }
+
+    private function editedParts(array $old, array $new): string
+    {
+        return implode(', ', [...$this->diff($old['fields'] ?? [], $new['fields'] ?? []), ...array_map(fn ($file) => $this->text($file).' (new file)', (array) ($new['files'] ?? []))]);
     }
 
     private function fieldLabel(string $field): string

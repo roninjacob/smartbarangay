@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SameDayBooking;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -15,11 +16,21 @@ class BarangaySetting extends Model
     /** The officials' names, keyed like the certificate system fields that print them. */
     public const OFFICIALS = [self::PUNONG_BARANGAY => 'Punong Barangay', self::SECRETARY => 'Barangay Secretary'];
 
+    /** When booking for today closes, stored as SameDayBooking::stored(), for example "before_end:60". */
+    public const SAME_DAY_BOOKING = 'same_day_booking';
+
     protected $guarded = ['*'];
 
     public function scopeOfficials(Builder $query): Builder
     {
         return $query->whereIn('key', array_keys(self::OFFICIALS));
+    }
+
+    /** The saved rule, or the default (closes when the session starts). A locking read sees the latest committed value. */
+    public static function sameDayBooking(bool $lock = false): SameDayBooking
+    {
+        return SameDayBooking::fromStored(static::query()->where('key', self::SAME_DAY_BOOKING)
+            ->when($lock, fn (Builder $query) => $query->sharedLock())->value('value'));
     }
 
     /** Current officials' names; a name that was never set is null. */

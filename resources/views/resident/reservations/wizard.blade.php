@@ -21,6 +21,7 @@
     @if($errors->any())
         <div class="alert alert-danger" role="alert" tabindex="-1" data-validation-summary><strong>Please check your request.</strong><ul class="mb-0 mt-1">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif
+    @if($note = $wizard->bookAgainNote())<p class="rc-info is-card" data-book-again-note><span class="app-avatar" aria-hidden="true"><x-app-icon name="refresh"/></span><span><b>Booking again.</b> {{ $note }}</span></p>@endif
     <section class="ui-card rv-step-card" aria-labelledby="reservation-step-heading">
         <span class="visually-hidden">Step {{ $step }} of 4</span>
         @include('resident.reservations.step-'.$step)

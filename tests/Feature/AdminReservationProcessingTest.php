@@ -98,7 +98,8 @@ class AdminReservationProcessingTest extends TestCase
         // Prompt 03g: the admin nav badges add two fixed COUNT queries (requests and residents waiting for review).
         // Prompt 04b: session labels read the office-hours times once per request (8 -> 9).
         // Prompt 06B: the status tabs count requests per status and the Service filter lists services (9 -> 11).
-        $this->assertLessThanOrEqual(11, $selects->count() - $notificationQueries->count());
+        // Prompt 08D: the Messages nav badge and the unread messages of the listed requests (11 -> 13).
+        $this->assertLessThanOrEqual(13, $selects->count() - $notificationQueries->count());
         DB::disableQueryLog();
         $this->get('/admin/reservations?search=Document&status=pending&page=2')->assertOk()->assertSee($this->row('Document 01'), false)->assertDontSee($this->row('Document 11'), false);
     }

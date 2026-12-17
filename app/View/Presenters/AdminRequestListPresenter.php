@@ -29,6 +29,27 @@ final class AdminRequestListPresenter
         return $tabs;
     }
 
+    /**
+     * The non-empty statuses of the current list, for the coloured bar under the tabs.
+     *
+     * @return list<array{tone: string, count: int}>
+     */
+    public function spread(): array
+    {
+        return array_values(array_filter(array_map(fn (ReservationStatus $status) => ['tone' => $status->value, 'count' => $this->counts[$status->value] ?? 0],
+            ReservationStatus::cases()), fn (array $part) => $part['count'] > 0));
+    }
+
+    public function reviewUrl(): string
+    {
+        return route('admin.reservations.index', ['followup' => 'awaiting_review']);
+    }
+
+    public function readyUrl(): string
+    {
+        return route('admin.reservations.index', ['status' => ReservationStatus::ReadyForPickup->value]);
+    }
+
     public function currentStatus(): ?string
     {
         return $this->filters['status'] ?? null;

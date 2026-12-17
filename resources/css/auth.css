@@ -7,7 +7,9 @@
     min-height: 100dvh;
     margin: 0;
     padding: 0;
-    background: var(--ds-surface);
+    position: relative;
+    isolation: isolate;
+    background: var(--ds-page);
     color: var(--ds-text);
     font-family: var(--ds-font);
     font-size: 1rem;
@@ -17,48 +19,42 @@
 .civic-ui .auth-page p { margin: 0; }
 .civic-ui .auth-page .app-icon { width: 20px; height: 20px; flex-shrink: 0; }
 
-/* Shared gradient backdrop (brand panel and centered pages) */
-.civic-ui .auth-page .au-brand-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
-    background:
-        radial-gradient(34rem 26rem at 90% 0%, rgb(255 255 255 / 16%), transparent 70%),
-        radial-gradient(30rem 24rem at 0% 100%, rgb(47 133 90 / 38%), transparent 70%),
-        radial-gradient(18rem 14rem at 70% 60%, rgb(224 169 59 / 16%), transparent 70%),
-        linear-gradient(150deg, #1F5EA8 0%, #174A85 55%, #12396A 100%);
-}
-.civic-ui .auth-page .au-brand-bg::after { content: ""; position: absolute; inset: 0;
-    background-image: radial-gradient(rgb(255 255 255 / 18%) 1px, transparent 1.4px); background-size: 22px 22px;
-    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 70% 30%, #000 10%, transparent 75%);
-    mask-image: radial-gradient(ellipse 80% 60% at 70% 30%, #000 10%, transparent 75%); }
-[data-bs-theme="dark"] .civic-ui .auth-page .au-brand-bg {
-    background:
-        radial-gradient(34rem 26rem at 90% 0%, rgb(141 187 255 / 14%), transparent 70%),
-        radial-gradient(30rem 24rem at 0% 100%, rgb(47 133 90 / 30%), transparent 70%),
-        linear-gradient(150deg, #173F70 0%, #112E52 55%, #0C2240 100%);
-}
+/* One sky behind the whole page: light blue and gold by day, deep blue with stars after 6 PM (html[data-daypart]). */
+.civic-ui .auth-page .au-sky { --au-cloud: #FFFFFF; --au-hill-far: #BBD3EE; --au-hill: #7FAEDF; --au-palm: #3E7B6B; --au-wall: #FFFFFF; --au-window: #E0B14A; --au-sea: #2F6DB5; --au-wave: #A9CDF3;
+    position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: linear-gradient(180deg, #D3E5FA 0%, #EAF3FD 42%, #FFF3D8 82%); }
+[data-bs-theme="dark"] .civic-ui .auth-page .au-sky { --au-cloud: #2B4370; --au-hill-far: #24406C; --au-hill: #1B3157; --au-palm: #14443C; --au-wall: #C9D8EC; --au-window: #C98F1F; --au-sea: #10284B; --au-wave: #4C7FBE;
+    background: linear-gradient(180deg, #0E1A31 0%, #1B3156 52%, #4A4250 84%); }
+[data-daypart="night"] .civic-ui .auth-page .au-sky { --au-cloud: #24386A; --au-hill-far: #22396A; --au-hill: #182B54; --au-palm: #123B38; --au-wall: #B9C9E4; --au-window: #F4CD6B; --au-sea: #0C1D3D; --au-wave: #416FAE;
+    background: var(--ds-stars), linear-gradient(180deg, #0A142C 0%, #15284F 50%, #353A72 88%); }
+/* The land grows with the page and never shrinks under 900px, so a phone sees the hall and the houses, not a thin strip. */
+.civic-ui .auth-page .au-land { position: absolute; bottom: 0; left: 0; width: max(100%, 900px); height: auto; }
+.civic-ui .auth-page .au-light { position: absolute; top: 34px; right: 0; width: clamp(96px, 10vw, 150px); height: auto; }
 
-.civic-ui .auth-page .au-lockup { position: relative; display: inline-flex; align-items: center; gap: 12px; color: #FFF; text-decoration: none; }
-.civic-ui .auth-page .au-lockup .sb-brand-mark { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 11px; box-shadow: 0 0 0 1px rgb(255 255 255 / 25%); }
-.civic-ui .auth-page .au-lockup strong { display: block; font-size: 1.125rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
-.civic-ui .auth-page .au-lockup small { display: block; color: #CFE0F5; font-size: .75rem; }
-.civic-ui .auth-page .au-lockup:focus-visible { outline: 3px solid #FFF; outline-offset: 4px; border-radius: 8px; }
+.civic-ui .auth-page .au-lockup { position: relative; display: inline-flex; align-items: center; align-self: flex-start; gap: 12px; color: var(--ds-brand-blue-text); text-decoration: none; }
+.civic-ui .auth-page .au-lockup .sb-brand-mark { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 12px; box-shadow: 0 8px 18px -8px rgb(20 57 107 / 55%); }
+.civic-ui .auth-page .au-lockup strong { display: block; font-size: 1.1875rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.civic-ui .auth-page .au-lockup small { display: block; color: var(--ds-text); font-size: .75rem; font-weight: 600; }
+.civic-ui .auth-page .au-lockup:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 4px; border-radius: 8px; }
 
-/* ---------- Split layout ---------- */
-.civic-ui .auth-page.au-split { flex-direction: column; }
-.civic-ui .auth-page .au-brand { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; gap: 20px; padding: 20px 20px 24px; color: #DCE8F7; }
-.civic-ui .auth-page .au-brand-body { position: relative; }
-.civic-ui .auth-page .au-brand-title { max-width: 18ch; color: #FFF; font-size: 1.5rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.03em; }
-.civic-ui .auth-page .au-facts, .civic-ui .auth-page .au-mini, .civic-ui .auth-page .au-brand .au-skyline { display: none; }
-.civic-ui .auth-page .au-facts { flex-direction: column; gap: 14px; margin: 28px 0 0; padding: 0; list-style: none; font-size: .9875rem; font-weight: 500; color: #E3ECF8; }
-.civic-ui .auth-page .au-facts li { display: flex; align-items: center; gap: 12px; }
-.civic-ui .auth-page .au-fact-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 36px; border: 1px solid rgb(255 255 255 / 20%); border-radius: 10px; background: rgb(255 255 255 / 10%); color: #FFF; }
-.civic-ui .auth-page .au-fact-icon .app-icon { width: 18px; height: 18px; }
-.civic-ui .auth-page .au-mini { align-items: center; gap: 12px; max-width: 340px; margin-top: 36px; padding: 14px 16px; border: 1px solid rgb(255 255 255 / 30%); border-radius: 14px;
-    background: rgb(255 255 255 / 16%);
-    box-shadow: 0 18px 40px rgb(5 20 45 / 30%); transform: rotate(-2deg); }
-.civic-ui .auth-page .au-mini-tile { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 10px; background: #FFF; color: #1F5EA8; }
+/* ---------- Forms page: words and card ---------- */
+.civic-ui .auth-page.au-split { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 22px; padding: 20px max(16px, calc((100% - 1200px) / 2)) 110px; }
+.civic-ui .auth-page .au-brand { position: relative; display: flex; flex-direction: column; gap: 14px; min-width: 0; color: var(--ds-text); }
+.civic-ui .auth-page .au-brand-title { max-width: 20ch; color: var(--ds-ink); font-size: clamp(1.375rem, 5.4vw, 2rem); font-weight: 800; line-height: 1.16; letter-spacing: -0.03em; }
+.civic-ui .auth-page .au-facts, .civic-ui .auth-page .au-mini { display: none; }
+.civic-ui .auth-page .au-facts { flex-direction: column; align-items: flex-start; gap: 10px; margin: 24px 0 0; padding: 0; list-style: none; color: var(--ds-ink); font-size: .9375rem; font-weight: 600; }
+.civic-ui .auth-page .au-facts li { display: flex; align-items: center; gap: 12px; padding: 6px 18px 6px 6px; border: 1px solid var(--ds-tint-border); border-radius: 999px; background: var(--ds-gloss-tile); box-shadow: var(--ds-shine); }
+.civic-ui .auth-page .au-fact-icon { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; background: linear-gradient(135deg, var(--ds-tint), var(--ds-accent-tint)); color: var(--ds-primary); }
+.civic-ui .auth-page .au-fact-icon .app-icon { width: 17px; height: 17px; }
+.civic-ui .auth-page .au-mini { align-items: center; gap: 12px; width: min(100%, 350px); margin-top: 26px; padding: 14px 16px; border: 1px solid var(--ds-tint-border); border-radius: 16px; background: var(--ds-gloss); box-shadow: var(--ds-shadow-lift); }
+/* The bar follows the status shown on the chip. */
+.civic-ui .auth-page .au-mini-bar { display: block; height: 5px; margin-top: 8px; border-radius: 99px; background: linear-gradient(90deg, #F0C55E, #F0C55E) 0 / var(--au-step, 25%) 100% no-repeat, var(--ds-border-strong); transition: background-size var(--ds-dur-slow) var(--ds-ease); }
+.civic-ui .auth-page .au-mini:has([data-tone="under_review"]) { --au-step: 50%; }
+.civic-ui .auth-page .au-mini:has([data-tone="approved"]) { --au-step: 75%; }
+.civic-ui .auth-page .au-mini:has([data-tone="ready_for_pickup"]) { --au-step: 100%; }
+.civic-ui .auth-page .au-mini-tile { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 12px; background: var(--ds-solid); color: var(--ds-on-solid); }
 .civic-ui .auth-page .au-mini-text { flex: 1; min-width: 0; }
-.civic-ui .auth-page .au-mini-text small { display: block; color: #CFE0F5; font-size: .75rem; font-weight: 600; }
-.civic-ui .auth-page .au-mini-text strong { color: #FFF; font-size: .9375rem; }
+.civic-ui .auth-page .au-mini-text small { display: block; color: var(--ds-muted); font-size: .75rem; font-weight: 600; }
+.civic-ui .auth-page .au-mini-text strong { color: var(--ds-ink); font-size: .9375rem; }
 .civic-ui .auth-page .au-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: .8125rem; font-weight: 700; white-space: nowrap; transition: opacity var(--ds-dur) var(--ds-ease), transform var(--ds-dur) var(--ds-ease); }
 .civic-ui .auth-page .au-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .civic-ui .auth-page .au-chip.is-changing { opacity: 0; transform: translateY(4px); }
@@ -66,39 +62,47 @@
 .civic-ui .auth-page .au-chip[data-tone="under_review"] { background: #E3EDFA; color: #174A85; }
 .civic-ui .auth-page .au-chip[data-tone="approved"] { background: #E2F3EA; color: #1F6B45; }
 .civic-ui .auth-page .au-chip[data-tone="ready_for_pickup"] { background: #DDF3EF; color: #166154; }
-.civic-ui .auth-page .au-skyline { color: #FFF; opacity: .3; pointer-events: none; }
-.civic-ui .auth-page .au-skyline svg { display: block; width: 100%; height: auto; }
-.civic-ui .auth-page .au-skyline .sb-skyline-flag { stroke: var(--ds-gold); }
 
-.civic-ui .auth-page .au-main { flex: 1; display: flex; justify-content: center; padding: 28px 16px 40px; background: var(--ds-surface); }
-.civic-ui .auth-page .au-main-inner { width: 100%; max-width: 440px; }
-.civic-ui .auth-shell-register .au-main-inner { max-width: 560px; }
+.civic-ui .auth-page .au-main { display: flex; justify-content: center; min-width: 0; }
+.civic-ui .auth-page .au-main-inner { position: relative; width: 100%; max-width: 500px; padding: 22px 20px; border: 1px solid var(--ds-border); border-radius: 24px; background: var(--ds-gloss) var(--ds-surface); box-shadow: var(--ds-shadow-lift); --spot-wash: var(--ds-gloss); }
+.civic-ui .auth-shell-register .au-main-inner { max-width: 680px; }
 .civic-ui .auth-page .au-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 28px; color: var(--ds-muted); font-size: .9375rem; font-weight: 600; text-decoration: none; }
 .civic-ui .auth-page .au-back:hover { color: var(--ds-blue); }
-.civic-ui .auth-page .au-head { margin-bottom: 24px; }
-.civic-ui .auth-page .au-head h1 { margin: 0 0 8px; font-size: clamp(1.625rem, 3vw, 2rem); font-weight: 800; line-height: 1.2; }
+.civic-ui .auth-page .au-head { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+.civic-ui .auth-page .au-head-icon { display: grid; place-items: center; width: 54px; height: 54px; flex: 0 0 54px; border: 1px solid var(--ds-tint-border); border-radius: 17px; background: linear-gradient(135deg, var(--ds-tint), var(--ds-accent-tint)); color: var(--ds-primary); }
+.civic-ui .auth-page .au-head-icon .app-icon { width: 26px; height: 26px; }
+.civic-ui .auth-page .au-head h1 { margin: 0 0 4px; font-size: clamp(1.375rem, 2.4vw, 1.75rem); font-weight: 800; line-height: 1.2; }
 .civic-ui .auth-page .au-head p { color: var(--ds-muted); font-size: 1rem; }
 .civic-ui .auth-page .au-help { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--ds-border); color: var(--ds-muted); font-size: .875rem; }
 
-@media (min-width: 992px) {
-    .civic-ui .auth-page.au-split { flex-direction: row; }
-    .civic-ui .auth-page .au-brand { position: sticky; top: 0; flex: 0 0 44%; max-width: 44%; height: 100vh; height: 100dvh; justify-content: space-between; gap: 32px; padding: 40px clamp(40px, 4vw, 72px) 0; }
-    .civic-ui .auth-page .au-brand-body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
-    .civic-ui .auth-page .au-brand-title { max-width: 16ch; font-size: clamp(2rem, 3vw, 2.75rem); line-height: 1.12; }
-    .civic-ui .auth-page .au-facts, .civic-ui .auth-page .au-mini { display: flex; }
-    .civic-ui .auth-page .au-brand .au-skyline { display: block; width: min(440px, 100%); margin: 0 auto -6px; }
-    .civic-ui .auth-page .au-main { align-items: center; padding: 48px clamp(32px, 5vw, 96px); }
-    .civic-ui .auth-shell-register .au-main { align-items: flex-start; }
+@media (min-width: 576px) {
+    .civic-ui .auth-page .au-main-inner { padding: 32px 36px 28px; }
+    .civic-ui .auth-page .au-facts { display: flex; flex-flow: row wrap; gap: 8px; margin-top: 14px; font-size: .875rem; }
 }
+@media (min-width: 992px) {
+    .civic-ui .auth-page.au-split { grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: clamp(32px, 5vw, 80px); padding-block: 0; padding-inline: max(32px, calc((100% - 1200px) / 2)); }
+    .civic-ui .auth-page.au-split.auth-shell-register { grid-template-columns: minmax(0, 1fr) minmax(0, 620px); }
+    /* The words stay in view beside a long form, above the hills. */
+    .civic-ui .auth-page .au-brand { position: sticky; top: 0; gap: 32px; height: 100vh; height: 100dvh; padding: 36px 0 18vw; }
+    .civic-ui .auth-page .au-brand-body { display: flex; flex: 1; flex-direction: column; justify-content: center; min-height: 0; }
+    .civic-ui .auth-page .au-brand-title { max-width: 15ch; font-size: clamp(2rem, 3.2vw, 2.875rem); line-height: 1.1; }
+    .civic-ui .auth-page .au-facts { flex-flow: column; gap: 10px; margin-top: 24px; font-size: .9375rem; }
+    .civic-ui .auth-page .au-mini { display: flex; }
+    .civic-ui .auth-page .au-main { align-items: center; min-height: 100vh; min-height: 100dvh; padding-block: 32px; }
+}
+/* Short laptop screens: the words make room for the shore. */
+@media (min-width: 992px) and (max-height: 860px) { .civic-ui .auth-page .au-mini { display: none; } }
+@media (min-width: 992px) and (max-height: 680px) { .civic-ui .auth-page .au-facts { display: none; } }
 
-/* ---------- Centered layout ---------- */
-.civic-ui .auth-page.au-center { position: relative; isolation: isolate; overflow: hidden; flex-direction: column; align-items: center; justify-content: center; padding: 32px 16px 120px; }
+/* ---------- One centred card ---------- */
+.civic-ui .auth-page.au-center { flex-direction: column; align-items: center; justify-content: center; padding: 72px 16px 130px; }
 .civic-ui .auth-page .au-center-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 24px; width: 100%; max-width: 480px; }
-.civic-ui .auth-page .au-card { width: 100%; padding: 36px 32px; border: 1px solid var(--ds-border); border-radius: 16px; background: var(--ds-surface); box-shadow: 0 30px 60px rgb(5 20 45 / 25%); text-align: left; }
+.civic-ui .auth-page .au-center-inner .au-lockup { align-self: center; }
+.civic-ui .auth-page.au-center .au-light { right: auto; left: 9%; }
+.civic-ui .auth-page .au-card { position: relative; width: 100%; padding: 36px 32px; border: 1px solid var(--ds-border); border-radius: 24px; background: var(--ds-gloss) var(--ds-surface); box-shadow: var(--ds-shadow-lift); --spot-wash: var(--ds-gloss); text-align: left; }
 .civic-ui .auth-page .au-card h1 { margin: 20px 0 8px; font-size: 1.75rem; font-weight: 800; line-height: 1.2; }
 .civic-ui .auth-page .au-card-lead { margin-bottom: 20px; color: var(--ds-muted); font-size: 1rem; }
-.civic-ui .auth-page .au-center-foot { color: #CFE0F5; font-size: .8125rem; text-align: center; }
-.civic-ui .auth-page.au-center > .au-skyline { position: absolute; left: 50%; bottom: 0; width: min(520px, 90%); transform: translateX(-50%); }
+.civic-ui .auth-page .au-center-foot { padding: 4px 14px; border-radius: 999px; background: color-mix(in srgb, var(--ds-surface) 82%, transparent); color: var(--ds-text); font-size: .8125rem; text-align: center; }
 .civic-ui .auth-page .au-symbol { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; background: var(--ds-tint); color: var(--ds-blue); box-shadow: inset 0 0 0 1px rgb(31 94 168 / 12%); }
 .civic-ui .auth-page .au-symbol svg { width: 28px; height: 28px; }
 .civic-ui .auth-page .au-symbol-clock, .civic-ui .auth-page .au-symbol-warning { background: #FBF1DC; color: #8A5A07; box-shadow: inset 0 0 0 1px rgb(138 90 7 / 14%); }
@@ -122,7 +126,10 @@
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5h.01'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5h.01'/%3E%3C/svg%3E") center / contain no-repeat; }
 .civic-ui .auth-page .is-invalid ~ .invalid-feedback, .civic-ui .auth-page .form-field .invalid-feedback { display: flex; }
-.civic-ui .auth-page .password-field { position: relative; }
+.civic-ui .auth-page .au-input { position: relative; }
+.civic-ui .auth-page .au-input > .app-icon { position: absolute; top: 15px; left: 14px; width: 18px; height: 18px; color: var(--ds-muted); pointer-events: none; transition: color var(--ds-dur) var(--ds-ease); }
+.civic-ui .auth-page .au-input:focus-within > .app-icon { color: var(--ds-primary); }
+.civic-ui .auth-page .au-input .form-control { padding-left: 42px; }
 .civic-ui .auth-page .password-field .form-control { padding-right: 76px; }
 .civic-ui .auth-page .password-toggle { position: absolute; top: 6px; right: 6px; min-width: 60px; height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ds-blue); font-size: .875rem; font-weight: 700; }
 .civic-ui .auth-page .password-toggle:hover { background: var(--ds-tint); }
@@ -138,9 +145,12 @@
 .civic-ui .auth-page .au-small { font-size: .8125rem; }
 
 /* Register: grouped sections */
-.civic-ui .auth-page .au-fieldset { min-width: 0; margin: 0; padding: 20px 0 0; border: 0; border-top: 1px solid var(--ds-border); }
-.civic-ui .auth-page .au-fieldset:first-of-type { padding-top: 0; border-top: 0; }
-.civic-ui .auth-page .au-fieldset legend { float: none; width: auto; margin: 0 0 14px; padding: 0; font-size: 1rem; font-weight: 800; }
+.civic-ui .auth-shell-register .au-form { counter-reset: part; }
+.civic-ui .auth-page .au-fieldset { min-width: 0; margin: 0; padding: 18px 20px 20px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius); background: color-mix(in srgb, var(--ds-soft) 60%, transparent); transition: border-color var(--ds-dur) var(--ds-ease); }
+.civic-ui .auth-page .au-fieldset:focus-within { border-color: color-mix(in srgb, var(--ds-accent) 70%, var(--ds-border)); }
+.civic-ui .auth-page .au-fieldset legend { float: left; display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 14px; padding: 0; font-size: 1rem; font-weight: 800; }
+.civic-ui .auth-page .au-fieldset legend::before { counter-increment: part; content: counter(part); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ds-solid); color: var(--ds-on-solid); font-size: .8125rem; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-accent) 45%, transparent); }
+.civic-ui .auth-page .au-fieldset legend + * { clear: both; }
 .civic-ui .auth-page .au-fieldset .form-text.mb-3 { margin-top: -6px; }
 .civic-ui .auth-page .au-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 @media (min-width: 576px) {
@@ -177,6 +187,14 @@
 @media (prefers-reduced-motion: no-preference) {
     .civic-ui .auth-page .au-brand-body, .civic-ui .auth-page .au-lockup { animation: au-fade var(--ds-dur-reveal) var(--ds-ease) both; }
     .civic-ui .auth-page .au-main-inner, .civic-ui .auth-page .au-card { animation: au-rise var(--ds-dur-reveal) var(--ds-ease) 80ms both; }
+    .civic-ui .auth-page .au-light { animation: ds-sunrise 1.4s var(--ds-ease-reveal) .2s backwards; }
+    .civic-ui .auth-page .au-flag { transform-box: fill-box; transform-origin: 0 50%; animation: au-flag 2.4s ease-in-out infinite alternate; }
+    .civic-ui .auth-page .waves.is-late { animation-duration: 22s; }
+    .civic-ui .auth-page .au-mini { animation: au-float 4s ease-in-out infinite alternate; }
+    .civic-ui .auth-page .au-submit > span:last-child { display: inline-block; transition: transform var(--ds-dur) var(--ds-ease-spring); }
+    .civic-ui .auth-page .au-submit:hover > span:last-child { transform: translateX(4px); }
+    @keyframes au-flag { to { transform: scaleX(.82) skewY(-5deg); } }
+    @keyframes au-float { from { transform: translateY(3px); } to { transform: translateY(-5px); } }
     @keyframes au-fade { from { opacity: 0; } to { opacity: 1; } }
     @keyframes au-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 }
@@ -188,7 +206,7 @@
     .civic-ui .auth-page .au-lockup small { font-size: .6875rem; }
 }
 @media print {
-    .civic-ui .auth-page .au-brand-bg, .civic-ui .auth-page .au-skyline, .civic-ui .auth-page .au-mini { display: none; }
+    .civic-ui .auth-page .au-sky, .civic-ui .auth-page .au-light, .civic-ui .auth-page .au-mini { display: none; }
 }
 
 /* Top row of the form column: back link and theme toggle */
@@ -196,27 +214,13 @@
 .civic-ui .auth-page .au-topbar .au-back { margin-bottom: 0; }
 .civic-ui .auth-page .au-theme-corner { position: absolute; top: 16px; right: 16px; z-index: 2; }
 
-/* ---------- Phones and tablets (< 992px): gradient header with the form in a raised card ---------- */
+/* Phones and tablets: the sun or moon sits beside the name. */
 @media (max-width: 991.98px) {
-    .civic-ui .auth-page.au-split { background: var(--ds-page); }
-    .civic-ui .auth-page .au-brand { gap: 18px; padding: 22px 24px 92px; }
-    .civic-ui .auth-page .au-brand-title { max-width: 22ch; font-size: clamp(1.5rem, 4.6vw, 2.125rem); line-height: 1.15; }
-    .civic-ui .auth-page .au-brand .au-skyline { display: block; position: absolute; right: 16px; bottom: 0; width: 210px; opacity: .2; }
-    .civic-ui .auth-page .au-main { align-items: flex-start; padding: 0 16px 40px; background: transparent; }
-    .civic-ui .auth-page .au-main-inner { position: relative; z-index: 1; margin-top: -68px; padding: 24px 20px 22px; border: 1px solid var(--ds-border); border-radius: 18px;
-        background: var(--ds-surface); box-shadow: 0 24px 50px rgb(15 27 45 / 14%), 0 2px 6px rgb(15 27 45 / 6%); }
-    [data-bs-theme="dark"] .civic-ui .auth-page .au-main-inner { box-shadow: 0 24px 50px rgb(0 0 0 / 45%); }
+    .civic-ui .auth-page .au-brand { width: 100%; max-width: 500px; margin-inline: auto; }
+    .civic-ui .auth-shell-register .au-brand { max-width: 680px; }
+    .civic-ui .auth-page .au-brand .au-light { top: -8px; width: 74px; }
     .civic-ui .auth-page .au-topbar { margin-bottom: 20px; }
     .civic-ui .auth-page .au-help { margin-top: 24px; }
 }
-@media (min-width: 576px) and (max-width: 991.98px) {
-    .civic-ui .auth-page .au-brand { padding: 28px 40px 112px; }
-    .civic-ui .auth-page .au-brand-body { max-width: 640px; }
-    .civic-ui .auth-page .au-facts { display: flex; flex-flow: row wrap; gap: 8px; margin-top: 18px; font-size: .875rem; }
-    .civic-ui .auth-page .au-facts li { gap: 8px; padding: 5px 12px 5px 5px; border: 1px solid rgb(255 255 255 / 18%); border-radius: 999px; background: rgb(255 255 255 / 9%); }
-    .civic-ui .auth-page .au-fact-icon { width: 28px; height: 28px; flex-basis: 28px; border: 0; border-radius: 50%; background: rgb(255 255 255 / 16%); }
-    .civic-ui .auth-page .au-fact-icon .app-icon { width: 15px; height: 15px; }
-    .civic-ui .auth-page .au-brand .au-skyline { right: 32px; width: 300px; }
-    .civic-ui .auth-page .au-main-inner { max-width: 540px; margin-top: -76px; padding: 36px 40px 30px; border-radius: 20px; }
-    .civic-ui .auth-shell-register .au-main-inner { max-width: 680px; }
-}
+@media (max-width: 359.98px) { .civic-ui .auth-page .au-lockup small { max-width: 18ch; line-height: 1.3; } .civic-ui .auth-page .au-brand .au-light { width: 62px; } }
+@media (max-width: 767.98px) { .civic-ui .auth-page.au-center .au-light { top: 8px; left: 12px; width: 64px; } }

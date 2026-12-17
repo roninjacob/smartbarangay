@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\PickupResponse;
 use App\Enums\ReservationStatus;
+use App\Enums\ResidencyStatus;
 use App\Services\ReservationFollowups;
 use App\Support\SearchTerm;
 use Carbon\CarbonImmutable;
@@ -25,11 +27,16 @@ class Reservation extends Model
         'past_not_reviewed' => 'Past appointment, not reviewed',
         'past_not_ready' => 'Past appointment, not ready',
         'pickup_unfinished' => 'Checked in, pickup not finished',
-        'prepare' => 'Prepare document (today or tomorrow)',
+        'prepare' => 'Approved, appointment today or tomorrow',
         'payment_check' => 'Payment needs checking',
         'today' => 'Appointments today',
         'missed' => 'Recorded missed appointments',
+        'rejected_resident' => 'Active requests of rejected residents',
+        'deactivated_resident' => 'Active requests of deactivated residents',
     ];
+
+    /** A booking made less than this many hours before its session counts as confirmed without asking. */
+    public const RECENT_BOOKING_HOURS = 24;
 
     protected $fillable = [
         'user_id',
@@ -49,6 +56,12 @@ class Reservation extends Model
             'document_template_snapshot' => 'array',
             'appointment_date' => 'date',
             'requirements_snapshotted_at' => 'datetime',
+            'pickup_response' => PickupResponse::class,
+            'pickup_responded_at' => 'immutable_datetime',
+            'pickup_date' => 'date',
+            'pickup_changed_at' => 'immutable_datetime',
+            'correction_requested_at' => 'immutable_datetime',
+            'corrected_at' => 'immutable_datetime',
         ];
     }
 
@@ -93,9 +106,21 @@ class Reservation extends Model
         return $this->belongsTo(Schedule::class);
     }
 
+    /** The files in use. A replaced one is kept on record (replacedAttachments). */
     public function attachments(): HasMany
     {
+        return $this->hasMany(ReservationAttachment::class)->whereNull('replaced_at');
+    }
+
+    /** Every file ever sent with the request, for the private download. */
+    public function submittedFiles(): HasMany
+    {
         return $this->hasMany(ReservationAttachment::class);
+    }
+
+    public function replacedAttachments(): HasMany
+    {
+        return $this->hasMany(ReservationAttachment::class)->whereNotNull('replaced_at')->orderByDesc('id');
     }
 
     public function documentAnswers(): HasMany
@@ -103,9 +128,15 @@ class Reservation extends Model
         return $this->hasMany(ReservationDocumentAnswer::class);
     }
 
+    /** The certificate in use. A voided one is kept on record (voidedDocuments) and a new one may be printed. */
     public function document(): HasOne
     {
-        return $this->hasOne(ReservationDocument::class);
+        return $this->hasOne(ReservationDocument::class)->whereNull('voided_at');
+    }
+
+    public function voidedDocuments(): HasMany
+    {
+        return $this->hasMany(ReservationDocument::class)->whereNotNull('voided_at')->orderByDesc('id');
     }
 
     public function qrTicket(): HasOne
@@ -113,9 +144,15 @@ class Reservation extends Model
         return $this->hasOne(QrTicket::class);
     }
 
+    /** The payment that counts. A void one is kept on record (voidedPayments) and the correct one may be recorded. */
     public function payment(): HasOne
     {
-        return $this->hasOne(ReservationPayment::class);
+        return $this->hasOne(ReservationPayment::class)->whereNull('voided_at');
+    }
+
+    public function voidedPayments(): HasMany
+    {
+        return $this->hasMany(ReservationPayment::class)->whereNotNull('voided_at')->orderByDesc('id');
     }
 
     public function cancellationRequests(): HasMany
@@ -131,6 +168,11 @@ class Reservation extends Model
     public function checkinLogs(): HasMany
     {
         return $this->hasMany(CheckinLog::class);
+    }
+
+    public function messageThread(): HasOne
+    {
+        return $this->hasOne(MessageThread::class);
     }
 
     public function statusHistories(): HasMany
@@ -174,6 +216,44 @@ class Reservation extends Model
             ? CarbonImmutable::parse($this->appointment_date->format('Y-m-d').' '.$this->appointment_end_time, 'Asia/Manila') : null;
     }
 
+    /** The resident will pick the document up on another day. It is a note for the office; the booked session stays the same. */
+    public function hasOtherPickupDay(): bool
+    {
+        return $this->pickup_date !== null;
+    }
+
+    /** The day the resident is expected: the other day they chose, otherwise the appointment. */
+    public function getExpectedDateAttribute(): CarbonImmutable
+    {
+        return CarbonImmutable::parse(($this->pickup_date ?? $this->appointment->date)->toDateString(), 'Asia/Manila');
+    }
+
+    /** The end of the expected visit: the appointment, or the whole other day. Null for a legacy request without a snapshot. */
+    public function getVisitEndsAtAttribute(): ?CarbonImmutable
+    {
+        return $this->hasOtherPickupDay() ? $this->expected_date->endOfDay() : $this->appointment_ends_at;
+    }
+
+    /** Booked less than 24 hours before the session: the resident just chose it, so they are not asked again. */
+    public function isRecentBooking(): bool
+    {
+        $appointment = $this->appointment;
+        $start = CarbonImmutable::parse($appointment->date->toDateString().' '.$appointment->start_time, 'Asia/Manila');
+
+        return $this->created_at !== null && $this->created_at->greaterThan($start->subHours(self::RECENT_BOOKING_HOURS));
+    }
+
+    /** The resident will come on expected_date: they said so, chose that day themselves, or booked it a moment ago. */
+    public function isPickupConfirmed(): bool
+    {
+        return match ($this->pickup_response) {
+            PickupResponse::Confirmed => true,
+            PickupResponse::DayClosed => false,
+            PickupResponse::CannotAttend => $this->hasOtherPickupDay(),
+            null => $this->isRecentBooking(),
+        };
+    }
+
     /**
      * The appointment time residents see (snapshot, or the schedule for legacy requests):
      * "Morning, 8:00 AM – 12:00 PM" for an office-hours session, otherwise "9:00 AM – 10:00 AM".
@@ -195,19 +275,19 @@ class Reservation extends Model
         return $this->statusHistories()->where('to_status', $status)->orderByDesc('changed_at')->orderByDesc('id')->first($columns);
     }
 
-    /** True when the document was recorded Ready for Pickup before the appointment ended; only then can a visit be "missed". */
+    /** True when the document was recorded Ready for Pickup before the expected visit ended; only then can it be "missed". */
     public function wasReadyByAppointmentEnd(): bool
     {
-        $end = $this->appointment_ends_at;
+        $end = $this->visit_ends_at;
         $readyAt = $this->firstReadyAt();
 
         return $end !== null && $readyAt !== null && $readyAt->lessThanOrEqualTo($end);
     }
 
-    /** True when history shows the document became Ready for Pickup only after the appointment ended. */
+    /** True when history shows the document became Ready for Pickup only after the expected visit ended. */
     public function becameReadyAfterAppointment(): bool
     {
-        $end = $this->appointment_ends_at;
+        $end = $this->visit_ends_at;
 
         return $this->status === ReservationStatus::ReadyForPickup && $end !== null && (bool) $this->firstReadyAt()?->greaterThan($end);
     }
@@ -224,6 +304,58 @@ class Reservation extends Model
     {
         return $this->status === ReservationStatus::Cancelled
             ? $this->statusHistories()->releaseClosures()->orderByDesc('id')->first() : null;
+    }
+
+    /** Another open request of the same resident for the same document. Only one may be open, so it stops a reopening. */
+    public function otherOpenRequestForSameService(): ?self
+    {
+        return self::query()->where('user_id', $this->user_id)->where('service_id', $this->service_id)->whereKeyNot($this->id)->occupyingSlot()->first();
+    }
+
+    /** How the office ended this request, or null when the resident cancelled it (also by an approved cancellation request). */
+    public function officeClosure(): ?ReservationStatusHistory
+    {
+        if (! in_array($this->status, [ReservationStatus::Cancelled, ReservationStatus::Rejected], true)) {
+            return null;
+        }
+        $last = $this->latestHistoryTo($this->status);
+
+        return $this->status === ReservationStatus::Rejected || in_array($last?->notes, ReservationFollowups::OFFICE_ENDINGS, true) ? $last : null;
+    }
+
+    public function releasedWithin(int $days): bool
+    {
+        return $this->status === ReservationStatus::Completed
+            && (bool) $this->latestHistoryTo(ReservationStatus::Completed)?->changed_at->greaterThanOrEqualTo(now()->subDays($days));
+    }
+
+    public function hasCertificateReplacedAfterRelease(): bool
+    {
+        $released = $this->latestHistoryTo(ReservationStatus::Completed)?->changed_at;
+
+        return $released !== null && $this->voidedDocuments()->where('voided_at', '>=', $released)->exists();
+    }
+
+    /** The office returned the request and waits for the resident to correct it. It stays Pending and keeps its slot. */
+    public function needsCorrection(): bool
+    {
+        return $this->status === ReservationStatus::Pending && $this->correction_requested_at !== null && $this->corrected_at === null;
+    }
+
+    /** What the office asked the resident to correct, while the request waits for it. */
+    public function correctionMessage(): ?string
+    {
+        return $this->needsCorrection() ? $this->latestHistoryTo(ReservationStatus::Pending, ['resident_message'])?->resident_message : null;
+    }
+
+    public function wasCorrected(): bool
+    {
+        return $this->status === ReservationStatus::Pending && $this->corrected_at !== null;
+    }
+
+    public function wasReopened(): bool
+    {
+        return $this->statusHistories()->reopened()->exists();
     }
 
     /** Adds closed_without_release (bool) to each row for lists and reports. */
@@ -256,13 +388,13 @@ class Reservation extends Model
     public static function adminOverview(CarbonInterface $completedFrom, CarbonInterface $completedUntil): ?self
     {
         return self::query()->selectRaw(
-            'COALESCE(SUM(CASE WHEN status IN (?, ?) THEN 1 ELSE 0 END), 0) AS needs_review,
+            'COALESCE(SUM(CASE WHEN status IN (?, ?) AND NOT (status = ? AND correction_requested_at IS NOT NULL AND corrected_at IS NULL) THEN 1 ELSE 0 END), 0) AS needs_review,
              COALESCE(SUM(CASE WHEN status = ? THEN 1 ELSE 0 END), 0) AS ready_for_pickup,
              COALESCE(SUM(CASE WHEN status = ? AND EXISTS (
                 SELECT 1 FROM reservation_status_histories h WHERE h.reservation_id = reservations.id
                 AND h.to_status = ? AND h.changed_at >= ? AND h.changed_at < ?
              ) THEN 1 ELSE 0 END), 0) AS completed_today',
-            [ReservationStatus::Pending->value, ReservationStatus::UnderReview->value,
+            [ReservationStatus::Pending->value, ReservationStatus::UnderReview->value, ReservationStatus::Pending->value,
                 ReservationStatus::ReadyForPickup->value, ReservationStatus::Completed->value,
                 ReservationStatus::Completed->value, $completedFrom, $completedUntil]
         )->first();
@@ -275,20 +407,27 @@ class Reservation extends Model
     }
 
     /**
-     * Active (slot-occupying) requests on today's or a later date whose slot is inactive or whose date is closed.
+     * Active (slot-occupying) requests on today's or a later date whose slot is inactive or whose date is closed. A
+     * resident who comes on another day is not affected.
      *
      * @param  list<string>  $closedDates  Y-m-d
      */
     public function scopeNeedingScheduleAction(Builder $query, CarbonInterface $today, array $closedDates): Builder
     {
-        return $query->occupyingSlot()->whereHas('schedule', fn (Builder $schedule) => $schedule->betweenDates($today->toDateString(), null)
+        return $query->occupyingSlot()->whereNull('pickup_date')->whereHas('schedule', fn (Builder $schedule) => $schedule->betweenDates($today->toDateString(), null)
             ->where(fn (Builder $schedule) => $schedule->where('is_active', false)->orWhere(fn (Builder $closed) => $closed->onDates($closedDates))));
     }
 
-    /** Active requests booked on these sessions, with what a schedule-change notice needs. */
-    public function scopeOnSchedules(Builder $query, array $scheduleIds): Builder
+    /**
+     * Active requests with everything that decides whether a closed day may cancel them, in a fixed (lock) order. With
+     * $lock the payment and arrival are read with a lock too, so an older MySQL snapshot cannot miss one.
+     */
+    public function scopeWithClosedDayRecords(Builder $query, bool $lock = false): Builder
     {
-        return $query->occupyingSlot()->whereIn('schedule_id', $scheduleIds)->with(['schedule', 'service:id,name', 'user:id,name'])->orderBy('id');
+        $records = fn ($relation) => $relation->when($lock, fn ($query) => $query->sharedLock());
+
+        return $query->occupyingSlot()->orderBy('reservations.id')->with(['schedule', 'service:id,name', 'user',
+            'payment' => $records, 'arrival' => $records]);
     }
 
     public function scopeOccupyingSlot(Builder $query): Builder
@@ -440,8 +579,22 @@ class Reservation extends Model
             'prepare' => $query->toPrepare($now),
             'payment_check' => $query->paymentNeedsChecking(),
             'today' => $query->appointmentsOn($now),
+            'rejected_resident' => $query->ofRejectedResidents(),
+            'deactivated_resident' => $query->ofDeactivatedResidents(),
             default => $query,
         };
+    }
+
+    /** Active requests whose resident's residency was rejected after they were submitted. */
+    public function scopeOfRejectedResidents(Builder $query): Builder
+    {
+        return $query->occupyingSlot()->whereHas('user', fn (Builder $user) => $user->where('residency_status', ResidencyStatus::Rejected->value));
+    }
+
+    /** Active requests whose resident can no longer sign in. */
+    public function scopeOfDeactivatedResidents(Builder $query): Builder
+    {
+        return $query->occupyingSlot()->whereHas('user', fn (Builder $user) => $user->where('is_active', false));
     }
 
     /** Admin request list filters other than status: search, follow-up list, service and appointment date. */
@@ -468,10 +621,23 @@ class Reservation extends Model
         return $query->where('created_at', '>=', $from)->where('created_at', '<', $until);
     }
 
-    /** Pending and Under Review: requests waiting for the office's review. */
+    /** Pending and Under Review: requests waiting for the office's review. A returned one waits for its resident instead. */
     public function scopeAwaitingReview(Builder $query): Builder
     {
-        return $query->whereIn('status', [ReservationStatus::Pending, ReservationStatus::UnderReview]);
+        return $query->whereIn('status', [ReservationStatus::Pending, ReservationStatus::UnderReview])
+            ->whereNot(fn (Builder $query) => $query->waitingForCorrection());
+    }
+
+    /** The office waits for the resident: the request was returned and not corrected yet. */
+    public function scopeWaitingForCorrection(Builder $query): Builder
+    {
+        return $query->where('status', ReservationStatus::Pending)->whereNotNull('correction_requested_at')->whereNull('corrected_at');
+    }
+
+    /** The resident corrected the request; the office can review it again. */
+    public function scopeCorrectedByResident(Builder $query): Builder
+    {
+        return $query->where('status', ReservationStatus::Pending)->whereNotNull('corrected_at');
     }
 
     /** Only open requests: a closed one has nothing left to decide, even if an older record still says pending. */
@@ -509,27 +675,54 @@ class Reservation extends Model
     /** Approved or Ready for Pickup requests whose appointment is on the given date (resident reminder). */
     public function scopeAppointmentReminderDue(Builder $query, CarbonInterface $day): Builder
     {
-        return $query->whereIn('status', [ReservationStatus::Approved, ReservationStatus::ReadyForPickup])
+        return $query->whereIn('status', [ReservationStatus::Approved, ReservationStatus::ReadyForPickup])->whereNull('pickup_date')
             ->whereNotNull('appointment_start_time')->whereDate('appointment_date', $day->toDateString());
+    }
+
+    /** Open requests whose resident chose the given other day to pick the document up. */
+    public function scopeOtherPickupDayOn(Builder $query, CarbonInterface $day): Builder
+    {
+        return $query->whereIn('status', [ReservationStatus::Approved, ReservationStatus::ReadyForPickup])
+            ->whereDoesntHave('arrival')->whereDate('pickup_date', $day->toDateString())
+            ->where('pickup_response', PickupResponse::CannotAttend->value);
+    }
+
+    /** Open requests with another pickup day on or after the given date (checked when a day is closed). */
+    public function scopeOtherPickupDayFrom(Builder $query, CarbonInterface $day): Builder
+    {
+        return $query->occupyingSlot()->whereDoesntHave('arrival')->whereDate('pickup_date', '>=', $day->toDateString())
+            ->where('pickup_response', PickupResponse::CannotAttend->value);
+    }
+
+    /** Approved and Ready for Pickup requests expected on the date, with everything the print list needs. */
+    public function scopeForPrintDay(Builder $query, CarbonInterface $day): Builder
+    {
+        return $query->whereIn('status', [ReservationStatus::Approved, ReservationStatus::ReadyForPickup])
+            ->where(fn (Builder $query) => $query->whereDate('pickup_date', $day->toDateString())
+                ->orWhere(fn (Builder $query) => $query->whereNull('pickup_date')->onAppointmentDate($day->toDateString())))
+            ->with(['user', 'service:id,name', 'schedule', 'arrival', 'payment', 'document', 'documentAnswers', 'requirementSnapshots', 'attachments'])
+            ->withExists(['cancellationRequests as asked_to_cancel' => fn (Builder $asked) => $asked->pending()])
+            ->orderBy('appointment_start_time')->orderBy('id');
     }
 
     /** Ready for Pickup, appointment on an earlier day than the given one, and no recorded arrival. */
     public function scopeUncollectedBefore(Builder $query, CarbonInterface $day): Builder
     {
         return $query->where('status', ReservationStatus::ReadyForPickup)->whereDoesntHave('arrival')
-            ->whereNotNull('appointment_date')->whereDate('appointment_date', '<', $day->toDateString());
+            ->whereNotNull('appointment_date')->whereDate('appointment_date', '<', $day->toDateString())
+            ->where(fn (Builder $query) => $query->whereNull('pickup_date')->orWhereDate('pickup_date', '<', $day->toDateString()));
     }
 
-    /** Adds ready_at (UTC): when the request became Ready for Pickup, or null when that was not recorded. */
+    /** Adds ready_at (UTC): when the request last became Ready for Pickup, or null when that was not recorded. */
     public function scopeWithReadyAt(Builder $query): Builder
     {
-        return $query->withMin(['statusHistories as ready_at' => fn (Builder $history) => $history->where('to_status', ReservationStatus::ReadyForPickup->value)], 'changed_at');
+        return $query->withMax(['statusHistories as ready_at' => fn (Builder $history) => $history->where('to_status', ReservationStatus::ReadyForPickup->value)], 'changed_at');
     }
 
     /** The resident's next Approved or Ready for Pickup appointment that has not started yet. */
     public function scopeNextAppointment(Builder $query, CarbonInterface $now): Builder
     {
-        return $query->whereIn('status', [ReservationStatus::Approved, ReservationStatus::ReadyForPickup])
+        return $query->whereIn('status', [ReservationStatus::Approved, ReservationStatus::ReadyForPickup])->whereNull('pickup_date')
             ->whereNotNull('appointment_date')->whereNotNull('appointment_start_time')
             ->where(fn (Builder $query) => $query->whereDate('appointment_date', '>', $now->toDateString())
                 ->orWhere(fn (Builder $query) => $query->whereDate('appointment_date', $now->toDateString())
@@ -561,6 +754,8 @@ class Reservation extends Model
     private function whereAppointmentEnded(Builder $query, CarbonInterface $now): Builder
     {
         return $query->whereNotNull('appointment_date')->whereNotNull('appointment_start_time')->whereNotNull('appointment_end_time')
+            // Somebody who comes on another day is not late before that day is over.
+            ->where(fn (Builder $query) => $query->whereNull('pickup_date')->orWhereDate('pickup_date', '<', $now->toDateString()))
             ->where(function ($q) use ($now) {
                 $q->whereDate('appointment_date', '<', $now->toDateString())
                     ->orWhere(fn ($q) => $q->whereDate('appointment_date', $now->toDateString())->where('appointment_end_time', '<', $now->format('H:i:s')));

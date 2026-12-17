@@ -68,6 +68,8 @@ queries.
   sends the notification — all in one transaction.
 - `ReservationPayments`, `GeneratedReservationDocuments`, `ReservationNotifications`
   and `AccountNotifications` follow the same pattern.
+- `ResidencyResubmissions` and `MessageThreads` (08D) follow it too: one locked transaction writes the change, its
+  activity row and its notifications.
 - The reporting services (`ReportQueries`, `ReservationReports`, …) are query
   objects for the report pages and CSV exports.
 - `ServiceSetupStatus` (06C) reads, without changing anything, how far a service is
@@ -100,16 +102,22 @@ and change nothing; the controller builds them and passes them to the view.
 | Presenter | Page | What it prepares |
 | --- | --- | --- |
 | `AdminDashboardPresenter` | `dashboards/admin` | greeting, office line, the four stats, collections line, today's appointments grouped by session, quick actions |
-| `AdminRequestListPresenter` | `admin/reservations/index` | status chips with counts (keeping the other filters), empty-state title |
-| `ResidentListPresenter` | `admin/users/index` | active filter count and removable filter chips (each chip links to the list without that filter) |
-| `ReservationDetailPresenter` | `admin/reservations/show` | header meta, the one main action per status or pickup step, pickup checklist steps, which "More actions" are shown |
-| `ScheduleCalendarPresenter` | `admin/schedules/calendar` | day links, status text, places left, fill bar, phone agenda |
+| `AdminRequestListPresenter` | `admin/reservations/index` | status chips with counts (keeping the other filters), the status spread bar, the review and pickup links, empty-state title |
+| `ResidentListPresenter` | `admin/users/index` | active filter count and removable filter chips (each chip links to the list without that filter), the four totals above the list |
+| `ReservationDetailPresenter` | `admin/reservations/show` | header meta, the one main action per status or pickup step, pickup checklist steps, icon and colour of each activity entry, which "More actions" are shown |
+| `ScheduleCalendarPresenter` | `admin/schedules/calendar` | day links, status text, places left, fill bar, the four month totals, phone agenda |
+| `SameDayBookingPresenter` | `admin/schedules/partials/same-day-booking` | the choices, typed values after a failed save and the closing time per session |
+| `ClosedDayImpactPresenter` | `admin/schedules/partials/closed-day-impact` | the words of the confirm dialog before a day with bookings is closed: who is cancelled, who stays and why |
+| `OfficeHoursImpactPresenter` | `admin/schedules/partials/office-hours-impact` | the words of the confirm dialog before office hours are saved: new times, booked sessions that stay on |
 | `OfficeHoursFormPresenter` | `admin/schedules/partials/office-hours` | form values after a failed save (old input first) |
 | `ResidentDetailPresenter` | `admin/users/show` | sitio and contact lines with their fallbacks |
 | `ResidentHomePresenter` | `dashboards/resident` | Filipino greeting, newest request progress, next appointment, whether a new request is allowed |
 | `ReportChartPresenter` | `admin/reports/*` | chart geometry and a takeaway title from the report services' data (columns, service bars, status donut, collections line), axis titles and the "View data" table rows |
 
 | `ReportPagePresenter` | `admin/reports/*` (shared header, filter bar, KPIs) | report name and explanation, preset links, the Custom range values, the range in words, removable chips, the CSV URL, the printed-on time, three or four KPI cards and the page's charts |
+| `PickupPlanPresenter` | `resident/reservations/pickup-plan` | the one question or answer of "Will you come?", its icon and tone, the days to choose |
+| `PickupPlanSummary` | admin request page and print list | the office's label: Confirmed, Not confirmed, Can't make it, Will pick up on … |
+| `PrintQueuePresenter` | `admin/print-queue/*` | heading, day links, the rows of each list with badge, lock reason and print link |
 | `ActivityLogPagePresenter` | `admin/activity-log/index` | All time / date preset links, Custom range values, the range in words, category and admin options, hidden fields that keep the other filters, removable chips, the sign-in problems link, the CSV URL |
 | `ActivityEntryPresenter` | `admin/activity-log/index` (one entry) | event label and category, Manila exact and relative time, actor, target link, summary, before/after rows, note, IP and device |
 | `SearchResultsPresenter` | search suggestions (JSON) and `admin/search/index` | grouped rows with title, meta, badge and URL; masked contact details |
@@ -120,6 +128,9 @@ and change nothing; the controller builds them and passes them to the view.
 | `ResidentRequestPresenter` | `resident/reservations/show` | the one next action per status, the status timeline rows and their resident messages, progress, payment badge tone, session text |
 | `ResidentTicketPresenter` | `resident/qr-tickets/*` | ticket card lines and the ticket state (ready, historical, unavailable) with its wording |
 | `NotificationFeedPresenter` | bell menu (`partials/notification-bell`, via the bell composer) and `notifications/index` | one item (title, message, category and icon, relative and exact time, Open label, open/read URLs), Today / Yesterday / Earlier groups, read and category chips with counts from `User::notificationCounts()`, the empty state per filter, the page subtitle per role |
+| `ResidencyReviewPresenter` | `admin/users/show` and its residency partials | why the resident waits, the "What changed" rows, the always visible current status, the decisions with their confirm-dialog texts |
+| `ResidencyResubmitPresenter` | `profile/residency-resubmit` | wording of "Submit for review" and "Request review again" |
+| `MessageThreadPresenter`, `MessageInboxPresenter`, `ResidentMessagesPresenter` | `messages/thread`, `admin/messages/index`, `resident/messages/index` | one conversation as one side sees it (also the JSON rows of the live update); filter chips and rows of the admin list; rows of the resident list |
 | `ProfilePresenter` | `profile/edit` | header card (initial, role and residency badges, email, contact, sitio), the Personal / Address / Contact sections with their fields and the other sections' stored values as hidden fields, sitio options, the residency reset note flag, the combined form for legacy residents |
 | `ResidentRequestCopy` | shared by the four above | plain resident wording: next step per status, session line ("Morning · 8:00 AM – 12:00 PM"), "Free" for a zero fee, flow progress |
 
@@ -154,7 +165,7 @@ existing rules are unchanged.
 
 ### Barangay officials and office fields (06C-2)
 
-- `barangay_settings` (key unique, value ≤ 120) holds `punong_barangay_name` and `barangay_secretary_name`;
+- `barangay_settings` (key unique, value ≤ 120) holds `punong_barangay_name` and `barangay_secretary_name` (and `same_day_booking`, see the schedules section);
   `App\Models\BarangaySetting::officialNames()` reads them. Saved from the Settings card through
   `PUT /admin/settings/officials` (`admin.settings.officials.update`, `UpdateBarangayOfficialsRequest`,
   `BarangayOfficialsController`), in one transaction with a `ConfigurationAudit` entry (`barangay_setting`).
@@ -282,12 +293,91 @@ dashboard and schedules links still land there. The certificate print page rende
 Role, active account, residency approval and IoT device authentication are
 enforced by middleware on the routes, plus ownership checks in queries.
 
+### Admin and resident interaction (08D)
+
+Every event has one place that tells the other side. `NotificationStore` is the only writer of the notifications
+table; the unique recipient and event key makes a repeated event harmless.
+
+- **Correction loop**: a "Profile corrections requested" or "Rejected" decision stores `fields_to_fix` and a
+  `profile_snapshot` on `residency_reviews`. The resident corrects the profile (the fields are highlighted) and submits
+  it (`ResidencyResubmissions::submit()`); the status returns to Pending with a `residency_resubmissions` row. The
+  reason a resident waits (`ResidencyPendingReason`: new, changed after approval, resubmitted, review requested) is
+  derived, never stored twice. `ResidencyProfileChanges::sinceReview()` compares the snapshot with the profile now.
+  A decision can be answered once; after a rejection the next request is possible 24 hours after the previous one.
+- **Rejection never cancels a request.** `Reservation::ofRejectedResidents()` feeds the Needs action item and the
+  Requests filter, both request pages show a banner, and `QrTicketVerifier` adds `residency_warning` for the admin
+  window only. The device outcome, its payload and its timing are unchanged.
+- **Messages**: `message_threads` has one row per request or per residency (`thread_key` is unique) with the newest
+  message id and the last id each side has read, so unread counts need no row per reader. `messages` is append-only.
+  The office is one side: one admin reading or answering clears it for all. A request's conversation closes when the
+  request leaves the active statuses. Limit: 10 messages in 10 minutes per person and conversation.
+  `message-thread.js` asks for newer messages every 30 seconds while the page is visible; the route is in
+  `BACKGROUND_ROUTES`. Only links to this website become links (`MessageText`).
+  Messages of one sender within 5 minutes share one name and time, and days are separated in Philippine time:
+  `MessageThreadPresenter::groupedRows()` does it for the page and `message-thread-helpers.js` for live messages, so a
+  change of the rule belongs in both. Each role has a Messages page; its menu number comes from
+  `User::waitingConversations()` through the notification summary.
+- **Important notices**: `notifications.important` opens once as a pop-up on the resident's next page
+  (`partials/resident-notices`) until `acknowledged_at` is set by closing it, opening it, or opening the page it is
+  about. A newer notice about the same request or residency replaces an older one that was never seen.
+- **Emails** (`ResidentEmails`, `BrandedEmail`, `EmailContent`): queued in the `emails` database queue after the
+  transaction commits and sent by the scheduler; a failure is logged and never breaks the action. Essential emails are
+  always sent, including account deactivated and active again. Reminders and office-message emails follow the resident's preferences, carry `List-Unsubscribe`, and
+  are limited to one per conversation per 15 minutes and 5 per resident per 24 hours. The verification and password
+  reset emails use the same layout and are sent immediately.
+
+### Printing before arrival, pickup plans, missed and reopened requests (08D-4A)
+
+- **What may stop a print**: only `GeneratedReservationDocuments::finalizeBlock()`. The request must be Approved or Ready
+  for Pickup; `paymentLock()` applies to a resident with "Pay first before printing" and to a certificate with payment
+  fields (`PaymentFields`, by field name or label; payment text drawn into the PDF itself cannot be detected); an Approved
+  request also needs its required files and answers, and the officials must be set. A check-in is not needed.
+- **Release** has its own rules in `ReservationTransitions::releaseBlock()`: payment, check-in and a certificate.
+  All status changes of the status form and "Mark all Ready" go through `ReservationTransitions`.
+- **`CertificatePrints`** prepares the certificate when there is none, records every print (`certificate_printed`) and sets
+  `printed_at` once. `printAll()` joins at most 50 certificates in one PDF (`CombinedPdf` imports each finished page as it
+  is); one that fails stays on the list. `void()` runs in the transaction that ends a request (missed, cancelled, closed
+  day, closed without release, rejected). A voided row and its file stay; `Reservation::document()` is the one that is not
+  void, and a unique virtual column allows only one of those.
+- **Print today** (`PrintQueue`, `PrintDay`, `PrintQueuePresenter`): the main list is for residents who confirmed, booked
+  less than 24 hours before, or are checked in. Everybody else is under "others" with the reason. It only suggests.
+- **"Will you come?"** (`PickupPlans`): asked by the day-before reminder for bookings made 24 hours or more before the
+  session, answered until the session's booking cutoff. "I can't make it" never cancels. Another pickup day
+  (`reservations.pickup_date`, open days within 14 days, once) is a note: the session and its capacity do not change, and
+  `expected_date` / `visit_ends_at` are used by the print list, reminders and "missed". When the office closes that day,
+  `closeChosenDays()` tells the resident, who may choose again.
+- **Reopen**: see "Fixing mistakes" below. The status map (`ReservationStatus::allowedNextStatuses()`) is
+  unchanged: reopening is its own action, not a choice in the status form.
+- **Reports**: `ReportQueries::events()` counts Printed, Released, Payments, Pickup day changed, Missed, Reopened and Voided on
+  the day each happened (Manila), in one query. Requests by status always use the current status.
+
+### Fixing mistakes (08D-4B)
+
+Every fix is one action with a required reason, in one transaction, recorded in the Activity log and told to the resident.
+
+- **Correct details / Reprint** (`CertificateCorrections`, `SavedDocumentFields`): from Under Review until 30 days after
+  release. Values are checked with the rules saved with the request. If a certificate exists it becomes void and a new
+  one, with today's issue date, is made in the same transaction; a failure changes nothing. Status, arrival, payment and
+  QR ticket stay. A new copy must be printed before the release.
+- **Return for correction** (`ResidentCorrections`): Under Review -> Pending with a message
+  (`reservations.correction_requested_at`, `corrected_at`). A resident can edit any Pending request of their own; personal
+  details always come from the profile. A replaced file keeps its row (`replaced_at`) and stays private.
+- **Reopen** (`ReopenRequests`): within 30 days. Rejected -> Under Review; cancelled by the office or a closed day -> the
+  earlier status (both need a session that is not over, closed or full); missed or closed without release -> Ready for
+  Pickup (no slot). Blocked for a deactivated account or another open request for the same document.
+- **Pickup day set by the office** (`PickupPlans::setDay()`): uses the same columns as the resident's own choice, so
+  Print today and the day-before reminder follow it.
+- **Void a payment** (`ReservationPayments::void()`): own password and reason, only before release. `payment()` is the
+  valid one, `voidedPayments()` the others; the unique `valid_reservation_id` allows one valid payment per request.
+- **Reports**: void payments are in no total. Void certificates are listed and marked in Finalized PDFs but not counted;
+  the reconciliation check covers both.
+
 ### Idle sign-out (08C)
 
 `SignOutWhenIdle` (web group) ends a session after `accounts.idle_minutes` (30) without real activity, records
 `signed_out_idle` and sends the person to the sign-in page; background and JSON requests get a 401 JSON answer.
 Page requests, form posts and search suggestions (sent only while someone types) are real activity. The routes in
-`BACKGROUND_ROUTES` are timers and never extend the session: notification summary, email verification status, IoT
+`BACKGROUND_ROUTES` are timers and never extend the session: notification summary, open conversations, email verification status, IoT
 dashboard data, IoT scanner polling and the idle check itself. While an admin's own scanner lease is live
 (`IotScannerSessions::owns` and `live`, read only) the session is kept; when the lease ends the 30 minutes start.
 `idle-timeout.js` shows the warning two minutes before the end in every tab. It only asks the server
@@ -328,13 +418,15 @@ only `users.address`, never residency, request snapshots or certificates.
 attention" panel, the login popup, the nav badges and the daily summary. Every
 count comes from a model scope; counts are computed once per request.
 Two scheduled commands (in `routes/console.php`, Asia/Manila time,
-`withoutOverlapping`) create in-app notifications only, never email, and never
+`withoutOverlapping`) create notifications and never
 change status, payment, check-in or QR use:
 
 - `smartbarangay:admin-daily-summary` at 07:00: one "Daily Summary" per admin
-  per day, only when something needs action.
-- `smartbarangay:resident-reminders` at 18:00: "Appointment Tomorrow" and
-  "Document Waiting for Pickup" reminders, at most once per request.
+  per day, only when something needs action. It says how many certificates to print.
+- `smartbarangay:resident-reminders` at 18:00: "Appointment Tomorrow" (also by
+  email, unless the resident turned reminders off; it also asks "Will you come?"),
+  "Pickup Day Tomorrow" for another chosen day, and "Document Waiting for
+  Pickup" (in-app only) reminders, at most once per request.
 
 Both rely on the existing `schedule:run` cron (every minute); no new cron
 entry is needed. Event keys make a repeated run safe.
@@ -358,18 +450,47 @@ entry is needed. Event keys make a repeated run safe.
   locks the bookable slots it covers, so a booking and a closure saved at the same moment are serialized.
 - The forms live on the calendar page (`admin/schedules/partials/office-hours` and `closed-days`).
 
+## Unsaved changes and drafts
+
+- `resources/js/unsaved-guard.js` (pure rules in `unsaved-helpers.js`) watches each `form[data-unsaved="Section name"]` on its
+  own. The starting point moves with whatever scripts set until the person first uses the form; after that only a real
+  difference counts. The document designer joins with `watchUnsaved()`.
+- Sending a form never asks about that form. Another unsaved form, or a link, search or Logout, asks in the app's confirm dialog.
+  Do not add a `beforeunload` handler anywhere; a JS test checks this.
+- `data-draft="name"` also keeps a copy in `localStorage` (`sb-draft:<user id>:<path>:<name>`, 24 hours, never hidden fields,
+  passwords or files) and `x-ui.draft-banner` offers it on return. A submitted draft is deleted when the next page shows a
+  success toast, so a save must redirect with `status`. A resident's document answers are private and get no draft.
+
 ## Office hours and sessions (04b)
 
 - `office_hours` holds one row per open weekday and session (`morning` | `afternoon`; times, capacity
   1–500; unique weekday + session). `App\Models\OfficeHour` has the defaults (Mon–Fri, 08:00–12:00 and
   13:00–17:00, 20 people) shown until the first save. The morning starts before noon and the afternoon at
   noon or later, so a time range names one session.
+- `App\Support\SameDayBooking` is the one rule for when booking a session of today closes: when it starts (the default),
+  0 to 480 minutes before it starts, or 30 to 480 before it ends. An admin sets it on the Schedules page; it is stored in
+  `barangay_settings` (`same_day_booking`, for example `before_end:60`). `ScheduleAvailability` uses it for slots, days
+  and the locked check on submit, and `Schedule::acceptingBookings()` is the same rule in SQL, so change both together.
+  "Before it ends" needs at least 30 minutes, and the card warns under 60. Residents see a note on a session that
+  closes in less than an hour. It never affects another day. Minutes longer than a session are refused on save; a shorter hand-made slot simply
+  closes when it starts.
 - `App\Services\OfficeHoursSessions` turns office hours into `schedules` rows with `source = office_hours`,
-  from today through the last bookable date. Closed dates, dates that already have a slot with no source
-  (made by hand or with "Open this day") and sessions that already started are skipped. `save()` (admin
-  card, `SaveOfficeHoursRequest`) also reconciles future sessions: without any request they are updated or
-  removed; with requests they keep their times and their capacity never drops below active bookings.
+  from today through the last bookable date. Dates that already have a slot with no source (made by hand, with
+  "Open this day", or moved to another date or time with Edit) and sessions that already started are skipped, and
+  nothing is added on a closed date. `save()` (admin card, `SaveOfficeHoursRequest`) also reconciles future sessions,
+  on closed dates too so that a reopened day has the right hours: without any request they are updated or removed;
+  with requests they keep their times and their capacity never drops below active bookings. A session the office no
+  longer offers stays on when it has active bookings, and is turned off when it has only finished or cancelled
+  requests; it opens again when the office offers it again. Requests are counted with a locking read.
+- A session with active bookings is never turned off: `ScheduleCalendarChanges::setSessionActive()` refuses it under the lock and
+  the day panel disables the button (`Schedule::bookedLockMessage()`). "Close this day" is the way to stop a booked day.
   `fill()` only adds missing sessions, so per-day capacity edits and turned-off sessions survive it.
+- Before saving, `impact-confirm.js` asks `PUT admin/schedules/office-hours/impact` (same Form Request, changes nothing).
+  `OfficeHoursSessions::impact()` walks the same days as `sync()` (`managedDays()`), so the dialog and the save agree. No booked
+  session affected: 204 and no question. Without JavaScript the form saves directly.
+- `OfficeHour::isSpecialTime()` marks a session the office hours do not offer on that weekday ("Special hours on this day", resident
+  step 3 and the admin day panel). `keptTimes` in `ScheduleCalendar::month()` puts the lock on booked days that kept their times.
+  The run's audit row has the old and new office hours in one line and `locked_days`.
 - `smartbarangay:sync-office-hours` runs `fill()` daily at 00:30 Asia/Manila (`routes/console.php`,
   `withoutOverlapping`); it is idempotent and prints its count. Admin saves write one
   `synced_office_hours_sessions` audit row; the command writes none (audit rows need an admin).
@@ -379,24 +500,34 @@ entry is needed. Event keys make a repeated run safe.
 
 ## Admin calendar
 
-- `GET admin/schedules/calendar` (`ScheduleCalendarController@index`) is the default Schedules page; the
-  list (`admin.schedules.index`, "All sessions") is one click away. `ShowScheduleCalendarRequest` reads
+- `GET admin/schedules/calendar` (`ScheduleCalendarController@index`) is the only Schedules page (the
+  old "All sessions" list and form were removed). `ShowScheduleCalendarRequest` reads
   `month=YYYY-MM` (a wrong value or one more than 24 months away falls back to the current month) and
   `date=YYYY-MM-DD` (ignored outside the month; defaults to today in the current month).
 - `App\Services\ScheduleCalendar` holds the admin-only data: `month()` (Monday-first weeks, per day: active
   slots, places, booked, status from `ScheduleAvailability::dayStatus()`, the closure from
   `closingClosures()`, "need action" count; 3 queries), `daySlots()` (each slot's requests split into booked
-  = occupying and other; 4 queries), and `needsAction()` / `needsActionCount()` (active requests from today
+  = occupying and other, with its `SessionState`: Off only when an admin turned it off; today's sessions are In
+  progress, Ended or Booking closed by `SameDayBooking`; 4 queries), and `needsAction()` / `needsActionCount()` (active requests from today
   on whose date is closed or whose slot is inactive; scopes `Reservation::needingScheduleAction`,
   `Schedule::withActiveBookings`, `Schedule::onDates`). Resident names never enter `ScheduleAvailability`.
 - The day panel: close the day (`closures.store`, error bag `closeDay`), reopen a single-day closure
   (`closures.destroy`), open a weekly-closed day (`open-days.store`), change capacity for the day
-  (`PATCH schedules/days/{date}/capacity`, bag `dayCapacity`, never below active bookings), open a
+  (`PATCH schedules/days/{date}/capacity`, bag `dayCapacity`, never below active bookings, only sessions that still take bookings), open a
   non-office day with Morning and/or Afternoon (`POST schedules/days/{date}/sessions`, bag `openSessions`,
-  source null), and turn a session on or off (`schedules.status`; `return_filters[calendar]` brings the
-  admin back). "All sessions (advanced)" links to the list. Multi-day ranges are shown, not split. Bookings are never edited or cancelled here.
+  source null), and turn a session on or off (`schedules.status`). Multi-day ranges are shown, not split.
+- Closing days (`ClosedDayBookings`, called by `addClosure()` and by `removeOpenDay()` when a weekly closure applies again)
+  cancels every active booking on the dates in the same transaction: office-cancelled history with the reason (at least 10
+  characters when somebody is booked), pending cancellation requests closed, one important notice and one essential email per
+  resident. Requests with a payment or a check-in, or whose session already ended, stay in Needs action. A printed certificate becomes void.
+  Residents who chose to pick up on a closed day are told by `PickupPlans::closeChosenDays()`.
+  `closures.impact` and `open-days.impact` return the list for the confirm dialog (204 = nobody booked) and change nothing.
+  Deleting a closure does not bring cancelled requests back.
+- "Book again" (`GET resident/reservations/{reservation}/book-again`, owner and Cancelled only) puts a draft in the wizard
+  session (`BookAgainDraft`): same service, old answers. Unchanged questions, requirements and fee go straight to the schedule
+  step, otherwise the answers are reviewed first. Files are attached again. `store()` checks every normal rule.
 - `AdminAttention` item `schedule_action` counts the same "needs action" requests and links to the calendar.
-- Below 576px the grid becomes an agenda list (`resources/css/admin-calendar.css`). No JavaScript.
+- Below 576px the grid becomes an agenda list (`resources/css/calendar.css`).
 
 ## Resident calendar picker
 
@@ -424,12 +555,29 @@ components, popups, motion and the smooth light/dark change. The earlier stylesh
 primary blue with "Barangay" in gold. Dark mode is `html[data-bs-theme="dark"]` (the account preference, or
 `localStorage` for guests).
 
+### Spotlight and page banners
+
+- `surfaces.css`: the glossy surface of every card, in one list (`--ds-gloss` for cards, `--ds-gloss-tile` for
+  small boxes inside them). A new card class is added to that list instead of getting its own background.
+- Day and night: `App\Support\DayPart` (6 AM to 6 PM, Philippine time) sets `html[data-daypart]`. `x-ui.sky-light`
+  draws the sun or the moon with it, and `.scene-sky` gives the words on a night sky the dark palette.
+- `x-ui.nothing`: one calm line for an empty part of a card; a whole empty list uses `x-ui.empty-state`.
+- `spotlight.css` + `spotlight.js`: the soft gold light that follows the mouse. Add `u-spot` to a card
+  (`x-ui.card`, `x-ui.stat` and `x-ui.notice` have it already) or `data-ambient` to a banner; dashboard table rows
+  get it on their own. `--spot-wash` gives a card a fixed tint, `--spot-size` the size of the light. Big content cards light
+  up only at the edge near the mouse, never behind the text. It follows
+  only a mouse, never touch, and nothing moves under `prefers-reduced-motion`.
+- `x-ui.card` has a soft blue and gold top edge and takes `icon="…"` for the tile beside its heading;
+  `rv-facts is-tiles` shows label and value pairs as small tiles in a wide card.
+- `partials/auth-scene`: the animated Calayo shore on the blue panel of every account page.
+- `x-ui.page-hero`: the banner on top of a page (label, title, one line, optional pill, actions and drawing).
+
 ### Tokens (`resources/css/tokens.css`)
 
 Every colour, radius, shadow, space, type size and motion value is a `--ds-*` custom property copied from the
 mockup's `:root` and dark blocks (the mockup name is in the comment where it differs). Groups: surfaces and
-text, primary / accent / danger, wordmark (`--ds-brand-blue-text`, `--ds-brand-gold-text`, and
-`--ds-brand-gold-on-brand` for the blue sign-in panel), sidebar (`--ds-side-*`), request status
+text, primary / accent / danger, wordmark (`--ds-brand-blue-text`, `--ds-brand-gold-text`), glossy surfaces
+(`--ds-gloss`, `--ds-gloss-tile`, `--ds-shine`, `--ds-sheen`, `--ds-stars`), sidebar (`--ds-side-*`), request status
 (`--ds-st-*-{fg,bg}`), availability (`--ds-av-*-{fg,bg}`), charts (`--ds-chart-grid`, `--ds-c1`…`--ds-c7`), logo,
 radius (`xs` 10, `sm` 14, default 16, `lg` 22, `input` 14, `pill`), shadows, spacing, type and motion
 (`--ds-ease`, `--ds-ease-spring`, `--ds-ease-reveal`, `--ds-dur-*`, `--ds-stagger`, `--ds-lift`, `--ds-rise`).
@@ -448,7 +596,7 @@ stylesheets (`landing.css`, `auth.css`, `qr-verification.css`) still read; the a
 | `motion.css` | reveal and stagger, lift, press, chart draw-in, toast slide, theme cross-fade, reduced motion |
 | `utilities.css` | small layout helpers (`u-grid-2`, `u-stack`, `u-row`, `u-num`, `min-w-0`) |
 | `dashboard.css` | Admin dashboard (screen 1) and Resident Home (screen 4) |
-| `requests.css` | Admin request list and details (screen 2) and the shared `rv-*` pieces (chips, option cards, action bar, back link, files, wizard card) |
+| `requests.css` | Admin request list and details (screen 2), the shared `rv-*` pieces (chips, option cards, action bar, back link, files, wizard card, history timeline) and conversations (`msg-*`) |
 | `resident.css` | resident pages from 06D (`rr-*`): wizard header and steps, My Requests cards, request details, QR ticket list and page, the bottom-bar Account tab |
 | `calendar.css` | Admin schedules calendar and the resident schedule step (screen 4) |
 | `reports.css` | report filters, chart cards and tables (screen 3), the Activity log (`al-*`) |
@@ -487,6 +635,7 @@ theme cross-fade and reduced-motion rules (`motion.css`), which must win over ev
 | `x-ui.stat` | `label`, `value`, `icon`, `note`, `formatted`, `prefix`, `decimals`, `compact` | KPI card; the number counts up once in view; `compact` puts the icon in a tile beside the number |
 | `x-ui.status-badge`, `x-ui.availability-badge`, `x-ui.badge` | enum or `tone` + `icon` | label, icon and colour together, never colour alone |
 | `x-ui.notice` | `severity`, `icon`, `title`, `count`, `reason`, `href`, `action` | attention items |
+| `x-ui.timeline-item` | `title`, `icon`, `tone`, `index`, `current`, `currentLabel`, `time`, `datetime` | one row of a `.rv-timeline` history; only the row with `current` is emphasized, in either list order |
 | `x-ui.toast` | `message`, `title`, `tone` (success, error) | `role="status"` or `role="alert"`; errors stay until closed |
 | `x-ui.confirm-dialog` | – | one native `<dialog>`; a form opts in with `data-confirm` (`confirm-dialog.js`) |
 | `x-ui.chart-card`, `x-ui.chart-columns`, `x-ui.chart-bars`, `x-ui.chart-donut`, `x-ui.chart-line` | `title`, `subtitle` / `chart`, `label` | inline SVG charts from `ReportChartPresenter`; `role="img"` with every value in the label |
@@ -505,10 +654,10 @@ mockup's single-path icons). Components never query.
   they exist without JavaScript; `toast.js` slides them in and out (success hides after 4.2s, hover or focus
   pauses it). Live notifications use the same toast (`showToast()` from `notification-live.js`).
 - Confirm dialog: `confirm-dialog.js` stops a `data-confirm` form, opens the dialog, and submits the same form
-  on Confirm. A hidden field with `data-confirm-value` gets its value only on Confirm, so a confirmation the
-  server requires (`confirm_mark_missed`, `confirm_office_cancel`, `confirm_deactivate`) is given in the
+  on Confirm. `data-confirm-from="#select"` takes the texts from the chosen option (residency decisions). A hidden field with `data-confirm-value` gets its value only on Confirm, so a confirmation the
+  server requires (`confirm_mark_missed`, `confirm_office_cancel`) is given in the
   dialog; a `<noscript>` checkbox asks for it without JavaScript. Every destructive Admin action uses it:
-  deactivate/reactivate account, close a day, turn off a session with bookings, reject, mark as missed and
+  deactivate/reactivate account, close a day, reject, mark as missed and
   cancel by office. Bootstrap modals (ready for pickup, cancellation, requirement removal, attention popup)
   use the same tokens.
 - Steppers (`.ui-stepper`, `stepper.js` with `stepper-helpers.js`): −/+ buttons beside a number input, clamped

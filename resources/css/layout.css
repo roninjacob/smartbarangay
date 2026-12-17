@@ -40,7 +40,8 @@
 .app-nav-link .app-icon { width: 18px; height: 18px; flex: 0 0 18px; }
 .app-nav-label { flex: 1; min-width: 0; }
 .app-nav-link:hover { background: color-mix(in srgb, var(--ds-side-active-bg) 60%, transparent); color: var(--ds-side-text); }
-.app-nav-link.is-current { background: var(--ds-side-active-bg); color: var(--ds-side-active-text); box-shadow: var(--ds-shadow); }
+.app-nav-link.is-current { background: linear-gradient(90deg, color-mix(in srgb, var(--ds-accent) 18%, var(--ds-side-active-bg)), var(--ds-side-active-bg) 46%); color: var(--ds-side-active-text); box-shadow: var(--ds-shadow); }
+.app-nav-link.is-current .app-nav-icon { color: var(--ds-accent-text); }
 .app-nav-link:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: -1px; }
 .app-nav-badge { display: inline-grid; place-items: center; min-width: 22px; margin-left: auto; padding: 1px 7px; border-radius: var(--ds-radius-pill); background: var(--ds-accent); color: var(--ds-on-accent); font-size: 12px; font-weight: 800; line-height: 1.5; text-align: center; font-variant-numeric: tabular-nums; }
 

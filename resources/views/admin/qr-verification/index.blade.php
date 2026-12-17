@@ -87,6 +87,7 @@
                 </div>
                 <div class="modal-body">
                     <p class="qr-outcome-lead" id="qr-result-modal-lead" data-qr-modal-lead></p>
+                    <p class="alert alert-danger" role="alert" data-qr-modal-residency-warning hidden></p>
                     <div class="qr-identity" data-qr-modal-identity hidden>
                         <span class="qr-identity-photo">
                             <img alt="" width="96" height="96" data-qr-modal-photo hidden>
