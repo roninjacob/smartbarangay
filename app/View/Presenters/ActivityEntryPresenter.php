@@ -32,7 +32,8 @@ class ActivityEntryPresenter
         'residency_status' => 'Residency', 'fields' => 'Layout fields', 'identifier' => 'Email typed', 'remembered' => 'Remembered device',
         'report' => 'Report', 'rows' => 'Rows', 'filters' => 'Filters', 'reservation' => 'Request',
         'created' => 'Sessions created', 'updated' => 'Sessions updated', 'deactivated' => 'Sessions turned off', 'skipped' => 'Sessions skipped', 'turned_off' => 'Booked sessions turned off', 'residents_notified' => 'Residents notified',
-        'removed' => 'Accounts removed', 'kept' => 'Accounts kept', 'sessions_ended' => 'Signed out everywhere'];
+        'removed' => 'Accounts removed', 'kept' => 'Accounts kept', 'sessions_ended' => 'Signed out everywhere',
+        'office_hours' => 'Office hours', 'locked_days' => 'Booked days that kept their times', 'old_times' => 'Booked sessions that kept their times'];
 
     public static function make(object $row): array
     {
@@ -191,10 +192,23 @@ class ActivityEntryPresenter
             ActivityEvents::RESIDENCY_RESUBMITTED => ($row->subject_name ?? 'A resident').' submitted their profile for review again (it was '.$this->residencyStatus($old['residency_status'] ?? null).').',
             ActivityEvents::REQUEST_MESSAGE_SENT => $actor.' sent a message about '.$request.'.',
             ActivityEvents::RESIDENCY_MESSAGE_SENT => $actor.' sent a message about the residency of '.($row->subject_name ?? 'a resident').'.',
-            ActivityEvents::OFFICE_HOURS_SYNCED => 'Office hours sessions updated: '.(int) ($new['created'] ?? 0).' created, '.(int) ($new['updated'] ?? 0).' changed.'.$this->notified($new),
+            ActivityEvents::OFFICE_HOURS_SYNCED => $this->officeHoursChange($old, $new).'Office hours sessions updated: '.(int) ($new['created'] ?? 0).' created, '.(int) ($new['updated'] ?? 0).' changed.'.$this->notified($new),
             'updated_same_day_booking' => 'Booking for today now closes '.lcfirst($this->text($new['booking_closes'] ?? '')).' (before: '.lcfirst($this->text($old['booking_closes'] ?? '')).').',
             default => $this->settingSummary($row, $event, $old, $new),
         };
+    }
+
+    /** "Office hours changed from … to …. 2 booked days kept their times. " or nothing when the hours stayed the same. */
+    private function officeHoursChange(array $old, array $new): string
+    {
+        $days = (int) ($new['locked_days'] ?? 0);
+        $kept = $days > 0 ? $days.' booked '.($days === 1 ? 'day kept its times. ' : 'days kept their times. ') : '';
+        $hours = $new['office_hours'] ?? null;
+        if ($hours === null || $hours === ($old['office_hours'] ?? null)) {
+            return $kept;
+        }
+
+        return (isset($old['office_hours']) ? 'Office hours changed from '.$old['office_hours'].' to '.$hours : 'Office hours set to '.$hours).'. '.$kept;
     }
 
     private function settingSummary(object $row, string $event, array $old, array $new): string

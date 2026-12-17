@@ -11,6 +11,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -33,12 +34,13 @@ class OfficeHoursSessions
      * Saves the weekly office hours (one audit entry per changed row), then updates future sessions to match.
      *
      * @param  list<array{weekday: int, session: string, start_time: string, end_time: string, capacity: int}>  $rows
-     * @return array{created: int, updated: int, removed: int, kept: int, turned_off: int, old_times: int, notified: int, open: int}
+     * @return array{created: int, updated: int, removed: int, kept: int, turned_off: int, old_times: int, locked_days: int, notified: int, open: int}
      */
     public function save(User $admin, array $rows, ?CarbonInterface $now = null): array
     {
         return $this->guarded('officeHours', fn () => DB::transaction(function () use ($admin, $rows, $now): array {
             app(AccountEligibility::class)->lock($admin, UserRole::Admin);
+            $before = $this->summaryOrNull();
             $existing = OfficeHour::lockForUpdate()->get()->keyBy(fn (OfficeHour $hour) => $hour->weekday.'-'.$hour->session);
             $kept = [];
             foreach ($rows as $row) {
@@ -64,17 +66,61 @@ class OfficeHoursSessions
             $turnedOff = [];
             $counts = $this->sync($this->availability->now($now), true, $turnedOff);
             $notified = $turnedOff === [] ? 0 : $this->notices->notify(Reservation::onSchedules($turnedOff)->get(), false);
-            $this->recordRun($admin, [...$counts, ...ScheduleCalendarChanges::notifiedValue($notified)]);
+            $this->recordRun($admin, ['office_hours' => $this->summaryOrNull(), ...$counts, ...ScheduleCalendarChanges::notifiedValue($notified)],
+                ['office_hours' => $before]);
 
             return [...$counts, 'notified' => $notified, 'open' => $this->openSessionCount($now)];
         }));
     }
 
     /**
+     * What saving these office hours would mean for days that already have requests. Changes nothing; it follows the
+     * same rules as sync(): requests keep the times they were booked for, and a session no longer offered is turned off.
+     *
+     * @param  list<array{weekday: int, session: string, start_time: string, end_time: string, capacity: int}>  $rows
+     * @return array{times: list<array{name: string, old: ?string, new: ?string}>, locked: list<array>, turnedOff: list<array>}
+     */
+    public function impact(array $rows, ?CarbonInterface $now = null): array
+    {
+        $now = $this->availability->now($now);
+        $wanted = collect($rows);
+        $current = collect($this->offeredSessions())->keyBy('name');
+        $times = [];
+        foreach (OfficeHour::SESSIONS as $session => $name) {
+            $row = $wanted->firstWhere('session', $session);
+            $old = $current[$name]['time'] ?? null;
+            $new = $row ? Schedule::formatRange($row['start_time'], $row['end_time']) : null;
+            if ($old !== $new) {
+                $times[] = ['name' => $name, 'old' => $old, 'new' => $new];
+            }
+        }
+        $locked = $turnedOff = [];
+        $byDay = $wanted->keyBy(fn (array $row) => $row['weekday'].'-'.$row['session']);
+        foreach ($this->managedDays($now) as $key => $sessions) {
+            $date = CarbonImmutable::parse($key, 'Asia/Manila');
+            foreach (OfficeHour::SESSIONS as $session => $name) {
+                $slot = $sessions[$session] ?? null;
+                if ($slot === null || $slot->reservations_count === 0 || ! $slot->startsAfter($now)) {
+                    continue;
+                }
+                $row = $byDay[$date->dayOfWeek.'-'.$session] ?? null;
+                $entry = ['date' => $date, 'session' => $name, 'time' => $slot->timeRange(), 'booked' => $slot->occupied_reservations_count];
+                if ($row === null && $slot->is_active) {
+                    $turnedOff[] = $entry;
+                } elseif ($row !== null && ! $slot->hasTimes($row['start_time'], $row['end_time'])) {
+                    $locked[] = $entry;
+                }
+            }
+        }
+
+        return ['times' => $times, 'locked' => $locked, 'turnedOff' => $turnedOff];
+    }
+
+    /**
      * Creates the missing sessions for the rolling window (the daily command, and after a day is reopened).
      * Existing sessions are left as they are (a turned-off one stays off), so the run is idempotent.
      *
-     * @return array{created: int, updated: int, removed: int, kept: int, turned_off: int, old_times: int}
+     * @return array{created: int, updated: int, removed: int, kept: int, turned_off: int, old_times: int, locked_days: int}
      */
     public function fill(?User $admin = null, ?CarbonInterface $now = null): array
     {
@@ -190,32 +236,49 @@ class OfficeHoursSessions
      * and a booked one the office no longer offers is turned off (kept, no new bookings).
      *
      * @param  list<int>  $turnedOff  ids of the booked sessions this run turned off
-     * @return array{created: int, updated: int, removed: int, kept: int, turned_off: int, old_times: int}
+     * @return array{created: int, updated: int, removed: int, kept: int, turned_off: int, old_times: int, locked_days: int}
      */
     private function sync(CarbonImmutable $now, bool $reconcile, array &$turnedOff = []): array
     {
-        $today = $this->availability->today($now);
-        $last = $this->availability->lastBookableDate($now);
         $hours = OfficeHour::query()->sharedLock()->get()->groupBy('weekday');
-        $closed = $this->availability->closedDates($today, $last, true);
-        $slotsByDate = Schedule::betweenDates($today->toDateString(), $last->toDateString())->lockForUpdate()
-            ->withCount(['reservations', 'occupiedReservations'])->get()
-            ->groupBy(fn (Schedule $slot) => $slot->date->toDateString());
-        $counts = ['created' => 0, 'updated' => 0, 'removed' => 0, 'kept' => 0, 'turned_off' => 0, 'old_times' => 0];
-        for ($date = $today; $date->lte($last); $date = $date->addDay()) {
-            $key = $date->toDateString();
-            $slots = $slotsByDate[$key] ?? collect();
-            if (isset($closed[$key]) || $slots->contains(fn (Schedule $slot) => $slot->source === null)) {
-                continue;
-            }
-            $sessions = $slots->keyBy(fn (Schedule $slot) => OfficeHour::sessionOf($slot->start_time));
-            $wanted = ($hours[$date->dayOfWeek] ?? collect())->keyBy('session');
+        $counts = ['created' => 0, 'updated' => 0, 'removed' => 0, 'kept' => 0, 'turned_off' => 0, 'old_times' => 0, 'locked_days' => 0];
+        foreach ($this->managedDays($now, true) as $key => $sessions) {
+            $wanted = ($hours[CarbonImmutable::parse($key, 'Asia/Manila')->dayOfWeek] ?? collect())->keyBy('session');
+            $keptBefore = $counts['old_times'];
             foreach (array_keys(OfficeHour::SESSIONS) as $session) {
                 $this->syncSession($key, $sessions[$session] ?? null, $wanted[$session] ?? null, $now, $reconcile, $counts, $turnedOff);
             }
+            $counts['locked_days'] += $counts['old_times'] > $keptBefore ? 1 : 0;
         }
 
         return $counts;
+    }
+
+    /**
+     * The days office hours manage, from today through the last bookable date: closed dates and days with a slot
+     * made by hand are left out.
+     *
+     * @return array<string, Collection<string, Schedule>> date => sessions keyed by morning/afternoon
+     */
+    private function managedDays(CarbonImmutable $now, bool $lock = false): array
+    {
+        $today = $this->availability->today($now);
+        $last = $this->availability->lastBookableDate($now);
+        $closed = $this->availability->closedDates($today, $last, $lock);
+        $slotsByDate = Schedule::betweenDates($today->toDateString(), $last->toDateString())
+            ->when($lock, fn ($query) => $query->lockForUpdate())
+            ->withCount(['reservations', 'occupiedReservations'])->get()
+            ->groupBy(fn (Schedule $slot) => $slot->date->toDateString());
+        $days = [];
+        for ($date = $today; $date->lte($last); $date = $date->addDay()) {
+            $key = $date->toDateString();
+            $slots = $slotsByDate[$key] ?? collect();
+            if (! isset($closed[$key]) && ! $slots->contains(fn (Schedule $slot) => $slot->source === null)) {
+                $days[$key] = $slots->keyBy(fn (Schedule $slot) => OfficeHour::sessionOf($slot->start_time));
+            }
+        }
+
+        return $days;
     }
 
     private function syncSession(string $date, ?Schedule $slot, ?OfficeHour $hour, CarbonImmutable $now, bool $reconcile, array &$counts, array &$turnedOff): void
@@ -247,7 +310,7 @@ class OfficeHoursSessions
 
                 return;
             }
-            if ($hour->start_time !== $slot->start_time || $hour->end_time !== $slot->end_time) {
+            if (! $slot->hasTimes($hour->start_time, $hour->end_time)) {
                 // Residents already booked these times, so they stay.
                 $counts['kept']++;
                 $counts['old_times']++;
@@ -274,9 +337,16 @@ class OfficeHoursSessions
     }
 
     /** One summary audit entry per admin-triggered run (audit_logs needs an admin; the daily command only reports its counts). */
-    private function recordRun(User $admin, array $counts): void
+    private function recordRun(User $admin, array $new, array $old = []): void
     {
-        app(ActivityRecorder::class)->record(self::AUDIT_ACTION, $admin->id, 0, [], $counts);
+        app(ActivityRecorder::class)->record(self::AUDIT_ACTION, $admin->id, 0, $old, $new);
+    }
+
+    private function summaryOrNull(): ?string
+    {
+        $settings = $this->settings();
+
+        return $settings['saved'] ? $this->summary($settings) : null;
     }
 
     private function previousDay(int $day): int

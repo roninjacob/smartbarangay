@@ -107,6 +107,7 @@ and change nothing; the controller builds them and passes them to the view.
 | `ReservationDetailPresenter` | `admin/reservations/show` | header meta, the one main action per status or pickup step, pickup checklist steps, icon and colour of each activity entry, which "More actions" are shown |
 | `ScheduleCalendarPresenter` | `admin/schedules/calendar` | day links, status text, places left, fill bar, the four month totals, phone agenda |
 | `SameDayBookingPresenter` | `admin/schedules/partials/same-day-booking` | the choices, typed values after a failed save and the closing time per session |
+| `OfficeHoursImpactPresenter` | `admin/schedules/partials/office-hours-impact` | the words of the confirm dialog before office hours are saved: new times, booked days that keep theirs, sessions turned off |
 | `OfficeHoursFormPresenter` | `admin/schedules/partials/office-hours` | form values after a failed save (old input first) |
 | `ResidentDetailPresenter` | `admin/users/show` | sitio and contact lines with their fallbacks |
 | `ResidentHomePresenter` | `dashboards/resident` | Filipino greeting, newest request progress, next appointment, whether a new request is allowed |
@@ -398,6 +399,17 @@ entry is needed. Event keys make a repeated run safe.
   locks the bookable slots it covers, so a booking and a closure saved at the same moment are serialized.
 - The forms live on the calendar page (`admin/schedules/partials/office-hours` and `closed-days`).
 
+## Unsaved changes and drafts
+
+- `resources/js/unsaved-guard.js` (pure rules in `unsaved-helpers.js`) watches each `form[data-unsaved="Section name"]` on its
+  own. The starting point moves with whatever scripts set until the person first uses the form; after that only a real
+  difference counts. The document designer joins with `watchUnsaved()`.
+- Sending a form never asks about that form. Another unsaved form, or a link, search or Logout, asks in the app's confirm dialog.
+  Do not add a `beforeunload` handler anywhere; a JS test checks this.
+- `data-draft="name"` also keeps a copy in `localStorage` (`sb-draft:<user id>:<path>:<name>`, 24 hours, never hidden fields,
+  passwords or files) and `x-ui.draft-banner` offers it on return. A submitted draft is deleted when the next page shows a
+  success toast, so a save must redirect with `status`. A resident's document answers are private and get no draft.
+
 ## Office hours and sessions (04b)
 
 - `office_hours` holds one row per open weekday and session (`morning` | `afternoon`; times, capacity
@@ -417,6 +429,12 @@ entry is needed. Event keys make a repeated run safe.
   card, `SaveOfficeHoursRequest`) also reconciles future sessions: without any request they are updated or
   removed; with requests they keep their times and their capacity never drops below active bookings.
   `fill()` only adds missing sessions, so per-day capacity edits and turned-off sessions survive it.
+- Before saving, `office-hours-impact.js` asks `PUT admin/schedules/office-hours/impact` (same Form Request, changes nothing).
+  `OfficeHoursSessions::impact()` walks the same days as `sync()` (`managedDays()`), so the dialog and the save agree. No booked
+  session affected: 204 and no question. Without JavaScript the form saves directly.
+- `OfficeHour::isSpecialTime()` marks a session on other times than the office hours ("Special hours on this day", resident
+  step 3 and the admin day panel). `keptTimes` in `ScheduleCalendar::month()` puts the lock on booked days that kept their times.
+  The run's audit row has the old and new office hours in one line and `locked_days`.
 - `smartbarangay:sync-office-hours` runs `fill()` daily at 00:30 Asia/Manila (`routes/console.php`,
   `withoutOverlapping`); it is idempotent and prints its count. Admin saves write one
   `synced_office_hours_sessions` audit row; the command writes none (audit rows need an admin).

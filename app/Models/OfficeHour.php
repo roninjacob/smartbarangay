@@ -17,6 +17,8 @@ class OfficeHour extends Model
     /** Suggested when nothing is saved yet. */
     public const DEFAULT_TIMES = [self::MORNING => ['08:00', '12:00'], self::AFTERNOON => ['13:00', '17:00']];
 
+    public const SPECIAL_HOURS_LABEL = 'Special hours on this day';
+
     public const DEFAULT_WEEKDAYS = [1, 2, 3, 4, 5];
 
     public const DEFAULT_CAPACITY = 20;
@@ -58,6 +60,18 @@ class OfficeHour extends Model
      */
     public static function sessionNameFor(string $startTime, string $endTime): ?string
     {
+        return self::sessionTimes()[substr($startTime, 0, 5).'-'.substr($endTime, 0, 5)] ?? null;
+    }
+
+    /** Whether a session runs on other times than the saved office hours; false while no office hours are saved. */
+    public static function isSpecialTime(string $startTime, string $endTime): bool
+    {
+        return self::sessionTimes() !== [] && self::sessionNameFor($startTime, $endTime) === null;
+    }
+
+    /** @return array<string, string>  "08:00-12:00" => "Morning" */
+    private static function sessionTimes(): array
+    {
         $times = request()->attributes->get(self::MEMO);
         if ($times === null) {
             $times = self::query()->get(['session', 'start_time', 'end_time'])
@@ -66,6 +80,6 @@ class OfficeHour extends Model
             request()->attributes->set(self::MEMO, $times);
         }
 
-        return $times[substr($startTime, 0, 5).'-'.substr($endTime, 0, 5)] ?? null;
+        return $times;
     }
 }

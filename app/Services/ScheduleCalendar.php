@@ -48,7 +48,7 @@ class ScheduleCalendar
         $last = $first->endOfMonth()->startOfDay();
         $closures = $this->availability->closingClosures($first, $last);
         $slotsByDate = Schedule::betweenDates($first->toDateString(), $last->toDateString())->withCount('occupiedReservations')
-            ->chronological()->get(['id', 'date', 'start_time', 'end_time', 'capacity', 'is_active'])
+            ->chronological()->get(['id', 'date', 'start_time', 'end_time', 'capacity', 'is_active', 'source'])
             ->groupBy(fn (Schedule $slot) => $slot->date->toDateString());
         $booking ??= $this->availability->sameDayBookingFor($slotsByDate, $today);
         $days = [];
@@ -129,6 +129,19 @@ class ScheduleCalendar
         return [$today, $this->availability->closedDates($today, CarbonImmutable::parse(substr((string) $last, 0, 10), 'Asia/Manila'))];
     }
 
+    /**
+     * Times of booked office-hours sessions that stayed when the office hours changed. Asks for the office hours
+     * only when the day has a booked session.
+     *
+     * @return list<string>
+     */
+    private function keptTimes(Collection $active): array
+    {
+        return $active->filter(fn (Schedule $slot) => $slot->source === Schedule::SOURCE_OFFICE_HOURS
+            && $slot->occupied_reservations_count > 0 && $slot->hasSpecialHours())
+            ->map(fn (Schedule $slot) => $slot->timeRange())->values()->all();
+    }
+
     /** One day's totals. Places and booked count active slots; "need action" counts bookings that cannot go ahead as booked. */
     private function summary(CarbonImmutable $date, Collection $slots, ?ScheduleClosure $closure, CarbonImmutable $now, CarbonImmutable $today, CarbonImmutable $lastBookable, SameDayBooking $booking): array
     {
@@ -146,6 +159,7 @@ class ScheduleCalendar
             'places' => (int) $active->sum('capacity'), 'booked' => (int) $active->sum('occupied_reservations_count'),
             'bookings' => $bookings,
             'needsAction' => $date->lt($today) ? 0 : ($closure ? $bookings : (int) $slots->where('is_active', false)->sum('occupied_reservations_count')),
+            'keptTimes' => $closure !== null || $date->lt($today) ? [] : $this->keptTimes($active),
             'isToday' => $date->equalTo($today), 'isPast' => $date->lt($today),
             'hasContent' => $slots->isNotEmpty() || $closure !== null,
         ];

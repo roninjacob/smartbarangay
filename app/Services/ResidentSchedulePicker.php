@@ -125,6 +125,7 @@ class ResidentSchedulePicker
             return [
                 'id' => $slot['id'], 'status' => $slot['status'], 'bookable' => $status->isBookable(),
                 'session' => OfficeHour::sessionNameFor($slot['start_time'], $slot['end_time']),
+                'specialHours' => OfficeHour::isSpecialTime($slot['start_time'], $slot['end_time']) ? OfficeHour::SPECIAL_HOURS_LABEL : null,
                 'time' => Schedule::formatRange($slot['start_time'], $slot['end_time']),
                 'label' => Schedule::labelFor($slot['start_time'], $slot['end_time']),
                 'note' => match ($status) {

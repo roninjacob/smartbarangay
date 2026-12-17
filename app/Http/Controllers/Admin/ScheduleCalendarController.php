@@ -20,11 +20,13 @@ use App\Services\ScheduleAvailability;
 use App\Services\ScheduleCalendar;
 use App\Services\ScheduleCalendarChanges;
 use App\View\Presenters\OfficeHoursFormPresenter;
+use App\View\Presenters\OfficeHoursImpactPresenter;
 use App\View\Presenters\SameDayBookingPresenter;
 use App\View\Presenters\ScheduleCalendarPresenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
@@ -82,6 +84,14 @@ class ScheduleCalendarController extends Controller
             .' open for the next '.config('scheduling.max_days_ahead', 60).' days.'
             .($counts['turned_off'] > 0 ? ' '.$counts['turned_off'].' booked '.($counts['turned_off'] === 1 ? 'session was' : 'sessions were').' turned off and kept; see Needs action.' : '')
             .($counts['old_times'] > 0 ? ' '.$counts['old_times'].' booked '.($counts['old_times'] === 1 ? 'session keeps its' : 'sessions keep their').' old times.' : '').self::notifiedText($counts['notified']));
+    }
+
+    /** The part of the confirm dialog that lists booked days; no content when nothing booked is affected. */
+    public function officeHoursImpact(SaveOfficeHoursRequest $request): View|Response
+    {
+        $impact = new OfficeHoursImpactPresenter($this->sessions->impact($request->officeHoursData()));
+
+        return $impact->isEmpty() ? response()->noContent() : view('admin.schedules.partials.office-hours-impact', ['impact' => $impact]);
     }
 
     public function saveSameDayBooking(SaveSameDayBookingRequest $request): RedirectResponse

@@ -48,6 +48,7 @@
         <li><span class="admin-cal-dot is-full" aria-hidden="true"></span>Full</li>
         <li><span class="admin-cal-dot is-closed" aria-hidden="true"></span>Closed</li>
         <li><span class="admin-cal-flag" aria-hidden="true">!</span>Needs action</li>
+        <li><span class="admin-cal-lock" aria-hidden="true"><x-app-icon name="lock"/></span>Keeps old times</li>
         <li><span class="admin-cal-today-mark" aria-hidden="true"></span>Today</li>
     </ul>
     <div class="admin-cal-weekdays" aria-hidden="true">@foreach(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $name)<span>{{ $name }}</span>@endforeach</div>
@@ -59,7 +60,7 @@
                 @else
                     <li class="admin-cal-cell" style="--cal-i: {{ $loop->index + $loop->parent->index }}" data-cal-day="{{ $cell['day']['key'] }}">
                         <a href="{{ $cal->dayUrl($cell['day']['key']) }}" @class(['admin-cal-link', 'u-spot', 'is-'.$cell['day']['status']->value, 'is-today' => $cell['day']['isToday'], 'is-selected' => $day && $day['key'] === $cell['day']['key']]) aria-label="{{ $cal->cellLabel($cell['day']) }}" @if($day && $day['key'] === $cell['day']['key']) aria-current="true" @endif>
-                            <span class="admin-cal-cell-head"><span class="admin-cal-number">{{ $cell['day']['date']->day }}</span>@if($cell['day']['needsAction'] > 0)<span class="admin-cal-flag" data-cal-warning>{{ $cell['day']['needsAction'] }} need action</span>@endif</span>
+                            <span class="admin-cal-cell-head"><span class="admin-cal-number">{{ $cell['day']['date']->day }}</span>@if($note = $cal->lockNote($cell['day']))<span class="admin-cal-lock" title="{{ $note }}" data-cal-lock><x-app-icon name="lock"/></span>@endif @if($cell['day']['needsAction'] > 0)<span class="admin-cal-flag" data-cal-warning>{{ $cell['day']['needsAction'] }} need action</span>@endif</span>
                             @unless($cell['day']['isPast'])<span class="admin-cal-status">{{ $cell['day']['label'] }}</span>@endunless
                             @if($cell['day']['reason'] !== null)<span class="admin-cal-meta">{{ $cell['day']['reason'] }}</span>@endif
                             @if($cell['day']['slots'] > 0)<span class="admin-cal-meta">{{ $cal->places($cell['day']) }}</span>@endif
@@ -76,6 +77,7 @@
                 <span class="admin-cal-agenda-date">{{ $info['date']->format('D, M j') }}</span>
                 <span class="admin-cal-status text-break">{{ $cal->statusText($info) }}</span>
                 @if($info['slots'] > 0)<span class="admin-cal-meta">{{ $cal->places($info) }} &middot; {{ $cal->sessionCount($info['slots']) }}</span>@endif
+                @if($note = $cal->lockNote($info))<span class="admin-cal-lock" title="{{ $note }}"><x-app-icon name="lock"/></span>@endif
                 @if($info['needsAction'] > 0)<span class="admin-cal-flag">{{ $info['needsAction'] }} need action</span>@endif
             </a></li>
         @empty
@@ -100,6 +102,8 @@
             <p class="mb-2 text-break" data-day-closure><strong>Closed:</strong> {{ $day['closure']->reason }}<span class="d-block small text-secondary">{{ $day['closure']->isWeekly() ? 'Weekly closure' : 'Date closure' }}: {{ $day['closure']->label() }}</span></p>
         @endif
         <p class="app-note mb-3">@if($day['slots'] + $day['inactiveSlots'] === 0)No sessions yet.@else{{ $day['slots'] }} {{ $day['slots'] === 1 ? 'session' : 'sessions' }} on @if($day['inactiveSlots'] > 0)({{ $day['inactiveSlots'] }} off) @endif &middot; {{ $day['booked'] }} of {{ $day['places'] }} places booked @if($day['needsAction'] > 0)&middot; <span class="admin-cal-flag">{{ $day['needsAction'] }} need action</span>@endif @endif</p>
+
+        @if($note = $cal->lockNote($day))<p class="admin-cal-kept" data-day-kept-times><x-app-icon name="lock"/><span>{{ $note }}</span></p>@endif
 
         @if($day['isPast'])
             <p class="admin-cal-note" data-day-readonly>Past days are view-only. Bookings stay in their records.</p>
@@ -168,7 +172,7 @@
         @forelse($daySlots as $row)
             <article class="admin-cal-slot" aria-label="{{ $cal->slotLabel($row['schedule']) }}" data-day-slot="{{ $row['schedule']->id }}">
                 <div class="admin-cal-slot-head">
-                    <strong>{{ $cal->slotLabel($row['schedule']) }}</strong>
+                    <div class="min-w-0"><strong>{{ $cal->slotLabel($row['schedule']) }}</strong>@if($special = $cal->specialHours($row['schedule']))<p class="admin-cal-slot-special" data-special-hours><x-app-icon name="clock"/>{{ $special }}</p>@endif</div>
                     <x-ui.badge :tone="$row['schedule']->is_active ? 'ok' : 'neutral'" :icon="$row['schedule']->is_active ? 'check' : 'ban'">{{ $row['schedule']->is_active ? 'On' : 'Off' }}</x-ui.badge>
                 </div>
                 <p class="admin-cal-slot-count">{{ $row['booked']->count() }}/{{ $row['schedule']->capacity }} booked &middot; {{ $row['remaining'] }} left</p>

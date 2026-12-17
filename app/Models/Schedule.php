@@ -70,6 +70,17 @@ class Schedule extends Model
         return OfficeHour::sessionNameFor($this->start_time, $this->end_time);
     }
 
+    /** Open on other times than the current office hours, for example because people booked before the hours changed. */
+    public function hasSpecialHours(): bool
+    {
+        return OfficeHour::isSpecialTime($this->start_time, $this->end_time);
+    }
+
+    public function hasTimes(string $startTime, string $endTime): bool
+    {
+        return $this->start_time === $startTime && $this->end_time === $endTime;
+    }
+
     /** "9:00 AM – 10:00 AM". */
     public function timeRange(): string
     {

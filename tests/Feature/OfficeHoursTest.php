@@ -6,6 +6,7 @@ use App\Enums\ReservationStatus;
 use App\Enums\UserRole;
 use App\Http\Requests\Admin\GenerateSchedulesRequest;
 use App\Models\AuditLog;
+use App\Models\BarangaySetting;
 use App\Models\OfficeHour;
 use App\Models\Reservation;
 use App\Models\Schedule;
@@ -139,7 +140,8 @@ class OfficeHoursTest extends TestCase
         $this->assertSame([], $this->sessionsOn('2026-12-12'));
         $this->assertSame(10, AuditLog::where('action', 'created_office_hour')->count());
         $run = AuditLog::where('action', OfficeHoursSessions::AUDIT_ACTION)->sole();
-        $this->assertSame(['created' => 85, 'updated' => 0, 'removed' => 0, 'kept' => 0, 'turned_off' => 0, 'old_times' => 0], $run->new_values);
+        $this->assertSame(['office_hours' => 'Mon–Fri · Morning 8:00–12:00 · Afternoon 1:00–5:00 · 20 per session',
+            'created' => 85, 'updated' => 0, 'removed' => 0, 'kept' => 0, 'turned_off' => 0, 'old_times' => 0, 'locked_days' => 0], $run->new_values);
         $this->assertNull($this->setupItem());
 
         $this->calendar()->assertDontSee('class="sched-card-details"  open  data-office-editor', false)->assertSee('Edit office hours')
@@ -250,8 +252,124 @@ class OfficeHoursTest extends TestCase
         $this->assertTrue($booked->fresh()->is_active);
         $this->assertSame([], $this->sessionsOn('2026-12-25'));
         $this->assertSame($before, Reservation::orderBy('id')->get(['id', 'status', 'schedule_id', 'appointment_start_time'])->toArray());
-        $this->assertSame(['created' => 0, 'updated' => 67, 'removed' => 17, 'kept' => 2, 'turned_off' => 1, 'old_times' => 1, 'residents_notified' => 1],
+        $this->assertSame(['office_hours' => 'Mon–Thu · Morning 9:00–12:00 · Afternoon 1:00–5:00 · 1 per session',
+            'created' => 0, 'updated' => 67, 'removed' => 17, 'kept' => 2, 'turned_off' => 1, 'old_times' => 1, 'locked_days' => 1, 'residents_notified' => 1],
             AuditLog::where('action', OfficeHoursSessions::AUDIT_ACTION)->latest('id')->first()->new_values);
+    }
+
+    private function impact(array $overrides = [], ?array $days = null): TestResponse
+    {
+        return $this->actingAs($this->admin)->put(route('admin.schedules.office-hours.impact'), $this->form($overrides, $days));
+    }
+
+    private function slotOn(string $date, string $start = '08:00:00'): Schedule
+    {
+        return Schedule::whereDate('date', $date)->where('start_time', $start)->sole();
+    }
+
+    public function test_the_impact_lists_locked_days_with_counts_and_changes_nothing(): void
+    {
+        $this->save()->assertSessionHasNoErrors();
+        $this->booking($this->slotOn('2026-12-14'), ReservationStatus::Approved);
+        $this->booking($this->slotOn('2026-12-14'));
+        $this->booking($this->slotOn('2026-12-16'));
+        $this->booking($this->slotOn('2026-12-18', '13:00:00'));
+        $this->booking($this->slotOn('2026-12-21'), ReservationStatus::Cancelled);
+        $before = [OfficeHour::orderBy('id')->get()->toArray(), Schedule::orderBy('id')->get()->toArray(), AuditLog::count()];
+
+        $days = collect([1, 2, 3, 4])->mapWithKeys(fn ($day) => [$day => ['open' => '1', 'morning' => '1', 'afternoon' => '1']])->all();
+        $this->impact(['morning_start' => '09:00'], $days)->assertOk()
+            ->assertViewHas('impact', function ($impact) {
+                return $impact->lockedDays() === 3
+                    && $impact->times() === [['name' => 'Morning', 'old' => '8:00 AM – 12:00 PM', 'new' => '9:00 AM – 12:00 PM']]
+                    && $impact->locked() === [
+                        ['date' => 'Mon, Dec 14, 2026', 'session' => 'Morning · 8:00 AM – 12:00 PM', 'booked' => '2 booked'],
+                        ['date' => 'Wed, Dec 16, 2026', 'session' => 'Morning · 8:00 AM – 12:00 PM', 'booked' => '1 booked'],
+                        ['date' => 'Mon, Dec 21, 2026', 'session' => 'Morning · 8:00 AM – 12:00 PM', 'booked' => 'Past requests'],
+                    ]
+                    && $impact->turnedOff() === [['date' => 'Fri, Dec 18, 2026', 'session' => 'Afternoon · 1:00 PM – 5:00 PM', 'booked' => '1 booked']];
+            })
+            ->assertSee('3 days already have bookings and keep their old times.')->assertSee('All other days will use the new times.');
+        $this->assertSame($before, [OfficeHour::orderBy('id')->get()->toArray(), Schedule::orderBy('id')->get()->toArray(), AuditLog::count()]);
+    }
+
+    public function test_office_hours_save_without_a_question_when_nothing_booked_is_affected(): void
+    {
+        $this->impact()->assertNoContent();
+        $this->save()->assertSessionHasNoErrors();
+        $this->impact(['morning_start' => '09:00'])->assertNoContent();
+        // Only the number of people changes, so a booked day keeps nothing back.
+        $this->booking($this->slotOn('2026-12-14'));
+        $this->impact(['capacity' => '30'])->assertNoContent();
+        // A closed day is not touched by office hours.
+        (new ScheduleClosure)->forceFill(['type' => 'dates', 'start_date' => '2026-12-14', 'end_date' => '2026-12-14', 'reason' => 'Holiday', 'created_by' => $this->admin->id])->save();
+        $this->impact(['morning_start' => '09:00'])->assertNoContent();
+
+        $this->impact(['morning_start' => '13:00'])->assertSessionHasErrors('morning_end', errorBag: 'officeHours');
+        $this->actingAs($this->resident)->put(route('admin.schedules.office-hours.impact'), $this->form())->assertForbidden();
+    }
+
+    public function test_locked_days_keep_their_times_show_special_hours_and_notify_nobody(): void
+    {
+        $this->save()->assertSessionHasNoErrors();
+        $booked = $this->slotOn('2026-12-14');
+        $owner = $this->booking($booked)->user;
+        $this->calendar(['date' => '2026-12-14'])->assertDontSee('data-cal-lock', false)->assertDontSee('data-special-hours', false);
+        $notifications = DB::table('notifications')->count();
+
+        $this->save(['morning_start' => '09:00', 'morning_end' => '11:00'])->assertSessionHasNoErrors();
+
+        $this->assertSame(['08:00:00-12:00:00/20', '13:00:00-17:00:00/20'], $this->sessionsOn('2026-12-14'));
+        $this->assertSame(['09:00:00-11:00:00/20', '13:00:00-17:00:00/20'], $this->sessionsOn('2026-12-15'));
+        $this->assertSame($notifications, DB::table('notifications')->count());
+        $this->assertSame(0, $owner->notifications()->count());
+
+        $note = 'Has bookings — keeps 8:00 AM – 12:00 PM. To change this day, use Close this day.';
+        $page = $this->calendar(['date' => '2026-12-14'])->assertSee('title="'.$note.'" data-cal-lock', false)->assertSee(OfficeHour::SPECIAL_HOURS_LABEL);
+        $this->assertSame(1, substr_count($page->getContent(), 'data-cal-lock'), 'only the booked day is locked');
+        $this->assertSame(1, substr_count($page->getContent(), 'data-special-hours'), 'the afternoon follows the office hours');
+        $this->calendar(['date' => '2026-12-15'])->assertDontSee('data-special-hours', false)->assertDontSee('data-day-kept-times', false);
+
+        $this->actingAs($this->resident)->post(route('resident.reservations.service'), ['service_id' => $this->service->id]);
+        $this->post(route('resident.reservations.requirements'), ['requirement_signature' => $this->requirementSignature()]);
+        $this->get(route('resident.reservations.schedule', ['date' => '2026-12-14']))->assertOk()
+            ->assertSee('8:00 AM – 12:00 PM')->assertSee(OfficeHour::SPECIAL_HOURS_LABEL);
+        $this->get(route('resident.reservations.schedule', ['date' => '2026-12-15']))->assertOk()
+            ->assertSee('9:00 AM – 11:00 AM')->assertDontSee(OfficeHour::SPECIAL_HOURS_LABEL);
+    }
+
+    public function test_same_day_closing_follows_the_kept_times_of_a_locked_day(): void
+    {
+        $this->save()->assertSessionHasNoErrors();
+        $booked = $this->slotOn('2026-12-14', '13:00:00');
+        $this->booking($booked);
+        $this->save(['afternoon_end' => '15:00'])->assertSessionHasNoErrors();
+        BarangaySetting::unguarded(fn () => BarangaySetting::updateOrCreate(['key' => BarangaySetting::SAME_DAY_BOOKING], ['value' => 'before_end:60']));
+        $booking = BarangaySetting::sameDayBooking();
+
+        // Kept: 1:00–5:00 PM closes at 4:00 PM. New: 1:00–3:00 PM closes at 2:00 PM.
+        $at = fn (string $moment) => CarbonImmutable::parse($moment, 'Asia/Manila');
+        $this->assertTrue($booked->fresh()->takesBookingsAt($booking, $at('2026-12-14 15:30:00')));
+        $this->assertFalse($booked->fresh()->takesBookingsAt($booking, $at('2026-12-14 16:01:00')));
+        $updated = $this->slotOn('2026-12-15', '13:00:00');
+        $this->assertTrue($updated->takesBookingsAt($booking, $at('2026-12-15 13:30:00')));
+        $this->assertFalse($updated->takesBookingsAt($booking, $at('2026-12-15 14:01:00')));
+    }
+
+    public function test_the_activity_log_tells_the_old_and_new_office_hours_and_the_locked_days(): void
+    {
+        $this->save()->assertSessionHasNoErrors();
+        $this->booking($this->slotOn('2026-12-14'));
+        $this->booking($this->slotOn('2026-12-14', '13:00:00'));
+        $this->booking($this->slotOn('2026-12-16'));
+        $this->save(['morning_start' => '09:00', 'afternoon_end' => '16:00'])->assertSessionHasNoErrors();
+
+        $run = AuditLog::where('action', OfficeHoursSessions::AUDIT_ACTION)->latest('id')->first();
+        $this->assertSame(['office_hours' => 'Mon–Fri · Morning 8:00–12:00 · Afternoon 1:00–5:00 · 20 per session'], $run->old_values);
+        $this->assertSame('Mon–Fri · Morning 9:00–12:00 · Afternoon 1:00–4:00 · 20 per session', $run->new_values['office_hours']);
+        $this->assertSame([2, 3], [$run->new_values['locked_days'], $run->new_values['old_times']]);
+        $this->get(route('admin.activity-log.index'))->assertOk()
+            ->assertSee('Office hours changed from Mon–Fri · Morning 8:00–12:00 · Afternoon 1:00–5:00 · 20 per session to Mon–Fri · Morning 9:00–12:00 · Afternoon 1:00–4:00 · 20 per session. 2 booked days kept their times.');
     }
 
     public function test_a_booked_session_on_a_removed_day_is_turned_off_and_kept(): void

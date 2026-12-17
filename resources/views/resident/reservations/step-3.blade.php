@@ -104,6 +104,7 @@
                                 :checked="$session['bookable'] && $checkedId === (string) $session['id']" :class="'rc-card is-'.$session['status']" data-rc-session="{{ $session['id'] }}">
                                 <span class="rv-option-title">{{ $session['session'] ?? $session['time'] }}</span>
                                 @if($session['session'])<span class="rc-card-time">{{ $session['time'] }}</span>@endif
+                                @if($session['specialHours'])<span class="rc-special" data-special-hours><x-app-icon name="clock"/>{{ $session['specialHours'] }}</span>@endif
                                 <span class="rv-option-meta"><x-ui.availability-badge :status="\App\Enums\AvailabilityStatus::from($session['status'])" :label="$session['note']"/></span>
                                 @if($session['closingSoon'])<span class="rc-closing" data-closing-soon>{{ $session['closingSoon'] }}</span>@endif
                             </x-ui.option-card>

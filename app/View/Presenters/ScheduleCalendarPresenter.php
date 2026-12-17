@@ -2,6 +2,7 @@
 
 namespace App\View\Presenters;
 
+use App\Models\OfficeHour;
 use App\Models\Schedule;
 use Illuminate\Support\Collection;
 
@@ -32,12 +33,25 @@ final class ScheduleCalendarPresenter
         return $count.' '.($count === 1 ? 'session' : 'sessions');
     }
 
+    /** Why a booked day did not follow the new office hours; null for every other day. */
+    public function lockNote(array $info): ?string
+    {
+        return $info['keptTimes'] === [] ? null
+            : 'Has bookings — keeps '.implode(' and ', $info['keptTimes']).'. To change this day, use Close this day.';
+    }
+
+    /** "Special hours on this day" for a session on other times than the office hours. */
+    public function specialHours(Schedule $slot): ?string
+    {
+        return $slot->hasSpecialHours() ? OfficeHour::SPECIAL_HOURS_LABEL : null;
+    }
+
     /** The full spoken label of a day cell. */
     public function cellLabel(array $info): string
     {
         return $info['date']->format('l, F j, Y').': '.$this->statusText($info)
             .($info['slots'] > 0 ? ', '.$info['booked'].' of '.$info['places'].' places booked, '.$this->sessionCount($info['slots']) : '')
-            .($info['needsAction'] > 0 ? ', '.$info['needsAction'].' need action' : '').($info['isToday'] ? ', today' : '');
+            .($info['needsAction'] > 0 ? ', '.$info['needsAction'].' need action' : '').($info['keptTimes'] !== [] ? ', keeps its old times' : '').($info['isToday'] ? ', today' : '');
     }
 
     /** "Morning · 8:00 AM – 12:00 PM", or the time range for a slot made by hand. */
