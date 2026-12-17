@@ -9,7 +9,7 @@
         @if($errors->any())
             <div class="pf-alert" role="alert"><span class="pf-alert-icon" aria-hidden="true"><x-app-icon name="alert"/></span><div><strong>Your preference was not saved.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div></div>
         @endif
-        <form method="POST" action="{{ $settingsUrl }}" data-preferences-form>
+        <form method="POST" action="{{ $settingsUrl }}" autocomplete="off" data-preferences-form data-unsaved="Appearance" data-draft="appearance">
             @csrf
             @method('PUT')
             <fieldset class="m-0 p-0 border-0">
@@ -46,7 +46,7 @@
 
         @if($officials !== null)
             <x-ui.card class="sg-card" id="barangay-officials" icon="users" title="Barangay officials" heading-id="officials-heading" subtitle="Certificates print these names wherever a template uses the Punong Barangay or Barangay Secretary field. Finalized certificates keep the names they were printed with.">
-                <form method="POST" action="{{ route('admin.settings.officials.update') }}" data-unsaved-warning>
+                <form method="POST" action="{{ route('admin.settings.officials.update') }}" autocomplete="off" data-unsaved="Barangay officials" data-draft="officials">
                     @csrf
                     @method('PUT')
                     <div class="pf-fields">

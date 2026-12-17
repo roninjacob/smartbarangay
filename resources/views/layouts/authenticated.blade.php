@@ -92,6 +92,7 @@
     <x-resident-mobile-navigation :user="$shellUser" :picture="$shellPicture"/>
 @endif
 <x-ui.confirm-dialog/>
+<x-ui.draft-banner :user="$shellUser->id"/>
 @include('partials.idle-dialog')
 @if($shellIsAdmin)
     @include('partials.admin-attention-popup')

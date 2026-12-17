@@ -3,6 +3,7 @@
 // textContent (never innerHTML), so names and services cannot inject markup. Ctrl+K or "/" focuses the box;
 // Up/Down move, Enter opens, Esc closes. On phones the search icon opens a full-width sheet.
 import { leaveIfSignedOut } from './idle-timeout';
+import { openPage } from './unsaved-guard';
 import {
     clearRecent, countLabel, createDebouncer, createRequestGate, flattenGroups, highlightParts, isSearchShortcut,
     nextIndex, normalizeTerm, readRecent, saveRecent, shouldSuggest,
@@ -243,7 +244,7 @@ if (root) {
         } else if (event.key === 'Enter' && options[active]) {
             event.preventDefault();
             saveRecent(storage(), input.value);
-            window.location.assign(options[active].item.url);
+            openPage(options[active].item.url);
         } else if (event.key === 'Escape') {
             if (!popover.hidden) { event.preventDefault(); close(); } else if (root.classList.contains('is-open')) closeSheet();
         }

@@ -5,7 +5,7 @@
         <span class="sched-card-title"><h2 id="same-day-heading" class="h5 mb-0">Same-day booking</h2>
             <span class="sched-card-line">{{ $sameDay->summary() }}</span></span>
     </div>
-    <form method="POST" action="{{ route('admin.schedules.same-day-booking.update') }}" class="sched-card-body same-day" data-unsaved-warning>
+    <form method="POST" action="{{ route('admin.schedules.same-day-booking.update') }}" class="sched-card-body same-day" autocomplete="off" data-unsaved="Same-day booking" data-draft="same-day-booking">
         @csrf @method('PUT')
         @foreach($calendarReturn as $name => $return)
             @if($return !== null)<input type="hidden" name="{{ $name }}" value="{{ $return }}">@endif

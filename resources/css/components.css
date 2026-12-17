@@ -269,8 +269,20 @@ a.ui-stat:hover { color: var(--ds-text); }
 .ui-confirm-icon .app-icon { width: 22px; height: 22px; }
 .ui-confirm-title { margin: 2px 0 4px; color: var(--ds-ink); font-size: var(--ds-fs-h3); font-weight: 800; }
 .ui-confirm-detail { margin: 0; color: var(--ds-muted); font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+.ui-confirm-extra { grid-column: 1 / -1; min-width: 0; }
+.ui-confirm-extra:empty { display: none; }
+.ui-confirm.has-extra { width: min(560px, calc(100vw - 32px)); }
 .ui-confirm-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 6px; }
 @media (max-width: 575.98px) { .ui-confirm-actions .btn { flex: 1 1 100%; } }
+
+/* Work kept from an earlier visit (x-ui.draft-banner). */
+.ui-draft { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin: 0 0 18px; padding: 14px 18px; border: 1px solid var(--ds-border); border-left: 4px solid var(--ds-accent); border-radius: var(--ds-radius); background: var(--ds-surface); box-shadow: var(--ds-shadow); }
+.ui-draft-icon { display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 auto; border-radius: 50%; background: var(--ds-accent-tint); color: var(--ds-text); }
+.ui-draft-icon .app-icon { width: 20px; height: 20px; }
+.ui-draft-text { flex: 1 1 220px; min-width: 0; margin: 0; color: var(--ds-ink); }
+.ui-draft-text small { display: block; color: var(--ds-muted); font-size: 13.5px; overflow-wrap: anywhere; }
+.ui-draft-actions { display: flex; gap: 8px; }
+@media (max-width: 575.98px) { .ui-draft-actions { flex: 1 1 100%; } .ui-draft-actions .btn { flex: 1; min-height: 44px; } }
 
 /* One calm line for an empty part of a card (x-ui.nothing). */
 .ui-nothing { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 14px; border: 1px dashed var(--ds-tint-border); border-radius: var(--ds-radius-sm); background: color-mix(in srgb, var(--ds-tint) 40%, transparent); color: var(--ds-muted); font-size: 13.5px; font-weight: 600; text-align: left; }

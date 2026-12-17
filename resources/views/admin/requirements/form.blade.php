@@ -1,6 +1,6 @@
 @extends('admin.services.setup')
 @section('setup')
-<form method="POST" action="{{ $requirement->exists ? route('admin.services.requirements.update', [$service, $requirement]) : route('admin.services.requirements.store', $service) }}" data-unsaved-warning>
+<form method="POST" action="{{ $requirement->exists ? route('admin.services.requirements.update', [$service, $requirement]) : route('admin.services.requirements.store', $service) }}" autocomplete="off" data-unsaved="Requirement" data-draft="requirement">
     @csrf
     @if($requirement->exists) @method('PUT') @endif
     @if($errors->any())<div class="alert alert-danger" role="alert">Please correct the highlighted fields.</div>@endif

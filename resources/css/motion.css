@@ -68,6 +68,7 @@
     .rv-timeline > .is-current > .rv-timeline-dot::after, .sb-tl > .is-current:not(.is-stopped) > .sb-tl-dot::after { animation: ds-pulse 2.4s ease-out 1.6s infinite; }
 
     /* Native dialogs and Bootstrap modals ease in. */
+    .ui-draft { animation: ds-dialog-in var(--ds-dur-slow) var(--ds-ease-reveal) both; }
     .ui-confirm[open] { animation: ds-dialog-in var(--ds-dur-slow) var(--ds-ease-reveal) both; }
     .ui-confirm[open]::backdrop { animation: ds-fade-in var(--ds-dur) var(--ds-ease) both; }
     .sb-app .modal.fade .modal-dialog { transform: translateY(14px) scale(.98); transition: transform var(--ds-dur-slow) var(--ds-ease-reveal); }

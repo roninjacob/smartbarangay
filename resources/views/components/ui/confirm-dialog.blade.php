@@ -9,6 +9,7 @@
             <h2 class="ui-confirm-title" id="ui-confirm-title" data-confirm-title>Are you sure?</h2>
             <p class="ui-confirm-detail" id="ui-confirm-detail" data-confirm-text>Please confirm this action.</p>
         </div>
+        <div class="ui-confirm-extra" data-confirm-extra></div>
         <div class="ui-confirm-actions">
             <button type="submit" class="btn btn-secondary" value="cancel" data-confirm-cancel>Go back</button>
             <button type="submit" class="btn btn-danger" value="confirm" data-confirm-accept>Confirm</button>

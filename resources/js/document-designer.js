@@ -2,7 +2,7 @@ import { clampPlacement, pagePoint, overlappingPlacements } from './document-lay
 import { DocumentBuilderError, officialPdfBytes, saveDocumentLayout } from './document-builder-requests';
 import { drawCertificateText, loadCertificateFont } from './certificate-canvas';
 import { mmToPoints, pointsToMm } from './certificate-text-layout';
-import { registerUnsavedSource } from './forms';
+import { keepDraft, watchUnsaved } from './unsaved-guard';
 
 // Layout designer (Service setup, step 3). Positions are kept and saved in PDF points; the panel shows millimetres.
 // Text is drawn with the PDF's own font and fit rule (certificate-canvas.js), so the page shows what prints.
@@ -21,7 +21,7 @@ async function initialize(root) {
     const status = find('status'), save = find('save'), previous = find('previous'), next = find('next'), settings = find('settings');
     const guides = Object.fromEntries([...root.querySelectorAll('[data-guide]')].map((guide) => [guide.dataset.guide, guide]));
     let pdf, pageNumber = 1, pageSize, pointScale = 1, ratio = 1, zoom = 'fit';
-    let selected = null, chosen = null, busy = false, dirty = false, rendering = false, pending = false, failed = false, overflowing = new Set();
+    let selected = null, chosen = null, busy = false, rendering = false, pending = false, failed = false, overflowing = new Set();
 
     const message = (text, error = false) => { status.textContent = text; status.classList.toggle('is-error', error); };
     const selection = () => positions.find((position) => position.uid === selected);
@@ -29,8 +29,15 @@ async function initialize(root) {
     const sampleOn = () => find('sample').checked;
     const textFor = (position) => { const field = fields.get(position.key); return field ? (sampleOn() ? field.sample || field.label : field.label) : ''; };
 
+    // What is on the page, without the ids that only this visit uses.
+    const layout = () => positions.map(({ uid, ...position }) => position);
+    const snapshot = () => JSON.stringify(layout());
+    let savedLayout = snapshot();
+    const dirty = () => snapshot() !== savedLayout;
+    const part = { section: 'Document layout', dirty, keepsDraft: true };
+
     function changed() {
-        dirty = true;
+        draft.changed();
         const overlap = overlappingPlacements(positions).size > 0;
         message(overlap ? 'Fields overlap. Move or resize them before saving. Touching edges are allowed.'
             : overflowing.size ? 'Some sample text does not fit its box. Make the box larger or the text smaller.'
@@ -285,6 +292,7 @@ async function initialize(root) {
             const page = await pdf.getPage(pageNumber), base = page.getViewport({ scale: 1 });
             pageSize = { width: base.width, height: base.height };
             let adjusted = false;
+            const untouched = !dirty();
             onPage().forEach((position) => {
                 const bounded = clampPlacement(position, pageSize);
                 if (['x_position', 'y_position', 'width', 'height'].some((key) => Math.abs(Number(position[key]) - bounded[key]) > 0.001)) {
@@ -292,7 +300,11 @@ async function initialize(root) {
                     adjusted = true;
                 }
             });
-            if (adjusted) { dirty = true; message('Some placements were adjusted to fit this page. Review them before saving.'); }
+            if (adjusted) {
+                // The page made this change, not the person.
+                if (untouched) savedLayout = snapshot();
+                message('Some placements were adjusted to fit this page. Review them before saving.');
+            }
             const fit = Math.max(1, stage.clientWidth - 32) / base.width;
             pointScale = zoom === 'fit' ? Math.min(fit, 96 / 72 * 1.25) : zoom * 96 / 72;
             ratio = Math.min(devicePixelRatio || 1, 2);
@@ -331,6 +343,7 @@ async function initialize(root) {
         save.disabled = true;
         settings.disabled = true;
         message('Saving layout…');
+        const sent = snapshot();
         const payload = { version: data.version, pdf_revision: data.pdf_revision, placements: positions.map((position) => {
             const field = fields.get(position.key);
             const result = { field_id: field.field_id, system_name: field.system_name };
@@ -342,7 +355,8 @@ async function initialize(root) {
         try {
             const result = await saveDocumentLayout(data.save_url, payload, document.querySelector('meta[name="csrf-token"]').content);
             data.version = result.version;
-            dirty = false;
+            savedLayout = sent;
+            draft.clear();
             message('Document layout saved. The original PDF is unchanged.');
         } catch (error) {
             message(error.message || 'Unable to save. Your unsaved layout is still on this page.', true);
@@ -352,8 +366,20 @@ async function initialize(root) {
             settings.disabled = !selection();
         }
     });
-    // Same warning as the other long admin forms: closing the tab or following a link (forms.js).
-    registerUnsavedSource(() => dirty);
+    // Same questions and draft as the other long admin forms. A draft for another PDF or field list no longer fits.
+    watchUnsaved(part);
+    const draft = keepDraft({
+        ...part, name: 'document-layout', element: root,
+        read: () => ({ revision: data.pdf_revision, placements: layout() }),
+        same: (earlier) => earlier.revision !== data.pdf_revision || JSON.stringify(earlier.placements) === snapshot(),
+        restore: (earlier) => {
+            const kept = earlier.placements.filter((position) => fields.has(position.key));
+            positions.splice(0, positions.length, ...kept.map((position) => ({ ...position, uid: crypto.randomUUID() })));
+            select(null);
+            changed();
+            if (pdf) render(); // otherwise the first render shows it
+        },
+    });
 
     try {
         let pdfjs, worker;

@@ -1,8 +1,8 @@
-import { askConfirm } from './confirm-dialog';
-import { busyLabel, errorSummaryTitle, formSnapshot, isDirty, isLockableForm, leavesPage, needsErrorSummary } from './form-helpers';
+import './unsaved-guard'; // first: its question comes before a form is locked for sending
+import { busyLabel, errorSummaryTitle, isLockableForm, needsErrorSummary } from './form-helpers';
 
 // Shared form behaviour for the signed-in pages (06H). The server still validates everything; this only
-// prevents double submits, points people at validation errors and warns before unsaved work is lost.
+// prevents double submits and points people at validation errors.
 
 const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -123,56 +123,3 @@ function showValidation() {
     });
 }
 showValidation();
-
-// 3. Unsaved changes on long admin forms ---------------------------------------------------------------------
-const unsavedSources = new Set();
-let leaving = false;
-
-/** A page part with its own state (the document designer) can join the same warning. Returns an unregister function. */
-export function registerUnsavedSource(isUnsaved) {
-    unsavedSources.add(isUnsaved);
-    return () => unsavedSources.delete(isUnsaved);
-}
-
-const hasUnsavedWork = () => !leaving && [...unsavedSources].some((isUnsaved) => isUnsaved());
-
-document.querySelectorAll('form[data-unsaved-warning]').forEach((form) => {
-    const snapshot = () => formSnapshot(new FormData(form).entries());
-    // A form shown again after a validation error holds typed values that are not saved yet.
-    const startsUnsaved = form.querySelector('.is-invalid') !== null;
-    let initial = snapshot();
-    let submitting = false;
-    form.addEventListener('submit', (event) => { if (!event.defaultPrevented) submitting = true; });
-    window.addEventListener('pageshow', (event) => {
-        submitting = false;
-        if (event.persisted) initial = snapshot();
-    });
-    registerUnsavedSource(() => !submitting && (startsUnsaved || isDirty(initial, snapshot())));
-});
-
-window.addEventListener('beforeunload', (event) => {
-    if (!hasUnsavedWork()) return;
-    event.preventDefault();
-    event.returnValue = '';
-});
-
-document.addEventListener('click', async (event) => {
-    const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
-    if (!link || event.defaultPrevented || event.button !== 0) return;
-    const leaves = leavesPage({
-        href: link.getAttribute('href'), currentHref: window.location.href, target: link.getAttribute('target') ?? '',
-        download: link.hasAttribute('download'), modified: event.metaKey || event.ctrlKey || event.shiftKey || event.altKey,
-    });
-    if (!leaves || !hasUnsavedWork()) return;
-    event.preventDefault();
-    const leave = await askConfirm({
-        title: 'Leave without saving?', detail: 'Your changes on this page are not saved yet. If you leave now, they will be lost.',
-        action: 'Leave page',
-    });
-    if (leave) {
-        leaving = true;
-        window.location.assign(link.href);
-    } else {
-        link.focus();
-    }
-});
