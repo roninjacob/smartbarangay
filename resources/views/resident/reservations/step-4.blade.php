@@ -37,6 +37,7 @@
         @else
             <fieldset class="m-0 p-0 border-0"><legend class="visually-hidden">Attach requirement files</legend>
                 <div class="rv-upload-rules" id="upload-help"><span class="rv-badge is-muted">PDF, JPG/JPEG or PNG only</span><span class="rv-badge is-muted">Maximum 5 MB per file</span><span class="rv-badge is-muted">Private to you and authorized Admin reviewers</span></div>
+                @if($note = $wizard->filesAgainNote())<p class="rc-info is-card" data-files-again><span class="app-avatar" aria-hidden="true"><x-app-icon name="upload"/></span><span>{{ $note }}</span></p>@endif
                 <p class="app-note">If submission fails, select the files again.</p>
                 @error('attachments')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
                 <div class="rr-uploads">

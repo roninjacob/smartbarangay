@@ -9,59 +9,8 @@
 .document-preview {
     min-width: 0;
 }
-.service-panel-heading {
-    align-items: center;
-    flex-wrap: wrap;
-}
-.service-create-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-}
-.service-catalog .table-responsive,
 .resident-account-catalog .table-responsive {
     overflow-y: hidden;
-}
-.service-form {
-    padding: 0 22px 24px;
-}
-.service-form .form-control,
-.service-form .form-select {
-    background-color: var(--ds-surface);
-}
-.service-form .form-label {
-    font-size: 13px;
-    font-weight: 600;
-}
-.service-form .form-text {
-    font-size: 12px;
-}
-.service-form-actions {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding-top: 8px;
-}
-.service-form-note {
-    padding: 24px;
-}
-.service-form-note h2 {
-    font-size: 15px;
-    font-weight: 600;
-}
-.service-form-note p {
-    font-size: 13px;
-    color: var(--ds-muted);
-    line-height: 1.7;
-}
-.requirement-delete-modal .modal-content {
-    background: var(--ds-surface);
-}
-.requirement-delete-modal .btn-close {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 10px;
 }
 .document-preview-frame {
     display: block;
@@ -109,9 +58,6 @@
 .sb-review-box form {
     margin-top: 14px;
 }
-.requirement-delete-modal .modal-header {
-    background: linear-gradient(120deg, var(--ds-st-rejected-bg), var(--ds-surface));
-}
 .adm-appointments {
     display: grid;
     gap: 8px;
@@ -158,17 +104,6 @@
 }
 
 @media (max-width: 575.98px) {
-    .service-panel-heading,
-    .service-form {
-        padding-left: 16px;
-        padding-right: 16px;
-    }
-    .service-create-link {
-        width: 100%;
-    }
-    .service-form-actions .btn {
-        flex: 1;
-    }
     .pdf-preview-controls .btn {
         padding-inline: 10px;
         font-size: 12px;
@@ -181,7 +116,6 @@
         justify-items: start;
     }
 }
-.service-empty-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 12px; border-radius: 12px; background: var(--ds-tint); color: var(--ds-primary); }
 
 /* ======================================================================================================
    Residents list: search always in view, the other filters in a collapsible panel with removable chips,

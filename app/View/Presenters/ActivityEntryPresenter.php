@@ -24,6 +24,9 @@ class ActivityEntryPresenter
     /** Values that only identify a stored revision; they mean nothing to a reader. */
     private const HIDDEN_FIELDS = ['revision', 'source_revision', 'source_content_hash', 'residency_revision'];
 
+    /** What a change caused, not what was changed. */
+    private const EFFECT_FIELDS = ['residents_notified', 'bookings_cancelled', 'cancelled_requests', 'kept_requests'];
+
     private const FIELD_LABELS = ['name' => 'Name', 'description' => 'Description', 'fee_amount' => 'Fee', 'is_active' => 'Active',
         'date' => 'Date', 'start_time' => 'Starts', 'end_time' => 'Ends', 'capacity' => 'Capacity', 'service_id' => 'Service number',
         'is_required' => 'Required', 'mime_type' => 'File type', 'file_size' => 'File size (bytes)', 'version' => 'Version',
@@ -32,6 +35,7 @@ class ActivityEntryPresenter
         'residency_status' => 'Residency', 'fields' => 'Layout fields', 'identifier' => 'Email typed', 'remembered' => 'Remembered device',
         'report' => 'Report', 'rows' => 'Rows', 'filters' => 'Filters', 'reservation' => 'Request',
         'created' => 'Sessions created', 'updated' => 'Sessions updated', 'deactivated' => 'Sessions turned off', 'skipped' => 'Sessions skipped', 'turned_off' => 'Sessions turned off', 'residents_notified' => 'Residents notified',
+        'bookings_cancelled' => 'Bookings cancelled', 'cancelled_requests' => 'Cancelled requests', 'kept_requests' => 'Requests left for the office',
         'removed' => 'Accounts removed', 'kept' => 'Accounts kept', 'sessions_ended' => 'Signed out everywhere',
         'office_hours' => 'Office hours', 'locked_days' => 'Booked days that kept their times', 'old_times' => 'Booked sessions that kept their times'];
 
@@ -143,7 +147,7 @@ class ActivityEntryPresenter
             $label = ActivityEvents::SETTING_KINDS[$kind].($name !== null ? ': '.$this->text($name) : '');
             $url = str_starts_with($event, 'deleted_') || $row->target_id === null ? null : match ($kind) {
                 'service' => route('admin.services.edit', (int) $row->target_id),
-                'schedule' => route('admin.schedules.edit', (int) $row->target_id),
+                'schedule' => $this->calendarDay($values['date'] ?? null),
                 'sitio' => route('admin.sitios.index'),
                 'same_day_booking' => route('admin.schedules.calendar').'#same-day-booking',
                 'office_hour', 'schedule_closure', 'schedule_open_day' => route('admin.schedules.calendar'),
@@ -157,6 +161,13 @@ class ActivityEntryPresenter
         }
 
         return null;
+    }
+
+    /** The schedules calendar on the session's day, or the calendar itself when the entry has no usable date. */
+    private function calendarDay(mixed $date): string
+    {
+        return is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
+            ? route('admin.schedules.calendar', ['month' => substr($date, 0, 7), 'date' => $date]).'#day-panel' : route('admin.schedules.calendar');
     }
 
     private function summary(object $row, string $event, array $old, array $new): string
@@ -215,9 +226,20 @@ class ActivityEntryPresenter
     {
         $label = $this->label($event, $old, $new);
         $target = $this->target($row, $event, $old, $new)['label'] ?? null;
-        $changed = count(array_diff($this->diff($old, $new), ['residents_notified']));
+        $changed = count(array_diff($this->diff($old, $new), self::EFFECT_FIELDS));
 
-        return $label.($target ? ' ('.$target.')' : '').($changed > 0 && str_starts_with($event, 'updated_') ? ': '.$changed.' '.($changed === 1 ? 'value' : 'values').' changed.' : '.').$this->notified($new);
+        return $label.($target ? ' ('.$target.')' : '').($changed > 0 && str_starts_with($event, 'updated_') ? ': '.$changed.' '.($changed === 1 ? 'value' : 'values').' changed.' : '.').$this->cancelled($new).$this->notified($new);
+    }
+
+    /** " Reason: … 3 bookings cancelled. 1 left for the office to handle." when a closed day had bookings. */
+    private function cancelled(array $new): string
+    {
+        $count = (int) ($new['bookings_cancelled'] ?? 0);
+        $kept = count((array) ($new['kept_requests'] ?? []));
+
+        return (filled($new['reason'] ?? null) && $count + $kept > 0 ? ' Reason: '.rtrim($this->text($new['reason']), '.').'.' : '')
+            .($count > 0 ? ' '.$count.' '.($count === 1 ? 'booking' : 'bookings').' cancelled.' : '')
+            .($kept > 0 ? ' '.$kept.' left for the office to handle.' : '');
     }
 
     /** " 3 residents notified." when a schedule change told booked residents. */

@@ -4,6 +4,8 @@ namespace App\Http\Requests\Admin;
 
 use App\Enums\UserRole;
 use App\Models\ScheduleClosure;
+use App\Services\ClosedDayBookings;
+use App\Services\ScheduleCalendarChanges;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -55,6 +57,11 @@ class SaveScheduleClosureRequest extends FormRequest
                 && $start->diffInDays(CarbonImmutable::parse($this->input('end_date'), 'Asia/Manila')) + 1 > self::MAX_RANGE_DAYS) {
                 $validator->errors()->add('end_date', 'A closed date range can cover at most '.self::MAX_RANGE_DAYS.' days.');
             }
+            // Residents whose appointment is cancelled read this reason, so one word is not enough.
+            if ($validator->errors()->isEmpty() && mb_strlen($this->input('reason')) < ClosedDayBookings::MIN_REASON
+                && app(ScheduleCalendarChanges::class)->closureImpact($this->closure($this->all()))['cancel']->isNotEmpty()) {
+                $validator->errors()->add('reason', 'Residents are booked on these days and will read this reason. Write at least '.ClosedDayBookings::MIN_REASON.' characters.');
+            }
         }];
     }
 
@@ -69,8 +76,11 @@ class SaveScheduleClosureRequest extends FormRequest
     /** Office closures are date ranges; without an end date one day is closed. (Weekly closures made before 04b keep working.) */
     public function closureData(): array
     {
-        $data = $this->validated();
+        return $this->closure($this->validated());
+    }
 
+    private function closure(array $data): array
+    {
         return ['type' => ScheduleClosure::TYPE_DATES, 'start_date' => $data['start_date'],
             'end_date' => $data['end_date'] ?? $data['start_date'], 'weekdays' => null, 'reason' => $data['reason']];
     }

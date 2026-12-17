@@ -4,14 +4,13 @@ namespace Tests\Feature;
 
 use App\Enums\ReservationStatus;
 use App\Enums\UserRole;
+use App\Models\BarangaySetting;
 use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\ScheduleClosure;
-use App\Models\ScheduleOpenDay;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\AdminAttention;
-use App\Services\ConfigurationAudit;
 use App\Services\ScheduleAvailability;
 use App\Services\ScheduleCalendar;
 use Carbon\CarbonImmutable;
@@ -133,18 +132,6 @@ class AdminCalendarTest extends TestCase
         $this->calendar(['date' => '2027-01-15'])->assertViewHas('day', fn ($day) => $day['key'] === '2026-12-10');
     }
 
-    public function test_nav_opens_the_calendar_and_the_list_is_one_click_away(): void
-    {
-        $this->calendar()->assertSee('href="'.route('admin.schedules.calendar').'"', false)
-            ->assertSee('data-all-sessions', false)->assertSee('All sessions (advanced)')->assertSee('href="'.route('admin.schedules.index').'"', false)
-            ->assertSee('data-office-hours', false)->assertSee('data-closed-days', false)->assertSee('data-closure-list', false);
-        $this->actingAs($this->admin)->get(route('admin.schedules.index'))->assertOk()
-            ->assertSee('data-back-to-calendar', false)->assertSee('All sessions');
-        $this->assertSame('admin.schedules.calendar', collect(config('navigation.admin'))->flatten(1)->firstWhere('label', 'Schedules')['route']);
-    }
-
-    // Month grid
-
     public function test_grid_is_monday_first_with_muted_days_outside_the_month(): void
     {
         $december = $this->calendar();
@@ -221,12 +208,12 @@ class AdminCalendarTest extends TestCase
             ->assertSee('Monday, December 14, 2026')->assertSee('Maria Santos')->assertSee('Jose Rizal')
             ->assertSee('Barangay Clearance')->assertSee('Indigency Certificate')->assertSee('#'.$first->id)->assertSee('#'.$second->id)
             ->assertSee('href="'.route('admin.reservations.show', $first).'"', false)
-            ->assertSee('2/10 booked &middot; 8 left', false)
+            ->assertSee('2/10 booked · 8 left', false)
             ->assertSee('Other requests (2)')->assertSee('href="'.route('admin.reservations.show', $done).'"', false)
             ->assertSee('href="'.route('admin.reservations.show', $cancelled).'"', false);
         $this->assertSame([$first->id, $second->id], collect($response->viewData('daySlots')[0]['booked'])->pluck('id')->all());
         $this->assertSame(2, $response->viewData('day')['booked']);
-        $response->assertSee('data-day-actions', false)->assertSee('2 active bookings will be kept; contact these residents.');
+        $response->assertSee('data-day-actions', false)->assertSee('2 active bookings. Unless already paid or checked in, they will be cancelled and the residents will read this reason (at least 10 characters).');
     }
 
     public function test_past_day_is_view_only(): void
@@ -240,26 +227,68 @@ class AdminCalendarTest extends TestCase
 
     // Actions
 
-    public function test_close_this_day_keeps_bookings_and_creates_only_a_closure(): void
+    public function test_nav_opens_the_calendar(): void
     {
-        $slot = $this->slot('2026-12-14', '09:00', 10);
-        $this->bookMany($slot, 3);
-        $before = Reservation::orderBy('id')->get(['id', 'status', 'schedule_id'])->toArray();
-        $this->calendar(['date' => '2026-12-14'])->assertSee('3 active bookings will be kept; contact these residents.');
+        $this->calendar()->assertSee('href="'.route('admin.schedules.calendar').'"', false)
+            ->assertSee('data-office-hours', false)->assertSee('data-closed-days', false)->assertSee('data-closure-list', false);
+        $this->assertSame('admin.schedules.calendar', collect(config('navigation.admin'))->flatten(1)->firstWhere('label', 'Schedules')['route']);
+    }
 
-        $this->actingAs($this->admin)->post(route('admin.schedules.closures.store'), ['type' => 'dates', 'start_date' => '2026-12-14',
-            'reason' => 'Barangay assembly', 'day_panel' => '1', 'calendar_date' => '2026-12-14'])
-            ->assertRedirect(route('admin.schedules.calendar', ['month' => '2026-12', 'date' => '2026-12-14']).'#day-panel')
-            ->assertSessionHas('status', fn ($status) => str_contains($status, '3 active requests are booked on these dates and kept'));
+    // Today's sessions
 
-        $this->assertSame(1, ScheduleClosure::count());
-        $closure = ScheduleClosure::first();
-        $this->assertSame(['dates', '2026-12-14', '2026-12-14'], [$closure->type, $closure->start_date->toDateString(), $closure->end_date->toDateString()]);
-        $this->assertSame(0, ScheduleOpenDay::count());
-        $this->assertSame(1, Schedule::count());
-        $this->assertTrue($slot->fresh()->is_active);
-        $this->assertSame($before, Reservation::orderBy('id')->get(['id', 'status', 'schedule_id'])->toArray());
-        $this->calendar(['date' => '2026-12-14'])->assertSee('data-day-reopen', false)->assertSee('3 need action');
+    private function sameDay(string $value): void
+    {
+        BarangaySetting::unguarded(fn () => BarangaySetting::updateOrCreate(['key' => BarangaySetting::SAME_DAY_BOOKING], ['value' => $value]));
+    }
+
+    /** @return list<string> */
+    private function states(string $date): array
+    {
+        return array_map(fn (array $row) => $row['state']->label(), $this->calendar(['date' => $date])->viewData('daySlots'));
+    }
+
+    public function test_todays_sessions_say_in_progress_ended_or_off(): void
+    {
+        // 10:00 now: ended 8-9, in progress 10-11, upcoming 1-2 PM, and one an admin turned off.
+        $this->slot('2026-12-10', '08:00');
+        $running = $this->slot('2026-12-10', '10:00');
+        $this->booking($running);
+        $afternoon = $this->slot('2026-12-10', '13:00');
+        $off = $this->slot('2026-12-10', '15:00', 5, false);
+        $this->assertSame(['Ended', 'In progress', 'On', 'Off'], $this->states('2026-12-10'));
+        $page = $this->calendar(['date' => '2026-12-10'])->assertSee('1 open · 1 in progress · 1 ended · 1 off')
+            ->assertSee('Booking for today closed at 8:00 AM.')->assertSee('Booking for today closed at 10:00 AM.')->assertDontSee('closed at 1:00 PM');
+        // Only sessions residents can still book (or that can be turned on again) are in the capacity editor.
+        $this->assertSame([$afternoon->id, $off->id], array_map(fn (array $row) => $row['schedule']->id, $page->viewData('capacityRows')));
+        $page->assertDontSee('name="capacities['.$running->id.']"', false)->assertDontSee('slot-lock-'.$running->id, false)->assertDontSee('Turn off 10:00 AM');
+
+        $this->patch(route('admin.schedules.days.capacity', '2026-12-10'), ['capacities' => [$running->id => 9]])->assertSessionHasErrorsIn('dayCapacity', ['capacities.'.$running->id]);
+        $this->assertSame(5, $running->fresh()->capacity);
+    }
+
+    public function test_the_same_day_rule_decides_when_a_session_stops_taking_bookings(): void
+    {
+        $running = $this->slot('2026-12-10', '10:00', 5);
+        $running->update(['end_time' => '12:00:00']);
+        $this->slot('2026-12-10', '13:00');
+        // Residents can still book a running session until an hour before it ends.
+        $this->sameDay('before_end:60');
+        $this->assertSame(['In progress', 'On'], $this->states('2026-12-10'));
+        $this->calendar(['date' => '2026-12-10'])->assertDontSee('data-booking-closed', false)->assertSee('name="capacities['.$running->id.']"', false);
+        // Closed four hours before the start: not started, but no longer open.
+        $this->sameDay('before_start:240');
+        $this->assertSame(['In progress', 'Booking closed'], $this->states('2026-12-10'));
+        $this->calendar(['date' => '2026-12-10'])->assertSee('Booking for today closed at 9:00 AM.')->assertSee('1 booking closed · 1 in progress')->assertDontSee('data-day-capacity', false);
+    }
+
+    public function test_past_and_closed_days_have_their_own_words(): void
+    {
+        $this->slot('2026-12-09');
+        $this->slot('2026-12-14');
+        $this->closure('2026-12-14');
+        $this->assertSame(['Ended'], $this->states('2026-12-09'));
+        $this->assertSame(['Day closed'], $this->states('2026-12-14'));
+        $this->calendar(['date' => '2026-12-09'])->assertDontSee('data-booking-closed', false);
     }
 
     public function test_close_this_day_errors_stay_in_the_day_panel(): void
@@ -306,26 +335,22 @@ class AdminCalendarTest extends TestCase
         $slot = $this->slot('2026-12-14', '09:00', 10);
         $this->bookMany($slot, 3);
         $this->booking($slot, ReservationStatus::Cancelled);
-        $this->calendar(['date' => '2026-12-14'])->assertDontSee(route('admin.schedules.edit', $slot), false)
-            ->assertSee('data-day-capacity', false)
-            ->assertSee("3 residents are booked. This session can't be turned off. For an emergency, use 'Close this day' (residents will be notified).")
+        $this->calendar(['date' => '2026-12-14'])->assertSee('data-day-capacity', false)
+            ->assertSee("3 residents are booked. This session can't be turned off. To stop this day for an emergency, use 'Close this day'.")
             ->assertSee('disabled aria-describedby="slot-lock-'.$slot->id.'"', false)->assertSee('data-day-close', false);
-        $this->actingAs($this->admin)->get(route('admin.schedules.edit', ['schedule' => $slot, 'return_filters' => ['calendar' => '2026-12-14']]))->assertOk()
-            ->assertSee(e(route('admin.schedules.calendar', ['month' => '2026-12', 'date' => '2026-12-14']).'#day-panel'), false);
 
         $update = fn (int $capacity) => $this->actingAs($this->admin)->from(route('admin.schedules.calendar', ['date' => '2026-12-14']))
-            ->put(route('admin.schedules.update', $slot), ['date' => '2026-12-14', 'start_time' => '09:00', 'end_time' => '10:00', 'capacity' => $capacity,
-                'edit_revision' => app(ConfigurationAudit::class)->revision($slot->fresh()), 'return_filters' => ['calendar' => '2026-12-14']]);
-        $update(2)->assertSessionHasErrors('capacity');
+            ->patch(route('admin.schedules.days.capacity', '2026-12-14'), ['capacities' => [$slot->id => $capacity]]);
+        $update(2)->assertSessionHasErrorsIn('dayCapacity', ['capacities.'.$slot->id]);
         $this->assertSame(10, $slot->fresh()->capacity);
         $update(3)->assertSessionHasNoErrors()->assertRedirect(route('admin.schedules.calendar', ['month' => '2026-12', 'date' => '2026-12-14']).'#day-panel');
         $this->assertSame(3, $slot->fresh()->capacity);
 
-        $this->actingAs($this->admin)->patch(route('admin.schedules.status', $slot), ['is_active' => '0', 'return_filters' => ['calendar' => '2026-12-14']])
+        $this->actingAs($this->admin)->patch(route('admin.schedules.status', $slot), ['is_active' => '0'])
             ->assertSessionHasErrors('is_active');
         $this->assertTrue($slot->fresh()->is_active);
         $free = $this->slot('2026-12-14', '13:00', 10);
-        $this->patch(route('admin.schedules.status', $free), ['is_active' => '0', 'return_filters' => ['calendar' => '2026-12-14']])
+        $this->patch(route('admin.schedules.status', $free), ['is_active' => '0'])
             ->assertRedirect(route('admin.schedules.calendar', ['month' => '2026-12', 'date' => '2026-12-14']).'#day-panel');
         $this->assertFalse($free->fresh()->is_active);
         $this->assertSame(3, Reservation::occupyingSlot()->count());
@@ -346,12 +371,12 @@ class AdminCalendarTest extends TestCase
         $this->booking($this->slot('2026-12-16'));
 
         $rows = app(ScheduleCalendar::class)->needsAction();
-        $this->assertSame([[$onInactive->id, 'Slot deactivated'], [$onClosed->id, 'Office closed']],
+        $this->assertSame([[$onInactive->id, 'Slot deactivated'], [$onClosed->id, 'Closed day — handle manually']],
             $rows->map(fn ($row) => [$row['reservation']->id, $row['reason']])->all());
         $this->assertSame(2, app(ScheduleCalendar::class)->needsActionCount());
 
         $this->calendar()->assertSee('data-needs-action', false)->assertSee('Gabriela Silang')->assertSee('Apolinario Mabini')
-            ->assertSee('Request #'.$onClosed->id)->assertSee('Office closed')->assertSee('Slot deactivated')
+            ->assertSee('Request #'.$onClosed->id)->assertSee('Closed day — handle manually')->assertSee('Slot deactivated')
             ->assertSee('Tue, Dec 15, 2026 &middot; 1:00 PM – 2:00 PM', false)
             ->assertSee('href="'.route('admin.reservations.show', $onInactive).'"', false);
 

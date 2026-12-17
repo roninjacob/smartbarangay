@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Models\Reservation;
 use App\Models\ReservationAttendanceReview;
 use App\Models\ReservationCancellationRequest;
+use App\Models\ReservationStatusHistory;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -264,16 +265,32 @@ class ReservationFollowups
                 'reviewed_by' => $actor->id, 'decision_message' => 'No decision was needed because '.$because.'.', 'reviewed_at' => now('UTC')]));
     }
 
+    /**
+     * "Close this day" cancels the booking with the office's reason. ClosedDayBookings locks the request, checks its records
+     * and tells the resident once for all their cancelled bookings.
+     */
+    public function cancelForClosedDay(User $admin, Reservation $reservation, string $reason): void
+    {
+        $this->closePendingCancellation($reservation, $admin, 'the office closed on the day of the appointment');
+        $this->recordCancellation($admin, $reservation, self::OFFICE_CANCELLED, $reason);
+    }
+
     // Shared cancellation step: status, history and the existing "cancelled" notification, inside the caller's locked transaction.
     private function cancel(User $admin, Reservation $reservation, string $notes, string $residentMessage): void
     {
+        $history = $this->recordCancellation($admin, $reservation, $notes, $residentMessage);
+        app(ReservationNotifications::class)->record('cancelled', $reservation, $history);
+    }
+
+    private function recordCancellation(User $admin, Reservation $reservation, string $notes, string $residentMessage): ReservationStatusHistory
+    {
         $previous = $reservation->status;
         $reservation->update(['status' => ReservationStatus::Cancelled]);
-        $history = $reservation->statusHistories()->create([
+
+        return $reservation->statusHistories()->create([
             'from_status' => $previous, 'to_status' => ReservationStatus::Cancelled,
             'changed_by' => $admin->id, 'notes' => $notes, 'resident_message' => $residentMessage, 'changed_at' => now('UTC'),
         ]);
-        app(ReservationNotifications::class)->record('cancelled', $reservation, $history);
     }
 
     private function reject(string $message): never

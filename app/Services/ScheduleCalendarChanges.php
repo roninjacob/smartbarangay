@@ -19,16 +19,16 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Admin changes to the appointment calendar: closures, open days, a day's capacity, opening a non-office
- * day and the same-day closing time. Each change runs in one transaction with the admin row lock and a ConfigurationAudit entry. Closing
- * never cancels or edits bookings and never deletes slots.
+ * day, one session on or off, and the same-day closing time. Each change runs in one transaction with the admin row lock and a
+ * ConfigurationAudit entry. Closing a date cancels its bookings (ClosedDayBookings) and never deletes slots.
  */
 class ScheduleCalendarChanges
 {
     public function __construct(
         private readonly ScheduleAvailability $availability, private readonly ConfigurationAudit $audit,
-        private readonly ScheduleChangeNotices $notices) {}
+        private readonly ClosedDayBookings $closedDays) {}
 
-    /** @return array{closure: ScheduleClosure, bookings: int, notified: int} bookings = active requests on dates it now closes */
+    /** @return array{closure: ScheduleClosure, cancelled: list<int>, kept: list<int>, notified: int} request numbers; kept = the office handles them */
     public function addClosure(User $admin, array $data): array
     {
         return DB::transaction(function () use ($admin, $data): array {
@@ -37,12 +37,27 @@ class ScheduleCalendarChanges
             $this->lockBookableSlots($start, isset($data['end_date']) ? CarbonImmutable::parse($data['end_date'], 'Asia/Manila') : null);
             $closure = new ScheduleClosure;
             $closure->forceFill([...$data, 'created_by' => $admin->id])->save();
-            $affected = $this->availability->bookingsAffectedBy($closure);
-            $notified = $this->notices->notify($this->closedNow($affected), true);
-            $this->audit->record($admin, $closure, 'created', [], [...$this->audit->values($closure), ...self::notifiedValue($notified)]);
+            $result = $this->cancelClosed($admin, $this->availability->bookingsAffectedBy($closure));
+            $this->audit->record($admin, $closure, 'created', [], [...$this->audit->values($closure), ...self::cancelledValues($result)]);
 
-            return ['closure' => $closure, 'bookings' => $affected->count(), 'notified' => $notified];
+            return ['closure' => $closure, ...$result];
         });
+    }
+
+    /** The bookings a new closure would cancel and the ones it would leave for the admin. Changes nothing. */
+    public function closureImpact(array $data): array
+    {
+        return $this->closedDays->plan($this->availability->bookingsAffectedBy((new ScheduleClosure)->forceFill($data)));
+    }
+
+    /** The same for an open day that is removed while a weekly closure covers its date. */
+    public function openDayImpact(ScheduleOpenDay $openDay): array
+    {
+        $date = $this->availability->day($openDay->date);
+        $closesAgain = $date->gte($this->availability->today())
+            && ScheduleClosure::overlapping($date, $date)->get()->contains(fn (ScheduleClosure $closure) => $closure->coversDate($date));
+
+        return $this->closedDays->plan($closesAgain ? $this->availability->bookingsOn($date, $date) : new Collection);
     }
 
     public function removeClosure(User $admin, ScheduleClosure $closure): void
@@ -72,18 +87,24 @@ class ScheduleCalendarChanges
         }
     }
 
-    /** Removing an open day can close the date again, so bookings on it are serialized like a new closure. */
-    public function removeOpenDay(User $admin, ScheduleOpenDay $openDay): void
+    /**
+     * Removing an open day can close the date again, so its bookings are cancelled like with a new closure.
+     *
+     * @return array{cancelled: list<int>, kept: list<int>, notified: int}
+     */
+    public function removeOpenDay(User $admin, ScheduleOpenDay $openDay): array
     {
-        DB::transaction(function () use ($admin, $openDay): void {
+        return DB::transaction(function () use ($admin, $openDay): array {
             app(AccountEligibility::class)->lock($admin, UserRole::Admin);
             $locked = ScheduleOpenDay::lockForUpdate()->findOrFail($openDay->id);
             $date = CarbonImmutable::parse($locked->date->toDateString(), 'Asia/Manila');
             $this->lockBookableSlots($date, $date);
             $old = $this->audit->values($locked);
             $locked->delete();
-            $notified = $this->notices->notify($this->closedNow($this->availability->bookingsOn($date, $date)), true);
-            $this->audit->record($admin, $locked, 'deleted', $old, self::notifiedValue($notified));
+            $result = $this->cancelClosed($admin, $date->gte($this->availability->today()) ? $this->availability->bookingsOn($date, $date) : new Collection);
+            $this->audit->record($admin, $locked, 'deleted', $old, self::cancelledValues($result));
+
+            return $result;
         });
     }
 
@@ -103,23 +124,42 @@ class ScheduleCalendarChanges
         });
     }
 
-    /** Audit detail, only when somebody was told. */
-    public static function notifiedValue(int $notified): array
+    /** Audit details: who was cancelled and who the office still has to handle. Only when somebody was booked. */
+    private static function cancelledValues(array $result): array
     {
-        return $notified > 0 ? ['residents_notified' => $notified] : [];
+        return array_filter(['bookings_cancelled' => count($result['cancelled']), 'cancelled_requests' => $result['cancelled'],
+            'kept_requests' => $result['kept'], 'residents_notified' => $result['notified']]);
     }
 
-    /** Upcoming bookings whose date is really closed (an open day can override a weekly closure). */
-    private function closedNow(Collection $bookings): Collection
+    /**
+     * Cancels the bookings whose date is really closed now (an open day can override a weekly closure).
+     *
+     * @return array{cancelled: list<int>, kept: list<int>, notified: int}
+     */
+    private function cancelClosed(User $admin, Collection $bookings): array
     {
-        $bookings = $bookings->filter(fn (Reservation $booking) => $booking->schedule->date->toDateString() >= $this->availability->today()->toDateString());
-        if ($bookings->isEmpty()) {
-            return $bookings;
-        }
         $dates = $bookings->map(fn (Reservation $booking) => $this->availability->day($booking->schedule->date));
-        $closed = $this->availability->closedDates($dates->min(), $dates->max());
+        $reasons = $bookings->isEmpty() ? [] : $this->availability->closedDates($dates->min(), $dates->max());
 
-        return $bookings->filter(fn (Reservation $booking) => isset($closed[$booking->schedule->date->toDateString()]));
+        return $this->closedDays->cancel($admin, $bookings->filter(fn (Reservation $booking) => isset($reasons[$booking->schedule->date->toDateString()])), $reasons);
+    }
+
+    /** Turns one session on or off. A session people booked stays on; booked residents are counted under the lock. */
+    public function setSessionActive(User $admin, Schedule $schedule, bool $active): void
+    {
+        DB::transaction(function () use ($admin, $schedule, $active): void {
+            app(AccountEligibility::class)->lock($admin, UserRole::Admin);
+            $locked = Schedule::lockForUpdate()->findOrFail($schedule->id);
+            if ($active && ! $locked->startsInFuture()) {
+                throw ValidationException::withMessages(['is_active' => 'This session has already started and cannot be turned on.']);
+            }
+            if (! $active && $locked->is_active && ($booked = $locked->lockedOccupancy()) > 0) {
+                throw ValidationException::withMessages(['is_active' => Schedule::bookedLockMessage($booked)]);
+            }
+            $old = $this->audit->values($locked);
+            $locked->update(['is_active' => $active]);
+            $this->audit->record($admin, $locked, 'updated', $old, $this->audit->values($locked));
+        });
     }
 
     /**
@@ -136,8 +176,12 @@ class ScheduleCalendarChanges
             if ($slots->count() !== count($capacities)) {
                 throw ValidationException::withMessages(['capacities' => 'Some of these sessions are not on this day. Reload the page and try again.'])->errorBag('dayCapacity');
             }
+            $booking = BarangaySetting::sameDayBooking();
             foreach ($slots as $slot) {
                 $capacity = $capacities[$slot->id];
+                if ($capacity !== $slot->capacity && ! $slot->takesBookingsAt($booking, $this->availability->now())) {
+                    throw ValidationException::withMessages(['capacities.'.$slot->id => 'Booking for this session has closed, so its capacity can no longer be changed.'])->errorBag('dayCapacity');
+                }
                 if ($capacity < $slot->lockedOccupancy()) {
                     throw ValidationException::withMessages(['capacities.'.$slot->id => 'Capacity cannot be lower than the number of occupying reservations.'])->errorBag('dayCapacity');
                 }

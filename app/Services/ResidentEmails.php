@@ -9,6 +9,7 @@ use App\Models\Reservation;
 use App\Models\ResidencyReview;
 use App\Models\User;
 use App\Support\EmailContent;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -99,11 +100,28 @@ class ResidentEmails
             closing: ['If you still need the document, you can submit a new request. Questions? Please ask the barangay office.']));
     }
 
+    /**
+     * Essential: the office closed the day and cancelled these requests of one resident.
+     *
+     * @param  Collection<int, Reservation>  $reservations
+     */
+    public function closedDay(Collection $reservations, string $message): void
+    {
+        $first = $reservations->first();
+        $one = $reservations->count() === 1;
+        $this->send($first->user, new EmailContent($one ? 'Your barangay appointment was cancelled' : 'Your barangay appointments were cancelled', $this->hello($first->user),
+            [$message], $one ? $this->facts($first) : $reservations->mapWithKeys(fn (Reservation $reservation) => ['Request #'.$reservation->id => $reservation->service->name.', '
+                .$reservation->appointment->date->format('F j, Y').', '.$reservation->appointment_time_range])->all(),
+            action: 'Book again', url: $one ? route('resident.reservations.book-again', $first->id) : route('resident.reservations.index', ['view' => 'closed']),
+            closing: ['Your answers are kept, so you only choose a new schedule and attach your files again. Questions? Please ask the barangay office.']));
+    }
+
+    /** Only for a request that stays open on a closed day, or whose session is off. */
     public function scheduleChanged(Reservation $reservation, bool $closed): void
     {
         $this->send($reservation->user, new EmailContent('Your barangay appointment needs a change', $this->hello($reservation->user),
             [$closed ? 'The barangay office will be closed on the day of your appointment.' : 'The session you booked is no longer available.',
-                'Your request stays open. Please do not visit on that schedule. Wait for instructions from the office, or cancel the request if you no longer need it.'],
+                'Your request stays open. Please do not visit on that schedule. The office will contact you.'],
             $this->facts($reservation), action: 'Open my request', url: $this->requestUrl($reservation)));
     }
 

@@ -14,7 +14,6 @@ use App\Models\ScheduleClosure;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\AdminAttention;
-use App\Services\ConfigurationAudit;
 use App\Services\OfficeHoursSessions;
 use App\Services\ResidentAttention;
 use App\Services\ScheduleCalendar;
@@ -452,23 +451,19 @@ class OfficeHoursTest extends TestCase
         $this->assertSame([], $this->sessionsOn('2026-12-18'));
     }
 
-    public function test_a_session_moved_by_hand_is_left_alone_by_office_hours(): void
+    public function test_a_day_with_a_hand_made_session_is_left_alone_by_office_hours(): void
     {
         $this->save()->assertSessionHasNoErrors();
-        $slot = $this->slotOn('2026-12-14', '13:00:00');
-        $this->actingAs($this->admin)->put(route('admin.schedules.update', $slot), ['date' => '2026-12-14', 'start_time' => '10:00', 'end_time' => '11:00',
-            'capacity' => '5', 'edit_revision' => app(ConfigurationAudit::class)->revision($slot)])->assertSessionHasNoErrors();
-        $this->assertNull($slot->fresh()->source);
+        $this->slotOn('2026-12-14', '13:00:00')->forceFill(['start_time' => '10:00:00', 'end_time' => '11:00:00', 'capacity' => 5, 'source' => null])->save();
 
         $this->artisan('smartbarangay:sync-office-hours')->assertSuccessful();
         $this->save(['morning_start' => '09:00'])->assertSessionHasNoErrors();
         $this->assertSame(['08:00:00-12:00:00/20', '10:00:00-11:00:00/5/hand'], $this->sessionsOn('2026-12-14'));
 
-        // Changing only the capacity keeps it an office-hours session.
+        // Changing the capacity in the day panel keeps it an office-hours session.
         $tuesday = $this->slotOn('2026-12-15', '13:00:00');
-        $this->put(route('admin.schedules.update', $tuesday), ['date' => '2026-12-15', 'start_time' => '13:00', 'end_time' => '17:00',
-            'capacity' => '5', 'edit_revision' => app(ConfigurationAudit::class)->revision($tuesday)])->assertSessionHasNoErrors();
-        $this->assertSame(Schedule::SOURCE_OFFICE_HOURS, $tuesday->fresh()->source);
+        $this->patch(route('admin.schedules.days.capacity', '2026-12-15'), ['capacities' => [$tuesday->id => 5]])->assertSessionHasNoErrors();
+        $this->assertSame([5, Schedule::SOURCE_OFFICE_HOURS], [$tuesday->fresh()->capacity, $tuesday->fresh()->source]);
     }
 
     public function test_daily_fill_is_idempotent_and_never_undoes_day_changes(): void
@@ -613,7 +608,7 @@ class OfficeHoursTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.schedules.closures.store'), ['type' => 'weekly', 'weekdays' => [0], 'start_date' => '2026-12-13', 'reason' => 'Sundays'])
             ->assertSessionHasErrorsIn('closure', ['type']);
         $this->actingAs($this->admin)->post(route('admin.schedules.closures.store'), ['start_date' => '2026-12-24', 'end_date' => '2026-12-26', 'reason' => 'Christmas'])
-            ->assertSessionHasNoErrors()->assertSessionHas('status', 'Closure saved: Dec 24, 2026 – Dec 26, 2026.');
+            ->assertSessionHasNoErrors()->assertSessionHas('status', 'Closed: Dec 24, 2026 – Dec 26, 2026.');
     }
 
     public function test_the_migration_is_additive_and_reversible(): void

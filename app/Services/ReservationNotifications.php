@@ -11,6 +11,7 @@ use App\Models\ReservationPayment;
 use App\Models\ReservationStatusHistory;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -122,6 +123,38 @@ class ReservationNotifications
                         : ($officeCancelled ? $request.' was cancelled by the office.' : $resident.' cancelled '.$request.'.'))),
                 [...$context, 'resident_label' => $resident]));
         }
+    }
+
+    /**
+     * The office closed the day of these appointments and cancelled them: one notice and one email for the resident, however
+     * many of their requests it ended. Admins get none; the closure is in the activity log.
+     *
+     * @param  Collection<int, Reservation>  $reservations  cancelled requests of one resident, soonest first
+     * @param  array<string, string>  $reasons  Y-m-d => why the office is closed
+     */
+    public function closedDay(Collection $reservations, array $reasons): bool
+    {
+        if (DB::transactionLevel() < 1 || $reservations->contains(fn (Reservation $reservation) => $reservation->status !== ReservationStatus::Cancelled)) {
+            throw new LogicException('Closed-day notifications require their authoritative transaction.');
+        }
+        $first = $reservations->first();
+        $reason = rtrim($reservations->map(fn (Reservation $reservation) => $reasons[$reservation->schedule->date->toDateString()])->unique()->implode('; '), ' .');
+        $subject = $reservations->count() === 1 ? 'Your appointment on '.$first->schedule->date->format('F j, Y').' was'
+            : 'Your '.$reservations->count().' appointments ('.$reservations->map(fn (Reservation $reservation) => $reservation->service->name.' on '.$reservation->schedule->date->format('M j, Y'))->implode('; ').') were';
+        $message = $subject.' cancelled because the barangay office is closed ('.$reason.'). Please book again.';
+        $key = 'closed-day:'.$first->id;
+        $created = $this->store->put($first->user, $key, 'resident.request_cancelled', 'important_status', 'Appointment Cancelled', $message, [
+            'reservation_id' => $first->id, 'service_label' => $first->service->name, 'reservation_ids' => $reservations->pluck('id')->all(),
+            'book_again' => $reservations->map(fn (Reservation $reservation) => ['id' => $reservation->id, 'service' => $reservation->service->name])->all(),
+        ], important: true);
+        if ($created) {
+            foreach ($reservations as $reservation) {
+                $this->store->supersede($first->user, [...self::PROGRESS, ScheduleChangeNotices::TYPE], $key, $reservation->id);
+            }
+            $this->emails->closedDay($reservations, $message);
+        }
+
+        return $created;
     }
 
     /** The office recorded the arrival. Confirms to the resident that the visit has started. */

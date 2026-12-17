@@ -20,7 +20,6 @@ use App\Http\Controllers\Admin\ReservationDocumentController;
 use App\Http\Controllers\Admin\ReservationPaymentController;
 use App\Http\Controllers\Admin\ReservationReportController;
 use App\Http\Controllers\Admin\ScheduleCalendarController;
-use App\Http\Controllers\Admin\ScheduleController;
 use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\ServiceCertificateController;
 use App\Http\Controllers\Admin\ServiceController;
@@ -131,6 +130,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/{reservation}/attachments/{attachment}', [ReservationAttachmentController::class, 'resident'])
                 ->whereNumber(['reservation', 'attachment'])->name('attachments.download');
             Route::get('/', [ReservationViewController::class, 'index'])->name('index');
+            // Opened from the email too, so a resident who may not book yet is told why on the old request instead of a 403 page.
+            Route::get('/{reservation}/book-again', [ReservationController::class, 'bookAgain'])->whereNumber('reservation')->block(10, 10)->name('book-again');
             Route::middleware(EnsureResidencyApproved::class)->group(function () {
                 Route::get('/create', [ReservationController::class, 'create'])->block(10, 10)->name('create');
                 Route::post('/service', [ReservationController::class, 'selectService'])->block(10, 10)->name('service');
@@ -248,11 +249,12 @@ Route::middleware('auth')->group(function () {
         Route::patch('/schedules/days/{date}/capacity', [ScheduleCalendarController::class, 'updateDayCapacity'])->where('date', '\d{4}-\d{2}-\d{2}')->name('schedules.days.capacity');
         Route::post('/schedules/days/{date}/sessions', [ScheduleCalendarController::class, 'openDay'])->where('date', '\d{4}-\d{2}-\d{2}')->name('schedules.days.sessions');
         Route::post('/schedules/closures', [ScheduleCalendarController::class, 'storeClosure'])->name('schedules.closures.store');
+        Route::post('/schedules/closures/impact', [ScheduleCalendarController::class, 'closureImpact'])->name('schedules.closures.impact');
         Route::delete('/schedules/closures/{closure}', [ScheduleCalendarController::class, 'destroyClosure'])->whereNumber('closure')->name('schedules.closures.destroy');
         Route::post('/schedules/open-days', [ScheduleCalendarController::class, 'storeOpenDay'])->name('schedules.open-days.store');
         Route::delete('/schedules/open-days/{openDay}', [ScheduleCalendarController::class, 'destroyOpenDay'])->whereNumber('openDay')->name('schedules.open-days.destroy');
-        Route::patch('/schedules/{schedule}/status', [ScheduleController::class, 'updateStatus'])->name('schedules.status');
-        Route::resource('schedules', ScheduleController::class)->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
+        Route::delete('/schedules/open-days/{openDay}/impact', [ScheduleCalendarController::class, 'openDayImpact'])->whereNumber('openDay')->name('schedules.open-days.impact');
+        Route::patch('/schedules/{schedule}/status', [ScheduleCalendarController::class, 'updateStatus'])->whereNumber('schedule')->name('schedules.status');
         Route::patch('/services/{service}/status', [ServiceController::class, 'updateStatus'])->name('services.status');
         Route::get('/services/{service}/document-layout', [DocumentLayoutController::class, 'edit'])->whereNumber('service')->name('services.document-layout.edit');
         Route::put('/services/{service}/document-layout', [DocumentLayoutController::class, 'update'])->whereNumber('service')->name('services.document-layout.update');

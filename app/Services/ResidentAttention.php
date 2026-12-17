@@ -67,17 +67,20 @@ class ResidentAttention
         $today = $now->startOfDay();
         $closed = array_keys($this->availability->closedDates($today, $today->addYear()));
 
-        return $resident->reservations()->needingScheduleAction($today, $closed)->with(['schedule', 'service:id,name'])->oldestFirst()->get()
+        return $resident->reservations()->needingScheduleAction($today, $closed)->with(['schedule', 'service:id,name', 'arrival'])->oldestFirst()->get()
+            ->filter(fn ($reservation) => $this->scheduleNotices->applies($reservation))
             ->map(fn ($reservation) => new AttentionItem('schedule_change', 'Your appointment needs a change', 1, AttentionItem::URGENT,
                 $reservation->service->name.' request #'.$reservation->id.': '.$this->scheduleNotices->notice($reservation),
-                route('resident.reservations.show', $reservation), 'Open request', 'calendar', showCount: false))->all();
+                route('resident.reservations.show', $reservation), 'Open request', 'calendar', showCount: false))->values()->all();
     }
 
     private function notices(User $resident): array
     {
         return $resident->unacknowledgedNotices()->whereIn('type', self::UNTIL_ACKNOWLEDGED)->limit(5)->get()
             ->map(fn (DatabaseNotification $notice) => new AttentionItem('notice', (string) $notice->data['title'], 1, AttentionItem::ACTION,
-                (string) $notice->data['message'], route('resident.reservations.show', (int) $notice->data['reservation_id']), 'Open request', 'document', showCount: false))->all();
+                (string) $notice->data['message'], ...(count($notice->data['book_again'] ?? []) === 1
+                    ? [route('resident.reservations.book-again', (int) $notice->data['reservation_id']), 'Book again', 'calendar']
+                    : [route('resident.reservations.show', (int) $notice->data['reservation_id']), 'Open request', 'document']), showCount: false))->all();
     }
 
     private function messages(User $resident): array

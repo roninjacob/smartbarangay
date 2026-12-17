@@ -21,7 +21,26 @@ final class ReservationWizardPresenter
     /** Show the service search when the list is long enough to need it. */
     public const SEARCH_FROM = 6;
 
-    public function __construct(private readonly int $step) {}
+    /** @param  ?int  $bookAgainOf  the cancelled request this one is booked again from */
+    public function __construct(private readonly int $step, private readonly ?int $bookAgainOf = null) {}
+
+    /** What is left to do when booking again, for steps 2 to 4. */
+    public function bookAgainNote(): ?string
+    {
+        return $this->bookAgainOf === null ? null : match ($this->step) {
+            2 => 'Your details from request #'.$this->bookAgainOf.' are filled in. Please check them, then continue.',
+            3 => 'Your details from request #'.$this->bookAgainOf.' are filled in. Just choose a new schedule.',
+            4 => 'Please check your details from request #'.$this->bookAgainOf.' before you submit.',
+            default => null,
+        };
+    }
+
+    /** Files belong to the request they were sent with, so a new request needs them again. */
+    public function filesAgainNote(): ?string
+    {
+        return $this->bookAgainOf === null ? null
+            : 'Please attach your files again. Files from request #'.$this->bookAgainOf.' stay with that request and cannot be reused, so the office always checks a current copy.';
+    }
 
     public function step(): int
     {

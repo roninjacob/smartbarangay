@@ -39,16 +39,6 @@ class Schedule extends Model
         return $this->hasMany(Reservation::class);
     }
 
-    public function scopeUpcoming(Builder $query): Builder
-    {
-        $now = now('Asia/Manila');
-
-        return $query->where(function (Builder $query) use ($now) {
-            $query->whereDate('date', '>', $now->toDateString())
-                ->orWhere(fn (Builder $today) => $today->whereDate('date', $now->toDateString())->where('start_time', '>', $now->format('H:i:s')));
-        });
-    }
-
     public function startsInFuture(): bool
     {
         return $this->startsAfter(now('Asia/Manila'));
@@ -57,6 +47,12 @@ class Schedule extends Model
     public function startsAfter(CarbonInterface $moment): bool
     {
         return Carbon::parse($this->date->toDateString().' '.$this->start_time, 'Asia/Manila')->gt($moment);
+    }
+
+    /** The session's end time has passed (Philippine time). */
+    public function endedBy(CarbonInterface $moment): bool
+    {
+        return Carbon::parse($this->date->toDateString().' '.$this->end_time, 'Asia/Manila')->lte($moment);
     }
 
     public function takesBookingsAt(SameDayBooking $booking, CarbonInterface $now): bool
@@ -80,7 +76,7 @@ class Schedule extends Model
     public static function bookedLockMessage(int $booked): string
     {
         return $booked.' '.($booked === 1 ? 'resident is' : 'residents are')." booked. This session can't be turned off."
-            ." For an emergency, use 'Close this day' (residents will be notified).";
+            ." To stop this day for an emergency, use 'Close this day'.";
     }
 
     public function hasTimes(string $startTime, string $endTime): bool
@@ -130,13 +126,13 @@ class Schedule extends Model
         return $this->occupiedReservations()->lockForUpdate()->get(['id'])->count();
     }
 
-    /** "past" or "upcoming" relative to the given Philippine time; today's slots split by start time. */
-    public function scopeTimeView(Builder $query, string $view, CarbonInterface $asOf): Builder
+    public function scopeUpcoming(Builder $query): Builder
     {
-        return $query->where(function ($query) use ($view, $asOf) {
-            $query->whereDate('date', $view === 'past' ? '<' : '>', $asOf->toDateString())
-                ->orWhere(fn ($today) => $today->whereDate('date', $asOf->toDateString())
-                    ->where('start_time', $view === 'past' ? '<=' : '>', $asOf->format('H:i:s')));
+        $now = now('Asia/Manila');
+
+        return $query->where(function (Builder $query) use ($now) {
+            $query->whereDate('date', '>', $now->toDateString())
+                ->orWhere(fn (Builder $today) => $today->whereDate('date', $now->toDateString())->where('start_time', '>', $now->format('H:i:s')));
         });
     }
 
@@ -210,11 +206,6 @@ class Schedule extends Model
     public function scopeDaySessions(Builder $query, CarbonInterface $day): Builder
     {
         return $query->active()->onDate($day->toDateString())->withCount('occupiedReservations')->chronological();
-    }
-
-    public function scopeActiveStatus(Builder $query, ?string $status): Builder
-    {
-        return $query->when($status, fn ($query) => $query->where('is_active', $status === 'active'));
     }
 
     public function scopeBetweenDates(Builder $query, ?string $from, ?string $to): Builder

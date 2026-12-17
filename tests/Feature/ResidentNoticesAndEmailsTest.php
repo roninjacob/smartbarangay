@@ -109,12 +109,12 @@ class ResidentNoticesAndEmailsTest extends InteractionTestCase
     public function test_a_closed_day_is_shown_and_emailed(): void
     {
         $reservation = $this->request('approved', '2026-10-30');
-        $this->actingAs($this->admin)->post(route('admin.schedules.closures.store'), ['type' => 'dates', 'start_date' => '2026-10-30', 'reason' => 'Holiday'])
+        $this->actingAs($this->admin)->post(route('admin.schedules.closures.store'), ['type' => 'dates', 'start_date' => '2026-10-30', 'reason' => 'Barangay holiday'])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(['Your barangay appointment needs a change'], $this->subjects());
+        $this->assertSame(['Your barangay appointment was cancelled'], $this->subjects());
         $this->actingAs($this->resident)->get(route('resident.home'))->assertSee('data-important-notice', false)
-            ->assertSee('data-attention-item="schedule_change"', false)->assertSee(route('resident.reservations.show', $reservation));
+            ->assertDontSee('data-attention-item="schedule_change"', false)->assertSee(route('resident.reservations.book-again', $reservation));
     }
 
     public function test_residents_turn_off_optional_emails_only(): void

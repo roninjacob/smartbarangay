@@ -282,7 +282,6 @@ class AdminDailyWorkTest extends TestCase
     {
         return [
             'calendar' => ['admin.schedules.calendar', [], 'data-admin-calendar'],
-            'all sessions' => ['admin.schedules.index', [], 'All sessions'],
             'residents' => ['admin.users.index', [], 'Barangay Calayo residents'],
         ];
     }

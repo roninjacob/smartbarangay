@@ -8,7 +8,6 @@ use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
-use App\Services\ConfigurationAudit;
 use App\Services\ReservationFileUploads;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -176,21 +175,6 @@ class ReservationWorkflowHardeningTest extends TestCase
         $this->service->serviceRequirements()->create(['name' => 'Later requirement']);
         $this->get(route('resident.reservations.show', $reservation))->assertSee('No requirements were listed when this request was submitted.')
             ->assertDontSee('Later requirement');
-    }
-
-    public function test_linked_schedule_date_and_times_are_protected_even_for_nonoccupying_reservations(): void
-    {
-        Reservation::create(['user_id' => $this->resident->id, 'service_id' => $this->service->id, 'schedule_id' => $this->schedule->id, 'status' => ReservationStatus::Cancelled]);
-        $admin = User::factory()->create(['role' => UserRole::Admin, 'is_active' => true]);
-        $this->actingAs($admin);
-        $original = ['date' => '2026-11-01', 'start_time' => '09:00', 'end_time' => '10:00', 'capacity' => 10];
-        foreach (['date' => '2026-11-02', 'start_time' => '08:30', 'end_time' => '10:30'] as $key => $value) {
-            $this->put(route('admin.schedules.update', $this->schedule), array_replace($original, [$key => $value, 'edit_revision' => app(ConfigurationAudit::class)->revision($this->schedule->fresh())]))->assertSessionHasErrors('date');
-        }
-        $this->assertSame('2026-11-01', $this->schedule->fresh()->date->toDateString());
-        $this->put(route('admin.schedules.update', $this->schedule), array_replace($original, ['capacity' => 12, 'edit_revision' => app(ConfigurationAudit::class)->revision($this->schedule->fresh())]))->assertSessionHasNoErrors();
-        $this->assertSame(12, $this->schedule->fresh()->capacity);
-        $this->get(route('admin.schedules.edit', $this->schedule))->assertSee('date and times are locked');
     }
 
     public function test_persisted_appointment_snapshots_cannot_be_rewritten_through_the_model(): void

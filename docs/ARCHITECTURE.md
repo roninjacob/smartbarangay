@@ -107,6 +107,7 @@ and change nothing; the controller builds them and passes them to the view.
 | `ReservationDetailPresenter` | `admin/reservations/show` | header meta, the one main action per status or pickup step, pickup checklist steps, icon and colour of each activity entry, which "More actions" are shown |
 | `ScheduleCalendarPresenter` | `admin/schedules/calendar` | day links, status text, places left, fill bar, the four month totals, phone agenda |
 | `SameDayBookingPresenter` | `admin/schedules/partials/same-day-booking` | the choices, typed values after a failed save and the closing time per session |
+| `ClosedDayImpactPresenter` | `admin/schedules/partials/closed-day-impact` | the words of the confirm dialog before a day with bookings is closed: who is cancelled, who stays and why |
 | `OfficeHoursImpactPresenter` | `admin/schedules/partials/office-hours-impact` | the words of the confirm dialog before office hours are saved: new times, booked sessions that stay on |
 | `OfficeHoursFormPresenter` | `admin/schedules/partials/office-hours` | form values after a failed save (old input first) |
 | `ResidentDetailPresenter` | `admin/users/show` | sitio and contact lines with their fallbacks |
@@ -431,10 +432,10 @@ entry is needed. Event keys make a repeated run safe.
   with requests they keep their times and their capacity never drops below active bookings. A session the office no
   longer offers stays on when it has active bookings, and is turned off when it has only finished or cancelled
   requests; it opens again when the office offers it again. Requests are counted with a locking read.
-- A session with active bookings is never turned off: `ScheduleController::updateStatus()` refuses it under the lock and
-  both pages disable the button (`Schedule::bookedLockMessage()`). "Close this day" is the way to stop a booked day.
+- A session with active bookings is never turned off: `ScheduleCalendarChanges::setSessionActive()` refuses it under the lock and
+  the day panel disables the button (`Schedule::bookedLockMessage()`). "Close this day" is the way to stop a booked day.
   `fill()` only adds missing sessions, so per-day capacity edits and turned-off sessions survive it.
-- Before saving, `office-hours-impact.js` asks `PUT admin/schedules/office-hours/impact` (same Form Request, changes nothing).
+- Before saving, `impact-confirm.js` asks `PUT admin/schedules/office-hours/impact` (same Form Request, changes nothing).
   `OfficeHoursSessions::impact()` walks the same days as `sync()` (`managedDays()`), so the dialog and the save agree. No booked
   session affected: 204 and no question. Without JavaScript the form saves directly.
 - `OfficeHour::isSpecialTime()` marks a session the office hours do not offer on that weekday ("Special hours on this day", resident
@@ -449,24 +450,33 @@ entry is needed. Event keys make a repeated run safe.
 
 ## Admin calendar
 
-- `GET admin/schedules/calendar` (`ScheduleCalendarController@index`) is the default Schedules page; the
-  list (`admin.schedules.index`, "All sessions") is one click away. `ShowScheduleCalendarRequest` reads
+- `GET admin/schedules/calendar` (`ScheduleCalendarController@index`) is the only Schedules page (the
+  old "All sessions" list and form were removed). `ShowScheduleCalendarRequest` reads
   `month=YYYY-MM` (a wrong value or one more than 24 months away falls back to the current month) and
   `date=YYYY-MM-DD` (ignored outside the month; defaults to today in the current month).
 - `App\Services\ScheduleCalendar` holds the admin-only data: `month()` (Monday-first weeks, per day: active
   slots, places, booked, status from `ScheduleAvailability::dayStatus()`, the closure from
   `closingClosures()`, "need action" count; 3 queries), `daySlots()` (each slot's requests split into booked
-  = occupying and other; 4 queries), and `needsAction()` / `needsActionCount()` (active requests from today
+  = occupying and other, with its `SessionState`: Off only when an admin turned it off; today's sessions are In
+  progress, Ended or Booking closed by `SameDayBooking`; 4 queries), and `needsAction()` / `needsActionCount()` (active requests from today
   on whose date is closed or whose slot is inactive; scopes `Reservation::needingScheduleAction`,
   `Schedule::withActiveBookings`, `Schedule::onDates`). Resident names never enter `ScheduleAvailability`.
 - The day panel: close the day (`closures.store`, error bag `closeDay`), reopen a single-day closure
   (`closures.destroy`), open a weekly-closed day (`open-days.store`), change capacity for the day
-  (`PATCH schedules/days/{date}/capacity`, bag `dayCapacity`, never below active bookings), open a
+  (`PATCH schedules/days/{date}/capacity`, bag `dayCapacity`, never below active bookings, only sessions that still take bookings), open a
   non-office day with Morning and/or Afternoon (`POST schedules/days/{date}/sessions`, bag `openSessions`,
-  source null), and turn a session on or off (`schedules.status`; `return_filters[calendar]` brings the
-  admin back). "All sessions (advanced)" links to the list. Multi-day ranges are shown, not split. Bookings are never edited or cancelled here.
+  source null), and turn a session on or off (`schedules.status`). Multi-day ranges are shown, not split.
+- Closing days (`ClosedDayBookings`, called by `addClosure()` and by `removeOpenDay()` when a weekly closure applies again)
+  cancels every active booking on the dates in the same transaction: office-cancelled history with the reason (at least 10
+  characters when somebody is booked), pending cancellation requests closed, one important notice and one essential email per
+  resident. Requests with a payment, a check-in or a finished certificate, or whose session already ended, stay in Needs action.
+  `closures.impact` and `open-days.impact` return the list for the confirm dialog (204 = nobody booked) and change nothing.
+  Deleting a closure does not bring cancelled requests back.
+- "Book again" (`GET resident/reservations/{reservation}/book-again`, owner and Cancelled only) puts a draft in the wizard
+  session (`BookAgainDraft`): same service, old answers. Unchanged questions, requirements and fee go straight to the schedule
+  step, otherwise the answers are reviewed first. Files are attached again. `store()` checks every normal rule.
 - `AdminAttention` item `schedule_action` counts the same "needs action" requests and links to the calendar.
-- Below 576px the grid becomes an agenda list (`resources/css/admin-calendar.css`). No JavaScript.
+- Below 576px the grid becomes an agenda list (`resources/css/calendar.css`).
 
 ## Resident calendar picker
 

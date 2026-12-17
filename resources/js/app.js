@@ -34,7 +34,7 @@ import './confirm-dialog';
 import './idle-timeout';
 import './stepper';
 import './same-day-booking';
-import './office-hours-impact';
+import './impact-confirm';
 import './notification-live';
 import './attention-popup';
 import './residency-review';

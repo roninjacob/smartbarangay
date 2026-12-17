@@ -349,6 +349,13 @@ class User extends Authenticatable implements MustVerifyEmail
             ->reorder()->orderByDesc('created_at')->orderByDesc('id');
     }
 
+    /** Unacknowledged important notices about one request, also when one notice covers several requests. */
+    public function noticesAbout(int $reservationId): MorphMany
+    {
+        return $this->unacknowledgedNotices()->where(fn ($query) => $query->where('data->reservation_id', $reservationId)
+            ->orWhereJsonContains('data->reservation_ids', $reservationId));
+    }
+
     /** This admin's contact-number and profile-photo notices about one resident, newest first. */
     public function residentChangeNotices(User $resident): MorphMany
     {

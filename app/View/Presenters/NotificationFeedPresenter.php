@@ -30,7 +30,7 @@ class NotificationFeedPresenter
 
     /**
      * @return array{id: string, title: string, message: string, category: ?NotificationCategory, icon: string,
-     *     unread: bool, time: CarbonInterface, when: string, exact: string, openLabel: string, officeMessage: ?string, fields: list<string>, openUrl: string, readUrl: string}
+     *     unread: bool, time: CarbonInterface, when: string, exact: string, openLabel: string, officeMessage: ?string, fields: list<string>, bookAgain: list<array{label: string, url: string}>, openUrl: string, readUrl: string}
      */
     public function item(DatabaseNotification $notification): array
     {
@@ -51,6 +51,7 @@ class NotificationFeedPresenter
             'openLabel' => $this->openLabel($notification->type, $data['decision'] ?? null),
             'officeMessage' => filled($data['office_message'] ?? null) ? (string) $data['office_message'] : null,
             'fields' => is_array($data['fields'] ?? null) ? $data['fields'] : [],
+            'bookAgain' => $this->bookAgain($data['book_again'] ?? []),
             'openUrl' => route($this->routes.'open', $notification->id),
             'readUrl' => route($this->routes.'read', $notification->id),
         ];
@@ -144,6 +145,13 @@ class NotificationFeedPresenter
             $time->isSameYear($now) => $time->format('M j'),
             default => $time->format('M j, Y'),
         };
+    }
+
+    /** One button per request the office cancelled with a closed day. */
+    private function bookAgain(array $requests): array
+    {
+        return array_map(fn (array $request) => ['label' => count($requests) === 1 ? 'Book again' : 'Book '.$request['service'].' again',
+            'url' => route('resident.reservations.book-again', (int) $request['id'])], $requests);
     }
 
     private function openLabel(string $type, ?string $decision): string

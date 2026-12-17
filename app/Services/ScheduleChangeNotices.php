@@ -8,8 +8,9 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Tells residents that their booked date was closed or their session was turned off: one in-app notification and
- * one email per request (unique event_key) and the notice on the request page. Bookings themselves are never changed here.
+ * Closing a day cancels its bookings (ClosedDayBookings). This is for the few that stay open on a closed day, and for old
+ * bookings whose session is off: one in-app notification and one email per request (unique event_key) and the notice on
+ * the request page. Bookings themselves are never changed here.
  */
 class ScheduleChangeNotices
 {
@@ -24,15 +25,21 @@ class ScheduleChangeNotices
         if (! $schedule || ! in_array($reservation->status, ReservationStatus::occupyingStatuses(), true)) {
             return null;
         }
-        $date = $this->availability->day($schedule->date);
-        if ($date->lt($this->availability->today($now))) {
+        if (! $this->applies($reservation, $now)) {
             return null;
         }
+        $date = $this->availability->day($schedule->date);
         if ($this->availability->closedDates($date, $date) !== []) {
             return $this->message($reservation, true);
         }
 
         return $schedule->is_active ? null : $this->message($reservation, false);
+    }
+
+    /** The visit is still ahead: the session has not ended and the resident is not at the office already. */
+    public function applies(Reservation $reservation, ?CarbonInterface $now = null): bool
+    {
+        return ! $reservation->schedule->endedBy($this->availability->now($now)) && $reservation->arrival === null;
     }
 
     /**
@@ -65,6 +72,6 @@ class ScheduleChangeNotices
         $date = $reservation->schedule->date->format('F j, Y');
 
         return ($closed ? 'The barangay office is closed on '.$date.'.' : 'Your appointment session on '.$date.' is no longer available.')
-            .' Please wait for instructions or cancel this request.';
+            .' Your request stays open and the office will contact you. Please do not visit on that schedule.';
     }
 }

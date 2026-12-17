@@ -10,6 +10,7 @@
         <h3 class="nf-title">{{ $item['title'] }}@if($item['unread'])<span class="nf-dot" aria-hidden="true"></span><span class="visually-hidden"> (unread)</span>@endif</h3>
         <p class="nf-msg">{{ $item['message'] }}</p>
         <div class="nf-actions">
+            @foreach($item['bookAgain'] as $link)<a class="btn btn-sm btn-primary" href="{{ $link['url'] }}">{{ $link['label'] }}<x-app-icon name="arrow"/></a>@endforeach
             <form method="POST" action="{{ $item['openUrl'] }}">@csrf<button class="btn btn-sm btn-secondary" type="submit" aria-label="{{ $item['openLabel'] }}: {{ $item['title'] }}">{{ $item['openLabel'] }}<x-app-icon name="arrow"/></button></form>
             @if($item['unread'])<form method="POST" action="{{ $item['readUrl'] }}">@csrf<button class="btn btn-sm btn-ghost nf-read" type="submit" aria-label="Mark {{ $item['title'] }} as read"><x-app-icon name="check"/>Mark as read</button></form>@endif
         </div>

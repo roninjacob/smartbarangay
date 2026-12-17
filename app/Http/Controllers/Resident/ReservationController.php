@@ -12,6 +12,8 @@ use App\Models\DocumentTemplate;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Services\AccountEligibility;
+use App\Services\BookAgainDraft;
+use App\Services\NotificationStore;
 use App\Services\RequirementChecklist;
 use App\Services\ReservationDocumentInformation;
 use App\Services\ReservationFileUploads;
@@ -58,6 +60,26 @@ class ReservationController extends Controller
         ]);
 
         return to_route('resident.reservations.requirements');
+    }
+
+    /** A new request from a cancelled one: same service, answers filled in, a new schedule. It creates only a draft. */
+    public function bookAgain(Request $request, string $reservation, BookAgainDraft $bookAgain, NotificationStore $notices): RedirectResponse
+    {
+        $cancelled = $request->user()->reservations()->whereKey($reservation)->with(['documentAnswers', 'requirementSnapshots'])->firstOrFail();
+        $notices->acknowledge($request->user()->noticesAbout($cancelled->id));
+        if ($cancelled->status !== ReservationStatus::Cancelled) {
+            return to_route('resident.reservations.show', $cancelled)->withErrors(['reservation' => 'Only a cancelled request can be booked again.']);
+        }
+        if (! $request->user()->canSubmitReservations()) {
+            return to_route('resident.reservations.show', $cancelled)->withErrors(['reservation' => ResidencyStatus::BLOCKED_MESSAGE]);
+        }
+        $this->blockActiveRequest($request, $cancelled->service_id);
+        $service = $this->service($request, ['service_id' => $cancelled->service_id]);
+        $template = $this->currentDocumentConfiguration($request, [], $service, app(ReservationDocumentInformation::class));
+        $draft = $bookAgain->build($request->user(), $cancelled, $service, $template);
+        $request->session()->put(self::SESSION_KEY, $draft);
+
+        return to_route(($draft['requirements_reviewed'] ?? false) ? 'resident.reservations.schedule' : 'resident.reservations.requirements');
     }
 
     public function requirements(Request $request): View
@@ -387,7 +409,7 @@ class ReservationController extends Controller
             'roleLabel' => 'Resident', 'navigation' => config('navigation.resident'),
             'dashboardDate' => now('Asia/Manila'), 'pageTitle' => 'New request',
             'pageHeading' => 'New request', 'pageSection' => 'My services', 'step' => $step,
-            'wizard' => new ReservationWizardPresenter($step),
+            'wizard' => new ReservationWizardPresenter($step, $data['draft']['book_again_of'] ?? null),
             ...$data,
         ]);
     }

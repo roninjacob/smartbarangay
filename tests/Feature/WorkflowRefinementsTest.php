@@ -72,24 +72,6 @@ class WorkflowRefinementsTest extends TestCase
         $this->assertSame('Current clearance', $service->fresh()->name);
     }
 
-    public function test_schedule_capacity_rejects_old_form_and_past_creation_is_blocked(): void
-    {
-        $r = $this->fixture();
-        $slot = $r->schedule;
-        $token = app(ConfigurationAudit::class)->revision($slot);
-        $data = ['date' => '2026-11-01', 'start_time' => '09:00', 'end_time' => '10:00', 'capacity' => 12, 'edit_revision' => $token];
-        $this->actingAs($this->admin())->put(route('admin.schedules.update', $slot), $data)->assertSessionHasNoErrors();
-        $this->put(route('admin.schedules.update', $slot), [...$data, 'capacity' => 20])->assertSessionHasErrors('edit_revision');
-        $this->assertSame(12, $slot->fresh()->capacity);
-        foreach (['09:59', '10:00'] as $start) {
-            $this->post(route('admin.schedules.store'), ['date' => '2026-10-27', 'start_time' => $start, 'end_time' => '11:00', 'capacity' => 5])
-                ->assertSessionHasErrors('date');
-        }
-        $this->assertDatabaseCount('schedules', 1);
-        $this->post(route('admin.schedules.store'), ['date' => '2026-10-27', 'start_time' => '10:01', 'end_time' => '11:00', 'capacity' => 5])
-            ->assertSessionHasNoErrors();
-    }
-
     public function test_resident_filters_remain_owned_paginated_and_validate_inputs(): void
     {
         $r = $this->fixture();

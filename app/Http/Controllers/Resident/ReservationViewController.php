@@ -47,7 +47,7 @@ class ReservationViewController extends Controller
         $ownedReservation->load(['service.serviceRequirements', 'schedule', 'attachments.requirementSnapshot', 'requirementSnapshots', 'documentAnswers', 'document.generator', 'payment', 'qrTicket']);
         $histories = $ownedReservation->residentVisibleHistories($request->user())->paginate(10);
         // This page shows everything these notices say, so they do not open again as a pop-up.
-        $notices->acknowledge($request->user()->unacknowledgedNotices()->where('data->reservation_id', $ownedReservation->id));
+        $notices->acknowledge($request->user()->noticesAbout($ownedReservation->id));
         $paymentStatus = app(ReservationPayments::class)->status($ownedReservation);
 
         return view('resident.reservations.show', [

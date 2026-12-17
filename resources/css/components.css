@@ -261,11 +261,11 @@ a.ui-stat:hover { color: var(--ds-text); }
 }
 
 /* ---------- Confirm dialog (x-ui.confirm-dialog): a native <dialog> in the mockup's card language ---------- */
-.ui-confirm { width: min(460px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: var(--ds-surface); color: var(--ds-text); box-shadow: var(--ds-shadow-lift); }
+.ui-confirm { --cf-bg: var(--ds-tint); --cf-fg: var(--ds-primary); width: min(460px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: radial-gradient(90% 220px at 0% 0%, var(--cf-bg), transparent 70%), var(--ds-gloss) var(--ds-surface); color: var(--ds-text); box-shadow: var(--ds-shadow-lift); scrollbar-width: thin; scrollbar-color: var(--ds-border-strong) transparent; }
 .ui-confirm::backdrop { background: rgb(11 19 34 / 45%); }
 .ui-confirm-body { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px 16px; margin: 0; padding: 24px 26px; }
-.ui-confirm-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ds-tint); color: var(--ds-primary); }
-.ui-confirm.is-danger .ui-confirm-icon { background: var(--ds-st-rejected-bg); color: var(--ds-st-rejected-fg); }
+.ui-confirm-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--ds-surface); color: var(--cf-fg); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent), 0 6px 14px -8px currentColor; }
+.ui-confirm.is-danger { --cf-bg: var(--ds-st-rejected-bg); --cf-fg: var(--ds-st-rejected-fg); }
 .ui-confirm-icon .app-icon { width: 22px; height: 22px; }
 .ui-confirm-title { margin: 2px 0 4px; color: var(--ds-ink); font-size: var(--ds-fs-h3); font-weight: 800; }
 .ui-confirm-detail { margin: 0; color: var(--ds-muted); font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
@@ -303,7 +303,7 @@ a.ui-stat:hover { color: var(--ds-text); }
 
 /* ---------- Field, option card, action bar ---------- */
 .ui-field { margin-bottom: 18px; }
-.ui-field-required, .service-required { color: var(--ds-danger-text); }
+.ui-field-required { color: var(--ds-danger-text); }
 .rv-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; margin: 0; padding: 0; border: 0; }
 .rv-option { position: relative; display: flex; align-items: flex-start; gap: 12px; min-width: 0; height: 100%; padding: 16px 48px 16px 16px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-sm); background: var(--ds-surface); cursor: pointer; transition: border-color var(--ds-dur) var(--ds-ease), background-color var(--ds-dur) var(--ds-ease), transform var(--ds-dur) var(--ds-ease-spring); }
 .rv-option:hover { border-color: var(--ds-muted); }
@@ -407,6 +407,7 @@ a.ui-stat:hover { color: var(--ds-text); }
 .sb-attention-list > li:nth-child(2) { animation-delay: 50ms; }
 .sb-attention-list > li:nth-child(3) { animation-delay: 100ms; }
 .sb-attention-list > li:nth-child(n + 4) { animation-delay: 150ms; }
+.sb-attention-list .sb-notice form .btn { width: 100%; }
 @keyframes sb-attention-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .sb-attention-list .sb-notice-top { position: relative; }
 .sb-attention-list .sb-notice.is-compact .sb-notice-count { position: absolute; top: -6px; right: -8px; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border: 2px solid var(--ds-surface); border-radius: var(--ds-radius-pill); background: var(--nc-fg); color: var(--ds-surface); font-size: 11.5px; line-height: 1; }

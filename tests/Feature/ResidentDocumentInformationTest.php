@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ReservationStatus;
 use App\Enums\UserRole;
 use App\Models\DocumentTemplate;
 use App\Models\Reservation;
@@ -88,6 +89,57 @@ class ResidentDocumentInformationTest extends TestCase
         $this->get('/resident/reservations/confirm')->assertOk()->assertSee('Employment');
 
         return session('reservation_wizard.confirmation_token');
+    }
+
+    /** A submitted request, cancelled by the office afterwards. */
+    private function cancelledRequest(Service $service, DocumentTemplate $template, Schedule $schedule): Reservation
+    {
+        $token = $this->draft($service, $template, $schedule);
+        $this->post('/resident/reservations', ['confirmation_token' => $token])->assertRedirect(route('resident.home'));
+        $reservation = Reservation::latest('id')->first();
+        $reservation->forceFill(['status' => ReservationStatus::Cancelled])->save();
+
+        return $reservation;
+    }
+
+    public function test_book_again_keeps_the_answers_and_asks_only_for_a_new_schedule(): void
+    {
+        [, $service, $template, $schedule] = $this->fixture();
+        $old = $this->cancelledRequest($service, $template, $schedule);
+        $this->get(route('resident.reservations.book-again', $old))->assertRedirect(route('resident.reservations.schedule'));
+        $this->get(route('resident.reservations.schedule'))->assertOk()->assertSee('Your details from request #'.$old->id.' are filled in. Just choose a new schedule.');
+        $this->post('/resident/reservations/schedule', ['schedule_id' => $schedule->id])->assertRedirect(route('resident.reservations.confirm'));
+        $this->get(route('resident.reservations.confirm'))->assertOk()->assertSee('Employment')->assertSee('data-book-again-note', false);
+        $this->post('/resident/reservations', ['confirmation_token' => session('reservation_wizard.confirmation_token')])->assertRedirect(route('resident.home'))->assertSessionHasNoErrors();
+
+        $new = Reservation::latest('id')->first();
+        $this->assertNotSame($old->id, $new->id);
+        $answers = fn (Reservation $reservation) => $reservation->documentAnswers()->orderBy('document_field_id')->pluck('answer', 'document_field_id')->all();
+        $this->assertSame($answers($old), $answers($new));
+        $this->assertSame([ReservationStatus::Cancelled, ReservationStatus::Pending], [$old->fresh()->status, $new->status]);
+    }
+
+    public function test_book_again_lets_the_resident_review_when_the_questions_changed(): void
+    {
+        [, $service, $template, $schedule] = $this->fixture();
+        $old = $this->cancelledRequest($service, $template, $schedule);
+        // The old answer no longer fits the question.
+        $template->fields()->where('field_name', 'years')->update(['validation_rules' => json_encode(['min' => 10, 'max' => 50])]);
+        $this->get(route('resident.reservations.book-again', $old))->assertRedirect(route('resident.reservations.requirements'));
+        $this->get(route('resident.reservations.requirements'))->assertOk()->assertSee('are filled in. Please check them, then continue.')->assertSee('value="Employment"', false);
+        $this->get(route('resident.reservations.schedule'))->assertRedirect(route('resident.reservations.requirements'));
+    }
+
+    public function test_book_again_reviews_again_when_the_fee_or_the_requirements_changed(): void
+    {
+        [, $service, $template, $schedule] = $this->fixture();
+        $old = $this->cancelledRequest($service, $template, $schedule);
+        $service->forceFill(['fee_amount' => '75.00'])->save();
+        $this->get(route('resident.reservations.book-again', $old))->assertRedirect(route('resident.reservations.requirements'));
+        $service->forceFill(['fee_amount' => '0.00'])->save();
+        $this->get(route('resident.reservations.book-again', $old))->assertRedirect(route('resident.reservations.schedule'));
+        $service->serviceRequirements()->create(['name' => 'Valid ID', 'is_required' => true]);
+        $this->get(route('resident.reservations.book-again', $old))->assertRedirect(route('resident.reservations.requirements'));
     }
 
     public function test_configured_display_order_is_preserved_in_the_resident_form(): void

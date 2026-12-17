@@ -188,24 +188,23 @@ class PickupFlowFixesTest extends TestCase
 
     // Step 2 ------------------------------------------------------------------------------------------------------
 
-    public function test_closing_a_day_notifies_once_shows_a_banner_and_replaces_the_reminder(): void
+    /** Closing a day cancels its bookings (ClosedDayBookingsTest); a paid one stays, and its resident is told once. */
+    public function test_a_paid_request_on_a_closed_day_is_told_once_and_gets_no_reminder(): void
     {
         // This test moves the clock far ahead in one session; idle sign-out is covered by AccountSecurityTest.
         config(['accounts.idle_minutes' => 100000]);
         $reservation = $this->request('ready_for_pickup', '2026-10-30');
-        $closure = fn (string $reason) => $this->actingAs($this->admin)->post(route('admin.schedules.closures.store'),
-            ['type' => 'dates', 'start_date' => '2026-10-30', 'reason' => $reason]);
-        $closure('Holiday')->assertSessionHas('status', fn ($status) => str_ends_with($status, '1 resident was notified.'));
+        ReservationPayment::unguarded(fn () => $reservation->payment()->create(['amount' => '50.00', 'recorded_by' => $this->admin->id, 'paid_at' => now('UTC')]));
+        $this->actingAs($this->admin)->post(route('admin.schedules.closures.store'), ['type' => 'dates', 'start_date' => '2026-10-30', 'reason' => 'Holiday'])
+            ->assertSessionHas('status', 'Closed: Oct 30, 2026. 1 request was not cancelled; see Needs action.');
         $this->assertSame(1, $this->resident->notifications()->where('type', ScheduleChangeNotices::TYPE)->count());
-        $audit = DB::table('audit_logs')->where('new_values', 'like', '%residents_notified%')->sole();
-        $this->assertSame($this->admin->id, (int) $audit->user_id);
 
         $this->actingAs($this->resident)->get(route('resident.reservations.show', $reservation))->assertSee('data-schedule-notice', false)
-            ->assertSee('The barangay office is closed on October 30, 2026. Please wait for instructions or cancel this request.');
+            ->assertSee('The barangay office is closed on October 30, 2026. Your request stays open and the office will contact you.');
         $this->assertSame(0, $this->remind('2026-10-29 18:00:00')['tomorrow']);
         $this->assertCount(1, $this->messages());
         $this->assertStringNotContainsString('tomorrow', $this->messages()[0]);
-        $this->actingAs($this->admin)->get(route('admin.activity-log.index'))->assertSee('1 resident notified.');
+        $this->actingAs($this->admin)->get(route('admin.activity-log.index'))->assertSee('1 left for the office to handle.');
     }
 
     /** A booked session can no longer be turned off; one turned off before that rule still tells its resident. */

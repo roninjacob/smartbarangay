@@ -115,8 +115,8 @@ class CalendarSchedulingTest extends TestCase
 
     public function test_single_date_and_range_closures_close_exactly_their_dates(): void
     {
-        $this->closeDates('2026-12-25', null, 'Christmas Day')->assertRedirect(route('admin.schedules.calendar'))->assertSessionHas('status', 'Closure saved: Dec 25, 2026.');
-        $this->closeDates('2026-12-30', '2027-01-01', 'Year-end break')->assertSessionHas('status', 'Closure saved: Dec 30, 2026 – Jan 1, 2027.');
+        $this->closeDates('2026-12-25', null, 'Christmas Day')->assertRedirect(route('admin.schedules.calendar'))->assertSessionHas('status', 'Closed: Dec 25, 2026.');
+        $this->closeDates('2026-12-30', '2027-01-01', 'Year-end break')->assertSessionHas('status', 'Closed: Dec 30, 2026 – Jan 1, 2027.');
 
         $this->assertSame(['2026-12-25' => 'Christmas Day', '2026-12-30' => 'Year-end break', '2026-12-31' => 'Year-end break', '2027-01-01' => 'Year-end break'],
             $this->closed('2026-12-24', '2027-01-02'));
@@ -203,23 +203,21 @@ class CalendarSchedulingTest extends TestCase
         $this->assertSame(1, ScheduleOpenDay::count());
     }
 
-    public function test_closing_keeps_existing_bookings_and_lists_them(): void
+    public function test_closing_cancels_the_active_bookings_of_the_closed_dates_only(): void
     {
         $slot = $this->slot('2026-12-15');
-        $kept = $this->booking($slot);
+        $booked = $this->booking($slot);
         $this->booking($this->slot('2026-12-15', '13:00'), ReservationStatus::Completed, User::factory()->residencyApproved()->create(['role' => UserRole::Resident]));
         $sunday = $this->booking($this->slot('2026-12-20'), ReservationStatus::Approved, User::factory()->residencyApproved()->create(['role' => UserRole::Resident]));
 
         $this->closeDates('2026-12-15', null, 'Barangay assembly')
-            ->assertSessionHas('status', 'Closure saved: Dec 15, 2026. 1 active request is booked on these dates and kept as they are. Review them and contact the residents if needed. 1 resident was notified.');
-        $this->assertSame(ReservationStatus::Pending, $kept->fresh()->status);
+            ->assertSessionHas('status', 'Closed: Dec 15, 2026. 1 booking was cancelled and the resident was told.');
+        $this->assertSame([ReservationStatus::Cancelled, ReservationStatus::Approved], [$booked->fresh()->status, $sunday->fresh()->status]);
         $this->assertTrue($slot->fresh()->is_active);
         $this->assertSame(3, Schedule::count());
 
-        $listed = $this->availability()->bookingsOn($this->day('2026-12-15'), $this->day('2026-12-15'));
-        $this->assertSame([$kept->id], $listed->pluck('id')->all());
-        $this->assertSame(1, $this->closeWeekly([0], '2026-12-10', null, 'Sundays')['bookings']);
-        $this->assertSame([$sunday->id], $this->availability()->bookingsAffectedBy(ScheduleClosure::where('reason', 'Sundays')->first())->pluck('id')->all());
+        $this->assertCount(0, $this->availability()->bookingsOn($this->day('2026-12-15'), $this->day('2026-12-15')));
+        $this->assertSame([$sunday->id], $this->closeWeekly([0], '2026-12-10', null, 'No office on Sundays')['cancelled']);
     }
 
     public function test_calendar_actions_are_admin_only(): void
@@ -470,10 +468,7 @@ class CalendarSchedulingTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.schedules.calendar'))->assertOk()
             ->assertSee('data-closure-form', false)->assertDontSee('data-weekly-form', false)->assertDontSee('data-open-day-form', false)
             ->assertSee('Dec 25, 2026')->assertSee('Every Sunday from Dec 10, 2026')->assertSee('Open day: Dec 13, 2026');
-        $this->actingAs($this->admin)->get(route('admin.schedules.index'))->assertOk()
-            ->assertDontSee('data-closure-form', false)->assertSee('Office closed &middot; Christmas Day', false);
         $this->actingAs($this->resident)->get(route('admin.schedules.calendar'))->assertForbidden();
-        $this->actingAs($this->resident)->get(route('admin.schedules.index'))->assertForbidden();
     }
 
     public function test_migration_is_additive_and_reversible(): void

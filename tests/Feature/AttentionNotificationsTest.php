@@ -309,7 +309,7 @@ class AttentionNotificationsTest extends TestCase
         $this->reservation(ReservationStatus::Pending, '2026-12-11');
         $this->reservation(ReservationStatus::UnderReview, '2026-12-11');
         $this->resident(['residency_status' => ResidencyStatus::Pending]);
-        $response = $this->signIn($this->admin)->withSession([AttentionComposer::POPUP_SESSION_KEY => true])->get(route('admin.schedules.index'))->assertOk();
+        $response = $this->signIn($this->admin)->withSession([AttentionComposer::POPUP_SESSION_KEY => true])->get(route('admin.schedules.calendar'))->assertOk();
         $response->assertSee(', 2 waiting for review', false)->assertSee(', 1 waiting for review', false);
         $this->assertSame(2, substr_count($response->getContent(), 'data-nav-badge'));
         $this->signIn($this->resident())->get(route('resident.home'))->assertOk()->assertDontSee('data-nav-badge', false);

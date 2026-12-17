@@ -8,7 +8,6 @@ use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
-use App\Services\ConfigurationAudit;
 use App\Services\NotificationStore;
 use App\Services\ReservationNotifications;
 use App\Services\ResidentEmails;
@@ -85,12 +84,9 @@ class ReservationCapacityIntegrityTest extends TestCase
                 'service_id' => $service->id, 'schedule_id' => $slot->id, 'status' => $status]);
         }
         $this->actingAs(User::factory()->create(['role' => UserRole::Admin, 'is_active' => true]));
-        $response = $this->put('/admin/schedules/'.$slot->id, [
-            'date' => $slot->date->toDateString(), 'start_time' => '09:00', 'end_time' => '10:00',
-            'capacity' => 1, 'edit_revision' => app(ConfigurationAudit::class)->revision($slot),
-        ]);
+        $response = $this->patch(route('admin.schedules.days.capacity', $slot->date->toDateString()), ['capacities' => [$slot->id => 1]]);
         if ($occupies) {
-            $response->assertSessionHasErrors('capacity');
+            $response->assertSessionHasErrorsIn('dayCapacity', ['capacities.'.$slot->id]);
         } else {
             $response->assertSessionHasNoErrors();
         }

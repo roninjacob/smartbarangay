@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\AvailabilityStatus;
 use App\Enums\ReservationStatus;
+use App\Enums\SessionState;
 use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\ScheduleClosure;
@@ -22,7 +23,7 @@ class ScheduleCalendar
     /** The calendar shows months at most this far from the current month. */
     public const MAX_MONTHS_AWAY = 24;
 
-    public const REASON_CLOSED = 'Office closed';
+    public const REASON_CLOSED = 'Closed day — handle manually';
 
     public const REASON_INACTIVE = 'Slot deactivated';
 
@@ -68,20 +69,41 @@ class ScheduleCalendar
      * Every slot on the date with its requests: occupying ones are "booked", the rest (Completed, Cancelled,
      * Rejected) are "other". Four queries: slots, requests, residents, services.
      *
-     * @return list<array{schedule: Schedule, booked: Collection, other: Collection, remaining: int, started: bool}>
+     * @param  SameDayBooking  $booking  when booking for today closes
+     * @param  bool  $closed  a closure covers the date
+     * @return list<array{schedule: Schedule, booked: Collection, other: Collection, remaining: int, started: bool, state: SessionState, bookable: bool, closedAt: ?CarbonImmutable}>
      */
-    public function daySlots(CarbonImmutable $date, ?CarbonInterface $now = null): array
+    public function daySlots(CarbonImmutable $date, SameDayBooking $booking, bool $closed = false, ?CarbonInterface $now = null): array
     {
         $now = $this->availability->now($now);
         $occupying = ReservationStatus::occupyingStatuses();
 
         return Schedule::onDate($date->toDateString())->withCalendarBookings()->chronological()->get()
-            ->map(function (Schedule $slot) use ($occupying, $now): array {
+            ->map(function (Schedule $slot) use ($occupying, $now, $booking, $closed): array {
                 [$booked, $other] = $slot->reservations->partition(fn (Reservation $reservation) => in_array($reservation->status, $occupying, true));
 
                 return ['schedule' => $slot, 'booked' => $booked->values(), 'other' => $other->values(),
-                    'remaining' => max(0, $slot->capacity - $booked->count()), 'started' => ! $slot->startsAfter($now)];
+                    'remaining' => max(0, $slot->capacity - $booked->count()), 'started' => ! $slot->startsAfter($now),
+                    ...$this->sessionState($slot, $booking, $closed, $now)];
             })->all();
+    }
+
+    /** @return array{state: SessionState, bookable: bool, closedAt: ?CarbonImmutable} closedAt = when booking closed, today only */
+    private function sessionState(Schedule $slot, SameDayBooking $booking, bool $closed, CarbonImmutable $now): array
+    {
+        $bookable = $slot->takesBookingsAt($booking, $now);
+        $state = match (true) {
+            ! $slot->is_active => SessionState::Off,
+            $slot->endedBy($now) => SessionState::Ended,
+            ! $slot->startsAfter($now) => SessionState::InProgress,
+            $closed => SessionState::DayClosed,
+            ! $bookable => SessionState::BookingClosed,
+            default => SessionState::Open,
+        };
+
+        return ['state' => $state, 'bookable' => $bookable,
+            'closedAt' => ! $bookable && $slot->is_active && $slot->date->toDateString() === $now->toDateString()
+                ? $booking->closesAt($slot->date->toDateString(), $slot->start_time, $slot->end_time) : null];
     }
 
     /**

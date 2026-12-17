@@ -1,17 +1,17 @@
 <?php
 
-use App\Http\Controllers\Admin\ScheduleController;
 use App\Http\Controllers\Resident\ReservationController;
-use App\Http\Requests\Admin\SaveScheduleRequest;
-use App\Http\Requests\Admin\UpdateScheduleStatusRequest;
 use App\Http\Requests\Resident\ReservationWizardRequest;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\RequirementChecklist;
 use App\Services\ReservationFileUploads;
+use App\Services\ScheduleCalendarChanges;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use Illuminate\Support\Facades\DB;
@@ -51,13 +51,8 @@ if ($input['operation'] === 'book') {
     ]);
     $request = ReservationWizardRequest::create('/resident/reservations', 'POST', ['confirmation_token' => $token]);
     $request->setValidator(Validator::make($request->all(), ['confirmation_token' => ['required', 'uuid']]));
-} elseif ($input['operation'] === 'disable') {
-    $request = UpdateScheduleStatusRequest::create('/admin/schedules/'.$input['schedule'].'/status', 'PATCH', ['is_active' => false]);
-    $request->setValidator(Validator::make($request->all(), ['is_active' => 'required|boolean']));
 } else {
-    $request = SaveScheduleRequest::create('/admin/schedules/'.$input['schedule'], 'PUT', $input['data']);
-    $request->setValidator(Validator::make($input['data'], ['date' => 'required', 'start_time' => 'required',
-        'end_time' => 'required', 'capacity' => 'required|integer|min:1']));
+    $request = Request::create('/admin/schedules/calendar');
 }
 $request->setLaravelSession($session);
 $app->instance('request', $request);
@@ -68,9 +63,9 @@ try {
     if ($input['operation'] === 'book') {
         app(ReservationController::class)->store($request, app(ReservationFileUploads::class));
     } elseif ($input['operation'] === 'disable') {
-        app(ScheduleController::class)->updateStatus($request, Schedule::findOrFail($input['schedule']));
+        app(ScheduleCalendarChanges::class)->setSessionActive($user, Schedule::findOrFail($input['schedule']), false);
     } else {
-        app(ScheduleController::class)->update($request, Schedule::findOrFail($input['schedule']));
+        app(ScheduleCalendarChanges::class)->updateDayCapacity($user, CarbonImmutable::parse($input['date'], 'Asia/Manila'), [$input['schedule'] => $input['capacity']]);
     }
     echo json_encode(['outcome' => 'accepted']);
 } catch (ValidationException $exception) {

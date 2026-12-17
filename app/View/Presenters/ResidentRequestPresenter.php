@@ -47,7 +47,7 @@ final class ResidentRequestPresenter
 
     /**
      * The single main action of the header, only where the resident may do it today:
-     * open the QR ticket, cancel a Pending request, or start again after a closed one.
+     * open the QR ticket, cancel a Pending request, book a cancelled one again, or start over after a rejected one.
      */
     public function nextAction(): ?array
     {
@@ -59,7 +59,10 @@ final class ResidentRequestPresenter
         if ($status->canBeCancelledByResident()) {
             return ['label' => 'Cancel request', 'icon' => 'x-circle', 'href' => '#cancel-request', 'tone' => 'danger'];
         }
-        if (in_array($status, [ReservationStatus::Rejected, ReservationStatus::Cancelled], true)) {
+        if ($status === ReservationStatus::Cancelled) {
+            return ['label' => 'Book again', 'icon' => 'refresh', 'href' => route('resident.reservations.book-again', $this->reservation), 'tone' => 'primary'];
+        }
+        if ($status === ReservationStatus::Rejected) {
             return ['label' => 'Start a new request', 'icon' => 'plus', 'href' => route('resident.reservations.create'), 'tone' => 'secondary'];
         }
 

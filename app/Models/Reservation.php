@@ -293,6 +293,18 @@ class Reservation extends Model
             ->where(fn (Builder $schedule) => $schedule->where('is_active', false)->orWhere(fn (Builder $closed) => $closed->onDates($closedDates))));
     }
 
+    /**
+     * Active requests with everything that decides whether a closed day may cancel them, in a fixed (lock) order. With
+     * $lock the payment, arrival and certificate are read with a lock too, so an older MySQL snapshot cannot miss one.
+     */
+    public function scopeWithClosedDayRecords(Builder $query, bool $lock = false): Builder
+    {
+        $records = fn ($relation) => $relation->when($lock, fn ($query) => $query->sharedLock());
+
+        return $query->occupyingSlot()->orderBy('reservations.id')->with(['schedule', 'service:id,name', 'user',
+            'payment' => $records, 'arrival' => $records, 'document' => $records]);
+    }
+
     public function scopeOccupyingSlot(Builder $query): Builder
     {
         return $query->whereIn('status', array_map(fn ($status) => $status->value, ReservationStatus::occupyingStatuses()));

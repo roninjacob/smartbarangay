@@ -8,7 +8,6 @@ use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
-use App\Services\ConfigurationAudit;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -242,11 +241,11 @@ class ReservationGapClosureTest extends TestCase
         $newToken = $this->prepare($service, $schedule);
         $this->post('/resident/reservations', ['confirmation_token' => $newToken])->assertSessionHas('status');
         $this->actingAs($this->user(UserRole::Admin));
-        $data = ['date' => '2026-11-01', 'start_time' => '09:00', 'end_time' => '10:00', 'capacity' => 1];
-        $this->put(route('admin.schedules.update', $schedule), ['edit_revision' => app(ConfigurationAudit::class)->revision($schedule->fresh()), ...$data])->assertSessionHasErrors('capacity');
+        $capacity = fn (int $places) => $this->patch(route('admin.schedules.days.capacity', '2026-11-01'), ['capacities' => [$schedule->id => $places]]);
+        $capacity(1)->assertSessionHasErrorsIn('dayCapacity', ['capacities.'.$schedule->id]);
         $this->assertSame(2, $schedule->fresh()->capacity);
-        $this->get('/admin/schedules')->assertSee('2 occupied')->assertSee('0 remaining');
-        $this->put(route('admin.schedules.update', $schedule), ['edit_revision' => app(ConfigurationAudit::class)->revision($schedule->fresh()), ...$data, 'capacity' => 2])->assertSessionHas('status');
+        $this->get(route('admin.schedules.calendar', ['date' => '2026-11-01', 'month' => '2026-11']))->assertSee('2/2 booked')->assertSee('0 left');
+        $capacity(2)->assertSessionHas('status');
     }
 
     public function test_legacy_reservation_details_are_preserved(): void
