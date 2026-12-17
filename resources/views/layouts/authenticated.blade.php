@@ -60,12 +60,12 @@
                         </div>
                         <span class="visually-hidden" role="status" aria-live="polite" data-gs-status></span>
                         <div hidden data-gs-quick>
-                            <a href="{{ route('admin.reservations.index') }}">Requests</a>
-                            <a href="{{ route('admin.users.index') }}">Residents</a>
-                            <a href="{{ route('admin.schedules.calendar') }}">Schedules</a>
-                            <a href="{{ route('admin.activity-log.index') }}">Activity log</a>
+                            <a href="{{ route('admin.reservations.index') }}" data-icon="document" data-hint="Review and release">Requests</a>
+                            <a href="{{ route('admin.users.index') }}" data-icon="users" data-hint="Accounts and residency">Residents</a>
+                            <a href="{{ route('admin.schedules.calendar') }}" data-icon="calendar" data-hint="Days and time slots">Schedules</a>
+                            <a href="{{ route('admin.activity-log.index') }}" data-icon="history" data-hint="Who did what">Activity log</a>
                         </div>
-                        @foreach(['document', 'users', 'arrow', 'history'] as $gsIcon)<template data-gs-icon="{{ $gsIcon }}"><x-app-icon :name="$gsIcon"/></template>@endforeach
+                        @foreach(['document', 'users', 'arrow', 'history', 'calendar'] as $gsIcon)<template data-gs-icon="{{ $gsIcon }}"><x-app-icon :name="$gsIcon"/></template>@endforeach
                     </div>
                 @endif
                 <x-theme-toggle/>

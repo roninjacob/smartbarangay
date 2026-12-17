@@ -126,6 +126,11 @@ class NotificationFeedPresenter
         return route($this->routes.'read-all');
     }
 
+    public function headline(): string
+    {
+        return $this->role === UserRole::Admin ? 'What needs your attention' : 'What is new for you';
+    }
+
     public function subtitle(): string
     {
         return $this->role === UserRole::Admin

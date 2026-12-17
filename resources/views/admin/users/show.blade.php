@@ -14,14 +14,15 @@
     @endif
 
     {{-- Header card: who this is, how to reach them, and every status as a badge with words and an icon. --}}
-    <header class="ui-card ra-head" data-resident-header>
+    <header class="ra-head scene-sky" data-resident-header data-ambient data-reveal>
+        <x-ui.sky-light class="rp-hero-sky"/>
         <x-resident-avatar :user="$resident" :large="true"/>
         <div class="ra-head-text">
             <p class="ra-eyebrow">Resident · Account #{{ $resident->id }}</p>
             <h2 id="resident-name">{{ $resident->name }}</h2>
             <p class="ra-head-meta">
-                <span><x-app-icon name="inbox"/>{{ $resident->email }}</span>
-                <span><x-app-icon name="support"/>{{ $profile->contact() }}</span>
+                <span><x-app-icon name="mail"/>{{ $resident->email }}</span>
+                <span><x-app-icon name="phone"/>{{ $profile->contact() }}</span>
                 <span><x-app-icon name="pin"/>{{ $profile->sitio() }}</span>
                 <span><x-app-icon name="document"/>{{ $requestCount }} {{ \Illuminate\Support\Str::plural('request', $requestCount) }}</span>
             </p>

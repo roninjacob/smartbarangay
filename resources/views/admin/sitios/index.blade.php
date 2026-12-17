@@ -1,8 +1,9 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-<x-ui.page-header subtitle="The sitios residents choose for their address."/>
+<x-ui.page-hero heading-id="sitios-page-heading" eyebrow="Settings" icon="pin" title="The sitios of Barangay Calayo" art="sitios"
+    text="The sitios residents choose for their address."/>
 
-<x-ui.card icon="pin" title="Sitios of Barangay Calayo" :subtitle="$summary" heading-id="sitios-heading" :padded="false" class="st-card" data-sitio-list>
+<x-ui.card icon="pin" title="All sitios" :subtitle="$summary" heading-id="sitios-heading" :padded="false" class="st-card" data-sitio-list data-reveal>
     <x-slot:actions>
         <form method="GET" action="{{ route('admin.sitios.index') }}" class="sv-search st-search" role="search">
             <label class="visually-hidden" for="sitio-search">Search sitios</label>
@@ -23,7 +24,7 @@
                 @foreach($sitios as $row)
                     <tr data-sitio-row="{{ $row['sitio']->id }}" data-sitio-name="{{ mb_strtolower($row['sitio']->name) }}">
                         <th scope="row"><span class="st-name"><span class="st-name-icon" aria-hidden="true"><x-app-icon name="pin"/></span><span class="min-w-0">{{ $row['sitio']->name }}</span></span></th>
-                        <td data-label="Residents"><a class="st-count" href="{{ route('admin.users.index', ['sitio' => $row['sitio']->id]) }}" aria-label="{{ $row['residents'] }} in {{ $row['sitio']->name }}"><x-app-icon name="users"/>{{ $row['residents'] }}</a></td>
+                        <td data-label="Residents"><a class="st-count" href="{{ route('admin.users.index', ['sitio' => $row['sitio']->id]) }}" aria-label="{{ $row['residents'] }} in {{ $row['sitio']->name }}"><x-app-icon name="users"/>{{ $row['residents'] }}</a><span class="st-share" aria-hidden="true"><span style="width:{{ $row['share'] }}%"></span></span></td>
                         <td data-label="Status"><x-ui.badge :tone="$row['sitio']->is_active ? 'ok' : 'neutral'" :icon="$row['sitio']->is_active ? 'check-circle' : 'ban'">{{ $row['sitio']->is_active ? 'Active' : 'Inactive' }}</x-ui.badge></td>
                         <td class="st-actions">
                             <a class="btn btn-sm btn-ghost" href="#sitio-rename-{{ $row['sitio']->id }}" data-dialog-open="sitio-rename-{{ $row['sitio']->id }}" aria-label="Rename {{ $row['sitio']->name }}"><x-app-icon name="edit"/>Rename</a>
@@ -67,7 +68,7 @@
 <dialog class="st-dialog" id="sitio-add" aria-labelledby="sitio-add-title" @if($reopen === 'add') data-dialog-autoopen @endif>
     <form method="POST" action="{{ route('admin.sitios.store') }}" class="st-dialog-body">
         @csrf
-        <h2 class="st-dialog-title" id="sitio-add-title">Add a sitio</h2>
+        <div class="st-dialog-head"><span class="ui-confirm-icon" aria-hidden="true"><x-app-icon name="pin"/></span><h2 class="st-dialog-title" id="sitio-add-title">Add a sitio</h2></div>
         <div class="ui-field">
             <label class="form-label" for="new-sitio-name">Sitio name</label>
             <input id="new-sitio-name" name="name" @class(['form-control', 'is-invalid' => $reopen === 'add']) maxlength="80" required placeholder="For example: Sitio Ilaya" value="{{ $reopen === 'add' ? old('name') : '' }}" @if($reopen === 'add') aria-invalid="true" aria-describedby="new-sitio-error" @endif>
@@ -83,7 +84,7 @@
     <dialog class="st-dialog" id="sitio-rename-{{ $row['sitio']->id }}" aria-labelledby="sitio-rename-title-{{ $row['sitio']->id }}" @if($reopen === 'rename-'.$row['sitio']->id) data-dialog-autoopen @endif>
         <form method="POST" action="{{ route('admin.sitios.update', $row['sitio']) }}" class="st-dialog-body">
             @csrf @method('PATCH')
-            <h2 class="st-dialog-title" id="sitio-rename-title-{{ $row['sitio']->id }}">Rename {{ $row['sitio']->name }}</h2>
+            <div class="st-dialog-head"><span class="ui-confirm-icon" aria-hidden="true"><x-app-icon name="edit"/></span><h2 class="st-dialog-title" id="sitio-rename-title-{{ $row['sitio']->id }}">Rename {{ $row['sitio']->name }}</h2></div>
             <div class="ui-field">
                 <label class="form-label" for="sitio-name-{{ $row['sitio']->id }}">New name</label>
                 <input id="sitio-name-{{ $row['sitio']->id }}" name="name" @class(['form-control', 'is-invalid' => $reopen === 'rename-'.$row['sitio']->id]) maxlength="80" required value="{{ $reopen === 'rename-'.$row['sitio']->id ? old('name') : $row['sitio']->name }}" aria-describedby="sitio-rename-note-{{ $row['sitio']->id }}">

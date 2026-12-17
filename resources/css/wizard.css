@@ -1,0 +1,168 @@
+/* New request wizard: the sea banner with the boat, the cards of each step, the ticket stub beside steps 1 and 2 and
+   the action bar that stays under the thumb. Files, review blocks and the checklist are in resident.css (the edit page
+   uses them too); the calendar itself is in calendar.css. */
+.rv-wizard { display: grid; gap: 20px; }
+.rv-wizard > *, .rr-wiz-body > * { min-width: 0; }
+.reservation-wizard [id] { scroll-margin-top: calc(var(--ds-topbar-height) + 16px); }
+.rr-wiz-body { display: grid; gap: 20px; align-items: start; }
+
+/* ---------- Banner: the question of the step, and the voyage of four stops ---------- */
+.rr-voyage { display: grid; gap: 18px; }
+.rr-voyage-sky { position: absolute; z-index: -1; top: 10px; right: 26px; width: 104px; height: auto; }
+.rr-voyage .rp-hero-text { padding-right: 120px; }
+.rr-wiz { --sea: color-mix(in srgb, var(--ds-c5) 30%, var(--ds-surface)); position: relative; margin: 0 calc(var(--hero-x) * -1) calc(var(--hero-y) * -1); padding: 92px 0 20px; }
+.rr-wiz-scene { position: absolute; inset: auto 0 0; width: 100%; height: 190px; pointer-events: none; }
+.rr-wiz-scene.is-back { z-index: -1; }
+.far-hills { fill: color-mix(in srgb, var(--ds-primary) 20%, var(--ds-surface)); opacity: .55; }
+.near-hills { fill: color-mix(in srgb, var(--ds-primary) 38%, var(--ds-surface)); opacity: .6; }
+.gulls { fill: none; stroke: var(--ds-muted); stroke-width: 2; stroke-linecap: round; }
+.rr-wiz-scene .waves { fill: var(--sea); }
+.rr-wiz-scene .waves.is-far { fill: color-mix(in srgb, var(--ds-c5) 52%, var(--ds-surface)); }
+.rr-wiz-scene .waves.is-foam { fill: none; stroke: #FFFFFF; stroke-width: 2.5; opacity: .5; }
+/* The boat rides above the current stop: centres are 12.5%, 37.5%, 62.5% and 87.5% of the width. */
+.rr-wiz-boat { position: absolute; top: 14px; left: calc((var(--step) * 2 - 1) * 12.5%); width: 74px; margin-left: -37px; filter: drop-shadow(0 6px 6px rgb(15 27 45 / 22%)); }
+.rr-wiz-boat svg { display: block; width: 100%; height: auto; transform: scaleX(var(--way, 1)); }
+.rr-wiz-boat .mast { fill: none; stroke: #7A5328; stroke-width: 2.5; stroke-linecap: round; }
+.rr-wiz-boat .flag { fill: #C8342B; }
+.rr-wiz-boat .sail { fill: #E9B23C; }
+.rr-wiz-boat .jib { fill: #FFFFFF; stroke: #B9CBE8; stroke-width: 1; }
+.rr-wiz-boat .hull { fill: #1E4E8C; }
+.rr-wiz-boat .stripe { fill: none; stroke: #FFFFFF; stroke-width: 2.5; stroke-linecap: round; }
+.rr-wiz-steps { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.rr-wiz-steps li { display: grid; justify-items: center; min-width: 0; }
+.rr-wiz-steps :is(a, .rr-wiz-stop) { display: grid; justify-items: center; gap: 6px; min-width: 0; max-width: 100%; padding: 0 4px; color: var(--ds-text); font-size: 13.5px; font-weight: 700; text-align: center; text-decoration: none; }
+.rr-wiz-steps a { border-radius: var(--ds-radius-sm); }
+.rr-wiz-steps a:hover { color: var(--ds-ink); }
+.rr-wiz-steps a:hover .rr-wiz-num { transform: translateY(-2px); }
+.rr-wiz-steps a:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 3px; }
+.rr-wiz-num { position: relative; display: grid; place-items: center; width: 50px; height: 50px; border: 2px solid var(--ds-tint-border); border-radius: 50%; background: var(--ds-surface); color: var(--ds-muted); box-shadow: 0 6px 14px -8px rgb(15 27 45 / 45%); transition: transform var(--ds-dur) var(--ds-ease-spring); }
+.rr-wiz-num .app-icon { width: 21px; height: 21px; }
+.rr-wiz-steps .is-done .rr-wiz-num { border-color: var(--ds-st-completed-fg); background: var(--ds-st-completed-bg); color: var(--ds-st-completed-fg); }
+.rr-wiz-steps .is-current .rr-wiz-num { border-color: var(--ds-accent); background: var(--ds-solid); color: var(--ds-on-solid); }
+.rr-wiz-steps .is-current .rr-wiz-num::after { content: ""; position: absolute; inset: -2px; border: 2px solid var(--ds-accent); border-radius: 50%; pointer-events: none; }
+.rr-wiz-steps .is-current .rr-wiz-stop { color: var(--ds-ink); font-weight: 800; }
+
+/* ---------- Step 1: one certificate per service ---------- */
+.rr-service-search { position: relative; margin-bottom: 16px; }
+.rr-service-search > .app-icon { position: absolute; top: 50%; left: 16px; width: 20px; height: 20px; color: var(--ds-primary); transform: translateY(-50%); pointer-events: none; }
+.rr-service-search .form-control { min-height: 54px; padding-left: 48px; border-radius: var(--ds-radius-pill); font-size: 16px; }
+.rr-services { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; margin: 0; padding: 0; border: 0; }
+.rr-service { --sv: var(--ds-primary); --sv-bg: var(--ds-tint); overflow: hidden; border-radius: var(--ds-radius); }
+.rr-service:nth-of-type(4n + 2) { --sv: var(--ds-accent-text); --sv-bg: var(--ds-accent-tint); }
+.rr-service:nth-of-type(4n + 3) { --sv: var(--ds-st-completed-fg); --sv-bg: var(--ds-st-completed-bg); }
+.rr-service:nth-of-type(4n) { --sv: var(--ds-st-ready-fg); --sv-bg: var(--ds-st-ready-bg); }
+.rr-service[hidden] { display: none; }
+.rr-service .rv-option-body { gap: 10px; align-self: stretch; }
+.rr-service-top { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 14px; }
+.rr-service-top .rv-option-title { display: block; margin-bottom: 6px; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+.rr-service-art { transition: transform var(--ds-dur-slow) var(--ds-ease-spring); }
+.rr-service:not(.is-disabled):hover .rr-service-art, .rr-service:has(:checked) .rr-service-art { transform: rotate(-6deg) scale(1.06); }
+.rr-needs { display: flex; align-items: flex-start; gap: 8px; margin-top: auto; padding-top: 10px; border-top: 1px dashed var(--ds-border-strong); color: var(--ds-text); font-size: 13.5px; }
+.rr-needs .app-icon { width: 17px; height: 17px; flex: 0 0 17px; margin-top: 1px; color: var(--sv); }
+.rr-needs b { color: var(--ds-ink); }
+.rr-service-why { color: var(--ds-text); font-size: 13.5px; font-weight: 600; }
+.rr-service.is-disabled { opacity: 1; }
+.rr-service.is-disabled .rr-service-art { filter: grayscale(1); opacity: .6; }
+.rr-no-match { margin: 14px 0 0; padding: 16px; border-radius: var(--ds-radius-sm); background: var(--ds-soft); color: var(--ds-muted); text-align: center; }
+
+/* A chosen card: gold edge, lifted, and a check that stamps in. */
+.reservation-wizard .rv-option-check { width: 26px; height: 26px; }
+.reservation-wizard .rv-option:has(:checked) { border-color: var(--ds-accent); background: radial-gradient(120% 130% at 100% 0%, var(--ds-accent-tint), transparent 60%), var(--ds-tint); box-shadow: 0 14px 28px -18px var(--ds-solid); transform: translateY(-2px); }
+.reservation-wizard .rv-option:has(:checked) .rv-option-check { display: grid; place-items: center; border: 0; background: var(--ds-solid); }
+.reservation-wizard .rv-option:has(:checked) .rv-option-check::after { content: ""; width: 7px; height: 12px; margin-top: -3px; border: solid var(--ds-on-solid); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.reservation-wizard .rv-option.is-disabled .rv-option-check { display: none; }
+.reservation-wizard .rv-option.is-disabled { padding-right: 16px; }
+
+/* ---------- The stub: what was chosen so far (desktop) ---------- */
+.rr-stub { display: none; overflow: hidden; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: var(--ds-gloss) var(--ds-surface); box-shadow: var(--ds-shadow); }
+.rr-stub-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; background: linear-gradient(112deg, #14396B, #1E4E8C 60%, #2A3168); color: #FFFFFF; }
+.rr-stub-head .sb-brand-mark { width: 36px; height: 36px; flex: 0 0 36px; }
+.rr-stub-head h2 { margin: 0; color: inherit; font-size: 16px; font-weight: 800; }
+.rr-stub-head p { margin: 0; font-size: 13px; opacity: .9; }
+.rr-stub-rows { display: grid; gap: 4px; margin: 0; padding: 14px 18px; list-style: none; }
+.rr-stub-rows li { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 12px; padding: 8px 0; }
+.rr-stub-rows small { display: block; color: var(--ds-muted); font-size: 12.5px; font-weight: 700; }
+.rr-stub-rows b { display: block; color: var(--ds-text); font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.rr-stub-icon { display: grid; place-items: center; width: 40px; height: 40px; border: 2px dashed var(--ds-border-strong); border-radius: 13px; color: var(--ds-muted); }
+.rr-stub-icon .app-icon { width: 19px; height: 19px; }
+.rr-stub-rows .is-done b { color: var(--ds-ink); font-weight: 800; }
+.rr-stub-rows .is-done .rr-stub-icon { border: 0; background: var(--ds-st-completed-bg); color: var(--ds-st-completed-fg); }
+.rr-stub-note { position: relative; display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 16px 18px; border-top: 2px dashed var(--ds-border-strong); color: var(--ds-text); font-size: 13.5px; }
+.rr-stub-note .app-icon { width: 17px; height: 17px; flex: 0 0 17px; margin-top: 2px; color: var(--ds-primary); }
+@media (min-width: 1200px) {
+    .rr-wiz-body.has-aside { grid-template-columns: minmax(0, 1fr) 300px; }
+    .rr-stub { position: sticky; top: calc(var(--ds-topbar-height) + 16px); display: block; }
+}
+
+/* ---------- Step 3: the calendar, with the sessions beside it on wide screens ---------- */
+.rc-pick { display: grid; gap: 20px; align-items: start; }
+.rc-pick > * { min-width: 0; }
+.rc-pick .rc-sessions { margin-top: 0; }
+.rc-card { align-items: center; border-radius: var(--ds-radius); }
+.rc-card .rv-option-body { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 4px 14px; }
+.rc-card .rv-option-body > * { grid-column: 2; }
+.rc-card .rc-card-art { grid-column: 1; grid-row: 1 / span 3; align-self: center; width: 52px; height: 52px; border-radius: 15px; background: linear-gradient(180deg, var(--ds-accent-tint), var(--ds-tint)); }
+.rc-card-art .sun { fill: var(--ds-accent); }
+.rc-card-art .ray { fill: none; stroke: var(--ds-accent); stroke-width: 2.5; stroke-linecap: round; }
+.rc-card-art .sea { fill: color-mix(in srgb, var(--ds-c5) 55%, var(--ds-surface)); }
+.rc-card.is-disabled .rc-card-art { filter: grayscale(1); opacity: .6; }
+.rc-card .rc-closing { grid-column: 1 / -1; }
+@media (min-width: 1100px) {
+    .rc-pick { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 26px; }
+    .rc-pick .rv-action-bar .rr-chosen { order: -1; flex: 1 1 100%; justify-content: flex-start; padding: 10px 14px; border-radius: var(--ds-radius-sm); background: var(--ds-st-completed-bg); }
+}
+
+/* ---------- Actions: what was chosen, Back and Continue ---------- */
+.reservation-wizard .rv-action-bar .btn-lg { min-height: 54px; padding-inline: 28px; font-weight: 800; }
+.reservation-wizard .rv-action-bar .btn-lg .app-icon { transition: transform var(--ds-dur) var(--ds-ease-spring); }
+.reservation-wizard .rv-action-bar .btn-lg:hover .app-icon { transform: translateX(3px); }
+.rr-chosen { display: flex; align-items: center; justify-content: center; gap: 8px; order: 1; flex: 1 1 0; min-width: 0; margin: 0; color: var(--ds-ink); font-size: 14.5px; font-weight: 700; }
+.rr-chosen[hidden] { display: none; }
+.rr-chosen .app-icon { width: 20px; height: 20px; flex: 0 0 20px; color: var(--ds-st-completed-fg); }
+.rr-chosen span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reservation-wizard .rv-action-bar .btn-primary { order: 2; }
+
+@media (max-width: 767.98px) {
+    .rv-wizard, .rr-wiz-body { gap: 16px; }
+    .rv-step-card { padding: 16px; }
+    .rr-voyage { gap: 8px; }
+    .rr-voyage-sky { top: 6px; right: 8px; width: 66px; }
+    .rr-voyage .rp-hero-text { padding-right: 54px; }
+    .rr-wiz { padding: 80px 0 14px; }
+    .rr-wiz-scene { height: 172px; }
+    .rr-wiz-boat { top: 12px; width: 60px; margin-left: -30px; }
+    .rr-wiz-num { width: 44px; height: 44px; }
+    .rr-wiz-steps :is(a, .rr-wiz-stop) { font-size: 12px; padding: 0; }
+    .reservation-wizard .rv-action-bar { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; border-radius: 18px 18px 0 0; }
+    .reservation-wizard .rv-action-bar .rr-chosen { order: 0; grid-column: 1 / -1; justify-content: flex-start; padding: 8px 12px; border-radius: var(--ds-radius-sm); background: var(--ds-st-completed-bg); font-size: 14px; }
+    .reservation-wizard .rv-action-bar .btn { white-space: nowrap; }
+    .reservation-wizard .rv-action-bar .btn-secondary { padding-inline: 16px; }
+}
+@media (max-width: 359.98px) {
+    .rr-wiz-steps :is(a, .rr-wiz-stop) { font-size: 11px; }
+    .reservation-wizard .rv-action-bar .btn-lg { padding-inline: 14px; }
+}
+
+/* ---------- Motion: the boat sails from the last stop, the step slides in the same way, cards deal out ---------- */
+@keyframes rr-sail { from { left: calc((var(--from) * 2 - 1) * 12.5%); } }
+@keyframes rr-bob { from { translate: 0 2px; } to { translate: 0 -3px; } }
+@keyframes rr-step-in { from { opacity: 0; transform: translateX(calc(var(--way, 1) * 36px)); } }
+@keyframes rr-tick { from { opacity: 0; transform: scale(.3) rotate(-30deg); } }
+@media (prefers-reduced-motion: no-preference) {
+    .is-sailing .rr-wiz-boat { animation: rr-sail 1.5s cubic-bezier(.45, .05, .25, 1) .25s backwards; }
+    .rr-wiz-scene .waves.is-far { animation-duration: 22s; animation-direction: reverse; }
+    .gulls { animation: ds-drift 7s ease-in-out infinite alternate; }
+    .rr-wiz-num { animation: rr-bob 2.8s ease-in-out infinite alternate; }
+    .rr-wiz-steps li:nth-child(even) .rr-wiz-num { animation-delay: -1.4s; }
+    .is-sailing .is-current .rr-wiz-num { animation: ds-stamp .5s var(--ds-ease-reveal) 1.5s backwards, rr-bob 2.8s ease-in-out 2s infinite alternate; }
+    .is-sailing .rr-wiz-body { animation: rr-step-in .5s var(--ds-ease-reveal) backwards; }
+    .is-sailing :is(.rr-service, .rr-checklist > li, .rc-card) { animation: ds-pop .45s var(--ds-ease-reveal) calc(var(--card-i, 0) * 60ms + 160ms) backwards; }
+    .rr-wiz-steps .is-current .rr-wiz-num::after { animation: ds-pulse 2.2s ease-out infinite; }
+    .reservation-wizard .rv-option:has(:checked) .rv-option-check { animation: rr-tick .35s var(--ds-ease-spring); }
+    .rc-pick .rc-card:not(.is-disabled) { animation: ds-pop .4s var(--ds-ease-reveal) calc(var(--card-i, 0) * 80ms) backwards; }
+    .rr-chosen:not([hidden]) { animation: ds-rise .3s var(--ds-ease-reveal); }
+    .rr-stub-rows .is-new .rr-stub-icon { animation: ds-stamp .45s var(--ds-ease-reveal); }
+    .rr-next-num { animation: ds-float 3s ease-in-out infinite alternate; }
+    .rr-next-list li:nth-child(2) .rr-next-num { animation-delay: -1s; }
+    .rr-next-list li:nth-child(3) .rr-next-num { animation-delay: -2s; }
+}

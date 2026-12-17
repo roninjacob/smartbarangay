@@ -8,8 +8,9 @@
         @if($notificationUnreadCount > 0)<span class="notification-count" aria-hidden="true">{{ $notificationUnreadCount > 99 ? '99+' : $notificationUnreadCount }}</span>@endif
     </button>
     <div class="dropdown-menu dropdown-menu-end notification-preview" id="notification-preview" aria-labelledby="notification-bell">
-        <div class="nf-menu-head">
-            <div class="min-w-0"><strong>Notifications</strong><span data-notification-unread-label>{{ $notificationUnreadCount }} unread</span></div>
+        <div class="nf-menu-head scene-sky">
+            <span class="nf-menu-bell" aria-hidden="true"><x-app-icon name="bell"/></span>
+            <div class="nf-menu-title"><strong>Notifications</strong><span data-notification-unread-label>{{ $notificationUnreadCount }} unread</span></div>
             @if($notificationUnreadCount > 0)
                 <form method="POST" action="{{ $notificationFeed->readAllUrl() }}">@csrf<button type="submit" class="btn btn-ghost btn-sm nf-menu-readall"><x-app-icon name="check"/>Mark all as read</button></form>
             @endif

@@ -40,6 +40,9 @@ class ErrorPagesTest extends TestCase
             [429, 'Too many attempts — wait a moment'],
             [500, 'Something went wrong on our side'],
             [503, 'SmartBarangay is being updated — back in a minute'],
+            [405, 'This page can’t be opened that way'],
+            [413, 'This page can’t be opened that way'],
+            [502, 'SmartBarangay can’t answer right now'],
         ];
     }
 

@@ -6,8 +6,6 @@
     $bookableSessions = collect($picker['sessions'])->contains('bookable', true);
     $checkedId = (string) old('schedule_id', collect($picker['sessions'])->firstWhere('chosen', true)['id'] ?? '');
 @endphp
-<h2 id="reservation-step-heading">Choose your schedule</h2>
-<p class="rv-step-lead">Pick a day, then a session for <strong>{{ $service->name }}</strong>.</p>
 <p class="rc-info"><x-app-icon name="status"/><span>You can book up to {{ $picker['windowDays'] }} days ahead. Closed days can't be booked.</span></p>
 @if($picker['todayClosed'])
     <p class="rc-today-note" data-today-closed><x-app-icon name="clock"/><span><b>Booking for today has closed.</b>
@@ -17,6 +15,7 @@
     </span></p>
 @endif
 
+<div class="rc-pick">
 <section class="rc-calendar" aria-labelledby="rc-month-heading" data-resident-calendar>
     <div class="rc-head">
         @if($picker['previous'])
@@ -95,13 +94,18 @@
             @if($picker['sameDayNote'])
                 <p class="rc-today-note" data-same-day-note><x-app-icon name="clock"/><span>{{ $picker['sameDayNote'] }}</span></p>
             @endif
-            <form method="POST" action="{{ route('resident.reservations.schedule.select') }}">
+            <form method="POST" action="{{ route('resident.reservations.schedule.select') }}" data-wizard-pick>
                 @csrf
                 <fieldset class="m-0 p-0 border-0"><legend class="visually-hidden">Choose a session on {{ $selected['heading'] }}</legend>
                     <div class="rc-cards">
                         @foreach($picker['sessions'] as $session)
                             <x-ui.option-card name="schedule_id" :value="$session['id']" :id="'schedule-'.$session['id']" :required="true" :disabled="! $session['bookable']"
-                                :checked="$session['bookable'] && $checkedId === (string) $session['id']" :class="'rc-card is-'.$session['status']" data-rc-session="{{ $session['id'] }}">
+                                :checked="$session['bookable'] && $checkedId === (string) $session['id']" :class="'rc-card is-'.$session['status']" data-rc-session="{{ $session['id'] }}" :data-pick="$session['session'] ?? $session['time']" :data-pick-note="$selected['heading']" style="--card-i: {{ $loop->index }}">
+                                <svg class="rc-card-art" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                                    <circle cx="24" class="sun" cy="{{ $session['morning'] ? 30 : 20 }}" r="9"/>
+                                    @if($session['morning'])<path class="ray" d="M24 14V9M12.500 18.500 9 15M35.500 18.500 39 15"/>@else<path class="ray" d="M24 6V3M34 10l2-2M38 20h3M14 10l-2-2M10 20H7"/>@endif
+                                    <path class="sea" d="M4 34c5-3 8-3 13 0s9 3 14 0 8-3 13 0v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z"/>
+                                </svg>
                                 <span class="rv-option-title">{{ $session['session'] ?? $session['time'] }}</span>
                                 @if($session['session'])<span class="rc-card-time">{{ $session['time'] }}</span>@endif
                                 @if($session['specialHours'])<span class="rc-special" data-special-hours><x-app-icon name="clock"/>{{ $session['specialHours'] }}</span>@endif
@@ -111,8 +115,9 @@
                         @endforeach
                     </div>
                 </fieldset>
-                <x-ui.action-bar><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-secondary"><x-app-icon name="chevron-left"/>Back</a>@if($bookableSessions)<button class="btn btn-primary btn-lg" type="submit">Continue <x-app-icon name="arrow"/></button>@endif</x-ui.action-bar>
+                <x-ui.action-bar><p class="rr-chosen" aria-live="polite" data-pick-line hidden><x-app-icon name="check-circle"/><span data-pick-text></span></p><a href="{{ route('resident.reservations.requirements') }}" class="btn btn-secondary"><x-app-icon name="chevron-left"/>Back</a>@if($bookableSessions)<button class="btn btn-primary btn-lg" type="submit">Continue <x-app-icon name="arrow"/></button>@endif</x-ui.action-bar>
             </form>
         @endif
     @endif
 </section>
+</div>

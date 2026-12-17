@@ -12,6 +12,8 @@
     </div>
     @if($art)
         <x-ui.illustration :name="$art" class="rp-hero-art"/>
+        {{-- Phones have no room for the drawing; they keep its sun or moon. --}}
+        <x-ui.sky-light class="rp-hero-sky is-phone"/>
     @else
         <x-ui.sky-light class="rp-hero-sky"/>
         @isset($actions)<div class="rp-hero-actions">{{ $actions }}</div>@endisset

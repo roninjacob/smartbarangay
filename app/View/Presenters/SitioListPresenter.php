@@ -7,7 +7,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Settings > Sitios: one row per sitio (resident count, whether it can be deleted and why not, the rename note),
+ * Settings > Sitios: one row per sitio (resident count and its bar, whether it can be deleted and why not, the rename note),
  * the list summary and which dialog to reopen after a failed save. Expects resident_profiles_count loaded.
  */
 final class SitioListPresenter
@@ -17,12 +17,14 @@ final class SitioListPresenter
 
     public function rows(): Collection
     {
-        return $this->sitios->map(function (Sitio $sitio) {
+        $most = max(1, (int) $this->sitios->max('resident_profiles_count'));
+
+        return $this->sitios->map(function (Sitio $sitio) use ($most) {
             $count = (int) $sitio->resident_profiles_count;
             $residents = $count.' '.Str::plural('resident', $count);
 
             return [
-                'sitio' => $sitio, 'residents' => $residents, 'deletable' => $count === 0,
+                'sitio' => $sitio, 'residents' => $residents, 'share' => (int) round($count / $most * 100), 'deletable' => $count === 0,
                 'deleteHint' => 'Used by '.$residents.' — deactivate instead',
                 'renameNote' => $count === 0 ? 'No resident uses this sitio yet.'
                     : 'This updates the address of '.$residents.'. Existing requests and certificates keep their original address.',

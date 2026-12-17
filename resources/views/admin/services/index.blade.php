@@ -1,13 +1,14 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-<x-ui.page-header subtitle="Set up the documents residents can request: the fee, the files they upload and the certificate.">
+<x-ui.page-hero heading-id="services-heading" eyebrow="Settings" icon="services" title="The documents residents can request" art="services"
+    text="Set up the documents residents can request: the fee, the files they upload and the certificate.">
     <x-slot:actions><a class="btn btn-primary" href="{{ route('admin.services.create') }}"><x-app-icon name="plus"/>New service</a></x-slot:actions>
-</x-ui.page-header>
+</x-ui.page-hero>
 
 <section class="ui-stats is-3" aria-label="Services on this page">
-    <x-ui.stat compact label="Active" :value="$pageCounts['active']" icon="check" note="Residents can request these"/>
-    <x-ui.stat compact label="Ready" :value="$pageCounts['ready']" icon="document" note="Fee, requirements and certificate set"/>
-    <x-ui.stat compact label="Inactive" :value="$pageCounts['inactive']" icon="services" note="Hidden from residents"/>
+    <x-ui.stat compact class="tone-completed" label="Active" :value="$pageCounts['active']" icon="check" note="Residents can request these"/>
+    <x-ui.stat compact class="tone-approved" label="Ready" :value="$pageCounts['ready']" icon="document" note="Fee, requirements and certificate set"/>
+    <x-ui.stat compact class="tone-cancelled" label="Inactive" :value="$pageCounts['inactive']" icon="services" note="Hidden from residents"/>
 </section>
 
 <section class="ui-section sv-catalog" aria-labelledby="catalog-heading">
@@ -43,24 +44,24 @@
     @else
         <ul class="sv-grid list-unstyled" aria-label="Services">
             @foreach($cards as ['service' => $service, 'setup' => $setup])
-                <li class="sv-card u-spot" data-service-card>
+                <li @class(['sv-card u-spot', 'is-ready' => $setup->ready(), 'is-off' => ! $service->is_active]) data-service-card data-reveal>
                     <header class="sv-card-head">
                         <span class="sv-card-icon" aria-hidden="true"><x-app-icon name="document"/></span>
                         <div class="min-w-0">
                             <h3 class="sv-card-title"><a href="{{ route('admin.services.edit', $service) }}">{{ $service->name }}</a></h3>
-                            <p class="sv-card-fee">{{ \App\Support\ServiceFee::format($service->fee_amount, 'Fee setup required') }}@if($service->fee_amount !== null && (float) $service->fee_amount === 0.0) · Free of charge @endif</p>
+                            <p class="sv-card-fee"><x-app-icon name="cash"/>{{ \App\Support\ServiceFee::format($service->fee_amount, 'Fee setup required') }}@if($service->fee_amount !== null && (float) $service->fee_amount === 0.0) · Free of charge @endif</p>
                         </div>
-                        <x-ui.badge :tone="$service->is_active ? 'ok' : 'neutral'">{{ $service->is_active ? 'Active' : 'Inactive' }}</x-ui.badge>
                     </header>
-                    @if($service->description)<p class="sv-card-text">{{ $service->description }}</p>@endif
                     <p class="sv-card-ready">
+                        <x-ui.badge :tone="$service->is_active ? 'ok' : 'neutral'" :icon="$service->is_active ? 'check-circle' : 'ban'">{{ $service->is_active ? 'Active' : 'Inactive' }}</x-ui.badge>
                         <x-ui.badge :tone="$setup->ready() ? 'ok' : 'warn'" :icon="$setup->ready() ? 'check' : 'alert'" data-setup-readiness>{{ $setup->readinessLabel() }}</x-ui.badge>
                     </p>
+                    @if($service->description)<p class="sv-card-text">{{ $service->description }}</p>@endif
                     <dl class="sv-card-facts">
-                        <div><dt>Requirements</dt><dd>{{ number_format($service->service_requirements_count) }}</dd></div>
-                        <div><dt>Requests</dt><dd>{{ number_format($service->reservations_count) }}</dd></div>
-                        <div><dt>Official File</dt><dd>{{ $service->documentTemplate?->format() ?? 'Not uploaded' }}</dd></div>
-                        <div class="sv-card-wide"><dt>Certificate</dt><dd>{{ $setup->workflow() }}</dd></div>
+                        <div><dt><x-app-icon name="upload"/>Requirements</dt><dd>{{ number_format($service->service_requirements_count) }}</dd></div>
+                        <div><dt><x-app-icon name="inbox"/>Requests</dt><dd>{{ number_format($service->reservations_count) }}</dd></div>
+                        <div><dt><x-app-icon name="document"/>Official File</dt><dd>{{ $service->documentTemplate?->format() ?? 'Not uploaded' }}</dd></div>
+                        <div><dt><x-app-icon name="print"/>Certificate</dt><dd>{{ $setup->workflow() }}</dd></div>
                     </dl>
                     <footer class="sv-card-actions">
                         <a class="btn btn-sm {{ $setup->ready() ? 'btn-secondary' : 'btn-primary' }}" href="{{ route('admin.services.edit', $service) }}" aria-label="{{ $setup->ready() ? 'Edit' : 'Continue setup for' }} {{ $service->name }}"><x-app-icon name="{{ $setup->ready() ? 'edit' : 'arrow' }}"/>{{ $setup->ready() ? 'Edit' : 'Continue setup' }}</a>
@@ -87,6 +88,9 @@
                     </footer>
                 </li>
             @endforeach
+            @if($search === '' && ! $setupFilter)
+                <li class="sv-add" data-reveal><a href="{{ route('admin.services.create') }}"><span class="sv-add-icon" aria-hidden="true"><x-app-icon name="plus"/></span><b>Add another service</b><small>Name it, set the fee and upload its certificate.</small></a></li>
+            @endif
         </ul>
         <div class="rv-pagination"><span class="app-note">Showing {{ $services->firstItem() }}–{{ $services->lastItem() }} of {{ $services->total() }} services</span>{{ $services->links('pagination.civic') }}</div>
     @endif

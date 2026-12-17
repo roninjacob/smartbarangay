@@ -120,7 +120,7 @@ class ProfilePresenter
             'address' => ['title' => 'Address', 'icon' => 'pin', 'save' => 'Save address',
                 'description' => 'Barangay Calayo, Nasugbu, Batangas is fixed; add your house and sitio.',
                 'fields' => $address],
-            'contact' => ['title' => 'Contact number', 'icon' => 'support', 'save' => 'Save contact number',
+            'contact' => ['title' => 'Contact number', 'icon' => 'phone', 'save' => 'Save contact number',
                 'description' => 'The barangay office uses this number to reach you about your requests.',
                 'fields' => [$this->field('contact_number', 'Contact number', true, 30, 'tel', $this->user->contact_number, 'tel')]],
         ];
@@ -135,7 +135,7 @@ class ProfilePresenter
             'address' => ['title' => 'Address', 'icon' => 'pin', 'save' => 'Save address',
                 'description' => 'Used on documents that need your address.',
                 'fields' => [$this->field('address', 'Full address for documents', false, 1000, 'street-address', $this->user->address, 'textarea')]],
-            'contact' => ['title' => 'Contact number', 'icon' => 'support', 'save' => 'Save contact number',
+            'contact' => ['title' => 'Contact number', 'icon' => 'phone', 'save' => 'Save contact number',
                 'description' => 'Philippine mobile or landline, for example 0917 123 4567.',
                 'fields' => [$this->field('contact_number', 'Contact number', false, 30, 'tel', $this->user->contact_number, 'tel')]],
         ];

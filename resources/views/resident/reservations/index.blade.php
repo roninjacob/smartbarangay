@@ -49,18 +49,18 @@
             <ul class="rr-list">
                 @foreach($section['cards'] as $card)
                     <li>
-                        <a class="rr-card u-spot" href="{{ $card['url'] }}" aria-label="Open request #{{ $card['id'] }}, {{ $card['service'] }}, {{ $card['status']->label() }}" data-reveal>
+                        <a class="rr-card tone-{{ $card['status']->value }} u-spot" href="{{ $card['url'] }}" aria-label="Open request #{{ $card['id'] }}, {{ $card['service'] }}, {{ $card['status']->label() }}" data-reveal>
                             <span class="rr-card-top">
-                                <span class="min-w-0"><span class="rr-card-ref">Request #{{ $card['id'] }}</span><strong class="rr-card-title">{{ $card['service'] }}</strong></span>
-                                <x-ui.status-badge :status="$card['status']"/>
+                                <x-certificate-art/>
+                                <span class="min-w-0"><span class="rr-card-ref">Request #{{ $card['id'] }}</span><strong class="rr-card-title">{{ $card['service'] }}</strong><x-ui.status-badge :status="$card['status']"/></span>
                             </span>
                             <span class="rr-when">
                                 <span class="rr-date-chip" aria-hidden="true"><small>{{ $card['date']->format('M') }}</small>{{ $card['date']->format('j') }}</span>
                                 <span class="min-w-0"><b><time datetime="{{ $card['date']->toDateString() }}">{{ $card['date']->format('D, M j, Y') }}</time></b><span>{{ $card['session'] }}</span></span>
                             </span>
-                            @if($card['unread'] > 0)<span class="rr-unread" data-unread-messages><x-app-icon name="mail"/>{{ $card['unread'] }} new {{ $card['unread'] === 1 ? 'message' : 'messages' }} from the office</span>@endif
+                            @if($card['unread'] > 0)<span class="rr-unread" data-unread-messages><x-app-icon name="chat"/>{{ $card['unread'] }} new {{ $card['unread'] === 1 ? 'message' : 'messages' }} from the office</span>@endif
                             @if($card['progress'])
-                                <span class="rr-bar" aria-hidden="true">@for($i = 1; $i <= $list->flowLength(); $i++)<i @class(['is-on' => $i <= $card['progress']])></i>@endfor</span>
+                                <x-request-progress :steps="$card['progress']" :total="$list->flowLength()"/>
                             @endif
                             <span class="rr-next"><x-app-icon name="info"/><span>{{ $card['next'] }}</span></span>
                             <span class="rr-card-foot">

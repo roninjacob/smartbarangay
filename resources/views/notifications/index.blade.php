@@ -3,13 +3,13 @@
 {{-- Notifications (Admin and Resident): read-state and category chips with counts, the list grouped by day
      (Today, Yesterday, Earlier), "Mark all as read", pagination and an empty state per filter.
      Data: NotificationFeedPresenter ($feed, $groups, $chips, $emptyState). --}}
-<x-ui.page-header :subtitle="$feed->subtitle()">
+<x-ui.page-hero heading-id="updates-heading" eyebrow="Updates" icon="bell" :title="$feed->headline()" art="updates" :text="$feed->subtitle()">
     @if($chips['read'][1]['count'] > 0)
         <x-slot:actions>
-            <form method="POST" action="{{ $feed->readAllUrl() }}">@csrf<button type="submit" class="btn btn-secondary"><x-app-icon name="check"/>Mark all as read</button></form>
+            <form method="POST" action="{{ $feed->readAllUrl() }}">@csrf<button type="submit" class="btn btn-primary"><x-app-icon name="check"/>Mark all as read</button></form>
         </x-slot:actions>
     @endif
-</x-ui.page-header>
+</x-ui.page-hero>
 
 <div class="nf-toolbar">
     <nav aria-label="Filter notifications">
@@ -38,7 +38,7 @@
 @else
     <div class="nf-days">
         @foreach($groups as $day => $items)
-            <section class="nf-day" aria-labelledby="nf-day-{{ $loop->index }}">
+            <section class="nf-day" data-reveal aria-labelledby="nf-day-{{ $loop->index }}">
                 <h2 class="nf-day-title" id="nf-day-{{ $loop->index }}">{{ $day }}</h2>
                 <ul class="nf-list">
                     @foreach($items as $item)

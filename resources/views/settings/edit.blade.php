@@ -3,7 +3,7 @@
 @section('dashboard')
 {{-- Settings (Admin and Resident): Appearance with a live preview, About SmartBarangay, and for Admin the Barangay
      officials card and System controls. Each card saves on its own; the result shows as a toast. --}}
-<x-ui.page-header subtitle="Your appearance preference follows your account when you sign in again."/>
+<x-ui.page-hero heading-id="settings-heading" eyebrow="Settings" icon="gear" title="Day or night, your choice" text="Your appearance preference follows your account when you sign in again." art="greeting"/>
 <div class="sg-layout">
     <x-ui.card class="sg-card sg-appearance" icon="moon" title="Appearance" heading-id="appearance-heading" subtitle="Choose a light or dark interface. Document previews and printed certificates keep their original appearance.">
         @if($errors->any())

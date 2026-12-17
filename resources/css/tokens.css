@@ -114,6 +114,11 @@
         linear-gradient(120deg, #FFFFFF 0%, #FDFCF9 45%, #FFFFFF 62%, #FEFAF0 100%);
     --ds-gloss-tile: linear-gradient(165deg, #FFFFFF 0%, #FFFFFF 45%, #FAF8F2 100%);
     --ds-sheen: rgb(255 255 255 / 85%);
+    /* Pop-ups (menus, dialogs): the thin blue-gold-green line of a page banner, a soft sky for their header and the
+       shade behind a dialog. */
+    --ds-pop-line: linear-gradient(90deg, #1E4E8C, #E0B14A 55%, #2F8A6A) top / 100% 3px no-repeat;
+    --ds-pop-scene: radial-gradient(90% 180% at 100% 0%, #FBF3DE, transparent 62%), linear-gradient(120deg, #EAF1FA, #FFFFFF 78%);
+    --ds-pop-back: radial-gradient(120% 90% at 50% 30%, rgb(20 38 80 / 46%), rgb(8 14 28 / 68%));
     /* Small still stars; the few that twinkle are drawn in the scene. */
     --ds-stars:
         radial-gradient(1.2px 1.2px at 20px 30px, rgb(255 255 255 / 75%), transparent), radial-gradient(1px 1px at 90px 64px, rgb(255 255 255 / 50%), transparent),
@@ -201,6 +206,7 @@
         linear-gradient(180deg, #152139 0%, #111B2F 100%);
     --ds-gloss-tile: linear-gradient(180deg, #192640 0%, #131E34 100%);
     --ds-sheen: rgb(170 205 255 / 16%);
+    --ds-pop-scene: var(--ds-stars), linear-gradient(112deg, #0D1830 0%, #142650 52%, #2A3168 100%);
     --ds-page: #0B1322;
     --ds-surface: #121C30;
     --ds-soft: #0F182A;
