@@ -72,24 +72,32 @@
 
 /* ---------- Resident Home (phone screen 4, and two columns on wider screens) ---------- */
 .rh-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-.rh-request { display: grid; gap: 12px; }
-.rh-request-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.rh-request-top h3 { margin: 0; color: var(--ds-ink); font-size: 16px; font-weight: 700; }
-.rh-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-.rh-steps span { height: 6px; border-radius: 99px; background: var(--ds-border); }
-.rh-steps span.is-on { background: var(--ds-solid); }
-.rh-steps span.is-on:not(:has(+ .is-on)) { background: var(--ds-accent); }
-.rh-step-labels { display: flex; justify-content: space-between; margin-top: 6px; color: var(--ds-muted); font-size: 11.5px; font-weight: 600; }
-.rh-request-text { margin: 0; font-size: 14px; }
+.rh-hero-note { align-self: center; color: var(--ds-text); font-size: 13px; }
+.rh-hero .btn-lg { min-height: 54px; padding-inline: 28px; }
+.rh-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.rh-quick a { --q-fg: var(--ds-st-approved-fg); --q-bg: var(--ds-st-approved-bg); display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius); background: var(--ds-gloss) var(--ds-surface); box-shadow: var(--ds-shadow); color: var(--ds-ink); font-size: 14.5px; font-weight: 800; text-decoration: none; transition: transform var(--ds-dur) var(--ds-ease-spring), border-color var(--ds-dur) var(--ds-ease); }
+.rh-quick a:nth-child(2) { --q-fg: var(--ds-st-completed-fg); --q-bg: var(--ds-st-completed-bg); }
+.rh-quick a:nth-child(3) { --q-fg: var(--ds-st-pending-fg); --q-bg: var(--ds-st-pending-bg); }
+.rh-quick a:nth-child(4) { --q-fg: var(--ds-st-ready-fg); --q-bg: var(--ds-st-ready-bg); }
+.rh-quick a:hover { border-color: var(--q-fg); transform: translateY(-2px); }
+.rh-quick a:active { transform: scale(.96); }
+.rh-quick a:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 2px; }
+.rh-quick-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border-radius: 14px; background: var(--q-bg); color: var(--q-fg); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent); transition: transform var(--ds-dur-slow) var(--ds-ease-spring); }
+.rh-quick a:hover .rh-quick-icon { transform: rotate(-6deg) scale(1.08); }
+.rh-quick-icon .app-icon { width: 22px; height: 22px; }
+.rh-request { display: grid; gap: 18px; }
+.rh-request-top { display: flex; align-items: center; gap: 16px; }
+.rh-request-top h3 { margin: 0 0 8px; color: var(--ds-ink); font-size: var(--ds-fs-h3); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.rh-request-text { margin: 0; color: var(--ds-text); font-size: 15px; }
 .rh-request-link { justify-self: start; }
-.rh-next-body { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 12px; margin-top: 10px; }
-.rh-next-body b { color: var(--ds-ink); }
+.rh-next-body { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.rh-next-body b { color: var(--ds-ink); font-size: 16px; }
 .rh-next-body p { margin: 0; font-size: 14px; }
-.rh-date-chip { border-top: 3px solid var(--ds-accent); display: grid; place-items: center; width: 48px; height: 52px; border-radius: 12px; background: var(--ds-tint); color: var(--ds-primary); font-size: 19px; font-weight: 800; line-height: 1.05; }
-.rh-date-chip small { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
 .rh-block { width: 100%; }
-.rh-next .rh-block { margin-top: 14px; }
-.rh-new { display: grid; gap: 10px; text-align: center; }
+.rh-next .rh-block { min-height: 50px; margin-top: 16px; }
+.rh-ready { display: flex; align-items: center; gap: 14px; margin: 0; padding: 16px 18px; border: 1px solid color-mix(in srgb, var(--ds-st-ready-fg) 30%, transparent); border-radius: var(--ds-radius-lg); background: var(--ds-st-ready-bg); color: var(--ds-st-ready-fg); font-weight: 700; }
+.rh-ready-icon { display: grid; place-items: center; width: 46px; height: 46px; flex: 0 0 46px; border-radius: 50%; background: var(--ds-surface); }
+.rh-ready-icon .app-icon { width: 23px; height: 23px; }
 .rh-list { margin: 0; padding: 0; list-style: none; }
 .rh-list li + li { border-top: 1px solid var(--ds-border); }
 .rh-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 4px; color: inherit; text-decoration: none; }
@@ -105,7 +113,24 @@
 @media (max-width: 991.98px) {
     .rh-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
     .rh-grid > .u-stack { display: contents; }
-    .rh-request { order: 1; } .rh-next { order: 2; } .rh-new { order: 3; } .rh-grid .alert { order: 2; }
     .rh-grid > .u-stack > * { order: 4; }
-    .rh-grid > .u-stack > :is(.rh-request, .rh-next, .rh-new) { order: revert-layer; }
+    .rh-grid > .u-stack > .rh-request { order: 1; }
+    .rh-grid > .u-stack > .rh-next { order: 2; }
+    .rh-grid > .u-stack > .rh-ready { order: 3; }
 }
+/* On a phone the greeting stands above the shore of Calayo, and the shortcuts are four big buttons. */
+@media (max-width: 767.98px) {
+    .dash-banner.rh-hero { grid-template-columns: minmax(0, 1fr) 210px; }
+    .dash-banner.rh-hero .dash-banner-illus { display: block; }
+    .rh-quick { gap: 8px; margin-bottom: 16px; }
+    .rh-quick a { display: grid; justify-items: center; gap: 8px; padding: 12px 4px; font-size: 12.5px; text-align: center; white-space: nowrap; }
+    .rh-quick-icon { width: 48px; height: 48px; }
+    .rh-quick-icon .app-icon { width: 24px; height: 24px; }
+}
+@media (max-width: 575.98px) {
+    .dash-banner.rh-hero { grid-template-columns: minmax(0, 1fr); padding-bottom: 150px; }
+    .dash-banner.rh-hero .dash-banner-illus { position: absolute; z-index: -1; right: 0; bottom: 0; left: 0; display: block; width: 100%; margin: 0; -webkit-mask: linear-gradient(transparent 8%, #000 34%); mask: linear-gradient(transparent 8%, #000 34%); }
+    .rh-hero .btn-lg { width: 100%; }
+    .rh-hero-note { flex: 1 1 100%; text-align: center; }
+}
+@media (max-width: 359.98px) { .rh-quick a { font-size: 11px; } }

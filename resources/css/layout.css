@@ -160,14 +160,21 @@
 /* ---------- Resident bottom bar (.ph-nav) on phones and tablets ---------- */
 .resident-mobile-nav { display: none; }
 @media (max-width: 991.98px) {
-    .resident-mobile-nav { position: fixed; inset: auto 0 0; z-index: 1025; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 8px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--ds-border); background: var(--ds-surface); }
+    .resident-mobile-nav { position: fixed; inset: auto 0 0; z-index: 1025; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; padding: 8px 6px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--ds-border); border-radius: 20px 20px 0 0; background: var(--ds-surface); box-shadow: 0 -10px 26px -14px rgb(15 27 45 / 30%); }
     .resident-mobile-link { display: grid; justify-items: center; gap: 3px; padding: 6px 0; border-radius: 12px; color: var(--ds-muted); font-size: 11.5px; font-weight: 700; text-decoration: none; }
-    .resident-mobile-link .app-icon { width: 20px; height: 20px; }
+    .resident-mobile-link > span { white-space: nowrap; }
+    .resident-mobile-link .app-icon { width: 22px; height: 22px; }
+    .resident-mobile-new { display: grid; place-items: center; width: 54px; height: 54px; margin-top: -32px; border: 4px solid var(--ds-surface); border-radius: 50%; background: linear-gradient(140deg, var(--ds-solid), #14396B); color: #FFFFFF; box-shadow: 0 0 0 2px var(--ds-accent), 0 12px 20px -8px rgb(15 27 45 / 55%); transition: transform var(--ds-dur) var(--ds-ease-spring), margin var(--ds-dur) var(--ds-ease); }
+    .resident-mobile-link:active .resident-mobile-new { transform: scale(.92); }
+    /* A page with its own button above the bar keeps the circle inside the bar. */
+    body:has(.rv-action-bar) .resident-mobile-new { width: 34px; height: 34px; margin: -6px 0 -4px; border-width: 2px; }
     .resident-mobile-link:hover { color: var(--ds-ink); }
     .resident-mobile-link.is-current { background: var(--ds-tint); color: var(--ds-primary); }
     .resident-mobile-link:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: -2px; }
     .app-role-resident .app-main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
+
+@media (max-width: 359.98px) { .resident-mobile-nav { padding-inline: 2px; } .resident-mobile-link { font-size: 10.5px; letter-spacing: -.01em; } }
 
 /* ---------- Pagination (pill buttons) ---------- */
 .sb-app .pagination { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }

@@ -750,15 +750,6 @@ tr:hover .recent-open .app-icon {
     }
 }
 
-/* ---------- New request wizard (.wiz, .wiz-bar) ---------- */
-.rv-wizard { display: grid; gap: 20px; max-width: 880px; }
-.rv-step-card h2 { margin: 0 0 6px; color: var(--ds-ink); font-size: var(--ds-fs-h3); font-weight: 800; }
-.rv-step-lead { margin: 0 0 16px; color: var(--ds-text); }
-.reservation-wizard [id] { scroll-margin-top: calc(var(--ds-topbar-height) + 16px); }
-@media (max-width: 767.98px) {
-    .rv-step-card { padding: 18px; }
-}
-
 /* ---------- Messages (08D): one conversation, its card on a page, and the admin list of conversations ---------- */
 .msg-scroll { position: relative; margin: 0 0 16px; }
 .msg-list { display: grid; gap: 4px; max-height: 420px; margin: 0; padding: 4px; overflow-y: auto; list-style: none; }

@@ -1,6 +1,3 @@
-<h2 id="reservation-step-heading">Review and submit</h2>
-<p class="rv-step-lead">Check each part, attach your files, then submit. Your request starts as <strong>Pending</strong>; submitting does not mean it is approved.</p>
-
 <div class="rr-review">
     <section class="rr-review-block" aria-labelledby="review-service">
         <div class="rr-review-head"><h3 id="review-service"><x-app-icon name="document"/>Service</h3><a class="rr-edit" href="{{ route('resident.reservations.create') }}"><x-app-icon name="edit"/>Edit<span class="visually-hidden"> service</span></a></div>
@@ -30,7 +27,7 @@
 <form method="POST" action="{{ route('resident.reservations.store') }}" enctype="multipart/form-data" class="rr-submit-form">
     @csrf
     <input type="hidden" name="confirmation_token" value="{{ $draft['confirmation_token'] }}">
-    <section class="rr-review-block" aria-labelledby="review-files">
+    <section class="rr-review-block is-files" aria-labelledby="review-files">
         <div class="rr-review-head"><h3 id="review-files"><x-app-icon name="upload"/>Files</h3><a class="rr-edit" href="{{ route('resident.reservations.requirements') }}"><x-app-icon name="edit"/>Edit<span class="visually-hidden"> requirements</span></a></div>
         @if($service->serviceRequirements->isEmpty())
             <p class="app-note mb-0">No requirements have been listed for this service. Contact the barangay office if you need guidance on what to prepare.</p>
@@ -52,9 +49,9 @@
     <section class="rr-next-steps" aria-labelledby="next-steps-heading" data-what-happens-next>
         <h3 id="next-steps-heading">What happens next</h3>
         <ol class="rr-next-list">
-            <li><span class="rr-next-num" aria-hidden="true">1</span><div><b>Review</b><p>The barangay office reviews your request.</p></div></li>
-            <li><span class="rr-next-num" aria-hidden="true">2</span><div><b>Ready for pickup</b><p>You get a QR ticket after it is approved. We tell you when it is Ready for Pickup.</p></div></li>
-            <li><span class="rr-next-num" aria-hidden="true">3</span><div><b>Pay and pick up</b><p>When it is Ready for Pickup, go to the barangay hall with your QR ticket to pay any fee and get your certificate.</p></div></li>
+            <li><span class="rr-next-num" aria-hidden="true"><x-app-icon name="eye"/></span><div><b>Review</b><p>The barangay office reviews your request.</p></div></li>
+            <li><span class="rr-next-num" aria-hidden="true"><x-app-icon name="qr"/></span><div><b>Ready for pickup</b><p>You get a QR ticket after it is approved. We tell you when it is Ready for Pickup.</p></div></li>
+            <li><span class="rr-next-num" aria-hidden="true"><x-app-icon name="bag"/></span><div><b>Pay and pick up</b><p>When it is Ready for Pickup, go to the barangay hall with your QR ticket to pay any fee and get your certificate.</p></div></li>
         </ol>
         <ul class="rr-good-to-know">
             <li>You can cancel it yourself while it is Pending. After that, you can ask the office to cancel it.</li>

@@ -1,25 +1,26 @@
-<h2 id="reservation-step-heading">{{ $documentTemplate ? 'What to bring and your information' : 'What to bring' }}</h2>
-<p class="rv-step-lead">Requirements for <strong>{{ $service->name }}</strong>. Read the list before choosing your schedule.</p>
-
-<div class="rr-need-card">
+<section class="rr-need-card" aria-labelledby="need-heading">
     <div class="rr-need-head">
-        <h3>Files you will attach</h3>
-        <span @class(['rr-fee', 'is-free' => $service->fee_amount !== null && (float) $service->fee_amount === 0.0])>Service Fee: {{ \App\View\Presenters\ResidentRequestCopy::fee($service->fee_amount) }}</span>
+        <h3 id="need-heading">Files you will attach</h3>
+        <span @class(['rr-fee', 'is-free' => $service->fee_amount !== null && (float) $service->fee_amount === 0.0])>Service Fee: {{ $wizard->fee($service->fee_amount) }}</span>
     </div>
     @if($service->serviceRequirements->isEmpty())
         <p class="app-note mb-0">No requirements have been listed for this service. Contact the barangay office if you need guidance on what to prepare.</p>
     @else
         <ul class="rr-checklist">
             @foreach($service->serviceRequirements as $requirement)
-                <li>
+                <li style="--card-i: {{ min($loop->index, 8) }}">
                     <span @class(['rr-check-icon', 'is-required' => $requirement->is_required]) aria-hidden="true"><x-app-icon :name="$requirement->is_required ? 'check-circle' : 'document'"/></span>
                     <span class="min-w-0"><strong>{{ $requirement->name }}</strong> <span @class(['rv-tag', 'is-required' => $requirement->is_required])>{{ $requirement->is_required ? 'Required' : 'Optional' }}</span>@if($requirement->description)<p>{{ $requirement->description }}</p>@endif</span>
                 </li>
             @endforeach
         </ul>
+        <ul class="rr-tips" aria-label="Upload rules">
+            <li><x-app-icon name="camera"/><span><b>A clear photo is fine</b>PDF, JPG or PNG</span></li>
+            <li><x-app-icon name="download"/><span><b>Up to 5 MB</b>for each file</span></li>
+            <li><x-app-icon name="upload"/><span><b>Not yet</b>You attach them in the last step</span></li>
+        </ul>
     @endif
-    <div class="rv-upload-rules" aria-label="Upload rules"><span class="rv-badge is-muted"><x-app-icon name="upload"/>Upload files on the confirmation step</span><span class="rv-badge is-muted">PDF, JPG/JPEG or PNG</span><span class="rv-badge is-muted">Up to 5 MB per file</span></div>
-</div>
+</section>
 
 <form method="POST" action="{{ route('resident.reservations.requirements.review') }}" autocomplete="off" data-unsaved="Document details">
     @csrf

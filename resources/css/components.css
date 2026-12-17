@@ -127,7 +127,7 @@
 
 /* ---------- Page banner (x-ui.page-hero) and the dashboard greeting: gold and blue light on the surface, a thin
    blue-gold-green line on top, and a light that follows the mouse ([data-ambient], spotlight.js) ---------- */
-:is(.rp-hero, .dash-banner, .pf-hero, .ra-head) {
+:is(.rp-hero, .dash-banner, .pf-hero, .ra-head, .rr-voyage) {
     --hero-x: 28px; --hero-y: 26px; padding: var(--hero-y) var(--hero-x);
     position: relative; isolation: isolate; overflow: hidden; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); box-shadow: var(--ds-shadow);
     background:
@@ -141,7 +141,7 @@
 html:not([data-daypart="night"]) .sky-night, [data-daypart="night"] .sky-day { display: none; }
 .shooting-star { opacity: 0; }
 /* After 6 PM the banner is the night sky over Calayo, in both themes. */
-[data-daypart="night"] :is(.rp-hero, .dash-banner, .pf-hero, .ra-head) {
+[data-daypart="night"] :is(.rp-hero, .dash-banner, .pf-hero, .ra-head, .rr-voyage) {
     border-color: #2B3D66; color: var(--ds-text);
     background:
         linear-gradient(90deg, var(--ds-solid), var(--ds-accent) 55%, var(--ds-c3)) top / 100% 3px no-repeat,
@@ -165,16 +165,18 @@ html:not([data-daypart="night"]) .sky-night, [data-daypart="night"] .sky-day { d
 /* Without a drawing the banner still has its sun or moon, above the buttons. */
 .rp-hero:not(.has-art) { min-height: 168px; padding-right: calc(var(--hero-x) + 8px); }
 .rp-hero-sky { position: absolute; z-index: -1; top: 12px; right: 24px; width: 92px; height: auto; }
+.rp-hero-sky.is-phone { display: none; }
 .rp-hero:not(.has-art) .rp-hero-text { padding-right: 100px; }
 /* The drawing runs into the corner of the banner and fades towards the text. */
 .rp-hero .rp-hero-art, .dash-banner .dash-banner-illus, .pf-hero .pf-hero-art { align-self: end; width: calc(100% + var(--hero-x)); margin: 0 calc(var(--hero-x) * -1) calc(var(--hero-y) * -1) 0; -webkit-mask: linear-gradient(90deg, transparent, #000 24%); mask: linear-gradient(90deg, transparent, #000 24%); }
 @media (max-width: 991.98px) { .rp-hero.has-art { grid-template-columns: minmax(0, 1fr) 200px; } }
 @media (max-width: 767.98px) {
-    :is(.rp-hero, .dash-banner, .pf-hero, .ra-head) { --hero-x: 20px; --hero-y: 20px; }
+    :is(.rp-hero, .dash-banner, .pf-hero, .ra-head, .rr-voyage) { --hero-x: 20px; --hero-y: 20px; }
     .rp-hero.has-art { grid-template-columns: minmax(0, 1fr); }
     .rp-hero::before, .rp-hero .rp-hero-art, .pf-hero .pf-hero-art { display: none; }
     .rp-hero:not(.has-art) { min-height: 0; }
-    .rp-hero:not(.has-art) .rp-hero-text { padding-right: 56px; }
+    .rp-hero:not(.has-art) .rp-hero-text, .rp-hero.has-art .rp-hero-text > :not(.rp-hero-actions) { padding-right: 56px; }
+    .rp-hero-sky.is-phone { display: block; }
     .rp-hero-sky { top: 6px; right: 8px; width: 60px; }
     .rp-hero-actions { width: 100%; }
     .rp-hero-actions .btn { flex: 1 1 auto; }

@@ -18,7 +18,8 @@
 
 <section class="rr-hero tone-{{ $status->value }}" aria-labelledby="request-heading" data-reveal>
     <div class="rr-hero-top">
-        <div class="min-w-0">
+        <x-certificate-art class="is-lg"/>
+        <div class="min-w-0 flex-grow-1">
             <p class="rr-card-ref">Request #{{ $reservation->id }}</p>
             <h2 id="request-heading" class="rr-hero-title">{{ $reservation->service->name }}</h2>
             @if($reservation->service->description)<p class="rr-hero-desc">{{ $reservation->service->description }}</p>@endif
@@ -26,10 +27,7 @@
         <x-ui.status-badge :status="$status"/>
     </div>
     @if($steps = $details->progress())
-        <div class="rr-hero-progress" role="img" aria-label="Step {{ $steps }} of {{ $details->flowLength() }}">
-            <span class="rr-bar is-lg">@for($i = 1; $i <= $details->flowLength(); $i++)<i @class(['is-on' => $i <= $steps])></i>@endfor</span>
-            <span class="rr-bar-labels" aria-hidden="true"><span>Submitted</span><span>Approved</span><span>Completed</span></span>
-        </div>
+        <x-request-progress class="is-lg" :steps="$steps" :total="$details->flowLength()"/>
     @endif
     <div class="rr-hero-message">
         <span class="rr-hero-icon" aria-hidden="true"><x-app-icon name="bell"/></span>

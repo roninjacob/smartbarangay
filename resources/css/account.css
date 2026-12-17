@@ -83,7 +83,7 @@ img.pf-photo-img[data-profile-preview] { animation: pf-pop var(--ds-dur) var(--d
 
 /* ---------- Settings ---------- */
 .sg-theme-options { margin-bottom: 4px; }
-.sg-theme-preview { display: grid; grid-template-columns: 30% 1fr; grid-template-rows: 14px 1fr; gap: 6px; width: 100%; height: 86px; margin-bottom: 4px; padding: 8px; border: 1px solid var(--ds-border); border-radius: 12px; }
+.sg-theme-preview { display: grid; grid-template-columns: 30% 1fr; grid-template-rows: 14px 1fr; gap: 6px; position: relative; width: 100%; height: 104px; margin-bottom: 4px; padding: 8px; border: 1px solid var(--ds-border); border-radius: 12px; }
 .sg-theme-preview i { display: block; border-radius: 5px; }
 .sg-theme-preview i:first-child { grid-column: 1 / -1; }
 .sg-theme-preview.is-light { background: #F6F3EC; }
@@ -92,6 +92,11 @@ img.pf-photo-img[data-profile-preview] { animation: pf-pop var(--ds-dur) var(--d
 .sg-theme-preview.is-dark { border-color: #24324A; background: #0E1626; }
 .sg-theme-preview.is-dark i { background: #18233A; }
 .sg-theme-preview.is-dark i:first-child { background: #E8C068; }
+/* The sun of the light mode and the moon of the dark one. */
+.sg-theme-preview::after { content: ""; position: absolute; right: 18px; bottom: 16px; width: 30px; height: 30px; border-radius: 50%; transition: transform var(--ds-dur-slow) var(--ds-ease-spring); }
+.sg-theme-preview.is-light::after { background: #E3A52C; box-shadow: 0 0 0 6px rgb(227 165 44 / 22%); }
+.sg-theme-preview.is-dark::after { background: transparent; box-shadow: inset -9px -5px 0 0 #F8E3A6; transform: rotate(8deg); }
+.sg-theme-options .rv-option:has(:checked) .sg-theme-preview::after { transform: scale(1.15); }
 .sg-theme-options .rv-option-body { gap: 4px; }
 .sg-feedback { flex: 1 1 220px; margin: 0; color: var(--ds-muted); font-size: 13.5px; }
 dl.sg-about { display: grid; gap: 12px; margin: 0 0 16px; }

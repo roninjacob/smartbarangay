@@ -819,25 +819,26 @@
 .rc-info .app-icon { width: 18px; height: 18px; flex-basis: 18px; color: var(--ds-primary); }
 .rc-info.is-card { align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius); background: var(--ds-gloss) var(--ds-surface); box-shadow: var(--ds-shine); color: var(--ds-text); font-size: 14px; }
 .rc-info.is-card b { color: var(--ds-ink); }
-.rc-calendar { padding: 16px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: var(--ds-surface); }
+.rc-calendar { padding: 20px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: var(--ds-surface); }
 .rc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.rc-month { margin: 0; color: var(--ds-ink); font-size: 17px; font-weight: 800; }
-.rc-nav { display: inline-grid; place-items: center; width: 38px; height: 38px; flex: 0 0 38px; border: 1px solid var(--ds-border); border-radius: 50%; background: var(--ds-surface); color: var(--ds-ink); font-size: 20px; line-height: 1; text-decoration: none; }
+.rc-month { margin: 0; color: var(--ds-ink); font-size: 20px; font-weight: 800; }
+.rc-nav { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border: 1px solid var(--ds-border-strong); border-radius: 50%; background: var(--ds-surface); color: var(--ds-primary); font-size: 24px; line-height: 1; text-decoration: none; }
 .rc-nav:hover { background: var(--ds-hover); color: var(--ds-ink); }
 .rc-nav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.rc-nav-spacer { width: 38px; flex: 0 0 38px; }
+.rc-nav-spacer { width: 44px; flex: 0 0 44px; }
 .rc-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0; padding: 0; list-style: none; color: var(--ds-muted); font-size: 11.5px; font-weight: 700; }
 .rc-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .rc-legend .ui-badge { padding: 2px 8px 2px 6px; font-size: 11.5px; }
 .rc-today-key { width: 14px; height: 14px; border: 2px solid var(--ds-focus); border-radius: 4px; }
-.rc-weekdays, .rc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.rc-weekdays { padding-bottom: 2px; color: var(--ds-muted); font-size: 11px; font-weight: 800; text-align: center; }
+.rc-weekdays, .rc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.rc-weekdays { padding-bottom: 4px; color: var(--ds-muted); font-size: 11px; font-weight: 800; text-align: center; }
 .rc-grid { margin: 0; padding: 0; list-style: none; }
 .rc-cell { min-width: 0; }
-.rc-day { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 50px; padding: 4px 2px; border: 1px solid transparent; border-radius: var(--ds-radius-xs); color: var(--ds-ink); font-size: 14px; font-weight: 800; text-decoration: none; }
+.rc-day { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 62px; padding: 4px 2px; border: 1px solid transparent; border-radius: 14px; color: var(--ds-ink); font-size: 17px; font-weight: 800; text-decoration: none; }
 .rc-num { line-height: 1.1; }
-.rc-status { max-width: 100%; overflow: hidden; font-size: 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.rc-status { max-width: 100%; overflow: hidden; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .rc-reason { display: none; }
+.rc-day:is(.is-available, .is-few_left) { border-color: color-mix(in srgb, currentColor 26%, transparent); }
 .rc-day.is-available { background: var(--ds-av-available-bg); color: var(--ds-av-available-fg); }
 .rc-day.is-few_left { background: var(--ds-av-few-bg); color: var(--ds-av-few-fg); }
 .rc-day.is-full { background: var(--ds-av-full-bg); color: var(--ds-av-full-fg); }
@@ -845,8 +846,8 @@
 .rc-day.is-past { color: var(--ds-muted); font-weight: 500; opacity: .7; }
 .rc-day.is-today { border: 2px solid var(--ds-focus); }
 a.rc-day { cursor: pointer; transition: transform var(--ds-dur) var(--ds-ease-spring), box-shadow var(--ds-dur) var(--ds-ease); }
-a.rc-day:hover { box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--ds-ink) 40%, transparent); transform: translateY(-1px); }
-.rc-day.is-selected { background: var(--ds-solid); color: var(--ds-on-solid); box-shadow: 0 6px 14px -6px var(--ds-solid); }
+a.rc-day:hover { box-shadow: 0 10px 18px -10px color-mix(in srgb, var(--ds-ink) 45%, transparent); transform: translateY(-3px) scale(1.03); }
+.rc-day.is-selected { border-color: var(--ds-accent); background: var(--ds-solid); color: var(--ds-on-solid); outline: 3px solid color-mix(in srgb, var(--ds-accent) 60%, transparent); box-shadow: 0 6px 14px -6px var(--ds-solid); }
 .rc-day.is-selected:hover { color: var(--ds-on-solid); }
 /* Phones (phase 05): the open days are also listed as larger chips under the grid. */
 .rc-agenda { display: none; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
@@ -873,10 +874,14 @@ a.rc-day:hover { box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--ds-ink) 40
 .rc-empty-art { width: 160px; height: auto; }
 
 @media (max-width: 575.98px) {
-    .rc-calendar { padding: 12px; }
+    .rc-calendar { padding: 14px 10px; }
+    .rc-month { font-size: 17px; }
+    .rc-weekdays, .rc-grid { gap: 4px; }
     .rc-status { display: none; }
-    .rc-day { min-height: 44px; }
-    .rc-agenda { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+    .rc-day { min-height: 48px; font-size: 16px; }
+    /* Open days as one row to swipe; the next one always peeks in. */
+    .rc-agenda { position: relative; display: flex; margin-inline: -10px; padding: 4px 10px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+    .rc-agenda > li { flex: 0 0 118px; scroll-snap-align: center; }
 }
 
 /* Day panel (06B-3): it grows with its content (no inner scrollbar). "Close this day" opens its reason field
