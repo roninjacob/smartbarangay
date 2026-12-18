@@ -5,8 +5,8 @@ namespace App\Support;
 use App\Enums\ActivityCategory;
 
 /**
- * Every Activity log event name in one place: the ones written to audit_logs and the ones read from the
- * request, payment, check-in, certificate and residency tables. Labels are plain English for the page and CSV.
+ * Lahat ng pangalan ng event ng Activity log sa iisang lugar: ang naka-save sa audit_logs at ang binabasa sa ibang
+ * tables (request, payment, check-in, certificate, residency). English ang labels para sa page at CSV.
  */
 final class ActivityEvents
 {
@@ -28,7 +28,7 @@ final class ActivityEvents
 
     public const SIGNED_OUT_IDLE = 'signed_out_idle';
 
-    /** Written by the SSH-only admin commands; the actor is shown as "System (SSH)". */
+    /** Galing sa SSH-only na admin commands; "System (SSH)" ang lumalabas na actor. */
     public const ADMIN_PASSWORD_RESET = 'admin_password_reset';
 
     public const ADMIN_ACTIVATED = 'admin_activated';
@@ -45,16 +45,16 @@ final class ActivityEvents
 
     public const CERTIFICATE_VOIDED = 'certificate_voided';
 
-    /** The resident told the office about another day; the booked session stays the same. */
+    /** Nagsabi ang resident ng ibang araw ng pagkuha; hindi nagbabago ang booked na session. */
     public const PICKUP_DAY_CHANGED = 'pickup_day_changed';
 
-    /** The office corrected the saved details; the old and new values are kept here. */
+    /** Inayos ng office ang naka-save na details; nandito ang luma at bagong values. */
     public const DETAILS_CORRECTED = 'details_corrected';
 
     /** "Reprint without changes". */
     public const CERTIFICATE_REPLACED = 'certificate_replaced';
 
-    /** The resident changed a Pending request. */
+    /** Binago ng resident ang Pending na request. */
     public const REQUEST_EDITED = 'request_edited';
 
     public const PAYMENT_VOIDED = 'payment_voided';
@@ -67,12 +67,12 @@ final class ActivityEvents
 
     public const RESIDENCY_RESUBMITTED = 'residency_resubmitted';
 
-    /** Who wrote in which conversation; the message text is never logged. */
+    /** Sino ang nag-message sa aling conversation; hindi sine-save ang laman ng message. */
     public const REQUEST_MESSAGE_SENT = 'request_message_sent';
 
     public const RESIDENCY_MESSAGE_SENT = 'residency_message_sent';
 
-    /** Read from other tables; never written to audit_logs. */
+    /** Binabasa sa ibang tables; hindi sinusulat sa audit_logs. */
     public const REQUEST_SUBMITTED = 'request_submitted';
 
     public const STATUS_CHANGED = 'status_changed';
@@ -89,7 +89,7 @@ final class ActivityEvents
 
     public const RESIDENCY_REVIEWED = 'residency_reviewed';
 
-    /** ConfigurationAudit writes "<created|updated|deleted>_<kind>". */
+    /** Ang ConfigurationAudit ang nagsusulat ng "<created|updated|deleted>_<kind>". */
     public const SETTING_KINDS = [
         'service' => 'Service', 'schedule' => 'Schedule', 'requirement' => 'Requirement',
         'document_configuration' => 'Document layout', 'official_template' => 'Certificate template file',
@@ -124,6 +124,7 @@ final class ActivityEvents
         self::RESIDENCY_MESSAGE_SENT => 'Residency message sent',
     ];
 
+    /** Kung saang grupo ng Activity log kasama ang event. */
     public static function category(string $event): ActivityCategory
     {
         return match (true) {
@@ -140,6 +141,7 @@ final class ActivityEvents
         };
     }
 
+    /** English na label ng event para sa page at CSV. */
     public static function label(string $event): string
     {
         if (isset(self::LABELS[$event])) {
@@ -157,7 +159,7 @@ final class ActivityEvents
         return ucfirst(str_replace('_', ' ', $event));
     }
 
-    /** The setting kind of a configuration event, such as "service" for "updated_service"; null otherwise. */
+    /** Kung anong setting ang event, halimbawa "service" para sa "updated_service"; null kapag hindi setting. */
     public static function settingKind(string $event): ?string
     {
         if (! preg_match('/\A(created|updated|deleted)_([a-z_]+)\z/', $event, $match)) {
@@ -167,7 +169,7 @@ final class ActivityEvents
         return array_key_exists($match[2], self::SETTING_KINDS) ? $match[2] : null;
     }
 
-    /** Sign-in and password events, which keep the IP address and browser. */
+    /** Sign-in at password events, na may IP address at browser. */
     public static function isSecurity(string $event): bool
     {
         return in_array($event, self::SECURITY, true);

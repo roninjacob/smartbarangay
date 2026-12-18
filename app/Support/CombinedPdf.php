@@ -5,7 +5,7 @@ namespace App\Support;
 use setasign\Fpdi\PdfParser\StreamReader;
 use setasign\Fpdi\Tfpdf\Fpdi;
 
-/** Puts finished certificates behind each other in one PDF. Every page keeps its own size and content. */
+/** Pinagsasama sa isang PDF ang mga tapos na certificate. Bawat page ay may sariling laki at laman pa rin. */
 final class CombinedPdf
 {
     /** @param  list<string>  $documents  PDF bytes */

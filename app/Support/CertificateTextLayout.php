@@ -3,17 +3,17 @@
 namespace App\Support;
 
 /**
- * How one field's text is fitted into its box: shrink in steps until every line fits, wrap by words (then by
- * letters), and place each line's baseline. resources/js/certificate-text-layout.js is the same algorithm for
- * the designer; tests/fixtures/certificate-text-layout.json is checked against both.
- *
- * $measure is fn (string $text, float $size): float, the text width in points at that size.
+ * Paano pinagkakasya ang text ng isang field sa box nito: pinapaliit nang paunti-unti hanggang magkasya, hinahati sa
+ * salita (o letra), tapos inilalagay ang baseline ng bawat linya. Pareho ito sa resources/js/certificate-text-layout.js
+ * para sa designer; parehong chine-check ng tests/fixtures/certificate-text-layout.json. Ang $measure ay fn (string
+ * $text, float $size): float, ang lapad ng text sa points.
  */
 final class CertificateTextLayout
 {
-    // Whitespace as PCRE matches \s without Unicode properties; the JavaScript copy uses the same set.
+    // Whitespace na tugma sa \s ng PCRE na walang Unicode; ganito rin sa JavaScript.
     private const SPACE = '[\t\n\x0B\f\r ]';
 
+    /** Nililinis ang text bago i-layout (spaces at line breaks). */
     public static function clean(string $text): string
     {
         return preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $text);
@@ -37,7 +37,7 @@ final class CertificateTextLayout
         return ['size' => $font, 'lines' => $lines, 'fits' => false];
     }
 
-    /** Left offset of a line inside its box. */
+    /** Layo ng linya mula sa kaliwa ng box. */
     public static function offset(float $lineWidth, float $boxWidth, string $alignment): float
     {
         return match ($alignment) {
@@ -47,7 +47,7 @@ final class CertificateTextLayout
         };
     }
 
-    /** Baseline of line $index: the full line height stays inside the saved top-left box. */
+    /** Baseline ng linya $index: buong taas ng linya ay nasa loob ng naka-save na box. */
     public static function baseline(float $top, float $size, int $index): float
     {
         return $top + $size + $index * $size * CertificateTypography::LINE_HEIGHT;

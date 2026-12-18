@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+/** Mga klase ng field sa certificate (text, date, number at iba pa). */
 enum DocumentFieldType: string
 {
     case Text = 'text';

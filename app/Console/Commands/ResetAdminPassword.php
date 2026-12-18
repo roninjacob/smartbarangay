@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 use Symfony\Component\Console\Exception\RuntimeException;
 
+/** SSH command para palitan ang password ng naka-lock na admin. */
 class ResetAdminPassword extends Command
 {
     use FindsAdmin;
@@ -18,6 +19,7 @@ class ResetAdminPassword extends Command
 
     protected $description = 'Set a new password for a locked-out admin (the password is typed, never an argument)';
 
+    /** Hinihingi ang bagong password nang dalawang beses, sine-save, at sina-sign out ang admin sa lahat ng device. */
     public function handle(AdminAccountAccess $access): int
     {
         if (! $this->consoleReady() || ! ($admin = $this->findAdmin())) {
@@ -32,7 +34,7 @@ class ResetAdminPassword extends Command
 
         $this->info('New password for '.$admin->name.' ('.$admin->email.'). Nothing is shown while you type.');
         try {
-            // "false" refuses to fall back to visible typing.
+            // Kapag "false", hindi papayagang makita ang password habang tina-type.
             $input = ['password' => $this->secret('New password', false), 'password_confirmation' => $this->secret('Type it again', false)];
         } catch (RuntimeException) {
             $this->error('This terminal cannot hide what you type. Use a normal SSH terminal.');

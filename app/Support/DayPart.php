@@ -4,13 +4,14 @@ namespace App\Support;
 
 use Illuminate\Support\Carbon;
 
-/** Day or night in Barangay Calayo; the banners and the sign-in pages draw the sun or the moon with it. */
+/** Umaga o gabi sa Barangay Calayo; dito nakabase kung araw o buwan ang nakadrawing sa banners at sign-in pages. */
 final class DayPart
 {
     public const DAY = 'day';
 
     public const NIGHT = 'night';
 
+    /** "day" o "night" ayon sa oras ngayon sa Manila. */
     public static function current(): string
     {
         $hour = Carbon::now('Asia/Manila')->hour;

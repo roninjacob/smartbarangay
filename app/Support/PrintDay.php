@@ -6,7 +6,9 @@ use App\Models\Reservation;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
-/** The requests expected on one day, sorted by PrintQueue into what to print now, what is printed and what can wait. */
+/**
+ * Mga request na inaasahan sa isang araw, hinati ng PrintQueue sa ipi-print ngayon, na-print na, at puwedeng maghintay.
+ */
 final readonly class PrintDay
 {
     public const MAIN = 'main';
@@ -18,23 +20,25 @@ final readonly class PrintDay
     /** @param  Collection<int, array{reservation: Reservation, group: string, block: ?string, why: ?string}>  $rows */
     public function __construct(public CarbonImmutable $date, private Collection $rows) {}
 
-    /** Residents who will come and whose certificate is not printed yet. */
+    /** Residents na darating at hindi pa na-print ang certificate. */
     public function main(): Collection
     {
         return $this->group(self::MAIN);
     }
 
-    /** The part of the main list that can be printed now; the rest needs something fixed first. */
+    /** Bahagi ng main list na puwede nang i-print; ang iba ay may kailangang ayusin muna. */
     public function toPrint(): Collection
     {
         return $this->main()->whereNull('block')->values();
     }
 
+    /** Mga na-print na para sa araw na ito. */
     public function printed(): Collection
     {
         return $this->group(self::PRINTED);
     }
 
+    /** Mga hindi darating o puwedeng maghintay. */
     public function others(): Collection
     {
         return $this->group(self::OTHERS);

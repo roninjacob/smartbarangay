@@ -13,6 +13,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * Command na nagbubura ng resident accounts na hindi na-verify ang email sa loob ng 7 araw at walang kahit anong
+ * record.
+ */
 class CleanupUnverifiedUsers extends Command
 {
     protected $signature = 'smartbarangay:cleanup-unverified-users
@@ -21,6 +25,9 @@ class CleanupUnverifiedUsers extends Command
 
     protected $description = 'Remove abandoned, unverified Residents after 7 days, preserving business records';
 
+    /**
+     * Hinahanap ang mga puwedeng burahin. Kapag --execute, binubura isa-isa; kung hindi, bilang lang ang ipinapakita.
+     */
     public function handle(ActivityRecorder $activity): int
     {
         if ($this->option('dry-run') && $this->option('execute')) {
@@ -38,7 +45,8 @@ class CleanupUnverifiedUsers extends Command
                 $photo = null;
                 try {
                     $result = DB::transaction(function () use ($candidate, $cutoff, $dryRun, &$photo) {
-                        // Recheck under a row lock so verification cannot race a stale candidate list.
+                        // Chine-check ulit habang naka-lock ang row para hindi sumabay ang pag-verify sa lumang
+                        // listahan.
                         $user = User::abandonedResidents($cutoff)->whereKey($candidate->id)->lockForUpdate()->first();
                         if (! $user) {
                             return 'no_longer_eligible';
@@ -49,10 +57,10 @@ class CleanupUnverifiedUsers extends Command
                         if ($dryRun) {
                             return 'eligible';
                         }
-                        // A registration profile has no independent retention once its unverified
-                        // parent is eligible. Its RESTRICT foreign key requires explicit deletion.
+                        // Kasama nang buburahin ang registration profile ng account. RESTRICT ang foreign key kaya
+                        // kailangang burahin muna ito.
                         $user->profile()->delete();
-                        // Resolve email in SQL so a database error cannot expose it in bindings.
+                        // Sa SQL kinukuha ang email para hindi lumabas ang email kapag nag-error ang database.
                         DB::table('password_reset_tokens')->whereIn('email', User::whereKey($user->id)->select('email'))->delete();
                         DB::table('sessions')->where('user_id', $user->id)->delete();
                         $photo = $user->ownedProfilePicturePath();
@@ -64,11 +72,11 @@ class CleanupUnverifiedUsers extends Command
                     if (! in_array((string) $exception->getCode(), ['23000', '23503'], true)) {
                         throw $exception;
                     }
-                    // Preserve the entire transaction if a foreign key blocks deletion.
+                    // Buong transaction ang ibinabalik kapag may foreign key na pumipigil sa pagbura.
                     $result = 'database_constraint';
                 }
 
-                // Only after the account is really gone, so a rolled-back deletion never loses a photo.
+                // Pagkatapos lang talagang mabura ang account, para hindi mawala ang photo kapag na-rollback.
                 if ($result === 'removed' && $photo !== null) {
                     Storage::disk('local')->delete($photo);
                 }
@@ -88,7 +96,7 @@ class CleanupUnverifiedUsers extends Command
         if ($dryRun) {
             $this->info('Dry run: no database records were modified.');
         } else {
-            // Counts only: nothing here identifies a removed person.
+            // Bilang lang ang sine-save, walang detalye ng taong binura.
             $activity->record(ActivityEvents::UNVERIFIED_CLEANUP, null, null, [], ['removed' => $counts['removed'], 'kept' => $counts['skipped']]);
         }
         $this->info("Candidates: {$counts['candidates']}; eligible: {$counts['eligible']}; removed: {$counts['removed']}; skipped: {$counts['skipped']}.");
@@ -105,8 +113,8 @@ class CleanupUnverifiedUsers extends Command
             return true;
         }
 
-        // Cover owner records and historical actor references, including NULL-on-delete
-        // and cascading relationships that would otherwise silently lose attribution.
+        // Lahat ng record na may-ari o actor ang user, pati ang mga mawawalan ng pangalan kapag binura (NULL o
+        // cascade).
         $references = [
             'reservations' => ['user_id'],
             'checkin_logs' => ['verified_by'],
@@ -136,12 +144,13 @@ class CleanupUnverifiedUsers extends Command
             }
         }
 
-        // Sign-in and password events are not history: they keep the masked details and lose only the account link.
+        // Hindi history ang sign-in at password events: naiiwan ang masked na detalye, ang link lang sa account ang
+        // nawawala.
         if (DB::table('audit_logs')->where('user_id', $user->id)->where('category', '!=', ActivityCategory::Security->value)->exists()) {
             return true;
         }
 
-        // Protect material-profile audit history even if its actor is a different account.
+        // Hindi binubura kapag may audit history ng profile, kahit ibang account ang actor.
         return DB::table('audit_logs')->whereIn('action', ['residency_profile_changed', 'updated_resident_account'])
             ->where('target_id', $user->id)->exists();
     }

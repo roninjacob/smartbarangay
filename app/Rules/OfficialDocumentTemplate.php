@@ -10,8 +10,10 @@ use Smalot\PdfParser\Config;
 use Smalot\PdfParser\Parser;
 use Throwable;
 
+/** Validation rule para sa in-upload na official PDF ng service. */
 class OfficialDocumentTemplate implements ValidationRule
 {
+    /** Tinatanggihan ang file kapag hindi totoong PDF o hindi mabasa. */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! $value instanceof UploadedFile || ! $value->isValid()
@@ -22,6 +24,7 @@ class OfficialDocumentTemplate implements ValidationRule
         }
     }
 
+    /** Chine-check kung nabubuksan ng PDF parser ang file at may page ito. */
     public function validPdf(string $path): bool
     {
         if (! is_file($path) || filesize($path) > 10 * 1024 * 1024) {

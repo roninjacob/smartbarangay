@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** The groups of the Activity log. Every entry, recorded or read from another table, has exactly one. */
+/** Mga grupo ng Activity log. Bawat entry ay may isang grupo lang. */
 enum ActivityCategory: string
 {
     case Security = 'security';

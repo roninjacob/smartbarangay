@@ -3,12 +3,12 @@
 namespace App\Support;
 
 /**
- * What one branded email says (views emails.branded and emails.branded-text). Never put a QR payload, a full
- * address or an ID number in it.
+ * Laman ng isang branded email (views emails.branded at emails.branded-text). Bawal dito ang QR payload, buong address
+ * o ID number.
  */
 final class EmailContent
 {
-    /** The same sender name on every email; the address comes from config('mail.from.address'). */
+    /** Iisang sender name sa lahat ng email; ang address ay galing sa config('mail.from.address'). */
     public const FROM_NAME = 'SmartBarangay – Barangay Calayo';
 
     public const REASON_ACCOUNT = 'You received this email because you have a SmartBarangay account with Barangay Calayo.';
@@ -34,11 +34,13 @@ final class EmailContent
         public readonly ?string $secondUrl = null,
     ) {}
 
+    /** Link papunta sa email settings ng resident. */
     public static function preferencesUrl(): string
     {
         return route('resident.profile.edit').'#email-preferences';
     }
 
+    /** Buong URL ng logo para sa email. */
     public static function logoUrl(): string
     {
         return rtrim((string) config('app.url'), '/').'/images/email-logo.png';

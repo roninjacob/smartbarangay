@@ -4,14 +4,19 @@ namespace App\Support;
 
 use Carbon\CarbonInterface;
 
-/** Calendar days in Philippine time, worded as "Today", "Yesterday" or "Dec 15, 2026" (message-thread-helpers.js does the same). */
+/**
+ * Mga araw sa Manila time na sinusulat bilang "Today", "Yesterday" o "Dec 15, 2026" (ganito rin sa
+ * message-thread-helpers.js).
+ */
 final class ManilaDay
 {
+    /** Key ng araw (Y-m-d) sa Manila time, pang-group. */
     public static function key(CarbonInterface $moment): string
     {
         return $moment->timezone('Asia/Manila')->toDateString();
     }
 
+    /** "Today", "Yesterday" o ang petsa. */
     public static function label(CarbonInterface $moment): string
     {
         $today = now('Asia/Manila');

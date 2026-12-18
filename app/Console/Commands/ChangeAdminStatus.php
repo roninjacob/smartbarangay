@@ -7,6 +7,7 @@ use App\Services\AdminAccountAccess;
 use DomainException;
 use Illuminate\Console\Command;
 
+/** SSH command para i-deactivate o i-activate ulit ang isang admin account. */
 class ChangeAdminStatus extends Command
 {
     use FindsAdmin;
@@ -18,6 +19,7 @@ class ChangeAdminStatus extends Command
 
     protected $description = 'Deactivate or reactivate an admin account';
 
+    /** Hinahanap ang admin, nagtatanong ng confirmation, tapos pinapalitan ang status niya. */
     public function handle(AdminAccountAccess $access): int
     {
         $activate = (bool) $this->option('activate');

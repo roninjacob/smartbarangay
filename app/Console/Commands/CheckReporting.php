@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Validator;
 use RuntimeException;
 use Throwable;
 
+/** Command para i-check kung kumpleto ang tables at columns na kailangan ng reports. */
 class CheckReporting extends Command
 {
     protected $signature = 'smartbarangay:reporting-check
@@ -21,6 +22,7 @@ class CheckReporting extends Command
 
     protected $description = 'Read-only reporting schema and reconciliation diagnostics (no private data output)';
 
+    /** Sinusubukan ang bawat report query at sinasabi lang kung pasado o hindi. */
     public function handle(): int
     {
         $dates = ['start' => $this->option('start'), 'end' => $this->option('end')];
@@ -41,7 +43,7 @@ class CheckReporting extends Command
         $this->line('Period (Asia/Manila): '.$period['start']->toDateString().' through '.$period['end']->toDateString());
 
         try {
-            // These are the columns read by the existing report queries, not a migration runner.
+            // Ito ang mga column na binabasa ng report queries. Hindi ito migration.
             $required = [
                 'reservations' => ['id', 'user_id', 'service_id', 'schedule_id', 'created_at', 'status', 'fee_snapshot'],
                 'users' => ['id', 'name'], 'services' => ['id', 'name'], 'schedules' => ['id'],
@@ -71,7 +73,7 @@ class CheckReporting extends Command
                             'collections' => app(CollectionReports::class)->data($filters, $period),
                             default => app(RecordedEventReports::class)->data($kind, $filters, $period),
                         };
-                        // Exercise the integrity table partition as well as its financial reconciliation.
+                        // Sinusubukan din ang integrity table at ang financial na pagtutugma nito.
                         if ($kind === 'collections') {
                             app(CollectionReports::class)->data([...$filters, 'view' => 'integrity'], $period);
                         }
@@ -90,7 +92,7 @@ class CheckReporting extends Command
                 return $failed ? self::FAILURE : self::SUCCESS;
             });
         } catch (Throwable) {
-            // Never print SQL, connection details, row values, or exception messages.
+            // Huwag kailanman ipakita ang SQL, connection details, laman ng row o exception message.
             $this->error('database_or_schema_check_failed: verify database connectivity and schema privately.');
         }
 

@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** Why a Pending resident waits for a residency decision (User::pendingReason, User::scopeAwaitingResidencyReview). */
+/** Kung bakit naghihintay ng residency decision ang isang Pending na resident. */
 enum ResidencyPendingReason: string
 {
     case NewAccount = 'new';
@@ -30,7 +30,7 @@ enum ResidencyPendingReason: string
         };
     }
 
-    /** True when the resident sent the profile back themselves (a residency_resubmissions row exists). */
+    /** True kapag ang resident mismo ang nagpasa ulit ng profile (may residency_resubmissions row). */
     public function isResubmission(): bool
     {
         return in_array($this, [self::Resubmitted, self::ReviewRequested], true);

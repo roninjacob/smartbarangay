@@ -3,9 +3,9 @@
 namespace App\Support;
 
 /**
- * The one source for how certificate text looks: typeface, unit, line height and the shrink-to-fit rule.
- * The final PDF (FinalCertificatePdf), the designer and the review preview all read these values, so what an
- * Admin sees while designing is what prints. Positions are PDF points (1 pt = 1/72 in, about 0.353 mm).
+ * Iisang source ng itsura ng text sa certificate: typeface, unit, line height at shrink-to-fit. Ito ang binabasa ng
+ * final PDF (FinalCertificatePdf), ng designer at ng preview, kaya kung ano ang nakikita ni admin habang nagde-design,
+ * iyon ang napi-print. PDF points ang positions (1 pt = 1/72 in, mga 0.353 mm).
  */
 final class CertificateTypography
 {
@@ -22,11 +22,10 @@ final class CertificateTypography
     public const MM_PER_POINT = 25.4 / 72;
 
     /**
-     * Bundled, open-licensed typefaces (DejaVu fonts, Bitstream Vera licence; see resources/fonts/certificate).
-     * Both cover Filipino text (ñ, Ñ and accented vowels). The PDF reads the copy shipped with tFPDF; the browser
-     * loads the identical copy in resources/fonts/certificate (a test compares their hashes).
-     * pdf_family must stay stable: tFPDF caches each font's metrics with the family it was first added under
-     * ("DejaVu" is the name the sans font has always used, so existing caches keep working).
+     * Kasamang open-licensed na fonts (DejaVu, Bitstream Vera licence; nasa resources/fonts/certificate). Kaya nila ang
+     * Filipino text (ñ, Ñ at may accent). Ang PDF ay gumagamit ng kopya sa tFPDF, ang browser naman sa
+     * resources/fonts/certificate (may test na naghahambing ng hash). Huwag palitan ang pdf_family: naka-cache sa tFPDF
+     * ang metrics ayon sa family name ("DejaVu" ang dating pangalan ng sans), kaya gagana pa rin ang lumang cache.
      */
     public const TYPEFACES = [
         'serif' => ['label' => 'DejaVu Serif Condensed', 'note' => 'Formal serif for official text',
@@ -35,6 +34,7 @@ final class CertificateTypography
             'file' => 'DejaVuSansCondensed.ttf', 'pdf_family' => 'DejaVu', 'css_family' => 'SB Certificate Sans'],
     ];
 
+    /** Key ng typeface na naka-set sa config. */
     public static function key(): string
     {
         $key = config('certificate.typeface');
@@ -42,30 +42,31 @@ final class CertificateTypography
         return is_string($key) && isset(self::TYPEFACES[$key]) ? $key : 'serif';
     }
 
+    /** Detalye ng typeface na gagamitin (file at family). */
     public static function typeface(): array
     {
         return self::TYPEFACES[self::key()];
     }
 
-    /** Absolute path of the TTF the PDF renderer embeds. */
+    /** Buong path ng TTF na ine-embed ng PDF. */
     public static function pdfFontPath(?string $key = null): string
     {
         return base_path('vendor/setasign/tfpdf/font/unifont/'.self::TYPEFACES[$key ?? self::key()]['file']);
     }
 
-    /** Absolute path of the identical TTF the browser loads (bundled by Vite through document-designer.css). */
+    /** Buong path ng kaparehong TTF na niloload ng browser (bina-bundle ng Vite sa document-designer.css). */
     public static function browserFontPath(?string $key = null): string
     {
         return resource_path('fonts/certificate/'.self::TYPEFACES[$key ?? self::key()]['file']);
     }
 
-    /** Part of the preview fingerprint: a typeface change makes older previews stale instead of mismatching. */
+    /** Kasama sa fingerprint ng preview: kapag pinalitan ang typeface, luma na ang mga dating preview. */
     public static function renderer(): string
     {
         return 'canonical-'.self::key().'-4pt-v2';
     }
 
-    /** The values the designer and the review preview use; FinalCertificatePdf uses the same constants. */
+    /** Values na ginagamit ng designer at preview; pareho ang constants sa FinalCertificatePdf. */
     public static function forBrowser(): array
     {
         $typeface = self::typeface();

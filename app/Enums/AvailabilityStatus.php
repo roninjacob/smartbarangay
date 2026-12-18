@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** Booking availability of a date or an appointment slot (Philippine time). Slots use Past, Full, FewLeft and Available. */
+/** Kung puwede pang mag-book sa isang araw o slot (Manila time). Sa slots: Past, Full, FewLeft at Available. */
 enum AvailabilityStatus: string
 {
     case Past = 'past';

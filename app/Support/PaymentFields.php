@@ -3,16 +3,18 @@
 namespace App\Support;
 
 /**
- * Finds certificate fields that print payment data (OR number, amount paid, payment date and similar), by the name and
- * label saved with the request. Such a certificate can only be printed once the payment is recorded.
+ * Hinahanap ang certificate fields na nagpi-print ng payment data (OR number, halaga, petsa ng bayad, atbp.) gamit ang
+ * pangalan at label na naka-save sa request. Ang ganitong certificate ay mapi-print lang kapag may naka-record nang
+ * bayad.
  */
 final class PaymentFields
 {
     private const PATTERN = '/(\bofficial receipt\b|\breceipt (no|number|date)\b|^o ?r (no|number|num|date)\b|\bamount (paid|received|collected)\b|\bpaid (amount|at|on|date)\b|\bdate (paid|of payment)\b|^payment$|\bpayment (date|amount|no|number|reference)\b|\bfee paid\b)/';
 
-    /** "OR" in capitals is the official receipt; the word "or" is not. */
+    /** "OR" na naka-capital ay official receipt; hindi ang salitang "or". */
     private const RECEIPT = '/\bO\.?R\.? ?(No|Number|Num|#|Date)/';
 
+    /** True kapag isa sa mga pangalan ay mukhang payment field. */
     public static function matches(?string ...$names): bool
     {
         foreach ($names as $name) {

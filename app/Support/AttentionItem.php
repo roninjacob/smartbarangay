@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-/** One "Needs your attention" row: what needs doing, how many, how urgent, and where to do it. */
+/** Isang row ng "Needs your attention": ano ang gagawin, ilan, gaano ka-urgent, at saan gagawin. */
 final class AttentionItem
 {
     public const URGENT = 'urgent';
@@ -26,7 +26,7 @@ final class AttentionItem
     ) {}
 
     /**
-     * Keeps items with a count above zero, urgent first, then action, then info (stable within a severity).
+     * Yung may bilang lang na higit sa zero ang naiiwan; urgent muna, tapos action, tapos info.
      *
      * @param  list<self>  $items
      * @return list<self>

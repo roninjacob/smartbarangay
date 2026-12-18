@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** What the office asks a resident to correct. Stored with the residency review; also highlights the profile form. */
+/** Mga ipinapaayos ng office sa resident. Naka-save kasama ng residency review; hina-highlight din sa profile form. */
 enum ResidencyCorrectionField: string
 {
     case FullName = 'full_name';
@@ -38,7 +38,7 @@ enum ResidencyCorrectionField: string
     }
 
     /**
-     * Known fields of a stored list, in display order.
+     * Mga kilalang field sa naka-save na listahan, ayon sa pagkakasunod sa page.
      *
      * @return list<self>
      */

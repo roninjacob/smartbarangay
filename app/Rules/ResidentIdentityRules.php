@@ -7,9 +7,10 @@ use App\Services\ResidentIdentity;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
+/** Shared na validation rules ng pangalan, birthdate, sitio at address ng resident. */
 class ResidentIdentityRules
 {
-    /** True when the admin has at least one active sitio; the form then uses the sitio dropdown. */
+    /** True kapag may kahit isang active na sitio; dropdown ng sitio ang gagamitin ng form. */
     public static function sitioMode(): bool
     {
         return Sitio::where('is_active', true)->exists();
@@ -45,6 +46,7 @@ class ResidentIdentityRules
         ];
     }
 
+    /** Chine-check na hindi sobra ang haba ng buong pangalan at address. */
     public static function validateLength(Validator $validator): void
     {
         if ($validator->errors()->isEmpty() && mb_strlen(ResidentIdentity::name($validator->getData())) > 255) {
@@ -52,6 +54,7 @@ class ResidentIdentityRules
         }
     }
 
+    /** Nililinis ang input (spaces, capitalization) bago i-validate at i-save. */
     public static function normalize(array $values): array
     {
         foreach ($values as $key => $value) {

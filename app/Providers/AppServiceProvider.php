@@ -22,15 +22,14 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
+/** Main service provider ng app. */
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Bootstrap any application services.
-     */
+    /** Dito sine-setup ang rate limits, password rule, view composers at iba pang settings pagka-start ng app. */
     public function boot(): void
     {
-        // Status: every 5 s idle, every 1.5 s while a verification result is shown, 1 s retries.
-        // Preview: one upload about every 0.8 s while an Admin views the camera.
+        // Status: bawat 5 s kapag idle, bawat 1.5 s habang may result, 1 s kapag retry. Preview: isang upload bawat 0.8
+        // s habang tinitingnan ni admin ang camera.
         foreach (['status' => 60, 'preview' => 90] as $action => $limit) {
             RateLimiter::for('iot-'.$action.'-ip', fn (Request $request) => Limit::perMinute($limit * 2)
                 ->by('iot-'.$action.'-ip:'.hash('sha256', (string) $request->server('REMOTE_ADDR'))));
@@ -66,12 +65,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('verification-email', fn (Request $request) => Limit::perMinute(1)->by('verification:'.$request->user()->id));
         RateLimiter::for('verification-status', fn (Request $request) => Limit::perMinute(12)->by('verification-status:'.$request->user()->id));
         RateLimiter::for('session-activity', fn (Request $request) => Limit::perMinute(60)->by('session-activity:'.$request->user()->id));
-        // Open conversations ask for new messages every 30 seconds, in every open tab.
+        // Ang bukas na conversation ay humihingi ng bagong messages bawat 30 segundo, sa bawat tab.
         RateLimiter::for('message-updates', fn (Request $request) => Limit::perMinute(60)->by('message-updates:'.$request->user()->id));
-        // All conversations together; each conversation also has its own limit (MessageThreads).
+        // Para sa lahat ng conversation; may sariling limit din ang bawat isa (MessageThreads).
         RateLimiter::for('message-send', fn (Request $request) => Limit::perMinute(30)->by('message-send:'.$request->user()->id)
             ->response(fn (Request $request, array $headers) => throw ValidationException::withMessages(['body' => MessageThreads::waitMessage((int) ($headers['Retry-After'] ?? 60))])));
-        // One password rule for registration, reset and change password.
+        // Iisang password rule para sa register, reset at change password.
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
         RateLimiter::for('password-change', fn (Request $request) => Limit::perMinute(5)->by('password-change:'.$request->user()->id));
         RateLimiter::for('search-suggest', fn (Request $request) => Limit::perMinute(60)->by('search-suggest:'.$request->user()->id));

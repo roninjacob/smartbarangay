@@ -2,10 +2,10 @@
 
 namespace App\Support;
 
-/** Partial display of contact details, so the Activity log and search never show a full email or phone number. */
+/** Tinatago ang bahagi ng contact details para hindi buo ang email o number sa Activity log at search. */
 final class Mask
 {
-    /** "juan@gmail.com" becomes "j***@gmail.com"; text without "@" keeps only its first character. */
+    /** "juan@gmail.com" ay nagiging "j***@gmail.com"; kapag walang "@", unang letra lang ang natitira. */
     public static function email(?string $value): string
     {
         $value = trim((string) $value);
@@ -18,7 +18,7 @@ final class Mask
         return $at === false || $at === 0 ? $first.'***' : $first.'***'.mb_substr($value, $at, 255);
     }
 
-    /** "09171234567" becomes "09** *** 4567": the first two and the last four digits stay visible. */
+    /** "09171234567" ay nagiging "09** *** 4567": unang dalawa at huling apat na digit lang ang kita. */
     public static function phone(?string $value): string
     {
         $digits = preg_replace('/\D/', '', (string) $value);

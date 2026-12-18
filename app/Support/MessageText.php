@@ -3,9 +3,9 @@
 namespace App\Support;
 
 /**
- * Splits a plain-text message into text and link parts. Only http(s) links to this website become links; any
- * other address stays plain text, so a message can never send somebody to an unknown site with one tap.
- * The parts are still plain text: Blade escapes them and message-thread.js writes them as text nodes.
+ * Hinahati ang message sa text at links. Link lang ang http(s) papunta sa website na ito; ang ibang address ay plain
+ * text, para hindi madala ang tao sa ibang site sa isang tap. Plain text pa rin ang parts: ine-escape ng Blade at text
+ * nodes ang gamit ng message-thread.js.
  */
 final class MessageText
 {
