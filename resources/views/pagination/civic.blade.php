@@ -1,6 +1,6 @@
 @if($paginator->hasPages())
-<nav aria-label="Pagination">
-    @if($showSummary ?? false)<p class="app-note mb-2">Showing {{ $paginator->firstItem() }}&ndash;{{ $paginator->lastItem() }} of {{ $paginator->total() }} results</p>@endif
+<nav aria-label="Pagination" class="civic-pages">
+    @if($showSummary ?? false)<p class="app-note mb-0">Showing {{ $paginator->firstItem() }}&ndash;{{ $paginator->lastItem() }} of {{ $paginator->total() }} results</p>@endif
     <ul class="pagination mb-0">
         <li @class(['page-item', 'disabled' => $paginator->onFirstPage()])>
             @if($paginator->onFirstPage())<span class="page-link" aria-disabled="true" aria-label="Previous page">&lsaquo;</span>@else<a class="page-link" href="{{ $paginator->previousPageUrl() }}" rel="prev" aria-label="Previous page">&lsaquo;</a>@endif

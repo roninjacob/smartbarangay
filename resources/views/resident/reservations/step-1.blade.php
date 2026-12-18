@@ -12,6 +12,7 @@
                 <p id="service-filter-status" class="visually-hidden" aria-live="polite" data-service-filter-status></p>
             </div>
         @endif
+        <p class="rr-pick-error" id="pick-error" role="alert" hidden><x-app-icon name="info"/><span>Choose a service to continue.</span></p>
         <fieldset class="rr-services" id="services-list"><legend class="visually-hidden">Choose service</legend>
             @foreach($services as $option)
                 @php($card = $wizard->service($option, ($activeRequests ?? [])[$option->id] ?? null))

@@ -34,4 +34,7 @@
 @import './document-builder.css';
 @import './setup.css';
 @import './surfaces.css';
+@import './portal.css';
+@import './records.css';
+@import './request-detail.css';
 @import './spotlight.css';

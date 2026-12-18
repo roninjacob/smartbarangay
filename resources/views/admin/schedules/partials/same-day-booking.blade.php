@@ -18,6 +18,7 @@
             <legend class="form-label">When should booking for today close?</legend>
             @foreach($sameDay->choices() as $choice)
                 <x-ui.option-card name="same_day_rule" :value="$choice['value']" :id="'same-day-'.$choice['value']" :checked="$choice['checked']" :required="true">
+                    <span class="cutoff-icon"><x-app-icon :name="match ($choice['value']) { 'session_start' => 'clock', 'before_end' => 'history', default => 'calendar' }"/></span>
                     <span class="rv-option-title">{{ $choice['label'] }}</span>
                     <span class="rv-option-text">{{ $choice['hint'] }}</span>
                 </x-ui.option-card>
@@ -38,7 +39,7 @@
             <div role="status"><p class="alert alert-warning same-day-warning" data-same-day-warning @if(! $sameDay->showsShortNotice()) hidden @endif>{{ \App\Support\SameDayBooking::SHORT_NOTICE_WARNING }}</p></div>
         </div>
         <div class="same-day-preview">
-            <h3 class="same-day-preview-title">Last time residents can book for today</h3>
+            <h3 class="same-day-preview-title"><x-app-icon name="clock"/>Last time residents can book for today</h3>
             <ul class="sched-sessions" aria-live="polite">
                 @forelse($sameDay->preview() as $session)
                     <li data-same-day-session data-start="{{ $session['start'] }}" data-end="{{ $session['end'] }}">

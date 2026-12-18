@@ -31,6 +31,15 @@
                 @error('fee_amount')<p id="service-fee-error" class="invalid-feedback d-block">{{ $message }}</p>@enderror
             </div>
         </div>
+        <div class="sv-live-card" data-service-preview hidden>
+            <x-certificate-art/>
+            <div class="min-w-0">
+                <small>Service preview</small>
+                <strong data-preview-name></strong>
+                <p data-preview-description></p>
+            </div>
+            <span data-preview-fee></span>
+        </div>
     </x-ui.card>
     <x-ui.action-bar class="sv-actions">
         <a class="btn btn-secondary" href="{{ route('admin.services.index') }}">Back to services</a>

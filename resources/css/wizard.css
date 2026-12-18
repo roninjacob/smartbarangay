@@ -33,6 +33,7 @@
 .rr-service-search > .app-icon { position: absolute; top: 50%; left: 16px; width: 20px; height: 20px; color: var(--ds-primary); transform: translateY(-50%); pointer-events: none; }
 .rr-service-search .form-control { min-height: 54px; padding-left: 48px; border-radius: var(--ds-radius-pill); font-size: 16px; }
 .rr-services { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; margin: 0; padding: 0; border: 0; }
+.rr-services > .rr-service:only-of-type { grid-column: 1 / -1; }
 .rr-service { --sv: var(--ds-primary); --sv-bg: var(--ds-tint); overflow: hidden; border-radius: var(--ds-radius); }
 .rr-service:nth-of-type(4n + 2) { --sv: var(--ds-accent-text); --sv-bg: var(--ds-accent-tint); }
 .rr-service:nth-of-type(4n + 3) { --sv: var(--ds-st-completed-fg); --sv-bg: var(--ds-st-completed-bg); }

@@ -14,7 +14,16 @@
             @foreach($reservations as $reservation)
                 <li>
                     <a class="rh-row" href="{{ route('resident.reservations.show', $reservation) }}" aria-label="View request #{{ $reservation->id }}: {{ $reservation->service->name }}, {{ $reservation->status->label() }}">
-                        <span class="min-w-0"><b>{{ $reservation->service->name }}</b><small>Request #{{ $reservation->id }} · <time datetime="{{ $reservation->appointment->date->toDateString() }}">{{ $reservation->appointment->date->format('M j, Y') }}</time> · {{ $reservation->appointment_time_range }}</small></span>
+                        <time class="rh-calendar" datetime="{{ $reservation->appointment->date->toDateString() }}">
+                            <span>{{ $reservation->appointment->date->format('M') }}</span>
+                            {{ $reservation->appointment->date->format('j') }}
+                            <small>{{ $reservation->appointment->date->format('Y') }}</small>
+                        </time>
+                        <span class="rh-summary">
+                            <small>Request #{{ $reservation->id }}</small>
+                            <b>{{ $reservation->service->name }}</b>
+                            <small><x-app-icon name="clock"/>{{ $reservation->appointment_time_range }}</small>
+                        </span>
                         <x-ui.status-badge :status="$reservation->status"/>
                     </a>
                 </li>

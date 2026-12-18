@@ -45,6 +45,17 @@
     <div class="rv-callout tone-approved mb-4"><span class="rv-callout-icon" aria-hidden="true"><x-app-icon name="arrow"/></span><div><strong>Continue your document request</strong><p>Save your profile changes, then return to review the information for your selected service.</p><a class="btn btn-primary btn-sm" href="{{ route('resident.reservations.requirements') }}">Return to your request</a></div></div>
 @endif
 
+<nav class="pf-jump" aria-label="Profile sections">
+    <a href="#profile-photo"><x-app-icon name="account"/>Photo</a>
+    <a href="#profile-details"><x-app-icon name="edit"/>Details</a>
+    <a href="#email-heading"><x-app-icon name="mail"/>Email</a>
+    <a href="#password-heading"><x-app-icon name="lock"/>Password</a>
+    @if($profile->isResident())
+        <a href="#email-preferences-heading"><x-app-icon name="bell"/>Preferences</a>
+        <a href="#demographic-heading"><x-app-icon name="users"/>Demographics</a>
+        <a href="#messages-heading"><x-app-icon name="chat"/>Messages</a>
+    @endif
+</nav>
 <div class="pf-layout">
     <x-ui.card class="pf-photo" id="profile-photo" icon="account" title="Profile photo" heading-id="picture-heading" subtitle="Optional. You can use your account without one." data-reveal>
         <form method="POST" action="{{ route($profileRoutePrefix.'.picture.update') }}" enctype="multipart/form-data" data-profile-picture-form>
@@ -74,7 +85,7 @@
         @endif
     </x-ui.card>
 
-    <div class="pf-stack">
+    <div class="pf-stack" id="profile-details">
         @if($profile->isResident())
             <div class="pf-note" role="note">
                 <span class="pf-note-icon" aria-hidden="true"><x-app-icon name="account"/></span>

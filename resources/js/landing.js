@@ -131,33 +131,55 @@ function startTopics(topics, items) {
     });
 }
 
+function startHeader() {
+    const header = root.querySelector('[data-lp-header]');
+    const toggle = header.querySelector('[aria-controls="public-nav"]');
+    const menu = root.querySelector('#public-nav');
+    const items = [...menu.querySelectorAll('[data-lp-nav]')].map((link) => ({
+        link, section: document.getElementById(link.dataset.lpNav),
+    }));
+    let current;
+    let frame;
+    const update = () => {
+        frame = null;
+        const marker = Math.max(112, window.innerHeight * 0.32);
+        const active = items.find(({ section }) => {
+            const { top, bottom } = section.getBoundingClientRect();
+            return top <= marker && bottom > marker;
+        });
+        header.classList.toggle('is-condensed', headerIsCondensed(window.scrollY));
+        if (active === current) return;
+        current?.link.removeAttribute('aria-current');
+        current = active;
+        current?.link.setAttribute('aria-current', 'location');
+    };
+    const schedule = () => { frame ??= requestAnimationFrame(update); };
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    if ('ResizeObserver' in window) new ResizeObserver(schedule).observe(root);
+    update();
+
+    const closeMenu = () => {
+        if (menu.classList.contains('show')) toggle.click();
+    };
+    menu.addEventListener('click', (event) => {
+        if (event.target.closest('[data-lp-nav]')) closeMenu();
+    });
+    document.addEventListener('click', (event) => {
+        if (!header.contains(event.target)) closeMenu();
+    });
+    header.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !menu.classList.contains('show')) return;
+        closeMenu();
+        toggle.focus();
+    });
+}
+
 if (root) {
     const canObserve = 'IntersectionObserver' in window;
     const animate = canObserve && !prefersReducedMotion();
     if (animate) root.classList.add('lp-motion');
-
-    const header = root.querySelector('[data-lp-header]');
-    const condense = () => header.classList.toggle('is-condensed', headerIsCondensed(window.scrollY));
-    window.addEventListener('scroll', condense, { passive: true });
-    condense();
-
-    // Close the mobile menu after choosing an in-page link.
-    const menu = root.querySelector('#public-nav');
-    menu.querySelectorAll('a[href^="#"]').forEach((link) => link.addEventListener('click', () => {
-        if (menu.classList.contains('show')) root.querySelector('[data-bs-target="#public-nav"]')?.click();
-    }));
-
-    // Highlight the anchor link of the section currently in view.
-    const navLinks = [...root.querySelectorAll('[data-lp-nav]')];
-    if (canObserve) {
-        const visible = new Map();
-        const sectionObserver = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => visible.set(entry.target.id, entry.isIntersecting));
-            const current = navLinks.map((link) => link.dataset.lpNav).find((id) => visible.get(id));
-            navLinks.forEach((link) => link.classList.toggle('is-active', link.dataset.lpNav === current));
-        }, { rootMargin: '-45% 0px -50% 0px' });
-        navLinks.forEach((link) => sectionObserver.observe(document.getElementById(link.dataset.lpNav)));
-    }
+    startHeader();
 
     // Tapping the sun or the moon changes the sky of this page only.
     root.querySelector('[data-lp-sky]').addEventListener('click', () => {

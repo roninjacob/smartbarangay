@@ -38,12 +38,12 @@
                     <x-ui.empty-state title="No requests to break down by status."/>
                 @endif
             </x-ui.chart-card>
-            <a class="ui-card rp-crosslink u-lift" href="{{ route('admin.reports.collections', array_intersect_key($filters, array_flip(['period', 'date', 'start', 'end']))) }}" data-reveal>
+        </section>
+        <a class="ui-card rp-crosslink u-lift" href="{{ route('admin.reports.collections', array_intersect_key($filters, array_flip(['period', 'date', 'start', 'end']))) }}" data-reveal>
                 <span class="rp-crosslink-icon" aria-hidden="true"><x-app-icon name="cash"/></span>
                 <span><b>Fees collected in this period</b><small>Payments, totals and fees by service are in the Collections report.</small></span>
                 <span class="rp-crosslink-go">Open Collections<x-app-icon name="arrow"/></span>
-            </a>
-        </section>
+        </a>
 
         <x-ui.card icon="clock" title="What happened in this period" heading-id="report-events-title" subtitle="Counted on the day it happened, Philippine time, even when the request was submitted earlier." data-reveal>
             <ul class="rp-events" data-reveal-group>
