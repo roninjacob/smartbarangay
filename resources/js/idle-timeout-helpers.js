@@ -1,6 +1,8 @@
-// Pure helpers for the idle sign-out warning. No DOM or network access here, so they are unit-tested in tests/Js.
+// Pure helpers para sa idle sign-out warning. Walang DOM o network, kaya may unit tests sa tests/Js.
 
-/** What to show now and how long to wait before looking again, for a deadline in milliseconds. */
+/**
+ * Ano ang ipapakita ngayon at gaano katagal maghihintay bago tumingin ulit, para sa deadline sa milliseconds.
+ */
 export function idlePlan(now, deadline, warningMs) {
     const left = deadline - now;
     if (left <= 0) return { state: 'ended', wait: 0 };
@@ -9,7 +11,7 @@ export function idlePlan(now, deadline, warningMs) {
     return { state: 'active', wait: left - warningMs };
 }
 
-/** "2 minutes", "1 minute 5 seconds" or "40 seconds". */
+/** "2 minutes", "1 minute 5 seconds" o "40 seconds". */
 export function timeLeft(ms) {
     const total = Math.max(0, Math.ceil(ms / 1000));
     const minutes = Math.floor(total / 60);
@@ -20,7 +22,10 @@ export function timeLeft(ms) {
     return seconds === 0 ? part(minutes, 'minute') : `${part(minutes, 'minute')} ${part(seconds, 'second')}`;
 }
 
-/** The later deadline when another tab shared a usable one; a missing, invalid or far-future value is ignored. */
+/**
+ * Ang mas huling deadline kapag may ibang tab na nag-share ng valid; hindi pinapansin ang wala, invalid o
+ * sobrang layong value.
+ */
 export function sharedDeadline(current, value, now, timeoutMs) {
     const shared = Number(value);
     if (!value || !Number.isFinite(shared) || shared > now + timeoutMs + 5000) return current;
@@ -28,7 +33,10 @@ export function sharedDeadline(current, value, now, timeoutMs) {
     return Math.max(current, shared);
 }
 
-/** Sign-in address after a session ended: same-site only, with the reason when it was inactivity. */
+/**
+ * Sign-in address pagkatapos matapos ang session: same-site lang, kasama ang reason kapag dahil walang
+ * activity.
+ */
 export function signInUrl(login, origin, idle) {
     const url = new URL(login, origin);
     if (url.origin !== origin) return `${origin}/login`;

@@ -1,6 +1,6 @@
-// Document field form (Service setup, step 3): shows only the settings for the chosen kind of answer, fills the
-// short name and type when a detail from the resident's account is chosen, and keeps a live preview of the
-// input residents will see. Without JavaScript every setting stays visible and the server rules still apply.
+// Form ng document field (Service setup, step 3): ipinapakita lang ang settings ng napiling uri ng sagot,
+// pinupuno ang short name at type kapag galing sa account ng resident ang detail, at may live preview ng
+// input na makikita ng residents. Kapag walang JavaScript, kita lahat ng settings at server rules pa rin.
 const SAMPLES = { text: 'Employment', number: '5', date: '2026-11-12' };
 
 document.querySelectorAll('[data-builder-field]').forEach((form) => {

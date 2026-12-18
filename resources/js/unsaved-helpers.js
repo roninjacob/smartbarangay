@@ -1,8 +1,9 @@
-// Pure helpers for the unsaved-changes guard and the local drafts (unsaved-guard.js). DOM-free so node --test can check them.
+// Pure helpers para sa unsaved-changes guard at local drafts (unsaved-guard.js). Walang DOM para ma-test ng
+// node --test.
 
 export const DRAFT_PREFIX = 'sb-draft:';
 export const DRAFT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
-// Passwords and files are never read; hidden fields belong to the page, not to the person typing.
+// Hindi kailanman binabasa ang passwords at files; sa page ang hidden fields, hindi sa nagta-type.
 const SKIPPED_TYPES = new Set(['file', 'password', 'hidden', 'submit', 'button', 'reset', 'image']);
 
 export function isTrackedField({ name = '', type = '' } = {}) {
@@ -12,7 +13,7 @@ export function isTrackedField({ name = '', type = '' } = {}) {
 const isChoice = (control) => control.type === 'radio' || control.type === 'checkbox';
 const isOff = (control) => control.matches?.(':disabled') ?? Boolean(control.disabled);
 
-/** [key, control] pairs. Repeated names and each choice of a radio group get their own key. */
+/** [key, control] pairs. May sariling key ang paulit-ulit na names at bawat choice ng radio group. */
 export function trackedControls(controls) {
     const seen = new Map();
 
@@ -25,7 +26,10 @@ export function trackedControls(controls) {
     });
 }
 
-/** The answers of a form as { key: text or true/false }. A disabled field is not sent, so it counts as no answer. */
+/**
+ * Mga sagot ng form bilang { key: text o true/false }. Hindi sinesend ang disabled na field, kaya walang
+ * sagot ito.
+ */
 export function readFields(controls) {
     return Object.fromEntries(trackedControls(controls).map(([key, control]) => {
         if (isOff(control)) return [key, null];
@@ -34,7 +38,10 @@ export function readFields(controls) {
     }));
 }
 
-/** Puts saved answers back. Choices go first because scripts may enable or fill other fields when a choice changes. */
+/**
+ * Ibinabalik ang naka-save na sagot. Nauuna ang choices dahil puwedeng mag-enable o magpuno ng ibang fields
+ * ang scripts kapag nagbago ang choice.
+ */
 export function writeFields(controls, saved, changed = () => {}) {
     const known = trackedControls(controls).filter(([key]) => saved[key] !== null && saved[key] !== undefined);
     known.filter(([, control]) => isChoice(control)).forEach(([key, control]) => {
@@ -50,8 +57,9 @@ export function writeFields(controls, saved, changed = () => {}) {
 }
 
 /**
- * Whether one form (or page part) really changed. Until the person first uses it, every change comes from a script,
- * so the starting point keeps moving; after that it is compared with the starting point, and changing a value back is clean again.
+ * Kung talagang nagbago ang isang form (o bahagi ng page). Hangga't hindi pa ginagamit ng tao, galing sa
+ * script ang bawat palit kaya gumagalaw ang simula; pagkatapos noon, kinukumpara sa simula, at malinis ulit
+ * kapag ibinalik ang value.
  */
 export function trackChanges(read, { unsaved = false } = {}) {
     const snapshot = () => JSON.stringify(read());
@@ -68,7 +76,7 @@ export function trackChanges(read, { unsaved = false } = {}) {
     };
 }
 
-/** The other parts of the page with unsaved changes. The form being sent never counts against itself. */
+/** Ibang bahagi ng page na may unsaved changes. Hindi kasama ang form na sinesend. */
 export function otherUnsaved(sources, form = null) {
     return [...sources].filter((source) => (form === null || source.form !== form) && source.dirty());
 }
@@ -83,7 +91,7 @@ const copyNote = (sources) => (sources.every((source) => source.keepsDraft)
     ? 'A copy stays in this browser for 24 hours, so you can restore it later.'
     : 'Those changes will be lost.');
 
-/** The question before another form is saved, or null when nothing else is unsaved. */
+/** Tanong bago i-save ang ibang form, o null kapag walang ibang unsaved. */
 export function saveQuestion(others) {
     if (!others.length) return null;
 
@@ -91,7 +99,7 @@ export function saveQuestion(others) {
         detail: `Only this part will be saved. ${copyNote(others)}`, action: 'Save this', cancel: 'Go back', tone: 'primary' };
 }
 
-/** The question before leaving the page, or null when nothing is unsaved. */
+/** Tanong bago umalis sa page, o null kapag walang unsaved. */
 export function leaveQuestion(sources) {
     if (!sources.length) return null;
 
@@ -100,8 +108,9 @@ export function leaveQuestion(sources) {
 }
 
 /**
- * Drafts of one person in this browser: { at, data, sent }. Storage may be full, blocked or broken, so every call is guarded
- * and the page works the same without it. "sent" marks a draft whose form was submitted; the next page tells whether it was saved.
+ * Drafts ng isang tao sa browser na ito: { at, data, sent }. Puwedeng puno, blocked o sira ang storage, kaya
+ * naka-guard ang bawat tawag at gumagana pa rin ang page kahit wala. Ang "sent" ay draft na na-submit na ang
+ * form; sasabihin ng susunod na page kung na-save.
  */
 export function draftStore(getStorage, user, now = Date.now) {
     const guarded = (action, fallback = null) => { try { return action(getStorage()) ?? fallback; } catch { return fallback; } };
@@ -117,9 +126,12 @@ export function draftStore(getStorage, user, now = Date.now) {
         save: (path, name, data, sent = false) => guarded((storage) => { storage.setItem(key(path, name), JSON.stringify({ at: now(), data, sent })); return true; }, false),
         load: (path, name) => guarded((storage) => { const draft = parse(storage.getItem(key(path, name))); return usable(draft) ? draft : null; }),
         remove: (path, name) => guarded((storage) => storage.removeItem(key(path, name))),
-        /** Old drafts of anyone on this browser go away. */
+        /** Nawawala ang lumang drafts ng kahit sino sa browser na ito. */
         purge: () => keys(DRAFT_PREFIX).forEach((name) => guarded((storage) => { if (!usable(parse(storage.getItem(name)))) storage.removeItem(name); })),
-        /** Run once per page: submitted drafts are finished when the server said so, otherwise they are offered again. */
+        /**
+         * Isang beses bawat page: tapos na ang submitted drafts kapag sinabi ng server, kung hindi ay iaalok
+         * ulit.
+         */
         settle: (saved) => keys(mine).forEach((name) => guarded((storage) => {
             const draft = parse(storage.getItem(name));
             if (!draft?.sent) return;

@@ -1,10 +1,10 @@
 import { countUpTo, prefersReducedMotion } from './motion';
 import { nextSidebarPreference, revealIndex, sidebarIsRail } from './shell-helpers';
 
-// Presentation-only behaviour for the authenticated shell. The server renders the final layout; the only
-// size change made here is the sidebar rail, which the user switches explicitly.
+// Display lang ito para sa shell ng naka-sign in. Server ang gumagawa ng layout; ang tanging palit ng laki
+// dito ay ang sidebar rail, na pinipili ng user.
 
-// Sidebar width: icon rail or full (from 992px). The toggle stores the choice in this browser only.
+// Lapad ng sidebar: icon rail o full (mula 992px). Sa browser na ito lang sine-save ang pinili.
 const root = document.documentElement;
 const railToggle = document.querySelector('[data-app-rail-toggle]');
 const sidebar = document.getElementById('app-sidebar');
@@ -15,20 +15,20 @@ if (railToggle && sidebar) {
         root.toggleAttribute('data-sidebar-rail', rail);
         railToggle.setAttribute('aria-expanded', String(!rail));
         railToggle.setAttribute('aria-label', rail ? 'Expand navigation' : 'Collapse navigation');
-        // Icon-only links keep their accessible name; a tooltip shows it to pointer users.
+        // May accessible name pa rin ang icon-only links; may tooltip para sa mouse users.
         sidebar.querySelectorAll('.app-nav-link').forEach((link) => {
             const label = link.querySelector('.app-nav-label')?.textContent.trim();
             if (rail && label) link.title = label; else link.removeAttribute('title');
         });
     };
     const setPreference = (preference) => {
-        try { localStorage.setItem('sb-sidebar', preference); } catch { /* storage unavailable: this page only */ }
+        try { localStorage.setItem('sb-sidebar', preference); } catch { /* walang storage: sa page na ito lang */ }
     };
     railToggle.addEventListener('click', () => {
         setPreference(nextSidebarPreference(root.hasAttribute('data-sidebar-rail')));
         applyRail();
     });
-    // A submenu cannot open inside the rail: expand the sidebar first, then open it.
+    // Hindi mabubuksan ang submenu sa loob ng rail: palakihin muna ang sidebar, tapos buksan.
     sidebar.querySelectorAll('.app-nav-submenu > summary').forEach((summary) => {
         summary.addEventListener('click', (event) => {
             if (!root.hasAttribute('data-sidebar-rail')) return;
@@ -42,8 +42,9 @@ if (railToggle && sidebar) {
     applyRail();
 }
 
-// Reveal (.rv of the mockup): [data-reveal] items rise in once when they enter the viewport; siblings inside a
-// [data-reveal-group] are staggered. They are hidden by motion.css only while this runs (html.js).
+// Reveal: ang [data-reveal] items ay umaangat nang isang beses kapag nakita sa screen; may pagitan ang
+// magkakatabi sa loob ng [data-reveal-group]. Nakatago lang sila sa motion.css habang tumatakbo ito
+// (html.js).
 const revealTargets = document.querySelectorAll('[data-reveal]');
 if (revealTargets.length && !prefersReducedMotion() && 'IntersectionObserver' in window) {
     document.querySelectorAll('[data-reveal-group]').forEach((group) => {
@@ -61,8 +62,8 @@ if (revealTargets.length && !prefersReducedMotion() && 'IntersectionObserver' in
     revealTargets.forEach((target) => target.classList.add('is-revealed'));
 }
 
-// Count-up numbers ([data-count]) and charts (.chart: bars grow, lines draw, donut segments sweep) start when a
-// quarter of them is visible, once. Reduced motion draws them at once.
+// Count-up numbers ([data-count]) at charts (.chart: lumalaki ang bars, gumuguhit ang lines, umiikot ang
+// donut) ay nagsisimula kapag kita na ang isang-kapat, isang beses lang. Kapag reduced motion, agad ang buo.
 const drawChart = (chart) => {
     chart.classList.add('drawn');
     chart.querySelectorAll('.seg[data-dash]').forEach((segment) => { segment.style.strokeDasharray = segment.dataset.dash; });
@@ -83,14 +84,14 @@ if ('IntersectionObserver' in window && !prefersReducedMotion()) {
 }
 root.classList.add('motion-ready');
 
-// Sidebar: remember the scroll position across pages (restored inline before paint) and fade the bottom
-// edge only while more items are below.
+// Sidebar: tinatandaan ang scroll position sa bawat page (ibinabalik bago mag-paint) at may fade sa baba
+// habang may items pa sa ilalim.
 const navScroll = document.querySelector('[data-app-sidebar-scroll]');
 if (navScroll) {
     const updateFade = () => navScroll.classList.toggle('has-more', navScroll.scrollTop + navScroll.clientHeight < navScroll.scrollHeight - 2);
     navScroll.addEventListener('scroll', () => {
         updateFade();
-        try { sessionStorage.setItem('sb-nav-scroll', String(Math.round(navScroll.scrollTop))); } catch { /* storage unavailable */ }
+        try { sessionStorage.setItem('sb-nav-scroll', String(Math.round(navScroll.scrollTop))); } catch { /* walang storage */ }
     }, { passive: true });
     window.addEventListener('resize', updateFade, { passive: true });
     updateFade();

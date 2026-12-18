@@ -1,9 +1,10 @@
-// How one certificate field's text fits its box. This mirrors App\Support\CertificateTextLayout (the PDF side)
-// step for step; tests/Fixtures/certificate-text-layout.json is checked against both, so they cannot drift.
-// measure(text, size) returns the width in PDF points; typography comes from CertificateTypography::forBrowser().
+// Paano kumakasya ang text ng isang field sa box nito. Kapareho ito step by step ng
+// App\Support\CertificateTextLayout (sa PDF); chine-check ang tests/Fixtures/certificate-text-layout.json sa
+// dalawa kaya hindi sila magkakaiba. Ang measure(text, size) ay nagbibigay ng width sa PDF points; galing sa
+// CertificateTypography::forBrowser() ang typography.
 
 const SPACE = /[\t\n\v\f\r ]+/gu;
-// PHP trim(): space, tab, newline, carriage return, NUL and vertical tab (not form feed).
+// Gaya ng PHP trim(): space, tab, newline, carriage return, NUL at vertical tab (hindi form feed).
 const phpTrim = (text) => text.replace(/^[ \t\n\r\0\v]+|[ \t\n\r\0\v]+$/gu, '');
 
 export function clean(text) {

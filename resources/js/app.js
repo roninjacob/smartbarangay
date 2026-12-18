@@ -1,3 +1,4 @@
+// Main JS entry: dito ini-import lahat ng scripts ng app (Vite).
 import './bootstrap';
 import 'bootstrap';
 import './auth';

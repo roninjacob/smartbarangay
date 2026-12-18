@@ -2,8 +2,8 @@ import { leaveIfSignedOut } from './idle-timeout';
 import { bodyState, dayLabel, isNearBottom, isSendShortcut, manilaDay, messagesToAdd, ownSiteLink, startsGroup } from './message-thread-helpers';
 import { createPoller } from './notification-live-helpers';
 
-// An open conversation: asks for newer messages every 30 seconds while the page is visible, keeps the newest message in
-// view, and helps with the text box. Message text is only ever written as text nodes.
+// Bukas na conversation: nagtatanong ng bagong messages bawat 30 segundo habang kita ang page, laging kita
+// ang pinakabagong message, at tumutulong sa text box. Text nodes lang ang gamit sa pagsulat ng message.
 const card = document.querySelector('[data-message-thread]');
 
 if (card) {
@@ -73,7 +73,7 @@ if (card) {
             const state = bodyState(body.value, body.maxLength);
             count.textContent = state.label;
             count.classList.toggle('is-near', state.near);
-            // forms.js keeps the button disabled while the message is being sent.
+            // Pinapanatiling disabled ng forms.js ang button habang sinesend ang message.
             if (form.dataset.busy !== '1') send.disabled = state.empty;
         };
         count.hidden = false;
@@ -101,7 +101,7 @@ if (card) {
             return response.json();
         },
         onSummary(update) {
-            // A page left open past midnight: "Today" becomes "Yesterday".
+            // Page na bukas lampas hatinggabi: nagiging "Yesterday" ang "Today".
             const today = manilaDay(new Date());
             list.querySelectorAll('[data-message-day]').forEach((day) => { day.firstElementChild.textContent = dayLabel(day.dataset.messageDay, today); });
             const fresh = messagesToAdd(update?.messages, lastId);
@@ -111,7 +111,7 @@ if (card) {
                 card.querySelector('[data-message-empty]').hidden = true;
                 fresh.forEach(add);
                 lastId = fresh[fresh.length - 1].id;
-                // Someone reading older messages is not pulled away from them.
+                // Hindi hinihila palayo ang nagbabasa ng lumang messages.
                 if (follow) toNewest(true);
                 else jump.hidden = false;
             }

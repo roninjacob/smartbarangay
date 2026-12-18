@@ -1,3 +1,4 @@
+// Helpers para sa file upload preview (pangalan, laki, uri ng file).
 export function filePresentation(file) {
     const extension = file.name.split('.').pop().toLowerCase();
     const previewTypes = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };

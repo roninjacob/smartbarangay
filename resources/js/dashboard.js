@@ -1,9 +1,10 @@
+// Sidebar ng dashboard sa desktop at mobile.
 import { Offcanvas } from 'bootstrap';
 
 const sidebar = document.getElementById('app-sidebar');
 
 if (sidebar) {
-    // A desktop sidebar stays fixed; explicitly clear mobile backdrops and scroll locks on resize.
+    // Nakapirmi ang sidebar sa desktop; nililinis ang mobile backdrop at scroll lock kapag nag-resize.
     window.matchMedia('(min-width: 992px)').addEventListener('change', (event) => {
         if (event.matches) Offcanvas.getInstance(sidebar)?.hide();
     });

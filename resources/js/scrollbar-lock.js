@@ -1,5 +1,5 @@
-// The root always shows its scrollbar track (tokens.css), so Bootstrap's modal/offcanvas scrollbar
-// compensation would only add padding and shift the page. Remove it before the next paint.
+// Laging may scrollbar track ang root (tokens.css), kaya padding lang ang idadagdag ng scrollbar compensation
+// ng Bootstrap modal/offcanvas at gagalaw ang page. Tinatanggal ito bago ang susunod na paint.
 const body = document.body;
 if (body) {
     new MutationObserver(() => {

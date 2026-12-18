@@ -1,13 +1,13 @@
 import { baseline, clean, fitText, lineOffset } from './certificate-text-layout';
 
-// Draws certificate text on a canvas the way FinalCertificatePdf writes it into the PDF: the same bundled
-// typeface file, the same fit/shrink/wrap rule, the same alignment offsets and baselines, no kerning (tFPDF
-// uses plain advance widths). The canvas is scaled so one unit is one PDF point. Used by the layout designer
-// and the step 4 sample preview, so both show what the generated PDF will print.
+// Gumuguhit ng text ng certificate sa canvas gaya ng pagsulat ng FinalCertificatePdf sa PDF: parehong font
+// file, parehong fit/shrink/wrap rule, parehong alignment at baseline, walang kerning (plain advance widths
+// ang tFPDF). Naka-scale ang canvas na isang unit ay isang PDF point. Gamit ng layout designer at step 4
+// sample preview, kaya pareho sila ng lalabas sa PDF.
 
 export async function loadCertificateFont(typography) {
     if (!document.fonts?.load) return;
-    try { await document.fonts.load(`16px "${typography.family}"`, 'Ññ'); } catch { /* the fallback font is still drawn */ }
+    try { await document.fonts.load(`16px "${typography.family}"`, 'Ññ'); } catch { /* iguguhit pa rin gamit ang fallback font */ }
 }
 
 export function textMeasurer(context, typography) {
@@ -19,9 +19,9 @@ export function textMeasurer(context, typography) {
 }
 
 /**
- * Draws one page's placements. pointScale is CSS pixels per PDF point, ratio the device pixel ratio.
- * textFor(placement) returns the text to draw (sample value or field label), or '' to skip.
- * Returns the uids of placements whose text does not fit (the PDF would refuse them).
+ * Gumuguhit ng placements ng isang page. Ang pointScale ay CSS pixels bawat PDF point, ang ratio ay device
+ * pixel ratio. Ibinabalik ng textFor(placement) ang text (sample o label ng field), o '' para laktawan.
+ * Ibinabalik ang uids ng placements na hindi kasya ang text (tatanggihan din ng PDF).
  */
 export function drawCertificateText(canvas, placements, { pointScale, ratio, typography, textFor, color = '#111111' }) {
     const context = canvas.getContext('2d');

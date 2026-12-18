@@ -1,8 +1,8 @@
 import { cycleStatusChip, prefersReducedMotion, readStatuses } from './motion';
 
-// Progressive enhancements; Laravel remains responsible for validation and authentication.
+// Dagdag lang sa UI; Laravel pa rin ang bahala sa validation at authentication.
 
-// Decorative status chip on the account pages' brand panel. Static under reduced motion.
+// Pang-design na status chip sa brand panel ng account pages. Hindi gumagalaw kapag reduced motion.
 const statusChip = document.querySelector('[data-auth-page] [data-au-status-cycle]');
 if (statusChip && !prefersReducedMotion()) cycleStatusChip(statusChip, readStatuses(statusChip, 'auStatusCycle'));
 
@@ -47,7 +47,7 @@ document.querySelectorAll('[data-auth-form]').forEach((form) => {
         form.setAttribute('aria-busy', 'true');
     });
 
-    // Restore the form when returning with the browser's Back button.
+    // Ibinabalik ang form kapag bumalik gamit ang Back button.
     window.addEventListener('pageshow', () => {
         if (!submit) return;
         submit.disabled = false;

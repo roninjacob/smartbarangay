@@ -1,3 +1,4 @@
+// Preferences page: preview at pag-save ng light/dark theme.
 const form = document.querySelector('[data-preferences-form]');
 
 if (form) {
@@ -14,7 +15,8 @@ if (form) {
             : 'Preview only. Save appearance to keep this change.';
     }));
 
-    // Returning through the back/forward cache restores the saved theme, not an unsaved preview.
+    // Kapag bumalik galing sa back/forward cache, ang naka-save na theme ang ibinabalik, hindi ang preview na
+    // hindi na-save.
     window.addEventListener('pageshow', () => {
         options.forEach((option) => { option.checked = option.value === savedTheme; });
         document.documentElement.setAttribute('data-bs-theme', savedTheme);

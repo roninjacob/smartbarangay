@@ -1,6 +1,7 @@
 import { stepValue } from './stepper-helpers';
 
-// − / + buttons beside a number input ([data-stepper]). The input stays a normal, typeable number field.
+// − / + buttons sa tabi ng number input ([data-stepper]). Normal na number field pa rin ang input na puwedeng
+// i-type.
 document.addEventListener('click', (event) => {
     const button = event.target.closest?.('[data-stepper-step]');
     if (!button) return;

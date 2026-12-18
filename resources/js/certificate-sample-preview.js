@@ -1,8 +1,8 @@
 import { drawCertificateText, loadCertificateFont } from './certificate-canvas';
 import { officialPdfBytes } from './document-builder-requests';
 
-// Service setup, step 4: the official PDF with the saved layout filled in with made-up sample data, drawn the
-// same way as the designer and the generated PDF (certificate-canvas.js). Read only; nothing is saved.
+// Service setup, step 4: ang official PDF na may naka-save na layout at gawa-gawang sample data, iginuhit
+// gaya ng designer at ng PDF (certificate-canvas.js). Read only; walang sine-save.
 const root = document.querySelector('[data-certificate-sample]');
 if (root) initialize(root);
 

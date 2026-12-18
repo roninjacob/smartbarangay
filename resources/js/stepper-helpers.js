@@ -1,5 +1,5 @@
-// Pure rule for the − / + number steppers (x-ui stepper markup in the schedules day panel): move by one step and
-// stay inside the input's own min and max. The server still validates the submitted number.
+// Pure rule para sa − / + number steppers (x-ui stepper sa schedules day panel): isang step ang galaw at nasa
+// loob ng min at max ng input. Server pa rin ang nagva-validate ng number.
 export function stepValue(value, step, min, max) {
     const current = Number.parseInt(value, 10);
     const low = Number.isFinite(min) ? min : 0;

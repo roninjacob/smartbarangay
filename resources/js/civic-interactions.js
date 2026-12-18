@@ -1,14 +1,15 @@
 import { filePresentation } from './civic-interaction-helpers';
 
-// Presentation enhancements never run inside the dedicated official print view.
+// Hindi tumatakbo ang mga dagdag na UI na ito sa official print view.
 if (!document.querySelector('[data-print-document]')) {
 
-    // Report detail rows become labelled records on phones; headers and values stay authoritative.
+    // Sa phone, nagiging naka-label na records ang rows ng report; ang headers at values pa rin ang
+    // masusunod.
     document.querySelectorAll('.report-table table,.collection-table table').forEach((table) => {
         const headers = [...table.querySelectorAll('thead th')].map((cell) => cell.textContent.trim());
         const rows = [...table.querySelectorAll('tbody tr')];
         if (!headers.length || rows.some((row) => row.children.length !== headers.length)) return;
-        // Explicit roles preserve table semantics when CSS lays out records as a grid.
+        // Explicit na roles para manatiling table ang semantics kapag grid ang layout ng CSS.
         table.setAttribute('role', 'table');
         table.querySelectorAll('thead,tbody').forEach((group) => group.setAttribute('role', 'rowgroup'));
         table.querySelectorAll('thead tr').forEach((row) => row.setAttribute('role', 'row'));
@@ -24,7 +25,7 @@ if (!document.querySelector('[data-print-document]')) {
     });
 
 
-    // Progressive disclosure on phones; the same GET forms and validation remain authoritative.
+    // Sa phone, nakatago muna ang filters; pareho pa rin ang GET forms at validation.
     const mobile = window.matchMedia('(max-width: 767px)');
     document.querySelectorAll('form.request-filters,form.schedule-filters,form[data-worklist-filters]').forEach((form, index) => {
         form.dataset.civicFilter = '';

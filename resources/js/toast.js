@@ -1,8 +1,8 @@
 import { prefersReducedMotion } from './motion';
 
-// Toasts (mockup #toast): server-rendered flash toasts and live notification toasts share one look and one
-// behaviour. A toast slides in, a success toast hides after 4.2s (6s with reduced motion), an error toast stays
-// until it is closed. Hovering or focusing a toast keeps it open.
+// Toasts: iisang itsura at behaviour ang flash toasts galing sa server at live notification toasts. Pumapasok
+// ang toast, nawawala ang success pagkatapos ng 4.2s (6s kapag reduced motion), nananatili ang error hanggang
+// isara. Hindi nawawala habang naka-hover o naka-focus.
 const HIDE_MS = 4200;
 const HIDE_REDUCED_MS = 6000;
 const LEAVE_MS = 450;
@@ -55,7 +55,7 @@ function icon(name) {
     return svg;
 }
 
-// Builds a toast with text nodes only (never HTML from the server) and shows it.
+// Gumagawa ng toast gamit lang ang text nodes (hindi HTML galing sa server) at ipinapakita ito.
 export function showToast({ title, message, icon: iconName = 'check' }) {
     const toast = document.createElement('div');
     toast.className = 'ui-toast is-success';

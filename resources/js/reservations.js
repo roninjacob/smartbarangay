@@ -1,6 +1,6 @@
 import { Modal } from 'bootstrap';
 
-// Mirror the conditional server rule for clear browser feedback.
+// Kapareho ng conditional rule sa server para malinaw ang feedback sa browser.
 document.querySelectorAll('[data-reservation-status]').forEach((select) => {
     const notes = select.form.querySelector('[data-reservation-notes]');
     if (!notes) return;

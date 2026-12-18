@@ -1,7 +1,7 @@
 import { countUpValue, nextCycleIndex } from './landing-helpers';
 
-// Shared motion helpers: every animated effect in the app has exactly one implementation here.
-// All of them leave the server-rendered value in place when motion is reduced.
+// Shared na motion helpers: iisang implementation lang ng bawat animation sa app. Iniiwan nila ang value
+// galing sa server kapag reduced motion.
 
 export const COUNT_DURATION = 600;
 
@@ -9,7 +9,7 @@ export function prefersReducedMotion() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-// Counts a whole number up from zero, then restores the exact server-rendered text.
+// Binibilang pataas ang whole number mula zero, tapos ibinabalik ang eksaktong text galing sa server.
 export function countUp(element, target, duration = COUNT_DURATION) {
     if (!Number.isInteger(target) || target <= 0) return;
     const finalText = element.textContent;
@@ -23,13 +23,13 @@ export function countUp(element, target, duration = COUNT_DURATION) {
     requestAnimationFrame(tick);
 }
 
-// Number text as the server prints it: optional prefix, thousands separators, fixed decimals.
+// Number text gaya ng sa server: optional na prefix, thousands separators at fixed decimals.
 export function formatCount(value, decimals = 0, prefix = '') {
     return prefix + value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
-// Mockup count-up: 900ms with a cubic ease-out from zero to data-count (data-pre, data-dec), then the exact
-// server-rendered text. Reduced motion shows the final text at once.
+// Count-up: 900ms na cubic ease-out mula zero hanggang data-count (data-pre, data-dec), tapos ang eksaktong
+// text galing sa server. Agad ang final text kapag reduced motion.
 export function countUpTo(element, duration = 900) {
     const end = Number.parseFloat(element.dataset.count);
     if (!Number.isFinite(end) || end <= 0 || prefersReducedMotion()) return;
@@ -48,7 +48,7 @@ export function countUpTo(element, duration = 900) {
     requestAnimationFrame(step);
 }
 
-// Decorative status chip that cycles through real status labels (landing and account pages only).
+// Pang-design na status chip na umiikot sa totoong status labels (landing at account pages lang).
 export function cycleStatusChip(chip, statuses, onStep = () => {}, interval = 2600) {
     if (!chip || statuses.length < 2) return;
     let index = 0;

@@ -1,13 +1,13 @@
-import './unsaved-guard'; // first: its question comes before a form is locked for sending
+import './unsaved-guard'; // una: nauuna ang tanong nito bago ma-lock ang form
 import { busyLabel, errorSummaryTitle, isLockableForm, needsErrorSummary } from './form-helpers';
 
-// Shared form behaviour for the signed-in pages. The server still validates everything; this only
-// prevents double submits and points people at validation errors.
+// Shared na form behaviour para sa naka-sign in na pages. Server pa rin ang nagva-validate; iniiwasan lang
+// dito ang double submit at itinuturo ang validation errors.
 
 const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-// 1. No double submit -------------------------------------------------------------------------------------
-// A POST form that returns a download never leaves the page, so its buttons come back after a while.
+// 1. Iwas double submit. Hindi umaalis sa page ang POST form na nagda-download, kaya bumabalik ang buttons
+// pagkalipas ng ilang segundo.
 const DOWNLOAD_SAFETY_MS = 20000;
 const locked = new Map();
 
@@ -18,7 +18,8 @@ function submitButtons(form) {
 function lock(form, submitter) {
     const buttons = submitButtons(form);
     const clicked = submitter && buttons.includes(submitter) ? submitter : buttons[0];
-    // A disabled button is not sent with the form, so a named button ("Save and continue") keeps its value here.
+    // Hindi sinesend ang disabled na button, kaya dito pinapanatili ang value ng named button ("Save and
+    // continue").
     form.querySelector('[data-submitter-copy]')?.remove();
     if (clicked?.name) {
         const copy = Object.assign(document.createElement('input'), { type: 'hidden', name: clicked.name, value: clicked.value });
@@ -56,21 +57,22 @@ document.addEventListener('submit', (event) => {
     const lockable = isLockableForm({
         method: form.getAttribute('method') ?? 'get', target: form.getAttribute('target') ?? '',
         optOut: form.hasAttribute('data-no-submit-lock'),
-        // The sign-in pages keep their own wording (auth.js); the ready-for-pickup modal manages itself.
+        // May sariling wording ang sign-in pages (auth.js); ang ready-for-pickup modal ay may sariling
+        // handling.
         handledElsewhere: form.hasAttribute('data-auth-form') || form.hasAttribute('data-ready-modal'),
     });
     if (!lockable) return;
     if (form.dataset.busy === '1') {
-        event.preventDefault(); // a second Enter or click while the first one is on its way
+        event.preventDefault(); // pangalawang Enter o click habang papunta pa ang una
         return;
     }
     lock(form, event.submitter);
 });
 
-// Back/forward cache and validation errors that return to this page: every button works again.
+// Back/forward cache at validation errors na bumabalik sa page: gumagana ulit lahat ng buttons.
 window.addEventListener('pageshow', () => [...locked.keys()].forEach(unlock));
 
-// 2. Clear validation ---------------------------------------------------------------------------------------
+// 2. Pag-clear ng validation errors.
 function labelFor(field) {
     const label = field.id ? document.querySelector(`label[for="${CSS.escape(field.id)}"]`) : null;
     return (label?.textContent ?? field.getAttribute('aria-label') ?? field.name ?? 'This field').replace(/\s*\*\s*$/, '').trim();

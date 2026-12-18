@@ -1,6 +1,7 @@
-// Unsaved changes: each long form is watched on its own (data-unsaved="Section name"). Saving a form never asks about that form;
-// leaving the page, or saving while another form has changes, asks in the app's own dialog. The browser's own "Leave site?" box is
-// never used: closing, refreshing or going back keeps a draft in this browser instead (data-draft="name"), offered on return.
+// Unsaved changes: binabantayan nang hiwalay ang bawat mahabang form (data-unsaved="Section name"). Hindi
+// nagtatanong kapag sine-save ang form mismo; kapag aalis sa page, o magse-save habang may palit ang ibang
+// form, nagtatanong sa sariling dialog ng app. Hindi ginagamit ang "Leave site?" ng browser: kapag isinara,
+// ni-refresh o bumalik, may draft na naiiwan sa browser (data-draft="name") na iaalok pagbalik.
 import { askConfirm } from './confirm-dialog';
 import { leavesPage } from './form-helpers';
 import { prefersReducedMotion } from './motion';
@@ -19,14 +20,13 @@ if (drafts) {
 }
 
 /**
- * A page part that can have unsaved changes.
- * source: { section, dirty(), form?, keepsDraft? }
+ * Bahagi ng page na puwedeng may unsaved changes. source: { section, dirty(), form?, keepsDraft? }
  */
 export function watchUnsaved(source) {
     sources.add(source);
 }
 
-/** For scripts that open a page themselves: asks first when something is unsaved. */
+/** Para sa scripts na nagbubukas ng page: nagtatanong muna kapag may hindi pa naka-save. */
 export async function openPage(url) {
     const question = leaveQuestion(otherUnsaved(sources));
     if (question && !(await askConfirm(question))) return false;
@@ -36,8 +36,8 @@ export async function openPage(url) {
 }
 
 /**
- * Keeps a draft of one page part and offers an earlier one.
- * part: { name, section, dirty(), read(), restore(data), same?(data), element }
+ * Nagtatago ng draft ng isang bahagi ng page at nag-aalok ng nauna. part: { name, section, dirty(), read(),
+ * restore(data), same?(data), element }
  */
 export function keepDraft(part) {
     if (!drafts) return { changed() {}, sent() {}, clear() {} };
@@ -54,7 +54,7 @@ export function keepDraft(part) {
     const closeBanner = () => { banner?.remove(); banner = null; };
 
     const earlier = drafts.load(path, part.name);
-    if (part.dirty()) write(); // shown again after a validation error: the form already holds the newest answers
+    if (part.dirty()) write(); // ipinakita ulit pagkatapos ng validation error: nasa form na ang pinakabagong sagot
     else if (earlier && !same(earlier.data)) {
         banner = showBanner(part.section, earlier.at, () => {
             closeBanner();
@@ -101,7 +101,7 @@ function reveal(element) {
 function watchForm(form) {
     const section = form.dataset.unsaved;
     const read = () => readFields(form.elements);
-    // A form shown again after a validation error holds answers that are not saved yet.
+    // Ang form na ipinakita ulit pagkatapos ng validation error ay may sagot na hindi pa naka-save.
     const changes = trackChanges(read, { unsaved: form.querySelector('.is-invalid') !== null });
     watchUnsaved({ section, form, dirty: changes.dirty, keepsDraft: Boolean(drafts) && 'draft' in form.dataset });
     const draft = 'draft' in form.dataset ? keepDraft({
@@ -112,7 +112,7 @@ function watchForm(form) {
         },
     }) : null;
 
-    // The last moment before the person can change anything; whatever scripts did until now is the starting point.
+    // Huling sandali bago makapagbago ang tao; anuman ang ginawa ng scripts hanggang ngayon ang simula.
     ['focusin', 'pointerdown', 'keydown'].forEach((type) => form.addEventListener(type, changes.touch, { capture: true }));
     ['input', 'change'].forEach((type) => form.addEventListener(type, () => { changes.edited(); draft?.changed(); }));
     window.addEventListener('pageshow', () => window.setTimeout(changes.settle));
@@ -125,7 +125,7 @@ function start() {
     started = true;
     document.querySelectorAll('form[data-unsaved]').forEach(watchForm);
 }
-// After every page script has set its defaults, previews and steppers.
+// Pagkatapos ma-set ng bawat page script ang defaults, previews at steppers.
 if (document.readyState === 'complete') start();
 else ['DOMContentLoaded', 'load'].forEach((type) => (type === 'load' ? window : document).addEventListener(type, start));
 
@@ -136,7 +136,7 @@ document.addEventListener('submit', async (event) => {
     if (!(form instanceof HTMLFormElement) || event.defaultPrevented || form.target === '_blank' || form.method === 'dialog' || 'unsavedSkip' in form.dataset) return;
     if (!allowed.delete(form)) {
         const others = otherUnsaved(sources, form);
-        // Search, filters and Logout leave the page; every other form on the page saves something.
+        // Umaalis sa page ang Search, filters at Logout; may sine-save ang bawat ibang form.
         const leaves = form.method === 'get' || !form.closest('main');
         const question = leaves ? leaveQuestion(others) : saveQuestion(others);
         if (question) {
@@ -144,7 +144,7 @@ document.addEventListener('submit', async (event) => {
             event.stopImmediatePropagation();
             if (await askConfirm(question)) {
                 allowed.add(form);
-                if (form.hasAttribute('data-confirm')) form.dataset.confirmed = '1'; // its own question was already answered
+                if (form.hasAttribute('data-confirm')) form.dataset.confirmed = '1'; // nasagot na ang sarili nitong tanong
                 form.requestSubmit(submitter ?? undefined);
             } else submitter?.focus();
 

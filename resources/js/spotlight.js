@@ -1,6 +1,6 @@
-// The light that follows the mouse (spotlight.css) on cards, table rows and banners, in the app and on the landing
-// page. One listener for the whole page, at most one update per frame, and only for a real mouse. With reduced
-// motion nothing follows: the light simply stays at the top of the card.
+// Ilaw na sumusunod sa mouse (spotlight.css) sa cards, table rows at banners, sa app at landing page. Isang
+// listener para sa buong page, hanggang isang update bawat frame, at sa totoong mouse lang. Kapag reduced
+// motion, walang sumusunod: nasa taas lang ng card ang ilaw.
 import { prefersReducedMotion } from './motion';
 import { spotPosition, tiltAngles } from './spotlight-helpers';
 
@@ -32,5 +32,6 @@ if (!prefersReducedMotion()) {
     }, { passive: true });
 }
 
-// The calendar days pop in once when a month opens, but not again after choosing a day in it.
+// Isang beses lang lumalabas ang calendar days kapag binuksan ang buwan, hindi na ulit pagkatapos pumili ng
+// araw.
 if (!window.location.hash) document.querySelector('[data-calendar-grid]')?.classList.add('is-entering');

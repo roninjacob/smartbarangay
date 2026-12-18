@@ -1,3 +1,4 @@
+// Chine-check paminsan-minsan kung verified na ang email para tumuloy agad ang page.
 export function watchEmailVerification(element, win, doc, fetcher) {
     const endpoint = new URL(element.dataset.statusUrl, win.location.origin);
     if (endpoint.origin !== win.location.origin) return;
@@ -43,7 +44,7 @@ export function watchEmailVerification(element, win, doc, fetcher) {
                 }
             }
         } catch {
-            // A temporary network failure keeps the existing resend form usable.
+            // Kapag pansamantalang walang network, gumagana pa rin ang resend form.
         } finally {
             win.clearTimeout(timeout);
             controller = null;

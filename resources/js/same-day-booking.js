@@ -1,6 +1,7 @@
 import { closingText, duration, isShortNotice, minimumFor, validMinutes } from './same-day-booking-helpers';
 
-// Admin Schedules page, Same-day booking: shows each session's closing time while the admin chooses. The server checks again.
+// Schedules page ni admin, Same-day booking: ipinapakita ang closing time ng bawat session habang pumipili si
+// admin. Chine-check ulit ng server.
 const form = document.querySelector('[data-same-day] form');
 
 if (form) {
@@ -14,7 +15,7 @@ if (form) {
         const minutes = validMinutes(input.value, Number(input.max), minimumFor(rule));
         input.min = minimumFor(rule);
         warning.hidden = !isShortNotice(rule, minutes);
-        // A hidden field must not stop the form from being sent.
+        // Hindi dapat pigilan ng nakatagong field ang pag-send ng form.
         input.disabled = rule === 'session_start';
         hint.textContent = minutes ? `= ${duration(minutes)}` : range;
         form.querySelectorAll('[data-same-day-session]').forEach((row) => {
@@ -26,7 +27,7 @@ if (form) {
     };
     form.addEventListener('input', update);
     form.addEventListener('change', (event) => {
-        // Switching to a choice with a higher minimum starts at that minimum instead of an error.
+        // Kapag lumipat sa choice na mas mataas ang minimum, doon magsisimula imbes na error.
         if (event.target.name === 'same_day_rule' && Number(input.value) < minimumFor(event.target.value)) input.value = minimumFor(event.target.value);
         update();
     });
