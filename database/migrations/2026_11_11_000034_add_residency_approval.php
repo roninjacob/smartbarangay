@@ -5,6 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+// Users: residency status at reviewer; table residency_reviews.
 return new class extends Migration
 {
     public function up(): void
@@ -15,8 +16,8 @@ return new class extends Migration
             $table->dateTime('residency_reviewed_at')->nullable();
         });
         if (DB::getDriverName() === 'sqlite') {
-            // Native ADD COLUMN preserves the existing role CHECK constraint.
-            // SQLite's table rebuild for a separate FK would discard that CHECK.
+            // Native ADD COLUMN para hindi mawala ang existing na role CHECK constraint. Mawawala iyon kapag ni-rebuild
+            // ng SQLite ang table para sa hiwalay na FK.
             DB::statement('ALTER TABLE users ADD COLUMN residency_reviewed_by INTEGER NULL REFERENCES users(id) ON DELETE RESTRICT');
         } else {
             Schema::table('users', function (Blueprint $table) {

@@ -1,5 +1,6 @@
 <?php
 
+// Lahat ng web routes: public pages, auth, resident at admin.
 use App\Enums\UserRole;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\BarangayOfficialsController;
@@ -135,7 +136,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/{reservation}/attachments/{attachment}', [ReservationAttachmentController::class, 'resident'])
                 ->whereNumber(['reservation', 'attachment'])->name('attachments.download');
             Route::get('/', [ReservationViewController::class, 'index'])->name('index');
-            // Opened from the email too, so a resident who may not book yet is told why on the old request instead of a 403 page.
+            // Nabubuksan din galing sa email, kaya sinasabihan sa lumang request ang resident na hindi pa
+            // makakapag-book kung bakit, imbes na 403 page.
             Route::get('/{reservation}/book-again', [ReservationController::class, 'bookAgain'])->whereNumber('reservation')->block(10, 10)->name('book-again');
             Route::middleware(EnsureResidencyApproved::class)->group(function () {
                 Route::get('/create', [ReservationController::class, 'create'])->block(10, 10)->name('create');
@@ -188,7 +190,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/reports/documents', [RecordedEventReportController::class, 'documents'])->name('reports.documents');
         Route::get('/iot-dashboard', [IotDashboardController::class, 'index'])->name('iot-dashboard.index');
         Route::get('/iot-dashboard/data', [IotDashboardController::class, 'data'])->middleware('throttle:30,1')->name('iot-dashboard.data');
-        // Software scanner control: ON/OFF and restart.
+        // Software control ng scanner: ON/OFF at restart.
         Route::post('/iot-dashboard/devices/{device}/scanner', [IotDashboardController::class, 'scanner'])
             ->whereUuid('device')->middleware('throttle:20,1')->name('iot-dashboard.scanner');
         Route::post('/iot-dashboard/devices/{device}/restart', [IotDashboardController::class, 'restart'])

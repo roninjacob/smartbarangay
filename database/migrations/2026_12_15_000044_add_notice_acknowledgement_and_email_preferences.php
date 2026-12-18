@@ -4,12 +4,14 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Notifications: important at acknowledged_at; users: email preferences.
 return new class extends Migration
 {
     public function up(): void
     {
         Schema::table('notifications', function (Blueprint $table) {
-            // Existing notifications stay "not important", so nothing old opens as a pop-up after the update.
+            // "Not important" ang existing na notifications, kaya walang lumang lalabas bilang pop-up pagkatapos ng
+            // update.
             $table->boolean('important')->default(false);
             $table->timestamp('acknowledged_at')->nullable();
         });

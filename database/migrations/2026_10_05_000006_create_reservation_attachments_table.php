@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Table reservation_attachments: files na in-upload para sa requirements (private path, mime, size).
 return new class extends Migration
 {
     public function up(): void

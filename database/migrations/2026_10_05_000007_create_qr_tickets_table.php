@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Table qr_tickets: isang QR ticket bawat request (opaque na qr_payload).
 return new class extends Migration
 {
     public function up(): void
@@ -12,7 +13,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('reservation_id')->unique()->constrained()->cascadeOnDelete();
             $table->string('ticket_code', 64)->unique();
-            // Store an opaque identifier only, never resident profile data.
+            // Opaque na identifier lang ang naka-save, walang profile data ng resident.
             $table->uuid('qr_payload')->unique();
             $table->timestamp('generated_at');
             $table->timestamps();

@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Telemetry sa iot_device_states at table iot_device_diagnostics.
 return new class extends Migration
 {
     public function up(): void

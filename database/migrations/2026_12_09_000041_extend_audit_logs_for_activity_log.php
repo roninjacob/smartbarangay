@@ -6,10 +6,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Activity log: sign-in and system events can have no actor or no target (and lose the actor link when
- * unverified cleanup removes an account that only signed in), each row gets a category for
- * filtering, and security events keep the IP address and browser. Existing rows get a category from a fixed
- * list of the action names written before this migration; nothing else in them changes.
+ * Dinadagdagan ang audit_logs para sa Activity log: puwedeng walang actor o target ang sign-in at system events (at
+ * nawawala ang actor link kapag binura ng cleanup ang account na nag-sign in lang), may category bawat row para sa
+ * filter, at may IP address at browser ang security events. Binibigyan ng category ang lumang rows galing sa fixed na
+ * listahan ng action names; wala nang ibang binago.
  */
 return new class extends Migration
 {
@@ -19,7 +19,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('audit_logs', function (Blueprint $table) {
-            // Unverified cleanup may remove an account that only signed in; its sign-in rows stay, without the link.
+            // Puwedeng burahin ng unverified cleanup ang account na nag-sign in lang; naiiwan ang sign-in rows nito,
+            // wala lang link.
             $table->dropForeign(['user_id']);
         });
         Schema::table('audit_logs', function (Blueprint $table) {
@@ -46,7 +47,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        // The old columns cannot hold an event without an actor (failed sign-ins); take a backup before rolling back.
+        // Hindi kaya ng lumang columns ang event na walang actor (bigong sign-in); mag-backup muna bago mag-rollback.
         DB::table('audit_logs')->whereNull('user_id')->delete();
         DB::table('audit_logs')->whereNull('target_id')->update(['target_id' => 0]);
         Schema::table('audit_logs', function (Blueprint $table) {

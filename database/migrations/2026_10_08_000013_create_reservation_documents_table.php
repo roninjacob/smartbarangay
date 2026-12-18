@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Table reservation_documents: final na certificate PDF ng request.
 return new class extends Migration
 {
     public function up(): void

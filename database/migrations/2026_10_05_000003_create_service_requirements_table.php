@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Table service_requirements: requirements ng bawat service (name, description, is_required).
 return new class extends Migration
 {
     public function up(): void

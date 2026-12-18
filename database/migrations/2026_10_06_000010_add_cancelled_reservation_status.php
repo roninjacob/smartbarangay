@@ -5,6 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+// Reservations at status histories: dagdag na "cancelled" na status.
 return new class extends Migration
 {
     private const ORIGINAL = ['pending', 'under_review', 'approved', 'ready_for_pickup', 'completed', 'rejected'];

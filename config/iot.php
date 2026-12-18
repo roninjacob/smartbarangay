@@ -1,23 +1,25 @@
 <?php
 
+// Settings ng IoT scanner at API.
 return [
-    // Enable only after controlled migration and infrastructure acceptance.
+    // I-enable lang pagkatapos ma-test ang migration at server setup.
     'enabled' => env('IOT_API_ENABLED', false),
     'ip_requests_per_minute' => 60,
     'device_requests_per_minute' => 30,
 
-    // Shared verification result lifecycle (website modal, scanner LEDs and OLED).
-    // Display timing only: it never extends ticket validity or check-in evidence.
+    // Takbo ng verification result (modal sa website, LEDs at OLED ng scanner). Para lang sa display: hindi nito
+    // pinapahaba ang validity ng ticket o ang check-in evidence.
     'result' => [
-        // An open Admin viewing session gets this long to pick up a fresh scan.
+        // Ganito katagal may oras ang bukas na session ni admin para makuha ang bagong scan.
         'pickup_seconds' => 5,
-        // Each Admin poll while the result modal is open renews the review lease by this much.
+        // Bawat poll ni admin habang bukas ang result modal ay nagdadagdag ng ganito sa review lease.
         'review_lease_seconds' => 10,
-        // Absolute cap for holding one result on the hardware, reviewed or not.
+        // Pinakamatagal na hawak ng hardware ang isang result, na-review man o hindi.
         'max_hold_seconds' => 120,
-        // Result shown by the scanner when no Admin is reviewing it (firmware uses the same value).
+        // Gaano katagal ipinapakita ng scanner ang result kapag walang admin na nagre-review (pareho ang value sa
+        // firmware).
         'standalone_seconds' => 15,
-        // How long the scanner shows a recorded check-in before returning to Ready.
+        // Gaano katagal ipinapakita ng scanner ang na-record na check-in bago bumalik sa Ready.
         'recorded_seconds' => 4,
     ],
 ];

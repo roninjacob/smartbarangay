@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Automatic scanning: iot_device_states, iot_device_scan_events at dagdag sa pairings.
 return new class extends Migration
 {
     public function up(): void
@@ -29,7 +30,7 @@ return new class extends Migration
             $table->unsignedInteger('frame_sequence')->default(0);
             $table->dateTime('frame_at', 3)->nullable();
         });
-        // Device events are independent of browser leases. Legacy paired events stay intact.
+        // Hiwalay ang device events sa browser leases. Hindi ginagalaw ang lumang paired events.
         Schema::create('iot_device_scan_events', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('device_id')->constrained('iot_devices')->cascadeOnDelete();

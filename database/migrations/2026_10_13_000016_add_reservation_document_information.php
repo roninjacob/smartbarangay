@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Reservations: resident at template snapshot; table reservation_document_answers para sa sagot ng resident.
 return new class extends Migration
 {
     public function up(): void
