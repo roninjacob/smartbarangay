@@ -5,6 +5,7 @@ namespace App\Http\Requests\Resident;
 use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng "Got it" sa pop-up ng notices. */
 class AcknowledgeNoticesRequest extends FormRequest
 {
     public function authorize(): bool

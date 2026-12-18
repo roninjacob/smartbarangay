@@ -14,14 +14,16 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
+/** Step 4 ng Service setup: review at sample ng certificate. */
 class ServiceCertificateController extends Controller
 {
+    /** Ipinapakita ang review page at sample preview. */
     public function index(Request $request, Service $service, CertificatePreview $preview, GeneratedReservationDocuments $generated, ServiceSetupStatus $status): View
     {
         $data = $request->validate(['reservation' => ['nullable', 'integer', Rule::exists('reservations', 'id')
             ->where('service_id', $service->id)->where('status', ReservationStatus::Approved->value)]]);
         $setup = $status->setup($service, 4);
-        // The sample preview draws the saved layout over the official PDF, only when automatic filling is ready.
+        // Pinapatong ng sample preview ang naka-save na layout sa official PDF, kapag ready na ang automatic filling.
         $designer = $setup->done(3) ? new DocumentDesignerPresenter($service, $service->dynamicDocumentTemplate->load('fields.positions'),
             app(DocumentSystemFields::class)->samples()) : null;
         $reservations = $service->reservations()->with(['user', 'schedule', 'document'])

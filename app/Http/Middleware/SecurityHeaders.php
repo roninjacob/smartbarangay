@@ -6,13 +6,15 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+/** Nilalagay ang security headers sa bawat response. */
 class SecurityHeaders
 {
+    /** Dinadagdag ang headers pagkatapos gawin ang response. */
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
 
-        // Keep route-specific PDF sandbox/CSP and same-origin printing intact.
+        // Hindi ginagalaw ang PDF sandbox/CSP ng ibang routes at ang same-origin printing.
         foreach ([
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'SAMEORIGIN',

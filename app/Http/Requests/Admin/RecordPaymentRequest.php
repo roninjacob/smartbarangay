@@ -4,7 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-/** The amount always comes from the reservation's fee snapshot; any posted money fields are refused. */
+/** Laging galing sa fee snapshot ng request ang halaga; tinatanggihan ang kahit anong pinadalang halaga. */
 class RecordPaymentRequest extends FormRequest
 {
     public function authorize(): bool

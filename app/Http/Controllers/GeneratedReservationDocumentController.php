@@ -10,8 +10,10 @@ use App\Support\ActivityEvents;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+/** Paggawa, pagtingin at pag-download ng final na certificate PDF (admin lang). */
 class GeneratedReservationDocumentController extends Controller
 {
+    /** Ginagawa ang final na certificate ng request. */
     public function store(Request $request, Reservation $reservation, GeneratedReservationDocuments $documents): Response
     {
         $request->validate(['preview_token' => ['nullable', 'string', 'size:40']]);
@@ -22,13 +24,14 @@ class GeneratedReservationDocumentController extends Controller
 
     private function reservation(Request $request, string $reservation): Reservation
     {
-        // The finalized (stamped) certificate is released at the office only: residents, including the
-        // owner, never receive it online. 404 matches the existing "not found" response and reveals nothing.
+        // Sa office lang ibinibigay ang finalized na certificate: hindi ito makukuha online ng residents, kahit ng
+        // may-ari. 404 ang sagot para walang nalalaman.
         abort_unless($request->user()->role === UserRole::Admin, 404);
 
         return Reservation::query()->whereKey($reservation)->firstOrFail();
     }
 
+    /** Page na may final na certificate. */
     public function show(Request $request, string $reservation, GeneratedReservationDocuments $documents): Response
     {
         $record = $this->reservation($request, $reservation);
@@ -43,6 +46,7 @@ class GeneratedReservationDocumentController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
+    /** Ibinibigay ang PDF ng final na certificate. */
     public function pdf(Request $request, string $reservation, GeneratedReservationDocuments $documents): Response
     {
         $record = $this->reservation($request, $reservation);
@@ -54,6 +58,7 @@ class GeneratedReservationDocumentController extends Controller
         ]);
     }
 
+    /** Dina-download ang PDF at nire-record sa Activity log. */
     public function download(Request $request, string $reservation, GeneratedReservationDocuments $documents, ActivityRecorder $activity): Response
     {
         $record = $this->reservation($request, $reservation);

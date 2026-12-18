@@ -10,7 +10,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-/** The Same-day booking card: when a session of today stops taking bookings. */
+/** Same-day booking card: kailan hihinto ang booking ng session ngayong araw. */
 class SaveSameDayBookingRequest extends FormRequest
 {
     protected $errorBag = 'sameDay';

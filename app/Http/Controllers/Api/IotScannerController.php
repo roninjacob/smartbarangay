@@ -10,8 +10,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
+/** IoT API ng ESP32-CAM: pair, scan, status at preview. */
 class IotScannerController extends Controller
 {
+    /** Pinapa-pair ang device gamit ang code. */
     public function pair(Request $request, IotScannerSessions $scanners): JsonResponse
     {
         $body = $request->attributes->get('iot_body');
@@ -22,6 +24,7 @@ class IotScannerController extends Controller
         return response()->json($scanners->pair($request, $body));
     }
 
+    /** Tumatanggap ng na-scan na QR galing sa device. */
     public function scan(Request $request, IotScannerSessions $scanners): JsonResponse
     {
         $body = $request->attributes->get('iot_body');
@@ -43,6 +46,7 @@ class IotScannerController extends Controller
         return response()->json($legacy ? $scanners->scan($request, $body) : app(IotAutomaticScanner::class)->scan($request, $body));
     }
 
+    /** Tumatanggap ng status ng device at ibinabalik ang command. */
     public function status(Request $request, IotAutomaticScanner $scanner): JsonResponse
     {
         $body = $request->attributes->get('iot_body');
@@ -57,6 +61,7 @@ class IotScannerController extends Controller
         return response()->json($scanner->status($request, $body));
     }
 
+    /** Tumatanggap ng camera frame para sa preview. */
     public function preview(Request $request, IotAutomaticScanner $scanner): JsonResponse
     {
         $body = $request->attributes->get('iot_body');

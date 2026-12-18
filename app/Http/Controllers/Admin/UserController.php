@@ -27,10 +27,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+/** Residents ni admin: listahan, details, residency review at activate/deactivate. */
 class UserController extends Controller
 {
     use ShowsMessages;
 
+    /** Listahan ng residents na may filters. */
     public function index(FilterUsersRequest $request): View
     {
         $filters = $request->validated();
@@ -52,6 +54,7 @@ class UserController extends Controller
             'overview' => User::residentOverview(), 'sitios' => $sitios, 'reviewQueues' => User::REVIEW_QUEUES, 'list' => new ResidentListPresenter($filters, $sitios)]);
     }
 
+    /** Details ng isang resident. */
     public function show(Request $request, User $user, ResidencyProfileChanges $changes, ResidencyResubmissions $resubmissions): View
     {
         abort_unless($user->role === UserRole::Resident, 404);
@@ -74,6 +77,7 @@ class UserController extends Controller
             'residencyChanges' => AuditLog::residencyChangesFor($user)->with('user:id,name')->paginate(10, ['*'], 'profile_changes_page')->withQueryString()]);
     }
 
+    /** Sine-save ang residency decision (approve, reject o ipaayos). */
     public function reviewResidency(ReviewResidencyRequest $request, User $user, ResidencyProfileChanges $changes): RedirectResponse
     {
         $data = $request->validated();
@@ -104,6 +108,7 @@ class UserController extends Controller
         return to_route('admin.users.show', $user)->with('status', 'Residency review recorded.');
     }
 
+    /** Ina-activate o dine-deactivate ang account. */
     public function updateStatus(UpdateUserStatusRequest $request, User $user): RedirectResponse
     {
         $data = $request->validated();
@@ -113,7 +118,8 @@ class UserController extends Controller
             if ($resident->is_active !== (bool) $data['expected_is_active']) {
                 throw ValidationException::withMessages(['is_active' => 'This account status has changed. Review the current status before updating.']);
             }
-            // Authorization fields stay guarded against mass assignment. Only this approved action may change active status.
+            // Hindi puwedeng i-mass assign ang authorization fields. Itong action lang ang puwedeng magpalit ng active
+            // status.
             $audit = app(ConfigurationAudit::class);
             $old = $audit->values($resident);
             $changed = $resident->is_active !== (bool) $data['is_active'];

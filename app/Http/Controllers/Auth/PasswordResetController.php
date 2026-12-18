@@ -19,15 +19,18 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
+/** Forgot password at reset password. */
 class PasswordResetController extends Controller
 {
     public const SENT_MESSAGE = 'If an eligible account exists for that email address, a password reset link has been sent.';
 
+    /** Form para humingi ng reset link. */
     public function request(): View
     {
         return view('auth.forgot-password');
     }
 
+    /** Nagpapadala ng reset link kapag may verified na account. */
     public function send(PasswordResetLinkRequest $request, ActivityRecorder $activity): RedirectResponse
     {
         $email = $request->validated('email');
@@ -36,13 +39,14 @@ class PasswordResetController extends Controller
         try {
             Password::sendResetLink($this->verifiedCredentials($request->validated()));
         } catch (TransportExceptionInterface $exception) {
-            // Do not reveal that this address matched an account, even on mail failure.
+            // Huwag sabihin kung may account ang email, kahit pumalya ang pagpapadala.
             report($exception);
         }
 
         return redirect()->route('password.request')->with('status', self::SENT_MESSAGE);
     }
 
+    /** Form para sa bagong password. */
     public function reset(Request $request, string $token): View|Response
     {
         $email = $request->query('email', '');
@@ -55,6 +59,7 @@ class PasswordResetController extends Controller
         return view('auth.reset-password', compact('token', 'email'));
     }
 
+    /** Sine-save ang bagong password. */
     public function update(ResetPasswordRequest $request): RedirectResponse
     {
         $status = Password::reset($this->verifiedCredentials($request->validated()), function (User $user, string $password) {
@@ -76,7 +81,7 @@ class PasswordResetController extends Controller
 
     private function verifiedCredentials(array $credentials): array
     {
-        // Apply eligibility inside the broker's user lookup for both issuing and redeeming links.
+        // Sa paghahanap ng user ng broker chine-check ang eligibility, para sa paggawa at paggamit ng link.
         $credentials[] = fn (Builder $query) => $query->whereNotNull('email_verified_at');
 
         return $credentials;

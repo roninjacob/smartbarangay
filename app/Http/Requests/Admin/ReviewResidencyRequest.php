@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validation ng residency decision. */
 class ReviewResidencyRequest extends FormRequest
 {
     public function authorize(): bool

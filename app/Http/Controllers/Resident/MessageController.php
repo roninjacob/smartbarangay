@@ -13,14 +13,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** The resident's messages about their own requests and residency. Foreign and missing requests return 404. */
+/** Messages ng resident tungkol sa sarili niyang requests at residency. 404 kapag hindi kanya o wala. */
 class MessageController extends Controller
 {
     use ShowsMessages;
 
     public const SENT = 'Your message was sent to the barangay office.';
 
-    /** Every conversation this resident has, in one place. */
+    /** Lahat ng conversation ng resident sa isang page. */
     public function index(Request $request): View
     {
         $threads = $request->user()->messageThreads()->residentOrder()->withUnreadCount(UserRole::Resident)
@@ -33,11 +33,13 @@ class MessageController extends Controller
         ]);
     }
 
+    /** JSON ng bagong messages ng conversation ng request. */
     public function reservation(Request $request, int $reservation): JsonResponse
     {
         return $this->newMessages($request, $request->user(), $request->user()->reservations()->findOrFail($reservation));
     }
 
+    /** Nagpapadala ng message tungkol sa request. */
     public function storeForReservation(SendMessageRequest $request, int $reservation, MessageThreads $threads): RedirectResponse
     {
         $threads->aboutReservation($request->user(), $reservation, $request->validated('body'));
@@ -45,11 +47,13 @@ class MessageController extends Controller
         return redirect()->to(route('resident.reservations.show', $reservation).'#messages')->with('status', self::SENT);
     }
 
+    /** JSON ng bagong messages tungkol sa residency. */
     public function residency(Request $request): JsonResponse
     {
         return $this->newMessages($request, $request->user(), null);
     }
 
+    /** Nagpapadala ng message tungkol sa residency. */
     public function storeForResidency(SendMessageRequest $request, MessageThreads $threads): RedirectResponse
     {
         $threads->aboutResidency($request->user(), $request->user()->id, $request->validated('body'));

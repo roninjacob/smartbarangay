@@ -9,11 +9,13 @@ use App\Services\IotVerificationEvents;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
+/** Pag-record ng check-in (pagdating ng resident). */
 class ReservationCheckInController extends Controller
 {
+    /** Nire-record ang check-in ng request pagkatapos ng confirmation. */
     public function store(Request $request, Reservation $reservation, CheckInReservations $checkins): RedirectResponse
     {
-        // iot_event only lets the scanner display the recorded outcome; it grants nothing.
+        // Para lang maipakita ng scanner ang resulta ang iot_event; wala itong ibinibigay na permiso.
         $rules = ['confirm_checkin' => ['required', 'accepted'], 'iot_event' => ['sometimes', 'nullable', 'uuid']];
         foreach (['checked_in_at', 'checked_in_by', 'resident_id', 'reservation_id', 'status', 'qr_used', 'payment_status', 'source', 'verified_at', 'verified_by', 'verification_result'] as $field) {
             $rules[$field] = ['prohibited'];
@@ -24,7 +26,7 @@ class ReservationCheckInController extends Controller
             app(IotVerificationEvents::class)->recorded($request->input('iot_event'), hash('sha256', $request->session()->getId()));
         }
 
-        // One-time flag for the optional check-in sound on the next page (a refresh does not replay it).
+        // Isang beses na flag para sa check-in sound sa susunod na page (hindi umuulit kapag ni-refresh).
         if ($log->wasRecentlyCreated) {
             $request->session()->flash('checkin_recorded', true);
         }

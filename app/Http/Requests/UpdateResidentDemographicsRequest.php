@@ -8,6 +8,7 @@ use App\Rules\PhilippineContactNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
+/** Validation ng demographic details ng resident. */
 class UpdateResidentDemographicsRequest extends FormRequest
 {
     protected $redirectRoute = 'resident.profile.edit';

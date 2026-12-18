@@ -6,7 +6,7 @@ use App\Enums\UserRole;
 use App\Support\SearchTerm;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Top-bar search text: trimmed, spaces collapsed, at most 100 characters. Shorter than 2 means "no search". */
+/** Text ng top-bar search: trimmed, iisang space, hanggang 100 characters. Kapag kulang sa 2, walang search. */
 class SearchRequest extends FormRequest
 {
     public function authorize(): bool

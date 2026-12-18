@@ -15,9 +15,13 @@ use App\View\Presenters\ActivityLogPagePresenter;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** The read-only Activity log: every recorded event in one timeline, and its CSV. Entries are never edited. */
+/**
+ * Activity log ni admin (read-only): lahat ng naka-record na event sa isang timeline, pati CSV. Hindi ine-edit ang
+ * entries.
+ */
 class ActivityLogController extends Controller
 {
+    /** Ipinapakita ang timeline ayon sa filters. */
     public function index(FilterActivityLogRequest $request, ActivityFeed $feed): View
     {
         $filters = $request->filters();
@@ -34,12 +38,13 @@ class ActivityLogController extends Controller
         ]);
     }
 
+    /** Dina-download ang CSV ng Activity log at nire-record ang export. */
     public function export(FilterActivityLogRequest $request, ActivityFeed $feed, ActivityLogCsv $csv, ActivityRecorder $activity): StreamedResponse
     {
         $filters = $request->filters();
         $adminId = $request->user()->id;
 
-        // Recorded after the last row, so the entry has the exact row count and is not part of its own file.
+        // Nire-record pagkatapos ng huling row para eksakto ang bilang at hindi kasama ang sarili nito sa file.
         return $csv->download($feed->query($filters, $request->period()), 'smartbarangay-activity-log-'.now('Asia/Manila')->format('Y-m-d-His').'.csv',
             fn (int $rows) => $activity->record(ActivityEvents::CSV_EXPORTED, $adminId, null, [], ['report' => 'activity', 'filters' => $filters, 'rows' => $rows]));
     }

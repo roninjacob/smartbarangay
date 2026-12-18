@@ -9,9 +9,10 @@ use App\View\Presenters\SearchResultsPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
 
-/** Admin top-bar search: live suggestions (JSON) and the full results page. Searches are not recorded. */
+/** Top-bar search ni admin: live suggestions (JSON) at full results page. Hindi nire-record ang searches. */
 class SearchController extends Controller
 {
+    /** JSON ng suggestions habang nagta-type. */
     public function suggest(SearchRequest $request, GlobalSearch $search): JsonResponse
     {
         $term = $request->term();
@@ -21,6 +22,7 @@ class SearchController extends Controller
         return response()->json($presenter->suggestions($groups))->header('Cache-Control', 'private, no-store');
     }
 
+    /** Full results page. */
     public function index(SearchRequest $request, GlobalSearch $search): View
     {
         $term = $request->term();

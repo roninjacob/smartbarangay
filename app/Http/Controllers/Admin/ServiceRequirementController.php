@@ -15,8 +15,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
+/** CRUD ng requirements ng isang service (step 2 ng Service setup). */
 class ServiceRequirementController extends Controller
 {
+    /** Listahan ng requirements. */
     public function index(Service $service, ServiceSetupStatus $setup): View
     {
         return view('admin.requirements.index', [
@@ -26,6 +28,7 @@ class ServiceRequirementController extends Controller
         ]);
     }
 
+    /** Form para sa bagong requirement. */
     public function create(Service $service, ServiceSetupStatus $setup): View
     {
         return view('admin.requirements.form', [
@@ -35,6 +38,7 @@ class ServiceRequirementController extends Controller
         ]);
     }
 
+    /** Sine-save ang requirement. */
     public function store(SaveServiceRequirementRequest $request, Service $service): RedirectResponse
     {
         DB::transaction(function () use ($request, $service) {
@@ -48,6 +52,7 @@ class ServiceRequirementController extends Controller
         return to_route('admin.services.requirements.index', $service)->with('status', 'Requirement added successfully.');
     }
 
+    /** Form para baguhin ang requirement. */
     public function edit(Service $service, ServiceRequirement $serviceRequirement, ServiceSetupStatus $setup): View
     {
         return view('admin.requirements.form', [
@@ -55,6 +60,7 @@ class ServiceRequirementController extends Controller
         ]);
     }
 
+    /** Sine-save ang binagong requirement. */
     public function update(SaveServiceRequirementRequest $request, Service $service, ServiceRequirement $serviceRequirement): RedirectResponse
     {
         DB::transaction(function () use ($request, $service, $serviceRequirement) {
@@ -70,6 +76,7 @@ class ServiceRequirementController extends Controller
         return to_route('admin.services.requirements.index', $service)->with('status', 'Requirement updated successfully.');
     }
 
+    /** Binubura ang requirement. */
     public function destroy(Request $request, Service $service, ServiceRequirement $serviceRequirement): RedirectResponse
     {
         $deleted = DB::transaction(function () use ($request, $service, $serviceRequirement): bool {

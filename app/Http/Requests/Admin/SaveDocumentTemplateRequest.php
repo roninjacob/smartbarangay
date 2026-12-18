@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin;
 use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng certificate setup ng service. */
 class SaveDocumentTemplateRequest extends FormRequest
 {
     public function authorize(): bool

@@ -17,13 +17,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Messages page (every conversation) and the office side of one conversation. */
+/** Messages page (lahat ng conversation) at ang office side ng isang conversation. */
 class MessageController extends Controller
 {
     use ShowsMessages;
 
     public const SENT = 'Your message was sent to the resident.';
 
+    /** Inbox ni admin na may filters. */
     public function index(FilterMessageThreadsRequest $request): View
     {
         $filter = $request->validated('filter') ?? 'all';
@@ -37,11 +38,13 @@ class MessageController extends Controller
         ]);
     }
 
+    /** JSON ng bagong messages ng conversation ng isang request. */
     public function reservation(Request $request, Reservation $reservation): JsonResponse
     {
         return $this->newMessages($request, $reservation->user, $reservation);
     }
 
+    /** Nagpapadala ng message sa conversation ng request. */
     public function storeForReservation(SendMessageRequest $request, int $reservation, MessageThreads $threads): RedirectResponse
     {
         $threads->aboutReservation($request->user(), $reservation, $request->validated('body'));
@@ -49,6 +52,7 @@ class MessageController extends Controller
         return redirect()->to(route('admin.reservations.show', $reservation).'#messages')->with('status', self::SENT);
     }
 
+    /** JSON ng bagong messages ng conversation tungkol sa residency. */
     public function residency(Request $request, User $user): JsonResponse
     {
         abort_unless($user->role === UserRole::Resident, 404);
@@ -56,6 +60,7 @@ class MessageController extends Controller
         return $this->newMessages($request, $user, null);
     }
 
+    /** Nagpapadala ng message tungkol sa residency. */
     public function storeForResidency(SendMessageRequest $request, int $user, MessageThreads $threads): RedirectResponse
     {
         $threads->aboutResidency($request->user(), $user, $request->validated('body'));
@@ -63,6 +68,7 @@ class MessageController extends Controller
         return redirect()->to(route('admin.users.show', $user).'#messages')->with('status', self::SENT);
     }
 
+    /** Minamarkahang tapos na ang conversation. */
     public function handled(MessageThread $thread, MessageThreads $threads): RedirectResponse
     {
         $threads->markHandled($thread);

@@ -9,8 +9,10 @@ use App\Models\Reservation;
 use App\Services\ReservationPayments;
 use Illuminate\Http\RedirectResponse;
 
+/** Pag-record at pag-void ng bayad ng request. */
 class ReservationPaymentController extends Controller
 {
+    /** Nire-record ang bayad galing sa fee snapshot ng request. */
     public function store(RecordPaymentRequest $request, Reservation $reservation, ReservationPayments $payments): RedirectResponse
     {
         $payments->record($reservation, $request->user());
@@ -18,6 +20,7 @@ class ReservationPaymentController extends Controller
         return to_route('admin.reservations.show', $reservation)->with('status', 'On-site payment recorded. Reservation status is unchanged.');
     }
 
+    /** Vino-void ang maling bayad (kailangan ng password at reason). */
     public function void(VoidPaymentRequest $request, Reservation $reservation, ReservationPayments $payments): RedirectResponse
     {
         $payments->void($request->user(), $reservation->id, (int) $request->validated('payment_id'), $request->validated('void_reason'));

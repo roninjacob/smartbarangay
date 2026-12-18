@@ -6,9 +6,10 @@ use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 
+/** Validation ng change password (kasalukuyan at bagong password). */
 class ChangePasswordRequest extends FormRequest
 {
-    /** Errors show inside the Change password card, not next to the profile fields. */
+    /** Sa loob ng Change password card lumalabas ang errors, hindi sa tabi ng profile fields. */
     protected $errorBag = 'passwordChange';
 
     public function authorize(): bool

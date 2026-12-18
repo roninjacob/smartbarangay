@@ -30,10 +30,12 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
+/** Profile page: personal details, address, contact at profile picture. */
 class ProfileController extends Controller
 {
     use ShowsMessages;
 
+    /** Ipinapakita ang profile page. */
     public function edit(Request $request, ResidencyResubmissions $resubmissions, ResidencyProfileChanges $changes, NotificationStore $notices): View
     {
         $role = $this->profileRole($request);
@@ -44,7 +46,7 @@ class ProfileController extends Controller
         $openReview = null;
         if ($role === UserRole::Resident) {
             $openReview = $resubmissions->openReview($user);
-            // This page shows the decision and the office message, so they do not open again as a pop-up.
+            // Nandito na ang decision at message ng office, kaya hindi na lalabas ulit bilang pop-up.
             $notices->acknowledge($user->unacknowledgedNotices()->whereIn('type', AccountNotifications::RESIDENT_TYPES));
         }
 
@@ -66,6 +68,7 @@ class ProfileController extends Controller
         ]);
     }
 
+    /** Sine-save ang profile; ang palit sa pangalan o address ay bumabalik sa residency review. */
     public function update(UpdateProfileRequest $request): RedirectResponse
     {
         DB::transaction(function () use ($request) {
@@ -92,6 +95,7 @@ class ProfileController extends Controller
         return to_route($this->profileRole($request)->value.'.profile.edit')->with('status', 'Your profile information has been updated.');
     }
 
+    /** Sine-save ang bagong profile picture sa private storage. */
     public function updatePicture(UpdateProfilePictureRequest $request): RedirectResponse
     {
         $newPath = null;
@@ -124,16 +128,17 @@ class ProfileController extends Controller
         return to_route($this->profileRole($request)->value.'.profile.edit')->with('status', 'Your profile picture has been updated.');
     }
 
+    /** Sine-save ang demographic details ng resident. */
     public function updateDemographics(UpdateResidentDemographicsRequest $request): RedirectResponse
     {
         DB::transaction(function () use ($request) {
-            // Same parent lock as reservation submission, including the first profile insert.
+            // Parehong lock ng user gaya ng pagpasa ng request, kasama ang unang insert ng profile.
             $user = $this->lockedUser($request);
             abort_unless($user->role === UserRole::Resident, 403);
             $profile = $user->profile()->lockForUpdate()->first() ?? $user->profile()->make();
             $profile->forceFill($request->validated());
             if ($user->hasStructuredName()) {
-                // A chosen sitio makes the street / landmark optional.
+                // Kapag may napiling sitio, optional na ang street o landmark.
                 Validator::make($profile->only(['birthdate', 'address_street']), [
                     'birthdate' => ['required'], 'address_street' => [$profile->sitio_id ? 'nullable' : 'required'],
                 ])->validate();
@@ -150,6 +155,7 @@ class ProfileController extends Controller
         return to_route('resident.profile.edit')->with('status', 'Your resident demographic profile has been updated. Existing requests remain unchanged.');
     }
 
+    /** Tinatanggal ang profile picture. */
     public function destroyPicture(Request $request): RedirectResponse
     {
         $oldPath = DB::transaction(function () use ($request) {
@@ -167,11 +173,13 @@ class ProfileController extends Controller
         return to_route($this->profileRole($request)->value.'.profile.edit')->with('status', 'Your profile picture has been removed.');
     }
 
+    /** Ibinibigay ang sariling profile picture. */
     public function picture(Request $request): StreamedResponse
     {
         return $this->pictureResponse($request->user());
     }
 
+    /** Ibinibigay kay admin ang profile picture ng isang resident. */
     public function residentPicture(User $user): StreamedResponse
     {
         abort_unless($user->role === UserRole::Resident, 404);
@@ -190,8 +198,8 @@ class ProfileController extends Controller
     }
 
     /**
-     * Records identity and address changes before saving (an approved residency returns to review) and returns
-     * what to announce once the profile is saved.
+     * Nire-record ang palit sa pangalan at address bago i-save (bumabalik sa review ang approved na residency) at
+     * ibinabalik kung ano ang iaanunsyo pagkatapos ma-save.
      */
     private function recordChanges(User $user, Model $profile): Closure
     {

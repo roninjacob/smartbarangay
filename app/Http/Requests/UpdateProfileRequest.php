@@ -8,6 +8,7 @@ use App\Rules\ResidentIdentityRules;
 use App\Services\ResidentIdentity;
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng profile form. */
 class UpdateProfileRequest extends FormRequest
 {
     private ?bool $formal = null;

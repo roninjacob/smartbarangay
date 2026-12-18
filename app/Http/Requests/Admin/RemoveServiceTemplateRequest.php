@@ -4,7 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Removal needs an explicit confirmation and the exact template revision the admin saw. */
+/** Kailangan ng confirmation at ng eksaktong revision ng PDF na nakita ni admin bago tanggalin. */
 class RemoveServiceTemplateRequest extends FormRequest
 {
     public function authorize(): bool
@@ -15,7 +15,7 @@ class RemoveServiceTemplateRequest extends FormRequest
     public function rules(): array
     {
         return ['confirm_removal' => ['required', 'accepted'], 'template_id' => ['required', 'integer'], 'template_revision' => ['required', 'string', 'size:64'],
-            // The guided setup returns to its document step; without it the edit page opens, as before.
+            // Bumabalik ang guided setup sa document step; kapag wala, edit page ang bubukas.
             'next' => ['nullable', 'in:document']];
     }
 }

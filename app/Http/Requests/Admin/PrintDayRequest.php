@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng araw sa Print today. */
 class PrintDayRequest extends FormRequest
 {
     protected $redirectRoute = 'admin.print-queue.index';
@@ -19,7 +20,7 @@ class PrintDayRequest extends FormRequest
         return ['date' => ['nullable', 'date_format:Y-m-d']];
     }
 
-    /** The chosen day in Philippine time; today when none was chosen. */
+    /** Napiling araw sa Manila time; ngayon kapag walang napili. */
     public function day(): CarbonImmutable
     {
         return CarbonImmutable::parse($this->validated('date') ?? now('Asia/Manila')->toDateString(), 'Asia/Manila');

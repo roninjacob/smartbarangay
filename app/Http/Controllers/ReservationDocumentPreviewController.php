@@ -13,6 +13,7 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
+/** Preview ng certificate bago i-finalize (may "PREVIEW ONLY" para sa resident). */
 class ReservationDocumentPreviewController extends Controller
 {
     private function reservation(Request $request, string $reservation): Reservation
@@ -21,6 +22,7 @@ class ReservationDocumentPreviewController extends Controller
             ->whereKey($reservation)->firstOrFail();
     }
 
+    /** Page ng preview. */
     public function show(Request $request, string $reservation, ReservationDocumentPreview $preview): Response
     {
         $record = $this->reservation($request, $reservation);
@@ -31,7 +33,7 @@ class ReservationDocumentPreviewController extends Controller
         }
         $closed = $role === 'resident' ? $preview->residentBlock($record) : null;
         if ($closed !== null || $finalized) {
-            // The finalized certificate is not shown online; tell the resident where to get it.
+            // Hindi ipinapakita online ang finalized na certificate; sinasabi sa resident kung saan ito kukunin.
             return response()->view('reservations.document-preview', [
                 'roleLabel' => 'Resident', 'navigation' => config('navigation.resident'), 'dashboardDate' => now('Asia/Manila'),
                 'pageTitle' => 'Preview Document', 'pageHeading' => 'Preview Document', 'pageSection' => 'Reservation Details',
@@ -68,6 +70,7 @@ class ReservationDocumentPreviewController extends Controller
         ], $status, $headers)->header('Cache-Control', 'private, no-store');
     }
 
+    /** PDF ng preview. */
     public function pdf(Request $request, string $reservation, ReservationDocumentPreview $preview): Response
     {
         $record = $this->reservation($request, $reservation);
@@ -75,10 +78,10 @@ class ReservationDocumentPreviewController extends Controller
         abort_if($closed !== null, 403, $closed ?? '');
 
         abort_unless(is_string($request->query('preview')), 410, CanonicalDocumentPreview::STALE);
-        // Residents lose the preview once the certificate is finalized.
+        // Nawawala ang preview ng resident kapag na-finalize na ang certificate.
         abort_if($request->user()->role !== UserRole::Admin && $record->document()->exists(), 410, CanonicalDocumentPreview::STALE);
         try {
-            // GET delivers the PDF for review; HEAD validates metadata without recording a review.
+            // GET: ibinibigay ang PDF para i-review; HEAD: chine-check lang ang metadata nang walang nire-record.
             $bytes = app(CanonicalDocumentPreview::class)->reviewed(
                 $record, $request->user(), $request->query('preview'), markReviewed: $request->isMethod('GET')
             );

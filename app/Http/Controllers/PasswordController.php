@@ -10,11 +10,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
+/** Change password sa Profile page. */
 class PasswordController extends Controller
 {
     /**
-     * Change the signed-in user's password. Other browsers are signed out: their sessions keep the old password
-     * hash (AuthenticateSession compares it on every request) and their "remember me" token is rotated.
+     * Pinapalitan ang password ng naka-login na user. Nasa-sign out ang ibang browsers: luma pa ang password hash sa
+     * sessions nila (chine-check ng AuthenticateSession bawat request) at pinapalitan ang "remember me" token nila.
      */
     public function update(ChangePasswordRequest $request, ActivityRecorder $activity): RedirectResponse
     {
@@ -23,7 +24,8 @@ class PasswordController extends Controller
 
         DB::transaction(function () use ($request, $user, $password, $activity) {
             $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
-            // Re-stores this browser's password hash and "remember me" cookie, so only this browser stays signed in.
+            // Sine-save ulit ang password hash at "remember me" cookie ng browser na ito, kaya ito lang ang naiiwang
+            // naka-sign in.
             Auth::guard('web')->logoutOtherDevices($password);
             $activity->security(ActivityEvents::PASSWORD_CHANGED, $request, $user->id, $user->id, ['other_devices_signed_out' => true]);
         });

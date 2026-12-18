@@ -15,8 +15,10 @@ use App\View\Presenters\ResidentHomePresenter;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/** Dashboard ni Admin at Home ni Resident. */
 class DashboardController extends Controller
 {
+    /** Home ng resident: pinakabagong request, susunod na appointment at mga paalala. */
     public function resident(Request $request): View
     {
         $reservations = $request->user()->reservations()->getQuery();
@@ -26,7 +28,7 @@ class DashboardController extends Controller
         return view('dashboards.resident', [
             ...$this->shellData($request),
             'attention' => app(ResidentAttention::class)->items($request->user()),
-            // Every other residency status is an item of the attention panel, with its next step.
+            // Ang ibang residency status ay item sa attention panel, kasama ang susunod na gagawin.
             'showResidencyBanner' => $request->user()->residency_status === ResidencyStatus::Approved,
             'statuses' => ReservationStatus::cases(),
             'counts' => $counts,
@@ -39,6 +41,7 @@ class DashboardController extends Controller
         ]);
     }
 
+    /** Dashboard ni admin: stats, attention items at appointments ngayon. */
     public function admin(Request $request): View
     {
         $now = now('Asia/Manila');
@@ -63,7 +66,7 @@ class DashboardController extends Controller
     private function shellData(Request $request): array
     {
         $role = $request->user()->role;
-        // Page titles match the navigation labels: "Dashboard" for the Admin, "Home" for the Resident.
+        // Pareho ang title sa navigation: "Dashboard" kay Admin, "Home" kay Resident.
         $title = $role === UserRole::Admin ? 'Dashboard' : 'Home';
 
         return [

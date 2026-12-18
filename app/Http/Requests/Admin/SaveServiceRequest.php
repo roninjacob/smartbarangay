@@ -8,6 +8,7 @@ use App\Support\ServiceFee;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validation ng service (pangalan, description, fee). */
 class SaveServiceRequest extends FormRequest
 {
     public function authorize(): bool
@@ -33,7 +34,7 @@ class SaveServiceRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:5000'],
             'fee_amount' => ['bail', 'required', 'regex:'.ServiceFee::PATTERN],
             'official_template' => ['bail', 'nullable', 'file', 'extensions:pdf', 'max:10240', new OfficialDocumentTemplate],
-            // Which guided-setup step to open after saving; without it the list opens, as before.
+            // Anong step ng guided setup ang bubuksan pagka-save; kapag wala, listahan ang bubuksan.
             'next' => ['nullable', 'in:requirements,document'],
         ];
     }

@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng decision sa cancellation request. */
 class ReviewCancellationRequest extends FormRequest
 {
     public function authorize(): bool

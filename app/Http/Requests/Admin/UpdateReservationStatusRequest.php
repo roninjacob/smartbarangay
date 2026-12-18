@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validation ng pagpalit ng status ng request. */
 class UpdateReservationStatusRequest extends FormRequest
 {
     public function authorize(): bool

@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/** Official PDF ng service: preview, download at pagtanggal. */
 class ServiceDocumentTemplateController extends Controller
 {
     public function print(Request $request, Service $service, CertificatePrintRenderer $renderer): RedirectResponse
@@ -33,6 +34,7 @@ class ServiceDocumentTemplateController extends Controller
         }
     }
 
+    /** Ipinapakita ang PDF sa browser. */
     public function preview(Service $service): StreamedResponse
     {
         $template = $service->documentTemplate()->firstOrFail();
@@ -46,10 +48,11 @@ class ServiceDocumentTemplateController extends Controller
         ], 'inline');
     }
 
+    /** Dina-download ang PDF. */
     public function download(Service $service): StreamedResponse
     {
         $template = $service->documentTemplate()->firstOrFail();
-        $this->preview($service); // Apply the same path, MIME and structure checks.
+        $this->preview($service); // Parehong checks ng path, MIME at structure.
 
         return Storage::disk('local')->download($template->stored_path, $template->original_filename, [
             'Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store',
@@ -57,6 +60,7 @@ class ServiceDocumentTemplateController extends Controller
         ]);
     }
 
+    /** Tinatanggal ang PDF pagkatapos ng confirmation. */
     public function destroy(RemoveServiceTemplateRequest $request, Service $service, ServiceDocumentTemplates $templates): RedirectResponse
     {
         $path = DB::transaction(function () use ($request, $service): string {

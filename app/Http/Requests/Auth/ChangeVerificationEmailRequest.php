@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validation ng bagong email bago ma-verify. */
 class ChangeVerificationEmailRequest extends FormRequest
 {
     public function authorize(): bool

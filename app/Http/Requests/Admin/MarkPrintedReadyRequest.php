@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+/** Validation ng pag-mark na Ready for Pickup ng mga na-print. */
 class MarkPrintedReadyRequest extends PrintDayRequest
 {
     public function rules(): array

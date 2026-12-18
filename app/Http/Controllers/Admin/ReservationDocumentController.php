@@ -10,9 +10,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
+/** Pag-print ng certificate ng isang request. */
 class ReservationDocumentController extends Controller
 {
-    /** Prepares the certificate when there is none yet, records the print and opens the print view. */
+    /** Ginagawa ang certificate kapag wala pa, nire-record ang print at binubuksan ang print view. */
     public function printNow(Request $request, Reservation $reservation, CertificatePrints $prints): RedirectResponse
     {
         try {
@@ -22,7 +23,7 @@ class ReservationDocumentController extends Controller
         }
     }
 
-    /** Opens a certificate that already exists in the print view again. */
+    /** Binubuksan ulit sa print view ang existing na certificate. */
     public function print(Request $request, Reservation $reservation, CertificatePrints $prints): RedirectResponse
     {
         abort_if(app(GeneratedReservationDocuments::class)->finalizeBlock($reservation) !== null, 403);

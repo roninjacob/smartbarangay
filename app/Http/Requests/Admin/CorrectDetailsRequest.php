@@ -4,7 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-/** The details themselves are checked with the rules saved with the request (SavedDocumentFields). */
+/** Ang details mismo ay chine-check gamit ang rules na naka-save sa request (SavedDocumentFields). */
 class CorrectDetailsRequest extends FormRequest
 {
     public function authorize(): bool

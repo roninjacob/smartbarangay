@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin;
 use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng activate/deactivate ng account. */
 class UpdateUserStatusRequest extends FormRequest
 {
     public function authorize(): bool

@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
+/** Validation ng open day. */
 class SaveScheduleOpenDayRequest extends FormRequest
 {
     protected $errorBag = 'openDay';

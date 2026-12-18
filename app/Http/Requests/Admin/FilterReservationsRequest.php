@@ -8,6 +8,7 @@ use App\Models\Reservation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validation ng filters ng request list ni admin. */
 class FilterReservationsRequest extends FormRequest
 {
     protected $redirectRoute = 'admin.reservations.index';

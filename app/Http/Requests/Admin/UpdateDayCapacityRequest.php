@@ -7,7 +7,10 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
-/** Day panel: "Change capacity for this day" (one number per session). The capacity floor is checked under lock in the service. */
+/**
+ * Day panel: "Change capacity for this day" (isang number bawat session). Sa service chine-check, habang naka-lock,
+ * kung hindi bababa sa naka-book.
+ */
 class UpdateDayCapacityRequest extends FormRequest
 {
     protected $errorBag = 'dayCapacity';
@@ -44,7 +47,7 @@ class UpdateDayCapacityRequest extends FormRequest
         return ['capacities.*.min' => 'Capacity must be at least 1.', 'capacities.*.integer' => 'Enter a whole number.'];
     }
 
-    /** The route date; an impossible date (for example 2027-02-30) is a 404. */
+    /** Petsa galing sa route; 404 kapag imposibleng petsa (halimbawa 2027-02-30). */
     public function day(): CarbonImmutable
     {
         $value = (string) $this->route('date');

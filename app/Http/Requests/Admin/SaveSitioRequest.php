@@ -7,6 +7,7 @@ use App\Models\Sitio;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
+/** Validation ng sitio. */
 class SaveSitioRequest extends FormRequest
 {
     public function authorize(): bool
@@ -23,7 +24,7 @@ class SaveSitioRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:80'],
-            // Renaming updates residents' addresses, so it is confirmed; adding is not.
+            // Kailangan i-confirm ang rename dahil nagbabago ang address ng residents; hindi kailangan sa pagdagdag.
             ...($this->route('sitio') ? ['confirm_rename' => ['required', 'accepted']] : []),
         ];
     }
@@ -34,7 +35,7 @@ class SaveSitioRequest extends FormRequest
             if ($validator->errors()->has('name')) {
                 return;
             }
-            // Unique regardless of letter case (the database index is case-sensitive on some engines).
+            // Unique kahit magkaiba ang capital letters (case-sensitive ang index sa ibang database).
             $current = $this->route('sitio');
             $taken = Sitio::whereRaw('LOWER(name) = ?', [mb_strtolower($this->input('name'))])
                 ->when($current, fn ($query) => $query->whereKeyNot($current instanceof Sitio ? $current->id : $current))->exists();

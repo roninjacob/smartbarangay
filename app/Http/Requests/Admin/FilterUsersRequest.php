@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validation ng filters ng residents list. */
 class FilterUsersRequest extends FormRequest
 {
     protected $redirectRoute = 'admin.users.index';

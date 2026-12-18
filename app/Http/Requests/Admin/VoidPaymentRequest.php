@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng pag-void ng bayad (password ni admin at reason). */
 class VoidPaymentRequest extends FormRequest
 {
     protected $dontFlash = ['current_password'];

@@ -8,14 +8,16 @@ use Illuminate\Http\Request;
 use JsonException;
 use Symfony\Component\HttpFoundation\Response;
 
+/** Chine-check ang credentials ng IoT device bago tanggapin ang API request. */
 class AuthenticateIotDevice
 {
+    /** Tinatanggihan ang request kapag mali ang device credentials o signature. */
     public function handle(Request $request, Closure $next): Response
     {
         abort_unless(config('iot.enabled'), 503);
         $peer = $request->server('REMOTE_ADDR');
         $localTest = app()->environment(['local', 'testing']) && in_array($peer, ['127.0.0.1', '::1'], true);
-        // Device TLS requires direct server evidence, never client-forwarded headers.
+        // Kailangan ng TLS galing mismo sa server, hindi sa forwarded headers ng client.
         $directTls = in_array(strtolower((string) $request->server('HTTPS')), ['on', '1'], true);
         abort_unless($directTls || $localTest, 403);
         abort_unless($request->method() === 'POST' && in_array($request->getRequestUri(), IotDeviceAuthentication::PATHS, true), 400);

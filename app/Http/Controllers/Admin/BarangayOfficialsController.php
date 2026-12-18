@@ -9,8 +9,10 @@ use App\Services\ConfigurationAudit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
+/** Sine-save ang pangalan ng Punong Barangay at Secretary na lumalabas sa certificates. */
 class BarangayOfficialsController extends Controller
 {
+    /** Sine-save ang mga pangalan at nire-record sa configuration audit. */
     public function update(UpdateBarangayOfficialsRequest $request, ConfigurationAudit $audit): RedirectResponse
     {
         $data = $request->validated();

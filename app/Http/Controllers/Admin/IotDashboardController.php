@@ -7,8 +7,10 @@ use App\Services\IotDeviceControl;
 use App\Services\IotMonitoring;
 use Illuminate\Http\Request;
 
+/** IoT dashboard ni admin: status ng ESP32-CAM scanner. */
 class IotDashboardController extends Controller
 {
+    /** Ipinapakita ang dashboard. */
     public function index(IotMonitoring $monitoring)
     {
         return response()->view('admin.iot.index', [
@@ -19,6 +21,7 @@ class IotDashboardController extends Controller
         ])->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
     }
 
+    /** JSON ng status ng scanner para sa live update. */
     public function data(Request $request, IotMonitoring $monitoring)
     {
         abort_unless(config('iot.enabled'), 503);
@@ -28,7 +31,7 @@ class IotDashboardController extends Controller
             ->header('Cache-Control', 'private, no-store')->header('X-Content-Type-Options', 'nosniff');
     }
 
-    /** Request scanner ON or OFF. The response reports the request, not the scanner's confirmation. */
+    /** Hinihiling na i-ON o i-OFF ang scanner. Ang sagot ay tungkol sa request, hindi pa kumpirmasyon ng scanner. */
     public function scanner(Request $request, string $device, IotDeviceControl $control)
     {
         abort_unless(config('iot.enabled'), 503);
@@ -38,7 +41,7 @@ class IotDashboardController extends Controller
         return $this->command($command);
     }
 
-    /** Request one restart of the scanner. Completion is confirmed only by a new boot. */
+    /** Hinihiling na i-restart ang scanner nang isang beses. Kumpirmado lang kapag nag-boot ulit. */
     public function restart(Request $request, string $device, IotDeviceControl $control)
     {
         abort_unless(config('iot.enabled'), 503);

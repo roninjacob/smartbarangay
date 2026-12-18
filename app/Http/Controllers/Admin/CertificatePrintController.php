@@ -8,8 +8,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
+/** Print view ng mga certificate (isa o marami) gamit ang print token. */
 class CertificatePrintController extends Controller
 {
+    /** Ipinapakita ang print page ng certificates. */
     public function show(Request $request, string $token, CertificatePrintRenderer $renderer): Response
     {
         try {
@@ -31,6 +33,7 @@ class CertificatePrintController extends Controller
             ->header('Cache-Control', 'private, no-store')->header('X-Content-Type-Options', 'nosniff');
     }
 
+    /** Ibinibigay ang pinagsamang PDF na ipi-print. */
     public function pdf(Request $request, string $token, CertificatePrintRenderer $renderer): Response
     {
         try {
@@ -53,7 +56,7 @@ class CertificatePrintController extends Controller
             ->header('Cache-Control', 'private, no-store')->header('X-Content-Type-Options', 'nosniff');
     }
 
-    /** The admin shell around the print page; print CSS hides it so only the certificate pages print. */
+    /** Admin shell sa paligid ng print page; tinatago ito ng print CSS kaya certificate lang ang napi-print. */
     private function shell(string $heading, string $section): array
     {
         return ['roleLabel' => 'Admin', 'navigation' => config('navigation.admin'), 'dashboardDate' => now('Asia/Manila'),

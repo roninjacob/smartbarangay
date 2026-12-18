@@ -4,6 +4,7 @@ namespace App\Http\Requests\Auth;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng login form. */
 class LoginRequest extends FormRequest
 {
     public function authorize(): bool

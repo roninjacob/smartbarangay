@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validation ng bawat step ng New request wizard. */
 class ReservationWizardRequest extends FormRequest
 {
     public function authorize(): bool

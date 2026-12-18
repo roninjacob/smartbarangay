@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng reopen (reason at confirmation). */
 class ReopenReservationRequest extends FormRequest
 {
     public function authorize(): bool

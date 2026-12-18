@@ -11,8 +11,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
+/** QR verification page ni admin (camera ng browser o scanner). */
 class QrVerificationController extends Controller
 {
+    /** Ipinapakita ang verification page. */
     public function index(): Response
     {
         return response()->view('admin.qr-verification.index', [
@@ -22,16 +24,17 @@ class QrVerificationController extends Controller
         ])->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
     }
 
+    /** Chine-check ang na-scan na QR at ibinabalik ang request na tugma. */
     public function verify(Request $request, QrTicketVerifier $verifier): JsonResponse
     {
-        // Invalid input returns a safe result without echoing or flashing the credential.
+        // Kapag mali ang input, ligtas na sagot ang ibinabalik at hindi inuulit ang laman ng QR.
         try {
             $request->session()->forget(CheckInReservations::SESSION_KEY);
             $result = $verifier->verify($request->input('payload'), function (QrTicket $ticket) use ($request) {
                 $request->session()->put(CheckInReservations::SESSION_KEY, app(CheckInReservations::class)->evidence($ticket, $request->user()));
             });
         } catch (QueryException $exception) {
-            // Do not serialize database errors or log query bindings containing the credential.
+            // Huwag ipakita ang database errors o i-log ang bindings na may laman ng QR.
             return response()->json(['message' => 'Verification is unavailable. Please try again.'], 503)
                 ->header('Cache-Control', 'private, no-store');
         }

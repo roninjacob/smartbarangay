@@ -7,6 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
+/** Validation ng settings (theme at iba pa). */
 class UpdateUserPreferencesRequest extends FormRequest
 {
     public function authorize(): bool

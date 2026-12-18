@@ -15,9 +15,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-/** Settings > Sitios. Every change is admin-only, in one transaction, and written to the configuration audit. */
+/** Settings > Sitios. Admin lang, iisang transaction ang bawat palit, at naka-record sa configuration audit. */
 class SitioController extends Controller
 {
+    /** Listahan ng sitios. */
     public function index(Request $request): View
     {
         $search = $request->validate(['search' => ['nullable', 'string', 'max:80']])['search'] ?? '';
@@ -31,6 +32,7 @@ class SitioController extends Controller
             'sitios' => $list->rows(), 'summary' => $list->summary(), 'reopen' => $list->reopen(), 'search' => $search]);
     }
 
+    /** Nagdadagdag ng sitio. */
     public function store(SaveSitioRequest $request, ConfigurationAudit $audit): RedirectResponse
     {
         $data = $request->validated();
@@ -44,6 +46,7 @@ class SitioController extends Controller
         return to_route('admin.sitios.index')->with('status', 'Sitio added.');
     }
 
+    /** Nire-rename ang sitio at ina-update ang address ng residents. */
     public function update(SaveSitioRequest $request, Sitio $sitio, ConfigurationAudit $audit): RedirectResponse
     {
         $data = $request->validated();
@@ -63,6 +66,7 @@ class SitioController extends Controller
             : 'Sitio saved.');
     }
 
+    /** Ino-on o ino-off ang sitio. */
     public function updateStatus(Request $request, Sitio $sitio, ConfigurationAudit $audit): RedirectResponse
     {
         $data = $request->validate(['is_active' => ['required', 'boolean'], 'confirm_status' => ['required', 'accepted']]);
@@ -78,6 +82,7 @@ class SitioController extends Controller
             ? 'Sitio activated.' : 'Sitio deactivated. Residents already in it keep it; it is no longer offered to others.');
     }
 
+    /** Binubura ang sitio na walang gumagamit. */
     public function destroy(Request $request, Sitio $sitio, ConfigurationAudit $audit): RedirectResponse
     {
         $request->validate(['confirm_delete' => ['required', 'accepted']]);

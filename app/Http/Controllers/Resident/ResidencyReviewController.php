@@ -8,9 +8,10 @@ use App\Http\Requests\Resident\ResubmitResidencyRequest;
 use App\Services\ResidencyResubmissions;
 use Illuminate\Http\RedirectResponse;
 
-/** "Submit for review" after corrections and "Request review again" after a rejection. */
+/** "Submit for review" pagkatapos mag-ayos, at "Request review again" pagkatapos ma-reject. */
 class ResidencyReviewController extends Controller
 {
+    /** Ipinapasa ulit ang residency para i-review. */
     public function store(ResubmitResidencyRequest $request, ResidencyResubmissions $resubmissions): RedirectResponse
     {
         $sent = $resubmissions->submit($request->user(), $request->validated('note'));

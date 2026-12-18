@@ -7,7 +7,10 @@ use App\Services\ScheduleCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Calendar query: a wrong or far-away month falls back to the current month and a date outside it is ignored (no error page). */
+/**
+ * Query ng calendar: kapag mali o sobrang layo ang buwan, ngayong buwan ang gagamitin at hindi papansinin ang petsa sa
+ * labas nito (walang error page).
+ */
 class ShowScheduleCalendarRequest extends FormRequest
 {
     public function authorize(): bool
@@ -32,7 +35,7 @@ class ShowScheduleCalendarRequest extends FormRequest
         return app(ScheduleCalendar::class)->withinRange($month, $today) ? $month : $current;
     }
 
-    /** The chosen date inside the shown month; otherwise today when today is in that month. */
+    /** Napiling petsa sa loob ng ipinapakitang buwan; kung wala, ngayon kapag nasa buwan na iyon. */
     public function selectedDate(CarbonImmutable $month, CarbonImmutable $today): ?CarbonImmutable
     {
         $value = $this->query('date');

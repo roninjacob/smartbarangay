@@ -7,7 +7,7 @@ use App\Models\OfficeHour;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
-/** The office hours card: which weekdays are open, which sessions, shared session times and people per session. */
+/** Office hours card: anong araw bukas, anong sessions, oras ng sessions at ilang tao bawat session. */
 class SaveOfficeHoursRequest extends FormRequest
 {
     protected $errorBag = 'officeHours';
@@ -51,7 +51,7 @@ class SaveOfficeHoursRequest extends FormRequest
             if ($validator->errors()->isNotEmpty()) {
                 return;
             }
-            // Strict HH:MM validation above makes lexical comparison safe.
+            // Dahil strict na HH:MM ang validation sa taas, ligtas ikumpara bilang text.
             if ($this->input('morning_end') <= $this->input('morning_start')) {
                 $validator->errors()->add('morning_end', 'The morning must end after it starts.');
             } elseif ($this->input('morning_start') >= '12:00') {

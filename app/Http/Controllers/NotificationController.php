@@ -21,8 +21,10 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
+/** Notifications: listahan, pagbukas, mark as read at pop-up. */
 class NotificationController extends Controller
 {
+    /** Notifications page na may filters. */
     public function index(Request $request): View
     {
         $filters = $request->validate(['filter' => ['nullable', 'in:all,unread'], 'category' => ['nullable', Rule::enum(NotificationCategory::class)]]);
@@ -43,7 +45,10 @@ class NotificationController extends Controller
         ]);
     }
 
-    /** Live-update summary: unread count, the 5 newest unread items and the Messages menu number. No other personal data. */
+    /**
+     * Summary para sa live update: unread count, 5 pinakabagong unread at bilang sa Messages menu. Walang ibang
+     * personal na data.
+     */
     public function summary(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -53,7 +58,7 @@ class NotificationController extends Controller
                 'title' => (string) ($notification->data['title'] ?? 'Notification'),
                 'message' => (string) ($notification->data['message'] ?? ''),
                 'created_at' => $notification->created_at->toIso8601String(),
-                // A message does not change the request, so it must not raise the "reload" banner on its page.
+                // Hindi binabago ng message ang request, kaya hindi ito dapat magpalabas ng "reload" banner.
                 'reservation_id' => ! in_array($notification->type, MessageNotifications::TYPES, true) && is_int($notification->data['reservation_id'] ?? null) ? $notification->data['reservation_id'] : null,
             ])->values();
 
@@ -62,6 +67,7 @@ class NotificationController extends Controller
             ->header('Cache-Control', 'private, no-store');
     }
 
+    /** Minamarkahang nabasa at binubuksan ang page na tinutukoy ng notification. */
     public function open(Request $request, string $notification, NotificationStore $store): RedirectResponse
     {
         $owned = $this->owned($request, $notification);
@@ -73,7 +79,8 @@ class NotificationController extends Controller
         if ($user->role === UserRole::Admin && $owned->type === ScheduledNotifications::ADMIN_DAILY_SUMMARY) {
             return to_route('admin.home');
         }
-        // Account notifications open the resident's profile (resident) or the resident's account page (admin).
+        // Ang account notifications ay bumubukas sa profile ng resident (resident) o sa account page ng resident
+        // (admin).
         if ($user->role === UserRole::Resident && in_array($owned->type, AccountNotifications::RESIDENT_TYPES, true)) {
             return to_route('resident.profile.edit');
         }
@@ -100,7 +107,7 @@ class NotificationController extends Controller
         return to_route($user->role->value.'.notifications.index')->with('status', 'This request is no longer available. Your notification has been kept in history.');
     }
 
-    /** "Got it" in the one-time pop-up: the notices do not open again. They stay in the history, unread ones included. */
+    /** "Got it" sa one-time pop-up: hindi na lalabas ulit ang notices. Nasa history pa rin, pati ang unread. */
     public function acknowledge(AcknowledgeNoticesRequest $request, NotificationStore $store): JsonResponse|RedirectResponse
     {
         $store->acknowledge($request->user()->unacknowledgedNotices()->whereKey($request->validated('ids')));
@@ -108,6 +115,7 @@ class NotificationController extends Controller
         return $request->expectsJson() ? response()->json(['ok' => true]) : to_route('resident.home');
     }
 
+    /** Minamarkahang nabasa ang isang notification. */
     public function read(Request $request, string $notification, NotificationStore $store): RedirectResponse
     {
         $this->owned($request, $notification)->markAsRead();
@@ -116,6 +124,7 @@ class NotificationController extends Controller
         return to_route($request->user()->role->value.'.notifications.index')->with('status', 'Notification marked as read.');
     }
 
+    /** Minamarkahang nabasa lahat. */
     public function readAll(Request $request): RedirectResponse
     {
         $request->user()->unreadNotifications()->update(['read_at' => now()]);

@@ -8,7 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
-/** Day panel: "Open this day" for a day that is not an office day (Morning and/or Afternoon). */
+/** Day panel: "Open this day" para sa araw na hindi office day (Morning at/o Afternoon). */
 class OpenScheduleDayRequest extends FormRequest
 {
     protected $errorBag = 'openSessions';
@@ -40,7 +40,7 @@ class OpenScheduleDayRequest extends FormRequest
         return ['sessions.required' => 'Choose Morning, Afternoon or both.'];
     }
 
-    /** The route date; an impossible date (for example 2027-02-30) is a 404. */
+    /** Petsa galing sa route; 404 kapag imposibleng petsa (halimbawa 2027-02-30). */
     public function day(): CarbonImmutable
     {
         $value = (string) $this->route('date');

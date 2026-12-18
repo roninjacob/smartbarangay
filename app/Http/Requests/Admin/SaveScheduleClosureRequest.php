@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
+/** Validation ng pagsara ng mga araw. */
 class SaveScheduleClosureRequest extends FormRequest
 {
     public const MAX_RANGE_DAYS = 366;
@@ -21,7 +22,7 @@ class SaveScheduleClosureRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        // "Close these days" (Holidays card) and the day panel's "Close this day" show their own errors.
+        // May sariling errors ang "Close these days" (Holidays card) at ang "Close this day" ng day panel.
         $this->errorBag = $this->boolean('day_panel') ? 'closeDay' : 'closure';
         $values = [];
         foreach (['start_date', 'end_date', 'reason'] as $field) {
@@ -35,7 +36,7 @@ class SaveScheduleClosureRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // New weekly closures are no longer made here (office hours cover regular closed weekdays).
+            // Hindi na dito ginagawa ang lingguhang closures (office hours na ang bahala sa regular na saradong araw).
             'type' => ['sometimes', 'string', 'in:'.ScheduleClosure::TYPE_DATES],
             'start_date' => ['bail', 'required', 'string', 'date_format:Y-m-d'],
             'end_date' => ['bail', 'nullable', 'string', 'date_format:Y-m-d', 'after_or_equal:start_date'],
@@ -57,7 +58,7 @@ class SaveScheduleClosureRequest extends FormRequest
                 && $start->diffInDays(CarbonImmutable::parse($this->input('end_date'), 'Asia/Manila')) + 1 > self::MAX_RANGE_DAYS) {
                 $validator->errors()->add('end_date', 'A closed date range can cover at most '.self::MAX_RANGE_DAYS.' days.');
             }
-            // Residents whose appointment is cancelled read this reason, so one word is not enough.
+            // Babasahin ng residents na na-cancel ang reason na ito, kaya hindi puwedeng isang salita lang.
             if ($validator->errors()->isEmpty() && mb_strlen($this->input('reason')) < ClosedDayBookings::MIN_REASON
                 && app(ScheduleCalendarChanges::class)->closureImpact($this->closure($this->all()))['cancel']->isNotEmpty()) {
                 $validator->errors()->add('reason', 'Residents are booked on these days and will read this reason. Write at least '.ClosedDayBookings::MIN_REASON.' characters.');
@@ -73,7 +74,10 @@ class SaveScheduleClosureRequest extends FormRequest
         ];
     }
 
-    /** Office closures are date ranges; without an end date one day is closed. (Weekly closures made before 04b keep working.) */
+    /**
+     * Date range ang closures; kapag walang end date, isang araw lang ang sarado. (Gumagana pa rin ang lumang
+     * lingguhang closures.)
+     */
     public function closureData(): array
     {
         return $this->closure($this->validated());

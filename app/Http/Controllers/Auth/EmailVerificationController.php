@@ -17,8 +17,10 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
+/** Email verification: notice, link, resend at pagpalit ng email bago ma-verify. */
 class EmailVerificationController extends Controller
 {
+    /** Page na nagsasabing i-verify ang email. */
     public function notice(Request $request): View|RedirectResponse
     {
         return ! $request->user()->fresh()->requiresEmailVerification()
@@ -26,6 +28,7 @@ class EmailVerificationController extends Controller
             : view('auth.verify-email');
     }
 
+    /** JSON kung verified na (para sa auto-refresh ng page). */
     public function status(Request $request): JsonResponse
     {
         $user = $request->user()->fresh();
@@ -38,6 +41,7 @@ class EmailVerificationController extends Controller
             ->header('Cache-Control', 'no-store, private');
     }
 
+    /** Bine-verify ang email galing sa link. */
     public function verify(EmailVerificationRequest $request): RedirectResponse
     {
         DB::transaction(function () use ($request) {
@@ -56,6 +60,7 @@ class EmailVerificationController extends Controller
             ->with('status', 'Email verified successfully.');
     }
 
+    /** Nagpapadala ulit ng verification email. */
     public function resend(Request $request): RedirectResponse
     {
         if (! $request->user()->fresh()->requiresEmailVerification()) {
@@ -75,6 +80,7 @@ class EmailVerificationController extends Controller
             'A new verification link has been sent to your email address.');
     }
 
+    /** Form para palitan ang email bago ma-verify. */
     public function editEmail(Request $request): View|RedirectResponse
     {
         return $request->user()->role === UserRole::Resident && $request->user()->requiresEmailVerification()
@@ -82,6 +88,7 @@ class EmailVerificationController extends Controller
             : redirect()->route($request->user()->entryRouteName());
     }
 
+    /** Sine-save ang bagong email at nagpapadala ng bagong link. */
     public function updateEmail(ChangeVerificationEmailRequest $request): RedirectResponse
     {
         $user = DB::transaction(function () use ($request) {

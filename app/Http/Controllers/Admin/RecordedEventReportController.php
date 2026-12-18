@@ -14,13 +14,16 @@ use App\View\Presenters\ReportPagePresenter;
 use Illuminate\View\View;
 use RuntimeException;
 
+/** Reports ng naka-record na check-ins at finalized PDFs. */
 class RecordedEventReportController extends Controller
 {
+    /** Check-ins report. */
     public function checkins(CheckInReportRequest $request): View
     {
         return $this->render($request, 'checkins', 'Recorded Check-ins');
     }
 
+    /** Finalized documents report. */
     public function documents(DocumentReportRequest $request): View
     {
         return $this->render($request, 'documents', 'Finalized PDFs');
