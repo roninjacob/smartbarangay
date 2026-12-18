@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
-/** One plain-text message. An official record: never edited or deleted. */
+/** Isang plain text na message. Official record ito: hindi ine-edit o binubura. */
 class Message extends Model
 {
     public const BODY_LENGTH = 1000;

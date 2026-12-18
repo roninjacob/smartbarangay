@@ -5,7 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-/** One open session (morning or afternoon) on one weekday (0 = Sunday, Philippine dates). Times are shared by all days. */
+/**
+ * Isang bukas na session (morning o afternoon) sa isang araw ng linggo (0 = Sunday). Pareho ang oras sa lahat ng araw.
+ */
 class OfficeHour extends Model
 {
     public const MORNING = 'morning';
@@ -14,7 +16,7 @@ class OfficeHour extends Model
 
     public const SESSIONS = [self::MORNING => 'Morning', self::AFTERNOON => 'Afternoon'];
 
-    /** Suggested when nothing is saved yet. */
+    /** Suggested na oras kapag wala pang naka-save. */
     public const DEFAULT_TIMES = [self::MORNING => ['08:00', '12:00'], self::AFTERNOON => ['13:00', '17:00']];
 
     public const SPECIAL_HOURS_LABEL = 'Special hours on this day';
@@ -25,7 +27,7 @@ class OfficeHour extends Model
 
     public const MAX_CAPACITY = 500;
 
-    /** Monday first, for forms and summaries. */
+    /** Monday muna, para sa forms at summaries. */
     public const WEEK = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 0 => 'Sunday'];
 
     private const MEMO = 'office_hour_session_times';
@@ -48,15 +50,15 @@ class OfficeHour extends Model
         return $query->orderBy('weekday')->orderBy('session');
     }
 
-    /** Morning for a start before noon, otherwise Afternoon. */
+    /** Morning kapag bago magtanghali nagsimula, kung hindi Afternoon. */
     public static function sessionOf(string $startTime): string
     {
         return substr($startTime, 0, 5) < '12:00' ? self::MORNING : self::AFTERNOON;
     }
 
     /**
-     * "Morning" or "Afternoon" when the time range is exactly an office-hours session, otherwise null.
-     * One query per request for the saved session times.
+     * "Morning" o "Afternoon" kapag eksaktong office-hours session ang oras, kung hindi null. Isang query lang bawat
+     * request para sa naka-save na oras.
      */
     public static function sessionNameFor(string $startTime, string $endTime): ?string
     {
@@ -64,8 +66,8 @@ class OfficeHour extends Model
     }
 
     /**
-     * Whether the saved office hours do not offer exactly this session on this weekday: other times, or a session
-     * or day the office no longer opens. False while no office hours are saved.
+     * True kapag hindi eksaktong ganitong session ang inaalok ng office hours sa araw na ito (ibang oras, o
+     * session/araw na hindi na bukas). False kapag wala pang naka-save na office hours.
      */
     public static function isSpecialTime(int $weekday, string $startTime, string $endTime): bool
     {

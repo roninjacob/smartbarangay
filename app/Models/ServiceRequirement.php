@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** Isang requirement ng service na kailangang ipasa ng resident. */
 class ServiceRequirement extends Model
 {
     protected $fillable = [

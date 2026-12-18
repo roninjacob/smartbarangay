@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A date the office opens although a weekly closure covers it. A date-range closure still wins. */
+/** Petsang bukas ang office kahit sakop ng lingguhang closure. Mas nananaig pa rin ang date-range closure. */
 class ScheduleOpenDay extends Model
 {
     protected $guarded = ['*'];

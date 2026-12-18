@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** Mga detalye ng resident na galing sa registration (birthdate, sitio, address at iba pa). */
 class ResidentProfile extends Model
 {
     public const TEXT_LENGTHS = ['civil_status' => 80, 'occupation' => 120, 'address_street' => 255,
@@ -28,7 +29,7 @@ class ResidentProfile extends Model
         return $this->belongsTo(Sitio::class);
     }
 
-    /** Sitio name, or the legacy typed zone/purok when no sitio is chosen. */
+    /** Pangalan ng sitio, o ang lumang tinype na zone/purok kapag walang napiling sitio. */
     public function sitioLabel(): ?string
     {
         $name = $this->sitio_id ? Sitio::whereKey($this->sitio_id)->value('name') : null;

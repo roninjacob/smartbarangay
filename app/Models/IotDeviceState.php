@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/** Huling alam na status ng scanner (online, camera, Wi-Fi). */
 class IotDeviceState extends Model
 {
     public $timestamps = false;

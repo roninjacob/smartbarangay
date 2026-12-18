@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** Isang file na in-upload ng resident para sa requirement ng request (nasa private storage). */
 class ReservationAttachment extends Model
 {
     protected $hidden = ['stored_path'];

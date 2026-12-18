@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/** Isang scan na ipinadala ng device, para sa monitoring. */
 class IotDeviceScanEvent extends Model
 {
     public $timestamps = false;

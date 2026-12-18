@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
+/** Decision ng office sa residency ng resident (approve, reject o ipaayos). */
 class ResidencyReview extends Model
 {
     public $timestamps = false;

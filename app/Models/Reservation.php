@@ -17,9 +17,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
+/** Ang request ng resident para sa isang document: service, schedule, status, bayad, QR at certificate. */
 class Reservation extends Model
 {
-    /** Admin list follow-up filters (scopeFollowup) and their labels. */
+    /** Follow-up filters ng admin list (scopeFollowup) at ang labels nila. */
     public const FOLLOWUPS = [
         'awaiting_review' => 'Waiting for review',
         'cancellation' => 'Cancellation requests',
@@ -35,7 +36,10 @@ class Reservation extends Model
         'deactivated_resident' => 'Active requests of deactivated residents',
     ];
 
-    /** A booking made less than this many hours before its session counts as confirmed without asking. */
+    /**
+     * Ang booking na ginawa nang mas maikli sa ganitong oras bago ang session ay confirmed na agad, hindi na
+     * tinatanong.
+     */
     public const RECENT_BOOKING_HOURS = 24;
 
     protected $fillable = [
@@ -106,13 +110,13 @@ class Reservation extends Model
         return $this->belongsTo(Schedule::class);
     }
 
-    /** The files in use. A replaced one is kept on record (replacedAttachments). */
+    /** Mga file na gamit ngayon. Naka-record pa rin ang napalitan (replacedAttachments). */
     public function attachments(): HasMany
     {
         return $this->hasMany(ReservationAttachment::class)->whereNull('replaced_at');
     }
 
-    /** Every file ever sent with the request, for the private download. */
+    /** Lahat ng file na naipasa sa request, para sa private download. */
     public function submittedFiles(): HasMany
     {
         return $this->hasMany(ReservationAttachment::class);
@@ -128,7 +132,9 @@ class Reservation extends Model
         return $this->hasMany(ReservationDocumentAnswer::class);
     }
 
-    /** The certificate in use. A voided one is kept on record (voidedDocuments) and a new one may be printed. */
+    /**
+     * Ang certificate na gamit ngayon. Naka-record pa rin ang na-void (voidedDocuments) at puwedeng mag-print ng bago.
+     */
     public function document(): HasOne
     {
         return $this->hasOne(ReservationDocument::class)->whereNull('voided_at');
@@ -144,7 +150,7 @@ class Reservation extends Model
         return $this->hasOne(QrTicket::class);
     }
 
-    /** The payment that counts. A void one is kept on record (voidedPayments) and the correct one may be recorded. */
+    /** Ang bayad na binibilang. Naka-record pa rin ang na-void (voidedPayments) at puwedeng i-record ang tama. */
     public function payment(): HasOne
     {
         return $this->hasOne(ReservationPayment::class)->whereNull('voided_at');
@@ -180,13 +186,13 @@ class Reservation extends Model
         return $this->hasMany(ReservationStatusHistory::class);
     }
 
-    /** The resident's recorded arrival (CheckInReservations). A verified scan alone is not one. */
+    /** Ang naka-record na pagdating ng resident (CheckInReservations). Hindi pa ito ang verified na scan lang. */
     public function arrival(): HasOne
     {
         return $this->hasOne(CheckinLog::class)->where('verification_result', CheckinLog::ARRIVAL);
     }
 
-    /** The resident's name as submitted with the request; legacy requests without a snapshot use the account name. */
+    /** Pangalan ng resident ayon sa naipasang request; account name ang gamit ng lumang request na walang snapshot. */
     public function getSubmittedNameAttribute(): string
     {
         $name = $this->resident_snapshot['resident_name'] ?? null;
@@ -194,7 +200,7 @@ class Reservation extends Model
         return is_string($name) && trim($name) !== '' ? $name : ($this->user?->name ?? 'Former account');
     }
 
-    /** The account's present name, only when it differs from the submitted one (shown to admins as "Now: ..."). */
+    /** Kasalukuyang pangalan sa account kapag iba sa naipasa (lumalabas kay admin bilang "Now: ..."). */
     public function getRenamedToAttribute(): ?string
     {
         $current = $this->user?->name;
@@ -202,39 +208,44 @@ class Reservation extends Model
         return $current !== null && $current !== $this->submitted_name ? $current : null;
     }
 
-    /** Appointment start in Philippine time, from the preserved snapshot; null for legacy requests. */
+    /** Simula ng appointment sa Manila time galing sa snapshot; null sa lumang request. */
     public function getAppointmentStartsAtAttribute(): ?CarbonImmutable
     {
         return $this->hasAppointmentSnapshot()
             ? CarbonImmutable::parse($this->appointment_date->format('Y-m-d').' '.$this->appointment_start_time, 'Asia/Manila') : null;
     }
 
-    /** Appointment end in Philippine time; legacy mutable schedules cannot prove a missed visit, so null. */
+    /** Tapos ng appointment sa Manila time; null sa lumang request dahil hindi mapapatunayan ang hindi pagdating. */
     public function getAppointmentEndsAtAttribute(): ?CarbonImmutable
     {
         return $this->hasAppointmentSnapshot()
             ? CarbonImmutable::parse($this->appointment_date->format('Y-m-d').' '.$this->appointment_end_time, 'Asia/Manila') : null;
     }
 
-    /** The resident will pick the document up on another day. It is a note for the office; the booked session stays the same. */
+    /**
+     * Sa ibang araw kukunin ng resident ang document. Note lang ito para sa office; hindi nagbabago ang booked na
+     * session.
+     */
     public function hasOtherPickupDay(): bool
     {
         return $this->pickup_date !== null;
     }
 
-    /** The day the resident is expected: the other day they chose, otherwise the appointment. */
+    /** Araw na inaasahang darating ang resident: ang ibang araw na pinili niya, o ang appointment. */
     public function getExpectedDateAttribute(): CarbonImmutable
     {
         return CarbonImmutable::parse(($this->pickup_date ?? $this->appointment->date)->toDateString(), 'Asia/Manila');
     }
 
-    /** The end of the expected visit: the appointment, or the whole other day. Null for a legacy request without a snapshot. */
+    /**
+     * Tapos ng inaasahang pagbisita: ang appointment, o buong ibang araw. Null sa lumang request na walang snapshot.
+     */
     public function getVisitEndsAtAttribute(): ?CarbonImmutable
     {
         return $this->hasOtherPickupDay() ? $this->expected_date->endOfDay() : $this->appointment_ends_at;
     }
 
-    /** Booked less than 24 hours before the session: the resident just chose it, so they are not asked again. */
+    /** Na-book nang mas maikli sa 24 oras bago ang session: kapipili lang niya kaya hindi na tinatanong ulit. */
     public function isRecentBooking(): bool
     {
         $appointment = $this->appointment;
@@ -243,7 +254,7 @@ class Reservation extends Model
         return $this->created_at !== null && $this->created_at->greaterThan($start->subHours(self::RECENT_BOOKING_HOURS));
     }
 
-    /** The resident will come on expected_date: they said so, chose that day themselves, or booked it a moment ago. */
+    /** Darating ang resident sa expected_date: sinabi niya, siya mismo ang pumili ng araw, o kaka-book lang niya. */
     public function isPickupConfirmed(): bool
     {
         return match ($this->pickup_response) {
@@ -255,27 +266,27 @@ class Reservation extends Model
     }
 
     /**
-     * The appointment time residents see (snapshot, or the schedule for legacy requests):
-     * "Morning, 8:00 AM – 12:00 PM" for an office-hours session, otherwise "9:00 AM – 10:00 AM".
+     * Oras ng appointment na nakikita ng residents: "Morning, 8:00 AM – 12:00 PM" kapag office-hours session, kung
+     * hindi "9:00 AM – 10:00 AM".
      */
     public function getAppointmentTimeRangeAttribute(): string
     {
         return $this->appointment->timeLabel();
     }
 
-    /** "Morning" or "Afternoon" when the appointment is an office-hours session, otherwise null. */
+    /** "Morning" o "Afternoon" kapag office-hours session ang appointment, kung hindi null. */
     public function getAppointmentSessionAttribute(): ?string
     {
         return $this->appointment->sessionName();
     }
 
-    /** Latest history row that moved the request into the given status. */
+    /** Pinakahuling history row na naglipat sa request sa status na ito. */
     public function latestHistoryTo(ReservationStatus $status, array $columns = ['*']): ?ReservationStatusHistory
     {
         return $this->statusHistories()->where('to_status', $status)->orderByDesc('changed_at')->orderByDesc('id')->first($columns);
     }
 
-    /** True when the document was recorded Ready for Pickup before the expected visit ended; only then can it be "missed". */
+    /** True kapag naging Ready for Pickup bago matapos ang inaasahang pagbisita; doon lang puwedeng "missed". */
     public function wasReadyByAppointmentEnd(): bool
     {
         $end = $this->visit_ends_at;
@@ -284,7 +295,7 @@ class Reservation extends Model
         return $end !== null && $readyAt !== null && $readyAt->lessThanOrEqualTo($end);
     }
 
-    /** True when history shows the document became Ready for Pickup only after the expected visit ended. */
+    /** True kapag naging Ready for Pickup lang pagkatapos ng inaasahang pagbisita. */
     public function becameReadyAfterAppointment(): bool
     {
         $end = $this->visit_ends_at;
@@ -299,20 +310,26 @@ class Reservation extends Model
         return $readyAt === null ? null : CarbonImmutable::parse($readyAt, 'UTC');
     }
 
-    /** The history row of "Close without release", or null when this request was not closed that way. */
+    /** History row ng "Close without release", o null kung hindi ganoon isinara. */
     public function releaseClosure(): ?ReservationStatusHistory
     {
         return $this->status === ReservationStatus::Cancelled
             ? $this->statusHistories()->releaseClosures()->orderByDesc('id')->first() : null;
     }
 
-    /** Another open request of the same resident for the same document. Only one may be open, so it stops a reopening. */
+    /**
+     * Ibang bukas na request ng parehong resident para sa parehong document. Isa lang ang puwedeng bukas, kaya
+     * pinipigilan nito ang reopen.
+     */
     public function otherOpenRequestForSameService(): ?self
     {
         return self::query()->where('user_id', $this->user_id)->where('service_id', $this->service_id)->whereKeyNot($this->id)->occupyingSlot()->first();
     }
 
-    /** How the office ended this request, or null when the resident cancelled it (also by an approved cancellation request). */
+    /**
+     * Paano tinapos ng office ang request, o null kapag ang resident ang nag-cancel (kasama ang approved na
+     * cancellation request).
+     */
     public function officeClosure(): ?ReservationStatusHistory
     {
         if (! in_array($this->status, [ReservationStatus::Cancelled, ReservationStatus::Rejected], true)) {
@@ -336,13 +353,15 @@ class Reservation extends Model
         return $released !== null && $this->voidedDocuments()->where('voided_at', '>=', $released)->exists();
     }
 
-    /** The office returned the request and waits for the resident to correct it. It stays Pending and keeps its slot. */
+    /**
+     * Ibinalik ng office ang request at hinihintay ang pag-ayos ng resident. Pending pa rin at hawak pa rin ang slot.
+     */
     public function needsCorrection(): bool
     {
         return $this->status === ReservationStatus::Pending && $this->correction_requested_at !== null && $this->corrected_at === null;
     }
 
-    /** What the office asked the resident to correct, while the request waits for it. */
+    /** Ano ang ipinapaayos ng office sa resident habang naghihintay. */
     public function correctionMessage(): ?string
     {
         return $this->needsCorrection() ? $this->latestHistoryTo(ReservationStatus::Pending, ['resident_message'])?->resident_message : null;
@@ -358,15 +377,16 @@ class Reservation extends Model
         return $this->statusHistories()->reopened()->exists();
     }
 
-    /** Adds closed_without_release (bool) to each row for lists and reports. */
+    /** Dinadagdag ang closed_without_release (bool) sa bawat row para sa lists at reports. */
     public function scopeWithReleaseClosure(Builder $query): Builder
     {
         return $query->withExists(['statusHistories as closed_without_release' => fn (Builder $history) => $history->releaseClosures()]);
     }
 
     /**
-     * Status history for the resident: notes stay admin-only except the resident's own cancellation reason.
-     * office_cancelled flags a "Cancel by office" or "Close without release" row without exposing its notes.
+     * Status history na nakikita ng resident: pang-admin lang ang notes maliban sa sariling cancel reason ng resident.
+     * Minamarkahan ng office_cancelled ang "Cancel by office" o "Close without release" nang hindi pinapakita ang
+     * notes.
      */
     public function residentVisibleHistories(User $resident): HasMany
     {
@@ -376,7 +396,7 @@ class Reservation extends Model
             ->orderBy('changed_at')->orderBy('id');
     }
 
-    /** Count per status for the given reservation query, with every status present. */
+    /** Query: bilang bawat status ng request query, kasama ang lahat ng status. */
     public static function countsByStatus(Builder $reservations): array
     {
         $totals = (clone $reservations)->select('status')->selectRaw('COUNT(*) AS total')->groupBy('status')->pluck('total', 'status');
@@ -384,7 +404,7 @@ class Reservation extends Model
         return collect(ReservationStatus::cases())->mapWithKeys(fn ($status) => [$status->value => (int) ($totals[$status->value] ?? 0)])->all();
     }
 
-    /** Admin list overview, independent of list filters; completion time comes from history. */
+    /** Query: overview ng admin list, hindi apektado ng filters; galing sa history ang oras ng pag-complete. */
     public static function adminOverview(CarbonInterface $completedFrom, CarbonInterface $completedUntil): ?self
     {
         return self::query()->selectRaw(
@@ -400,15 +420,15 @@ class Reservation extends Model
         )->first();
     }
 
-    /** Requests whose appointment slot is on a date in the range; an open end means every later date. */
+    /** Query: requests na ang slot ay nasa petsa sa range; kapag walang dulo, lahat ng susunod na petsa. */
     public function scopeOnScheduleDates(Builder $query, CarbonInterface $from, ?CarbonInterface $to = null): Builder
     {
         return $query->whereHas('schedule', fn (Builder $schedule) => $schedule->betweenDates($from->toDateString(), $to?->toDateString()));
     }
 
     /**
-     * Active (slot-occupying) requests on today's or a later date whose slot is inactive or whose date is closed. A
-     * resident who comes on another day is not affected.
+     * Query: active na requests ngayon o sa susunod na araw na inactive ang slot o sarado ang petsa. Hindi apektado ang
+     * darating sa ibang araw.
      *
      * @param  list<string>  $closedDates  Y-m-d
      */
@@ -419,8 +439,9 @@ class Reservation extends Model
     }
 
     /**
-     * Active requests with everything that decides whether a closed day may cancel them, in a fixed (lock) order. With
-     * $lock the payment and arrival are read with a lock too, so an older MySQL snapshot cannot miss one.
+     * Query: active na requests kasama lahat ng kailangan para malaman kung puwedeng i-cancel ng closed day, sa fixed
+     * na order para sa lock. Kapag $lock, naka-lock din ang read ng bayad at check-in para hindi makaligtaan ng lumang
+     * MySQL snapshot.
      */
     public function scopeWithClosedDayRecords(Builder $query, bool $lock = false): Builder
     {
@@ -470,13 +491,13 @@ class Reservation extends Model
         return $query->orderBy('id');
     }
 
-    /** Matches the resident name saved with the request, ignoring case on every database. */
+    /** Hinahanap sa pangalan ng resident na naka-save sa request, hindi pinapansin ang capital letters. */
     public function scopeOrSubmittedNameContains(Builder $query, string $term): Builder
     {
         return $query->orWhereRaw('LOWER('.self::snapshotResidentNameSql('reservations').") LIKE ? ESCAPE '!'", [SearchTerm::pattern(mb_strtolower($term))]);
     }
 
-    /** Admin search: resident name (as submitted or current) or service name. */
+    /** Admin search: pangalan ng resident (naipasa o kasalukuyan) o pangalan ng service. */
     public function scopeSearchResidentOrService(Builder $query, string $search): Builder
     {
         return $query->when($search !== '', fn (Builder $query) => $query->where(function (Builder $query) use ($search) {
@@ -487,8 +508,8 @@ class Reservation extends Model
     }
 
     /**
-     * SQL for the resident name saved when the request was submitted, for read models that join reservations as
-     * $alias. Legacy rows may have no snapshot, so malformed JSON is guarded before the name is extracted.
+     * SQL para sa pangalan ng resident na naka-save nung ipinasa ang request, para sa joins na may $alias. Puwedeng
+     * walang snapshot ang lumang rows, kaya chine-check muna kung tama ang JSON.
      */
     public static function snapshotResidentNameSql(string $alias): string
     {
@@ -501,8 +522,8 @@ class Reservation extends Model
     }
 
     /**
-     * Top-bar search: request number ("#12"), QR ticket number, resident name (as submitted or current) or service name. Typed % and _
-     * match themselves (SearchTerm escapes them).
+     * Top-bar search: request number ("#12"), QR ticket number, pangalan ng resident o service. Ang % at _ ay literal
+     * (ine-escape ng SearchTerm).
      */
     public function scopeMatchingSearch(Builder $query, string $term): Builder
     {
@@ -517,7 +538,7 @@ class Reservation extends Model
         });
     }
 
-    /** Resident search: service name, or a request number such as "#12". */
+    /** Search ng resident: pangalan ng service, o request number gaya ng "#12". */
     public function scopeSearchServiceOrNumber(Builder $query, string $search): Builder
     {
         return $query->when($search !== '', fn (Builder $query) => $query->where(function (Builder $query) use ($search) {
@@ -530,8 +551,8 @@ class Reservation extends Model
     }
 
     /**
-     * My Requests filter chips: "active" are occupying requests, "completed", "closed" (Rejected or Cancelled),
-     * "history" (everything not active, kept for older links) and "all" (no filter).
+     * Filter chips ng My Requests: "active", "completed", "closed" (Rejected o Cancelled), "history" (lahat ng hindi
+     * active, para sa lumang links) at "all".
      */
     public function scopeInResidentView(Builder $query, ?string $view): Builder
     {
@@ -546,7 +567,7 @@ class Reservation extends Model
         };
     }
 
-    /** Active (occupying) requests before past ones; combine with another order inside each group. */
+    /** Active muna bago ang mga tapos na; pagsamahin sa ibang order sa loob ng bawat grupo. */
     public function scopeActiveFirst(Builder $query): Builder
     {
         $statuses = array_map(fn ($status) => $status->value, ReservationStatus::occupyingStatuses());
@@ -554,7 +575,7 @@ class Reservation extends Model
         return $query->orderByRaw('CASE WHEN status IN ('.implode(', ', array_fill(0, count($statuses), '?')).') THEN 0 ELSE 1 END', $statuses);
     }
 
-    /** Appointment today, or a legacy request without a snapshot whose schedule is today. */
+    /** Query: appointment ngayong araw, o lumang request na walang snapshot na ang schedule ay ngayon. */
     public function scopeOnAppointmentDate(Builder $query, string $date): Builder
     {
         return $query->where(function (Builder $query) use ($date) {
@@ -563,7 +584,7 @@ class Reservation extends Model
         });
     }
 
-    /** Admin follow-up lists (read-only). The attention items link to these. */
+    /** Query: follow-up lists ni admin (read-only). Dito naka-link ang attention items. */
     public function scopeFollowup(Builder $query, ?string $filter): Builder
     {
         $now = now('Asia/Manila');
@@ -585,19 +606,21 @@ class Reservation extends Model
         };
     }
 
-    /** Active requests whose resident's residency was rejected after they were submitted. */
+    /** Query: active na requests ng resident na na-reject ang residency pagkatapos magpasa. */
     public function scopeOfRejectedResidents(Builder $query): Builder
     {
         return $query->occupyingSlot()->whereHas('user', fn (Builder $user) => $user->where('residency_status', ResidencyStatus::Rejected->value));
     }
 
-    /** Active requests whose resident can no longer sign in. */
+    /** Query: active na requests ng resident na hindi na makakapag-sign in. */
     public function scopeOfDeactivatedResidents(Builder $query): Builder
     {
         return $query->occupyingSlot()->whereHas('user', fn (Builder $user) => $user->where('is_active', false));
     }
 
-    /** Admin request list filters other than status: search, follow-up list, service and appointment date. */
+    /**
+     * Query: filters ng request list ni admin maliban sa status: search, follow-up, service at petsa ng appointment.
+     */
     public function scopeAdminFilters(Builder $query, array $filters): Builder
     {
         return $query->searchResidentOrService($filters['search'] ?? '')
@@ -606,7 +629,7 @@ class Reservation extends Model
             ->when($filters['date'] ?? null, fn (Builder $query, string $date) => $query->onAppointmentDate($date));
     }
 
-    /** Admin dashboard "Today's appointments": requests on the date that are still coming or already collected. */
+    /** Query: "Today's appointments" sa dashboard ni admin: requests sa petsa na darating pa o nakuha na. */
     public function scopeDayAgenda(Builder $query, CarbonInterface $day): Builder
     {
         return $query->onAppointmentDate($day->toDateString())
@@ -615,44 +638,46 @@ class Reservation extends Model
             ->orderBy('appointment_start_time')->orderBy('id');
     }
 
-    /** Requests submitted from $from up to (not including) $until. */
+    /** Query: requests na naipasa mula $from hanggang bago $until. */
     public function scopeSubmittedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
         return $query->where('created_at', '>=', $from)->where('created_at', '<', $until);
     }
 
-    /** Pending and Under Review: requests waiting for the office's review. A returned one waits for its resident instead. */
+    /** Query: Pending at Under Review na naghihintay ng review ng office. Ang ibinalik ay naghihintay sa resident. */
     public function scopeAwaitingReview(Builder $query): Builder
     {
         return $query->whereIn('status', [ReservationStatus::Pending, ReservationStatus::UnderReview])
             ->whereNot(fn (Builder $query) => $query->waitingForCorrection());
     }
 
-    /** The office waits for the resident: the request was returned and not corrected yet. */
+    /** Query: naghihintay ang office sa resident: ibinalik ang request at hindi pa naaayos. */
     public function scopeWaitingForCorrection(Builder $query): Builder
     {
         return $query->where('status', ReservationStatus::Pending)->whereNotNull('correction_requested_at')->whereNull('corrected_at');
     }
 
-    /** The resident corrected the request; the office can review it again. */
+    /** Query: inayos na ng resident ang request; puwede nang i-review ulit. */
     public function scopeCorrectedByResident(Builder $query): Builder
     {
         return $query->where('status', ReservationStatus::Pending)->whereNotNull('corrected_at');
     }
 
-    /** Only open requests: a closed one has nothing left to decide, even if an older record still says pending. */
+    /** Query: bukas na requests lang na may cancellation request; wala nang kailangang desisyunan sa sarado. */
     public function scopeWithPendingCancellation(Builder $query): Builder
     {
         return $query->occupyingSlot()->whereHas('cancellationRequests', fn (Builder $q) => $q->where('status', 'pending'));
     }
 
-    /** Checked in but not Completed yet: payment, printing or the final status change is still open. */
+    /** Query: naka-check in pero hindi pa Completed: may bayad, print o huling status pa. */
     public function scopePickupNotFinished(Builder $query): Builder
     {
         return $query->where('status', ReservationStatus::ReadyForPickup)->whereHas('arrival');
     }
 
-    /** Approved requests whose appointment is today or tomorrow (Philippine time): the document should be prepared. */
+    /**
+     * Query: Approved na requests na ang appointment ay ngayon o bukas (Manila time), kailangang ihanda ang document.
+     */
     public function scopeToPrepare(Builder $query, CarbonInterface $now): Builder
     {
         return $query->where('status', ReservationStatus::Approved)
@@ -660,26 +685,26 @@ class Reservation extends Model
                 ->orWhere(fn (Builder $query) => $query->onAppointmentDate($now->copy()->addDay()->toDateString())));
     }
 
-    /** A recorded payment that does not match the request's fee snapshot (the "Needs checking" payments). */
+    /** Query: naka-record na bayad na hindi tugma sa fee snapshot ng request ("Needs checking"). */
     public function scopePaymentNeedsChecking(Builder $query): Builder
     {
         return $query->whereHas('payment', fn (Builder $payment) => $payment->inconsistent());
     }
 
-    /** Active (slot-occupying) requests with an appointment on the given Philippine date. */
+    /** Query: active na requests na may appointment sa petsang ito. */
     public function scopeAppointmentsOn(Builder $query, CarbonInterface $day): Builder
     {
         return $query->occupyingSlot()->onAppointmentDate($day->toDateString());
     }
 
-    /** Approved or Ready for Pickup requests whose appointment is on the given date (resident reminder). */
+    /** Query: Approved o Ready for Pickup na may appointment sa petsang ito (para sa reminder). */
     public function scopeAppointmentReminderDue(Builder $query, CarbonInterface $day): Builder
     {
         return $query->whereIn('status', [ReservationStatus::Approved, ReservationStatus::ReadyForPickup])->whereNull('pickup_date')
             ->whereNotNull('appointment_start_time')->whereDate('appointment_date', $day->toDateString());
     }
 
-    /** Open requests whose resident chose the given other day to pick the document up. */
+    /** Query: bukas na requests na pinili ng resident ang ibang araw na ito para kumuha. */
     public function scopeOtherPickupDayOn(Builder $query, CarbonInterface $day): Builder
     {
         return $query->whereIn('status', [ReservationStatus::Approved, ReservationStatus::ReadyForPickup])
@@ -687,14 +712,17 @@ class Reservation extends Model
             ->where('pickup_response', PickupResponse::CannotAttend->value);
     }
 
-    /** Open requests with another pickup day on or after the given date (checked when a day is closed). */
+    /**
+     * Query: bukas na requests na may ibang pickup day sa petsang ito o pagkatapos (chine-check kapag isinara ang
+     * araw).
+     */
     public function scopeOtherPickupDayFrom(Builder $query, CarbonInterface $day): Builder
     {
         return $query->occupyingSlot()->whereDoesntHave('arrival')->whereDate('pickup_date', '>=', $day->toDateString())
             ->where('pickup_response', PickupResponse::CannotAttend->value);
     }
 
-    /** Approved and Ready for Pickup requests expected on the date, with everything the print list needs. */
+    /** Query: Approved at Ready for Pickup na inaasahan sa petsa, kasama lahat ng kailangan ng print list. */
     public function scopeForPrintDay(Builder $query, CarbonInterface $day): Builder
     {
         return $query->whereIn('status', [ReservationStatus::Approved, ReservationStatus::ReadyForPickup])
@@ -705,7 +733,7 @@ class Reservation extends Model
             ->orderBy('appointment_start_time')->orderBy('id');
     }
 
-    /** Ready for Pickup, appointment on an earlier day than the given one, and no recorded arrival. */
+    /** Query: Ready for Pickup, mas maaga ang appointment sa petsang ito, at walang naka-record na pagdating. */
     public function scopeUncollectedBefore(Builder $query, CarbonInterface $day): Builder
     {
         return $query->where('status', ReservationStatus::ReadyForPickup)->whereDoesntHave('arrival')
@@ -713,13 +741,13 @@ class Reservation extends Model
             ->where(fn (Builder $query) => $query->whereNull('pickup_date')->orWhereDate('pickup_date', '<', $day->toDateString()));
     }
 
-    /** Adds ready_at (UTC): when the request last became Ready for Pickup, or null when that was not recorded. */
+    /** Dinadagdag ang ready_at (UTC): kailan huling naging Ready for Pickup, o null kung hindi naka-record. */
     public function scopeWithReadyAt(Builder $query): Builder
     {
         return $query->withMax(['statusHistories as ready_at' => fn (Builder $history) => $history->where('to_status', ReservationStatus::ReadyForPickup->value)], 'changed_at');
     }
 
-    /** The resident's next Approved or Ready for Pickup appointment that has not started yet. */
+    /** Query: susunod na Approved o Ready for Pickup na appointment ng resident na hindi pa nagsisimula. */
     public function scopeNextAppointment(Builder $query, CarbonInterface $now): Builder
     {
         return $query->whereIn('status', [ReservationStatus::Approved, ReservationStatus::ReadyForPickup])->whereNull('pickup_date')
@@ -730,19 +758,19 @@ class Reservation extends Model
             ->orderBy('appointment_date')->orderBy('appointment_start_time')->orderBy('id');
     }
 
-    /** Pending / Under Review requests whose preserved appointment has ended. */
+    /** Query: Pending o Under Review na tapos na ang appointment. */
     public function scopePastNotReviewed(Builder $query, CarbonInterface $now): Builder
     {
         return $this->whereAppointmentEnded($query->whereIn('status', [ReservationStatus::Pending, ReservationStatus::UnderReview]), $now);
     }
 
-    /** Under Review / Approved requests whose preserved appointment has ended before the document was ready. */
+    /** Query: Under Review o Approved na natapos ang appointment bago na-ready ang document. */
     public function scopePastNotReady(Builder $query, CarbonInterface $now): Builder
     {
         return $this->whereAppointmentEnded($query->whereIn('status', [ReservationStatus::UnderReview, ReservationStatus::Approved]), $now);
     }
 
-    /** Ready for Pickup requests whose preserved appointment has ended without a recorded arrival. */
+    /** Query: Ready for Pickup na tapos na ang appointment pero walang naka-record na pagdating. */
     public function scopePastAppointmentWithoutArrival(Builder $query, CarbonInterface $now): Builder
     {
         $query->where('status', ReservationStatus::ReadyForPickup)
@@ -754,7 +782,7 @@ class Reservation extends Model
     private function whereAppointmentEnded(Builder $query, CarbonInterface $now): Builder
     {
         return $query->whereNotNull('appointment_date')->whereNotNull('appointment_start_time')->whereNotNull('appointment_end_time')
-            // Somebody who comes on another day is not late before that day is over.
+            // Hindi pa late ang darating sa ibang araw hangga't hindi pa tapos ang araw na iyon.
             ->where(fn (Builder $query) => $query->whereNull('pickup_date')->orWhereDate('pickup_date', '<', $now->toDateString()))
             ->where(function ($q) use ($now) {
                 $q->whereDate('appointment_date', '<', $now->toDateString())

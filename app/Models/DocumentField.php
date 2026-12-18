@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** Isang field na lalabas sa certificate ng service (pangalan, label, klase at rules). */
 class DocumentField extends Model
 {
     public const SYSTEM_FIELDS = [
@@ -23,7 +24,7 @@ class DocumentField extends Model
         'punong_barangay_name' => 'text', 'barangay_secretary_name' => 'text', 'prepared_by_name' => 'text',
     ];
 
-    /** Filled when the certificate is previewed and finalized, never from the resident's account. */
+    /** Nilalagyan lang kapag pini-preview at fina-finalize ang certificate, hindi galing sa account ng resident. */
     public const OFFICE_FIELDS = ['punong_barangay_name', 'barangay_secretary_name', 'prepared_by_name'];
 
     public const SYSTEM_LABELS = [

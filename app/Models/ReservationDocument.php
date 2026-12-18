@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** Ang ginawang certificate PDF ng isang request (naka-save sa private storage). */
 class ReservationDocument extends Model
 {
     protected $attributes = ['template_version' => null, 'content_hash' => null];
@@ -19,13 +20,13 @@ class ReservationDocument extends Model
         return ['file_size' => 'integer', 'generated_at' => 'datetime', 'printed_at' => 'immutable_datetime', 'voided_at' => 'immutable_datetime'];
     }
 
-    /** Certificates first printed in a period (from/until in UTC, end exclusive). A reprint is not counted again. */
+    /** Query: certificates na unang na-print sa period. Hindi binibilang ulit ang reprint. */
     public function scopePrintedIn(Builder $query, array $period): Builder
     {
         return $query->where('printed_at', '>=', $period['from'])->where('printed_at', '<', $period['until']);
     }
 
-    /** Printed copies that became void in a period. */
+    /** Query: mga na-print na kopya na na-void sa period. */
     public function scopePrintoutsVoidedIn(Builder $query, array $period): Builder
     {
         return $query->whereNotNull('printed_at')->where('voided_at', '>=', $period['from'])->where('voided_at', '<', $period['until']);

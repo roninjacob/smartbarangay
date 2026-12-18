@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/** Isang naka-pair na ESP32-CAM scanner. */
 class IotDevice extends Model
 {
     public $incrementing = false;

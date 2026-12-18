@@ -10,12 +10,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * One conversation about one request, or about one resident's residency (reservation_id is null). It has two sides,
- * the resident and the office; each side keeps the id of the last message it read.
+ * Isang conversation tungkol sa isang request, o tungkol sa residency ng resident (null ang reservation_id). Dalawa ang
+ * side, resident at office; bawat side ay may id ng huling message na nabasa niya.
  */
 class MessageThread extends Model
 {
-    /** Admin inbox filters and their labels. */
+    /** Filters ng inbox ni admin at ang labels nila. */
     public const FILTERS = ['unread' => 'Unread', 'awaiting' => 'Awaiting reply', 'all' => 'All'];
 
     protected $fillable = ['thread_key', 'user_id', 'reservation_id', 'last_message_id', 'last_from_office', 'last_message_at',
@@ -57,13 +57,13 @@ class MessageThread extends Model
         return $side === UserRole::Admin ? 'office_read_id' : 'resident_read_id';
     }
 
-    /** The page where the resident reads and answers this conversation. */
+    /** Page kung saan binabasa at sinasagot ng resident ang conversation. */
     public function residentUrl(): string
     {
         return ($this->reservation_id ? route('resident.reservations.show', $this->reservation_id) : route('resident.profile.edit')).'#messages';
     }
 
-    /** Request threads close with their request; the residency thread stays open. */
+    /** Nagsasara ang thread kasabay ng request; laging bukas ang thread ng residency. */
     public function isOpen(): bool
     {
         return $this->reservation_id === null
@@ -75,14 +75,20 @@ class MessageThread extends Model
         return ! $this->last_from_office && $this->last_message_id > $this->office_handled_id && $this->isOpen();
     }
 
-    /** Threads whose newest message is from the other side and not read yet. Writing a message also reads the thread. */
+    /**
+     * Query: threads na ang pinakabagong message ay galing sa kabilang side at hindi pa nababasa. Kapag nag-message ka,
+     * nababasa mo na rin ang thread.
+     */
     public function scopeUnreadBy(Builder $query, UserRole $side): Builder
     {
         return $query->where('last_from_office', $side !== UserRole::Admin)
             ->whereColumn('last_message_id', '>', self::readColumn($side));
     }
 
-    /** The resident wrote last, the conversation is open and no admin replied or marked it as handled. */
+    /**
+     * Query: huling nag-message ang resident, bukas ang conversation, at wala pang admin na sumagot o nag-mark na tapos
+     * na.
+     */
     public function scopeAwaitingReply(Builder $query): Builder
     {
         return $query->where('last_from_office', false)->whereColumn('last_message_id', '>', 'office_handled_id')
@@ -90,13 +96,13 @@ class MessageThread extends Model
                 ->orWhereHas('reservation', fn (Builder $reservation) => $reservation->occupyingSlot()));
     }
 
-    /** What the office still has to look at: unread or awaiting a reply (nav badge, Needs action). */
+    /** Query: kailangang tingnan pa ng office (unread o naghihintay ng sagot); para sa nav badge at Needs action. */
     public function scopeNeedsOffice(Builder $query): Builder
     {
         return $query->where(fn (Builder $either) => $either->unreadBy(UserRole::Admin)->orWhere(fn (Builder $awaiting) => $awaiting->awaitingReply()));
     }
 
-    /** Adds unread_count: messages of the other side after this side's last read one. */
+    /** Dinadagdag ang unread_count: mga message ng kabilang side pagkatapos ng huling nabasa ng side na ito. */
     public function scopeWithUnreadCount(Builder $query, UserRole $side): Builder
     {
         return $query->withCount(['messages as unread_count' => fn (Builder $message) => $message
@@ -118,14 +124,14 @@ class MessageThread extends Model
         return array_map(fn (string $filter) => self::query()->inboxFilter($filter)->count(), array_combine(array_keys(self::FILTERS), array_keys(self::FILTERS)));
     }
 
-    /** The resident's Messages page: unread first, then the newest activity. */
+    /** Messages page ng resident: unread muna, tapos pinakabagong activity. */
     public function scopeResidentOrder(Builder $query): Builder
     {
         return $query->orderByRaw('CASE WHEN last_from_office = 1 AND last_message_id > resident_read_id THEN 0 ELSE 1 END')
             ->orderByDesc('last_message_id');
     }
 
-    /** Unread first, then awaiting a reply, then the rest; newest message first inside each group. */
+    /** Unread muna, tapos naghihintay ng sagot, tapos ang iba; pinakabagong message muna sa bawat grupo. */
     public function scopeInboxOrder(Builder $query): Builder
     {
         $open = array_map(fn (ReservationStatus $status) => $status->value, ReservationStatus::occupyingStatuses());

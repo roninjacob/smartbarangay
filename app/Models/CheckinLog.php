@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** Record ng check-in: kailan at sino ang nag-record ng pagdating ng resident. */
 class CheckinLog extends Model
 {
     public const ARRIVAL = 'checked_in';

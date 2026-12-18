@@ -12,9 +12,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
+/** Isang slot o session sa isang araw: oras, capacity at kung active. */
 class Schedule extends Model
 {
-    /** Sessions created from office hours; null means made by hand (including every slot from before 04b). */
+    /** Sessions na gawa ng office hours; null kapag gawang-kamay (kasama ang lahat ng lumang slots). */
     public const SOURCE_OFFICE_HOURS = 'office_hours';
 
     protected $fillable = [
@@ -49,7 +50,7 @@ class Schedule extends Model
         return Carbon::parse($this->date->toDateString().' '.$this->start_time, 'Asia/Manila')->gt($moment);
     }
 
-    /** The session's end time has passed (Philippine time). */
+    /** Tapos na ang session (Manila time). */
     public function endedBy(CarbonInterface $moment): bool
     {
         return Carbon::parse($this->date->toDateString().' '.$this->end_time, 'Asia/Manila')->lte($moment);
@@ -60,19 +61,19 @@ class Schedule extends Model
         return $booking->isOpen($this->date->toDateString(), $this->start_time, $this->end_time, $now);
     }
 
-    /** "Morning" or "Afternoon" when the times are an office-hours session, otherwise null. */
+    /** "Morning" o "Afternoon" kapag office-hours session ang oras, kung hindi null. */
     public function sessionName(): ?string
     {
         return OfficeHour::sessionNameFor($this->start_time, $this->end_time);
     }
 
-    /** Not a session the office hours offer on this weekday, for example because people booked before the hours changed. */
+    /** Hindi ito session na inaalok ng office hours sa araw na ito, halimbawa may nag-book bago pinalitan ang oras. */
     public function hasSpecialHours(): bool
     {
         return OfficeHour::isSpecialTime($this->date->dayOfWeek, $this->start_time, $this->end_time);
     }
 
-    /** Why a session with active bookings cannot be turned off. */
+    /** Kung bakit hindi puwedeng patayin ang session na may active na bookings. */
     public static function bookedLockMessage(int $booked): string
     {
         return $booked.' '.($booked === 1 ? 'resident is' : 'residents are')." booked. This session can't be turned off."
@@ -95,13 +96,15 @@ class Schedule extends Model
         return Carbon::parse($startTime)->format('g:i A').' – '.Carbon::parse($endTime)->format('g:i A');
     }
 
-    /** "Morning, 8:00 AM – 12:00 PM" for a session, otherwise the time range. The one label residents see. */
+    /**
+     * "Morning, 8:00 AM – 12:00 PM" kapag session, kung hindi ang oras lang. Ito ang label na nakikita ng residents.
+     */
     public function timeLabel(): string
     {
         return self::labelFor($this->start_time, $this->end_time);
     }
 
-    /** timeLabel() for plain start and end times ("08:00" or "08:00:00"). */
+    /** timeLabel() para sa simpleng start at end time ("08:00" o "08:00:00"). */
     public static function labelFor(string $startTime, string $endTime): string
     {
         $session = OfficeHour::sessionNameFor($startTime, $endTime);
@@ -120,7 +123,8 @@ class Schedule extends Model
         return max(0, $this->capacity - ($this->occupied_reservations_count ?? $this->occupiedReservations()->count()));
     }
 
-    // Call inside a transaction after locking this schedule. A locking read avoids stale MySQL snapshots.
+    // Tawagin sa loob ng transaction pagkatapos i-lock ang schedule. Naka-lock ang read para hindi lumang MySQL
+    // snapshot ang mabasa.
     public function lockedOccupancy(): int
     {
         return $this->occupiedReservations()->lockForUpdate()->get(['id'])->count();
@@ -141,7 +145,10 @@ class Schedule extends Model
         return $query->where('is_active', true);
     }
 
-    /** Slots that still take bookings: every later date, and today's until SameDayBooking::closesAt() (the same rule in SQL). */
+    /**
+     * Query: slots na tumatanggap pa ng booking: lahat ng susunod na petsa, at ngayong araw hanggang
+     * SameDayBooking::closesAt().
+     */
     public function scopeAcceptingBookings(Builder $query, SameDayBooking $booking, CarbonInterface $now): Builder
     {
         $limit = CarbonImmutable::instance($now)->addMinutes($booking->minutes);
@@ -154,7 +161,7 @@ class Schedule extends Model
                 ->whereDate('date', $now->toDateString())->where('start_time', '>', $now->format('H:i:s')))));
     }
 
-    /** Active slots that still take bookings at $now, on or before $until, with at least one free place. */
+    /** Query: active na slots na tumatanggap pa ng booking sa $now, hanggang $until, at may kahit isang bakante. */
     public function scopeOpenForBooking(Builder $query, SameDayBooking $booking, CarbonInterface $now, CarbonInterface $until): Builder
     {
         return $query->active()->acceptingBookings($booking, $now)->whereDate('date', '<=', $until->toDateString())
@@ -163,13 +170,13 @@ class Schedule extends Model
                 ->whereIn('reservations.status', array_map(fn ($status) => $status->value, ReservationStatus::occupyingStatuses())));
     }
 
-    /** Slots on or before the last bookable date (the booking window). */
+    /** Query: slots hanggang sa huling petsa na puwedeng i-book (booking window). */
     public function scopeWithinBookingWindow(Builder $query, CarbonInterface $lastDate): Builder
     {
         return $query->whereDate('date', '<=', $lastDate->toDateString());
     }
 
-    /** Leave out slots on the given Y-m-d dates (for example closed dates). */
+    /** Query: hindi kasama ang slots sa mga petsang ito (halimbawa sarado). */
     public function scopeExcludingDates(Builder $query, array $dates): Builder
     {
         return $query->when($dates !== [], fn (Builder $query) => $query->whereNot(function (Builder $query) use ($dates) {
@@ -179,7 +186,7 @@ class Schedule extends Model
         }));
     }
 
-    /** Only slots on the given Y-m-d dates; an empty list matches nothing. */
+    /** Query: slots lang sa mga petsang ito; walang lalabas kapag empty ang listahan. */
     public function scopeOnDates(Builder $query, array $dates): Builder
     {
         return $dates === [] ? $query->whereRaw('1 = 0') : $query->where(function (Builder $query) use ($dates) {
@@ -189,20 +196,23 @@ class Schedule extends Model
         });
     }
 
-    /** Slots with at least one active (slot-occupying) request. */
+    /** Query: slots na may kahit isang active na request. */
     public function scopeWithActiveBookings(Builder $query): Builder
     {
         return $query->whereHas('occupiedReservations');
     }
 
-    /** Admin calendar day: every request on each slot (any status) with its resident and service, oldest first. */
+    /**
+     * Query: isang araw sa calendar ni admin: lahat ng request sa bawat slot kasama ang resident at service, pinakaluma
+     * muna.
+     */
     public function scopeWithCalendarBookings(Builder $query): Builder
     {
         return $query->with(['reservations' => fn ($reservations) => $reservations->select(['id', 'schedule_id', 'user_id', 'service_id', 'status', 'resident_snapshot'])
             ->orderBy('id')->with(['user:id,name', 'service:id,name'])]);
     }
 
-    /** Active sessions on one date with their booked (slot-occupying) count, in time order. */
+    /** Query: active na sessions sa isang petsa kasama kung ilan ang naka-book, ayon sa oras. */
     public function scopeDaySessions(Builder $query, CarbonInterface $day): Builder
     {
         return $query->active()->onDate($day->toDateString())->withCount('occupiedReservations')->chronological();
@@ -215,8 +225,8 @@ class Schedule extends Model
     }
 
     /**
-     * The id and status of every request on these slots. With $lock they are read with a lock, so a request
-     * committed a moment ago is counted too (a plain count could still use an older MySQL snapshot).
+     * Query: id at status ng lahat ng request sa slots. Kapag $lock, naka-lock ang read para mabilang din ang
+     * kaka-commit lang.
      */
     public function scopeWithRequestStatuses(Builder $query, bool $lock = false): Builder
     {
@@ -224,7 +234,7 @@ class Schedule extends Model
             ->when($lock, fn ($query) => $query->lockForUpdate())]);
     }
 
-    /** Active bookings among the requests loaded by withRequestStatuses(). */
+    /** Bilang ng active na bookings sa requests na na-load ng withRequestStatuses(). */
     public function loadedOccupancy(): int
     {
         return $this->reservations->whereIn('status', ReservationStatus::occupyingStatuses())->count();

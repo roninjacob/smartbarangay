@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/** Record ng resulta ng isang QR scan galing sa device. */
 class IotScanEvent extends Model
 {
     public $timestamps = false;

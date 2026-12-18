@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
+/** Review ng office kung dumating o hindi ang resident sa appointment. */
 class ReservationAttendanceReview extends Model
 {
     public $timestamps = false;
