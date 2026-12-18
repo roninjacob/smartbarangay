@@ -89,10 +89,42 @@ function linkMessage(field, index) {
     return message.textContent.trim();
 }
 
+// A server error belongs to the submitted value. Leave other fields and native
+// validation alone until the user edits them or submits again.
+function watchRegistrationErrors(form, fields) {
+    for (const field of fields) {
+        const clear = () => {
+            if (!field.classList.contains('is-invalid')) return;
+            if (field.type === 'email' && field.value.trim().toLowerCase() === field.defaultValue.trim().toLowerCase()) return;
+
+            field.classList.remove('is-invalid');
+            field.removeAttribute('aria-invalid');
+            delete field.dataset.errorMessage;
+            const errorId = `${field.id}-error`;
+            document.getElementById(errorId)?.remove();
+            const hints = (field.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id && id !== errorId);
+            if (hints.length) field.setAttribute('aria-describedby', hints.join(' '));
+            else field.removeAttribute('aria-describedby');
+
+            const summary = form.querySelector('.form-error-summary');
+            if (summary) {
+                summary.querySelector(`a[href="#${CSS.escape(field.id)}"]`)?.closest('li')?.remove();
+                const remaining = summary.querySelectorAll('li').length;
+                if (remaining) summary.querySelector('.form-error-summary-title').textContent = errorSummaryTitle(remaining);
+                else summary.remove();
+            }
+            if (!form.querySelector('.is-invalid')) document.querySelector('[data-registration-errors]')?.remove();
+        };
+        field.addEventListener('input', clear);
+        field.addEventListener('change', clear);
+    }
+}
+
 function showValidation() {
     const forms = [...document.querySelectorAll('form')].filter((form) => form.querySelector('.is-invalid'));
     forms.forEach((form, formIndex) => {
         const fields = [...form.querySelectorAll('input.is-invalid, select.is-invalid, textarea.is-invalid')];
+        if (form.hasAttribute('data-registration')) watchRegistrationErrors(form, fields);
         const visible = fields.filter((field) => field.type !== 'hidden' && field.getClientRects().length > 0);
         visible.forEach((field, index) => {
             field.setAttribute('aria-invalid', 'true');

@@ -95,6 +95,12 @@ class AuthenticationTest extends TestCase
             ...$this->registrationData(), 'email' => 'RESIDENT@example.com',
         ])->assertRedirect('/register')->assertSessionHasErrors('email');
         $this->assertSame(1, User::count());
+        $this->get('/register')->assertOk()->assertSee('data-registration-errors', false)
+            ->assertSee('id="email-error"', false)->assertDontSee('value="Resident123"', false);
+        $this->from('/register')->post('/register', [
+            ...$this->registrationData(), 'email' => 'available@example.com',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('verification.notice'));
+        $this->assertDatabaseHas('users', ['email' => 'available@example.com']);
     }
 
     #[DataProvider('invalidRegistration')]

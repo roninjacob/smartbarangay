@@ -69,13 +69,15 @@ Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
     Route::post('/register', [RegisteredUserController::class, 'store'])
         ->middleware('throttle:6,1')->name('register.store');
-    Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
-    Route::post('/forgot-password', [PasswordResetController::class, 'send'])
-        ->middleware('throttle:password-email')->name('password.email');
-    Route::get('/reset-password/{token}', [PasswordResetController::class, 'reset'])->name('password.reset');
-    Route::post('/reset-password', [PasswordResetController::class, 'update'])
-        ->middleware('throttle:6,1')->name('password.update');
 });
+
+// A reset link may open in a browser with an active session. The broker checks the token and email.
+Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
+Route::post('/forgot-password', [PasswordResetController::class, 'send'])
+    ->middleware('throttle:password-email')->name('password.email');
+Route::get('/reset-password/{token}', [PasswordResetController::class, 'reset'])->name('password.reset');
+Route::post('/reset-password', [PasswordResetController::class, 'update'])
+    ->middleware('throttle:6,1')->name('password.update');
 
 Route::middleware('auth')->group(function () {
     foreach (UserRole::cases() as $role) {

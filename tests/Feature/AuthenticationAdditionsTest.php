@@ -203,6 +203,43 @@ class AuthenticationAdditionsTest extends TestCase
         Notification::assertSentTo($user, ResetPassword::class);
     }
 
+    #[DataProvider('roles')]
+    public function test_reset_email_link_works_in_a_signed_in_browser(UserRole $role, string $home): void
+    {
+        $user = $this->user($role, true);
+        $this->actingAs($user)->get(route('password.request'))->assertOk();
+        $this->post(route('password.email'), ['email' => $user->email])->assertSessionHas('status');
+        $notification = Notification::sent($user, ResetPassword::class)->sole();
+        $token = $notification->token;
+        $link = $notification->toMail($user)->actionUrl;
+        $this->get($link)->assertOk()->assertViewIs('auth.reset-password')
+            ->assertSee('New Password')->assertSee('Confirm New Password');
+        $this->assertAuthenticatedAs($user);
+        $this->post(route('password.update'), [
+            'email' => $user->email, 'token' => $token,
+            'password' => 'Updated123', 'password_confirmation' => 'Updated123',
+        ])->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->assertTrue(Hash::check('Updated123', $user->fresh()->password));
+        $this->get($link)->assertStatus(400);
+    }
+
+    public function test_reset_link_targets_only_the_token_owner_in_a_shared_browser(): void
+    {
+        $admin = $this->user(UserRole::Admin, true);
+        $owner = $this->user(UserRole::Resident, true);
+        $token = Password::createToken($owner);
+        $this->actingAs($admin)->get((new ResetPassword($token))->toMail($owner)->actionUrl)
+            ->assertOk()->assertViewHas('email', $owner->email);
+        $this->post(route('password.update'), [
+            'email' => $owner->email, 'token' => $token,
+            'password' => 'Updated123', 'password_confirmation' => 'Updated123',
+        ])->assertRedirect(route('login'))->assertCookieExpired(auth()->guard('web')->getRecallerName());
+        $this->assertGuest();
+        $this->assertSame($admin->password, $admin->fresh()->password);
+        $this->assertTrue(Hash::check('Updated123', $owner->fresh()->password));
+    }
+
     public function test_valid_reset_hashes_rotates_and_consumes_token_and_only_new_password_authenticates(): void
     {
         Event::fake([PasswordReset::class]);
