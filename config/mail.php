@@ -16,6 +16,9 @@ return [
 
     'default' => env('MAIL_MAILER', 'log'),
 
+    // Shared hosting: give the database worker one turn after an office action.
+    'work_after_response' => env('MAIL_WORK_AFTER_RESPONSE', env('APP_ENV') === 'production'),
+
     /*
     |--------------------------------------------------------------------------
     | Mailer Configurations

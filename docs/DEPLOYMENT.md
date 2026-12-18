@@ -143,9 +143,20 @@ Nagwa-warning ang `check` kapag wala ito. Ang scheduler ang nagpapatakbo ng:
 - `queue:work database --queue=emails --stop-when-empty --max-time=50` bawat minuto para sa emails;
 - `smartbarangay:cleanup-unverified-users` (02:00).
 
-Iisang cron entry lang ang kailangan. Ang emails ay naghihintay sa `jobs` table; pagkatapos ng
-tatlong bigong subok, lilipat ito sa `failed_jobs`. Tingnan: `php artisan queue:failed`;
-ipadala ulit: `php artisan queue:retry all`.
+Isang cron entry lang ang kailangan. Kapag disabled ang `proc_open`, sa mismong PHP process ng
+scheduler tatakbo ang mga command. Gamitin ang parehong PHP version ng website.
+Sa production, puwede ring kumuha ng isang job sa `emails` queue pagkatapos ng HTTP response
+na nag-queue ng email. Puwedeng i-off gamit ang `MAIL_WORK_AFTER_RESPONSE=false`.
+Kailangan pa rin ang cron para sa 18:00 Manila reminders, bulk actions at retries.
+
+Bago i-activate ang worker, tingnan ang `php artisan queue:monitor database:emails`.
+Kung may lumang pending messages, suriin muna kung dapat pa silang ipadala.
+Uunahin ng worker ang mga naghihintay na job, kasama ang mga posibleng luma nang notice.
+Pagkatapos ng deploy at dalawang minuto ng cron, patakbuhin ang `php artisan smartbarangay:mail-status`.
+Tingnan kung sariwa ang huling scheduled run at bumababa ang pending count.
+Ang successful run ay hindi garantiya ng pagdating sa inbox. Pagkatapos ng tatlong bigong
+subok, lilipat ang job sa `failed_jobs`. Tingnan ang `php artisan queue:failed` at piliin
+lang ang kailangan pang ipadala gamit ang `php artisan queue:retry <uuid>`.
 
 ## Email
 

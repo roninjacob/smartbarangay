@@ -8,7 +8,7 @@
 
 @section('form')
 @if($errors->any())
-    <div class="au-alert au-alert-danger" role="alert"><span>Please correct the highlighted fields to create your account.</span></div>
+    <div class="au-alert au-alert-danger" role="alert" data-registration-errors><span>Please correct the highlighted fields to create your account.</span></div>
 @endif
 
 <div class="au-note" data-register-notice>
@@ -23,10 +23,13 @@
     </div>
 </div>
 
-<form method="POST" action="{{ route('register.store') }}" class="au-form" data-auth-form>
+<form method="POST" action="{{ route('register.store') }}" class="au-form" data-auth-form data-registration>
     @csrf
     <fieldset class="au-fieldset">
         <legend>Account</legend>
+        @if($errors->any())
+            <p class="form-text">For your security, enter your password again in both password fields.</p>
+        @endif
         <div class="au-grid">
             <div class="au-span-2"><x-form-field name="email" label="Email" type="email" autocomplete="email" maxlength="255" /></div>
             <x-form-field name="password" label="Password" type="password" autocomplete="new-password"

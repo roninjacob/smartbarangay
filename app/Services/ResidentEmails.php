@@ -11,11 +11,14 @@ use App\Models\User;
 use App\Support\EmailContent;
 use App\Support\PickupWording;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
+
+use function Illuminate\Support\defer;
 
 /**
  * Emails sa residents bukod sa in-app notification. Nilalagay sa database queue pagkatapos ng commit at ipinapadala ng
@@ -215,6 +218,14 @@ class ResidentEmails
                     return;
                 }
                 Mail::to($address)->queue((new BrandedEmail($content))->onConnection('database')->onQueue(self::QUEUE));
+                // One reserved job per HTTP response even for a bulk operation. Cron handles
+                // remaining jobs, retries and reminders. Never send directly alongside the queue.
+                if (config('mail.work_after_response') && request()->route()) {
+                    defer(fn () => Artisan::call('queue:work', [
+                        'connection' => 'database', '--queue' => self::QUEUE,
+                        '--once' => true, '--sleep' => 0, '--tries' => 3,
+                    ]), 'resident-email-worker', always: true);
+                }
             } catch (Throwable $exception) {
                 // Naka-save na at nakikita na sa app ang action. Walang address o message text sa log.
                 Log::error('A resident email could not be queued.', ['user_id' => $resident->id, 'exception' => $exception::class]);

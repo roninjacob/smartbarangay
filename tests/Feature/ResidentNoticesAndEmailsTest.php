@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
+use Symfony\Component\Process\Process;
 use Tests\Support\InteractionTestCase;
 
 /** What the resident cannot miss, and the branded emails. */
@@ -234,6 +235,67 @@ class ResidentNoticesAndEmailsTest extends InteractionTestCase
         $this->assertStringNotContainsString('secret', $output);
         Mail::assertSent(BrandedEmail::class, 1);
         $this->artisan('smartbarangay:mail-test', ['email' => 'nope'])->assertFailed();
+    }
+
+    public function test_profile_correction_reaches_the_mail_transport_without_waiting_for_cron(): void
+    {
+        config(['mail.work_after_response' => true]);
+        Mail::swap(Mail::getFacadeRoot()->manager);
+        $this->decide('needs_correction', 'Fix it.', ['birthdate'])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertDatabaseCount('failed_jobs', 0);
+        $messages = Mail::mailer('array')->getSymfonyTransport()->messages();
+        $message = $messages->sole()->getOriginalMessage();
+        $this->assertSame($this->resident->email, $message->getTo()[0]->getAddress());
+        $this->assertSame('Please correct your SmartBarangay profile', $message->getSubject());
+        $this->assertStringContainsString('Birthdate', $message->getHtmlBody());
+        Artisan::call('queue:work database --queue=emails --once --sleep=0');
+        $this->assertCount(1, $messages);
+    }
+
+    public function test_reminder_reaches_the_database_worker_once_even_when_scheduled_twice(): void
+    {
+        Mail::swap(Mail::getFacadeRoot()->manager);
+        $this->request('approved', '2026-10-29');
+        $this->travelTo(CarbonImmutable::parse('2026-10-28 18:00:00', 'Asia/Manila'));
+        Artisan::call('smartbarangay:resident-reminders');
+        Artisan::call('smartbarangay:resident-reminders');
+        $this->assertDatabaseCount('jobs', 1);
+        $this->artisan('smartbarangay:mail-status')
+            ->expectsOutput('Pending: 1 | Reserved: 0 | Delayed: 0 | Failed: 0')->assertSuccessful();
+        Artisan::call('queue:work database --queue=emails --once --sleep=0');
+        $this->assertDatabaseCount('jobs', 0);
+        $message = Mail::mailer('array')->getSymfonyTransport()->messages()->sole()->getOriginalMessage();
+        $this->assertSame('Reminder: your barangay appointment is tomorrow', $message->getSubject());
+    }
+
+    public function test_shared_host_scheduler_generates_and_delivers_reminders_without_child_processes(): void
+    {
+        $script = <<<'PHP'
+require 'vendor/autoload.php';
+$app = require 'bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+if (function_exists('proc_open') || ! $app->environment('testing') || config('database.default') !== 'sqlite'
+    || config('database.connections.sqlite.database') !== ':memory:' || config('mail.default') !== 'array') exit(11);
+Artisan::call('migrate', ['--force' => true]);
+Illuminate\Support\Carbon::setTestNow('2026-10-28 10:00:00 UTC');
+$resident = App\Models\User::factory()->residencyApproved()->create(['role' => 'resident', 'is_active' => true]);
+$service = App\Models\Service::create(['name' => 'Clearance', 'fee_amount' => '0.00', 'is_active' => true]);
+$slot = App\Models\Schedule::create(['date' => '2026-10-29', 'start_time' => '09:00:00', 'end_time' => '10:00:00', 'capacity' => 5, 'is_active' => true]);
+$resident->reservations()->make(['service_id' => $service->id, 'schedule_id' => $slot->id, 'status' => 'approved'])
+    ->forceFill(['fee_snapshot' => '0.00', 'appointment_date' => '2026-10-29', 'appointment_start_time' => '09:00:00', 'appointment_end_time' => '10:00:00'])->save();
+Artisan::call('schedule:run');
+echo Artisan::output();
+if (! Cache::has('emails:last-worker') || DB::table('jobs')->count() || DB::table('failed_jobs')->count()) exit(12);
+$messages = Mail::mailer('array')->getSymfonyTransport()->messages();
+if ($messages->count() !== 1 || $messages->sole()->getOriginalMessage()->getSubject() !== 'Reminder: your barangay appointment is tomorrow') exit(13);
+PHP;
+        $process = new Process([PHP_BINARY, '-d', 'disable_functions=proc_open,shell_exec,exec,system,passthru', '-r', $script], base_path(), [
+            'APP_ENV' => 'testing', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => ':memory:', 'DB_URL' => '',
+            'MAIL_MAILER' => 'array', 'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'BCRYPT_ROUNDS' => '4',
+        ]);
+        $process->run();
+        $this->assertSame(0, $process->getExitCode(), $process->getOutput().$process->getErrorOutput());
     }
 
     public function test_the_scheduler_sends_waiting_emails_every_minute(): void

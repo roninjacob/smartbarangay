@@ -14,6 +14,8 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Password;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
@@ -62,6 +64,7 @@ class PasswordResetController extends Controller
     /** Sine-save ang bagong password. */
     public function update(ResetPasswordRequest $request): RedirectResponse
     {
+        $wasSignedIn = $request->user() !== null;
         $status = Password::reset($this->verifiedCredentials($request->validated()), function (User $user, string $password) {
             app(PasswordSessionRevocation::class)->reset($user, $password);
             event(new PasswordReset($user));
@@ -72,6 +75,10 @@ class PasswordResetController extends Controller
                 'This password reset link is invalid or has expired.');
         }
 
+        // The browser may remember a different account from the one that just reset its password.
+        if ($wasSignedIn) {
+            Cookie::queue(Cookie::forget(Auth::guard('web')->getRecallerName()));
+        }
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
