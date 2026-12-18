@@ -7,19 +7,40 @@
 <div class="landing" data-landing>
     <header class="lp-header" data-lp-header>
         <nav class="navbar navbar-expand-lg lp-bar" aria-label="Public navigation">
-            <a class="lp-brand" href="{{ route('home') }}"><x-brand-mark/><span><strong>Smart<span class="sb-wordmark-gold">Barangay</span></strong><small>Barangay Calayo &middot; Nasugbu, Batangas</small></span></a>
+            <svg class="lp-bar-tide" viewBox="0 -24 360 76" preserveAspectRatio="xMinYMax meet" aria-hidden="true" focusable="false">
+                <path d="M0 4C78 45 111 55 184 37S290 37 360 52H0Z"/>
+                <path d="M0 25C105 -6 126 75 246 35Q301 17 360 52H0Z"/>
+            </svg>
+            <a class="lp-brand" href="{{ route('home') }}">
+                <x-brand-mark/>
+                <span>
+                    <strong>Smart<span class="sb-wordmark-gold">Barangay</span></strong>
+                    <small><x-app-icon name="pin"/><span><span class="lp-locality">Barangay </span>Calayo &middot; Nasugbu, Batangas</span></small>
+                </span>
+            </a>
             <x-theme-toggle class="lp-theme" />
-            <button class="navbar-toggler lp-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#public-nav" aria-controls="public-nav" aria-expanded="false" aria-label="Toggle public navigation"><x-app-icon name="menu"/></button>
+            <button class="navbar-toggler lp-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#public-nav" aria-controls="public-nav" aria-expanded="false" aria-label="Toggle public navigation">
+                <x-app-icon name="menu"/><x-app-icon name="close"/>
+            </button>
             <div class="collapse navbar-collapse" id="public-nav">
                 <ul class="navbar-nav lp-nav-links">
-                    @foreach($page::NAV as $anchor => $label)<li class="nav-item"><a class="nav-link" href="#{{ $anchor }}" data-lp-nav="{{ $anchor }}">{{ $label }}</a></li>@endforeach
+                    @foreach($page::NAV as $anchor => $label)
+                        <li class="nav-item">
+                            <a class="nav-link" href="#{{ $anchor }}" data-lp-nav="{{ $anchor }}">
+                                {{ $label }}
+                                <svg class="lp-nav-wave" viewBox="0 0 36 8" aria-hidden="true" focusable="false">
+                                    <path d="M2 5 Q6 1 10 4 T18 4 T26 4 T34 3" pathLength="1"/>
+                                </svg>
+                            </a>
+                        </li>
+                    @endforeach
                 </ul>
                 <div class="lp-nav-actions">
                     @if($page->signedIn())
-                        <a class="btn btn-primary" href="{{ $page->entryUrl() }}">{{ $page->entryLabel() }}</a>
+                        <a class="btn btn-primary" href="{{ $page->entryUrl() }}">{{ $page->entryLabel() }}<x-app-icon name="arrow"/></a>
                     @else
                         <a class="btn btn-ghost" href="{{ route('login') }}">Sign In</a>
-                        <a class="btn btn-primary" href="{{ route('register') }}">Register</a>
+                        <a class="btn btn-primary" href="{{ route('register') }}">Register<x-app-icon name="arrow"/></a>
                     @endif
                 </div>
             </div>
@@ -82,8 +103,25 @@
         </ul>
 
         {{-- Services --}}
-        <section class="lp-section" id="services" aria-labelledby="services-title">
+        <section class="lp-section lp-coast" id="services" aria-labelledby="services-title">
+            @include('partials.landing-tide')
             <div class="lp-container">
+                <svg class="lp-sky-art lp-folder" viewBox="0 0 360 170" aria-hidden="true" focusable="false">
+                    <ellipse cx="186" cy="150" rx="98" ry="9" fill="currentColor" opacity=".12"/>
+                    <path fill="#215492" d="M104 137 88 48Q87 38 98 38H151L169 53H252V137Z"/>
+                    <g class="lp-files">
+                        <rect x="130" y="21" width="110" height="96" rx="9" fill="#87baf2" transform="rotate(9 185 69)"/>
+                        <g transform="rotate(-6 174 72)">
+                            <rect x="113" y="22" width="112" height="99" rx="9" fill="white" stroke="#96bbe1" stroke-width="3"/>
+                            <path d="M129 40h34m-34 13h77m-77 13h56" stroke="#729cc9" stroke-width="6" stroke-linecap="round"/>
+                        </g>
+                    </g>
+                    <path fill="#447fca" d="M104 141 115 81Q117 73 127 73H206L221 62H268Q277 62 274 72L257 133Q255 141 246 141Z"/>
+                    <path fill="#6ea7ee" d="M108 123 115 81Q117 73 127 73H206L221 62H268Q277 62 274 72Q183 78 108 123"/>
+                    <circle fill="#ffce61" cx="238" cy="123" r="26" stroke="#fff" stroke-width="4"/>
+                    <path d="m227 123 8 8 15-17" fill="none" stroke="#153868" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path class="lp-glint" fill="#e5aa36" d="m60 77 5 12 12 5-12 5-5 12-5-12-12-5 12-5Zm229-57 4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/>
+                </svg>
                 <div class="lp-section-head" data-lp-reveal>
                     <p class="lp-eyebrow"><x-app-icon name="document"/>Services</p>
                     <h2 id="services-title">Which document do you need?</h2>
@@ -112,8 +150,21 @@
         </section>
 
         {{-- How it works: the same voyage as the New request page. Tap a stop and the boat sails there. --}}
-        <section class="lp-section lp-surface-soft" id="how-it-works" aria-labelledby="how-title">
+        <section class="lp-section lp-surface-soft lp-coast" id="how-it-works" aria-labelledby="how-title">
+            @include('partials.landing-tide')
             <div class="lp-container">
+                <svg class="lp-sky-art lp-map" viewBox="0 0 410 160" aria-hidden="true" focusable="false">
+                    <path class="lp-trail" d="M33 101C89 -35 194 191 243 91S296 117 347 100" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="6 8"/>
+                    <g fill="#437ec1" stroke="#fff" stroke-width="4">
+                        <circle cx="33" cy="101" r="10"/><circle cx="125" cy="62" r="10"/><circle cx="221" cy="116" r="10"/>
+                    </g>
+                    <ellipse cx="347" cy="108" rx="29" ry="7" fill="currentColor" opacity=".2"/>
+                    <g class="lp-files">
+                        <path fill="#23568f" d="M347 105Q310 70 310 49a37 37 0 1 1 74 0Q384 70 347 105Z"/>
+                        <circle cx="347" cy="49" r="22" fill="#ffce61"/>
+                        <path d="m337 48 8 8 13-15" stroke="#17365e" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                    </g>
+                </svg>
                 <div class="lp-section-head" data-lp-reveal>
                     <p class="lp-eyebrow"><x-app-icon name="list"/>4 steps</p>
                     <h2 id="how-title">How it works</h2>
@@ -150,8 +201,23 @@
         </section>
 
         {{-- What to prepare: a checklist that only lives on this page --}}
-        <section class="lp-section" id="prepare" aria-labelledby="prepare-title">
+        <section class="lp-section lp-coast" id="prepare" aria-labelledby="prepare-title">
+            @include('partials.landing-tide')
             <div class="lp-container lp-prepare">
+                <svg class="lp-sky-art lp-pencil" viewBox="0 0 300 130" aria-hidden="true" focusable="false">
+                    <path class="lp-writing" d="M22 93q57-48 44-15t32-5q-12 24 37 15" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none" pathLength="1"/>
+                    <g class="lp-writing-tip">
+                        <g transform="rotate(-32 135 88)">
+                            <path fill="#f4c681" d="m135 88 28-14v28Z"/>
+                            <path fill="#203a63" d="m135 88 12-6v12Z"/>
+                            <path fill="#ffc349" d="M163 74h90v28h-90Z"/>
+                            <path fill="#ffe39b" d="M163 74h90v10h-90Z"/>
+                            <path fill="#22548d" d="M250 74h15a14 14 0 0 1 0 28h-15Z"/>
+                            <path fill="#9ac8f9" d="M247 74h10v28h-10Z"/>
+                        </g>
+                    </g>
+                    <path class="lp-glint" fill="#e9ac33" d="m122 19 4 10 10 4-10 4-4 10-4-10-10-4 10-4Zm112 49 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/>
+                </svg>
                 <div>
                     <div class="lp-section-head" data-lp-reveal>
                         <p class="lp-eyebrow"><x-app-icon name="check-circle"/>Before you start</p>
@@ -177,8 +243,24 @@
         </section>
 
         {{-- Request status --}}
-        <section class="lp-section lp-surface-soft" id="status" aria-labelledby="status-title">
+        <section class="lp-section lp-surface-soft lp-coast" id="status" aria-labelledby="status-title">
+            @include('partials.landing-tide')
             <div class="lp-container">
+                <svg class="lp-sky-art lp-flight" viewBox="0 0 440 180" aria-hidden="true" focusable="false">
+                    <g class="lp-drift" fill="currentColor" opacity=".32">
+                        <path d="M76 55a13 13 0 0 1 13-14 23 23 0 0 1 45-1 15 15 0 0 1 17 15Z"/>
+                        <path d="M334 148a14 14 0 0 1 16-15 23 23 0 0 1 44 3 13 13 0 0 1 17 12Z"/>
+                    </g>
+                    <path class="lp-trail" d="M8 110C47 165 155 161 160 103C165 53 86 86 137 123S246 132 305 82" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 9"/>
+                    <g class="lp-glide">
+                        <path fill="#2865aa" d="M253 64 390 21 327 127 307 96 285 112 286 81Z"/>
+                        <path fill="#fff" d="M260 65 385 24 287 80Z"/>
+                        <path fill="#8bc9ff" d="M287 80 385 24 301 90 285 112Z"/>
+                        <path fill="#f9c353" d="M301 90 390 21 327 127Z"/>
+                        <path fill="#ffe7a2" d="M301 90 390 21 306 97Z"/>
+                    </g>
+                    <path class="lp-glint" fill="#f2ae32" d="m213 41 4 10 10 4-10 4-4 10-4-10-10-4 10-4Zm55 91 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/>
+                </svg>
                 <div class="lp-section-head" data-lp-reveal>
                     <p class="lp-eyebrow"><x-app-icon name="clock"/>Follow your request</p>
                     <h2 id="status-title">What each status means</h2>
@@ -241,8 +323,26 @@
         </section>
 
         {{-- Good to know --}}
-        <section class="lp-section" id="good-to-know" aria-labelledby="know-title">
+        <section class="lp-section lp-coast" id="good-to-know" aria-labelledby="know-title">
+            @include('partials.landing-tide')
             <div class="lp-container">
+                <svg class="lp-sky-art lp-compass" viewBox="0 0 400 170" aria-hidden="true" focusable="false">
+                    <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2">
+                        <path class="lp-trail" d="M5 76C90 0 144 166 246 109S331 55 397 87" stroke-dasharray="4 10"/>
+                        <circle cx="240" cy="86" r="78" opacity=".3"/>
+                        <circle cx="240" cy="86" r="67" fill="#ffd06c" stroke="#edaf43" stroke-width="3"/>
+                        <circle cx="240" cy="86" r="57" fill="#f7fcff" stroke="#275487" stroke-width="6"/>
+                        <circle cx="240" cy="86" r="46" stroke="#6991bc" stroke-width="5" pathLength="48" stroke-dasharray=".05 .95"/>
+                    </g>
+                    <path fill="#c5e0f4" d="m240 45 7 34 34 7-34 7-7 34-7-34-34-7 34-7Z"/>
+                    <g class="lp-needle">
+                        <path fill="#25528f" d="m240 42 12 44-12 44-12-44Z"/>
+                        <path fill="#e99a25" d="m240 42 12 44h-24Z"/>
+                        <path fill="#fff" opacity=".38" d="m240 42-12 44 12 44Z"/>
+                        <circle cx="240" cy="86" r="7" fill="#ffcc5c" stroke="#fff" stroke-width="3"/>
+                    </g>
+                    <path class="lp-glint" fill="#e9ae38" d="m126 38 4 11 11 4-11 4-4 11-4-11-11-4 11-4Zm224 65 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/>
+                </svg>
                 <div class="lp-section-head" data-lp-reveal>
                     <p class="lp-eyebrow"><x-app-icon name="info"/>Good to know</p>
                     <h2 id="know-title">Important things to remember</h2>
@@ -256,7 +356,8 @@
         </section>
 
         {{-- FAQ --}}
-        <section class="lp-section lp-surface-soft" id="faq" aria-labelledby="faq-title">
+        <section class="lp-section lp-surface-soft lp-coast" id="faq" aria-labelledby="faq-title">
+            @include('partials.landing-tide')
             <div class="lp-container lp-faq-layout">
                 <div class="lp-faq-side">
                     <div class="lp-section-head" data-lp-reveal>
@@ -268,6 +369,7 @@
                         <button type="button" aria-pressed="true" data-topic="">All</button>
                         @foreach($page->faqTopics() as $topic => $label)<button type="button" aria-pressed="false" data-topic="{{ $topic }}">{{ $label }}</button>@endforeach
                     </div>
+                    @include('partials.landing-beacon')
                 </div>
                 <div class="accordion lp-faq" id="faq-list">
                     @foreach($page->faqs() as $item)

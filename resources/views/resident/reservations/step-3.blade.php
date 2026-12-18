@@ -99,6 +99,7 @@
             @endif
             <form method="POST" action="{{ route('resident.reservations.schedule.select') }}" data-wizard-pick>
                 @csrf
+                <p class="rr-pick-error" id="pick-error" role="alert" hidden><x-app-icon name="info"/><span>Choose a session to continue.</span></p>
                 <fieldset class="m-0 p-0 border-0"><legend class="visually-hidden">Choose a session on {{ $selected['heading'] }}</legend>
                     <div class="rc-cards">
                         @foreach($picker['sessions'] as $session)

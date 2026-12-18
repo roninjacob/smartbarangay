@@ -35,6 +35,7 @@ import './confirm-dialog';
 import './idle-timeout';
 import './stepper';
 import './same-day-booking';
+import './service-preview';
 import './impact-confirm';
 import './notification-live';
 import './attention-popup';

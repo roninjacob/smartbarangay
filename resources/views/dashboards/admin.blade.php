@@ -34,6 +34,14 @@
         @forelse($home->appointmentGroups() as $group)
             <section class="dash-session" aria-labelledby="dash-session-{{ $loop->index }}" data-appointment-group>
                 <header class="dash-session-head">
+                    <svg class="session-coast" viewBox="0 0 76 48" aria-hidden="true">
+                        <circle cx="39" cy="22" r="17" fill="#ffd479" opacity=".3"/>
+                        <circle cx="39" cy="22" r="11" fill="#ffbf44"/>
+                        <path d="M0 33 16 18 38 32 62 15 76 26V48H0Z" fill="#6aaac6"/>
+                        <path d="M0 23 29 34 53 24 76 31V48H0Z" fill="#22558b"/>
+                        <path d="M0 33Q9 29 19 33T38 33T57 33T76 33V48H0Z" fill="#348ab2"/>
+                        <path d="M10 38h16m6 4h11m6-5h17" stroke="#d1f5ff" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
                     <h3 id="dash-session-{{ $loop->index }}">{{ $group['title'] }}</h3>
                     @if($group['booked'])<span>{{ $group['booked'] }}</span>@endif
                 </header>

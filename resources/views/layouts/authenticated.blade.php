@@ -83,7 +83,11 @@
 
         <main id="main-content" class="app-main" tabindex="-1">
             @yield('dashboard')
-            <footer class="app-footer">SmartBarangay &middot; Barangay Calayo, Nasugbu, Batangas</footer>
+            <footer class="app-footer">
+                <strong>Smart<span>Barangay</span></strong>
+                <span><x-app-icon name="pin"/>Barangay Calayo, Nasugbu, Batangas</span>
+                <a href="#main-content">Back to top <x-app-icon name="arrow"/></a>
+            </footer>
         </main>
     </div>
 </div>

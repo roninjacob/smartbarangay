@@ -3,6 +3,7 @@
 @endif
 <x-ui.card icon="calendar" title="Appointment and check-in" heading-id="checkin-heading" class="rq-card" data-reveal>
     <div class="rq-appt">
+        <x-app-icon name="calendar"/>
         <b>{{ $reservation->appointment->date->format('l, F j, Y') }}</b>
         <span>{{ $reservation->appointment_time_range }}</span>
     </div>

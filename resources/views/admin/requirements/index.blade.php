@@ -18,19 +18,18 @@
                         <p class="sv-row-badges">
                             <x-ui.badge :tone="$requirement->is_required ? 'warn' : 'neutral'">{{ $requirement->is_required ? 'Required' : 'Optional' }}</x-ui.badge>
                             @if($requirement->attachments_exists)<x-ui.badge tone="info" icon="lock">In use</x-ui.badge>@endif
+                            @if($requirement->attachments_exists)<span class="sv-row-note">Residents uploaded this file, so it stays.</span>@endif
                         </p>
                     </div>
                     <div class="sv-row-actions">
                         <a class="btn btn-sm btn-secondary" href="{{ route('admin.services.requirements.edit', [$service, $requirement]) }}" aria-label="Edit {{ $requirement->name }}"><x-app-icon name="edit"/>Edit</a>
-                        @if($requirement->attachments_exists)
-                            <span class="sv-row-note">Residents uploaded this file, so it stays.</span>
-                        @else
+                        @unless($requirement->attachments_exists)
                             <form method="POST" action="{{ route('admin.services.requirements.destroy', [$service, $requirement]) }}"
                                 data-confirm="Delete requirement?" data-confirm-detail="Delete {{ $requirement->name }} from this service? This permanently removes the requirement. The service and other requirements stay the same." data-confirm-action="Delete Requirement">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-ghost sv-danger-link" data-saving-label="Deleting…" aria-label="Delete {{ $requirement->name }}"><x-app-icon name="trash"/>Delete</button>
                             </form>
-                        @endif
+                        @endunless
                     </div>
                 </li>
             @endforeach

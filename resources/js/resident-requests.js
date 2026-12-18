@@ -23,6 +23,43 @@ document.querySelectorAll('[data-wizard]').forEach((wizard) => {
 
 // Steps 1 at 3: sinasabi ang napili sa taas ng Continue button at sa ticket stub.
 document.querySelectorAll('[data-wizard-pick]').forEach((form) => {
+    // Native validation fires once per radio. Announce the group error only once.
+    const error = form.querySelector('.rr-pick-error');
+    const choices = [...form.querySelectorAll('.rv-option-input[required]:enabled')];
+    const filter = form.querySelector('[data-service-filter]');
+    const clearError = () => {
+        error.hidden = true;
+        choices.forEach((choice) => {
+            choice.removeAttribute('aria-invalid');
+            choice.removeAttribute('aria-errormessage');
+        });
+    };
+    if (error) {
+        if (!choices.length && form.querySelector('[data-service-card]')) {
+            error.querySelector('span').textContent = 'No service is available to select. Check the details on each card.';
+            error.hidden = false;
+            form.querySelector('button[type="submit"]').disabled = true;
+            return;
+        }
+        form.addEventListener('invalid', (event) => {
+            if (!choices.includes(event.target) || !event.target.validity.valueMissing) return;
+            event.preventDefault();
+            if (event.target !== choices[0]) return;
+            const first = choices.find(choice => !choice.closest('[hidden]'));
+            if (filter) error.querySelector('span').textContent = first
+                ? 'Choose a service to continue.'
+                : 'Change your search to find an available service.';
+            error.hidden = false;
+            choices.forEach((choice) => {
+                choice.setAttribute('aria-invalid', 'true');
+                choice.setAttribute('aria-errormessage', error.id);
+            });
+            (first || filter)?.focus({ preventScroll: true });
+            (first ? error : filter || error).scrollIntoView({ block: 'center' });
+        }, true);
+        form.addEventListener('change', clearError);
+        filter?.addEventListener('input', clearError);
+    }
     const line = form.querySelector('[data-pick-line]');
     const rows = document.querySelectorAll('[data-pick-row]');
     const show = (animate) => {

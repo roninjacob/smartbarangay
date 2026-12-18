@@ -9,16 +9,17 @@
 @if($detail->residencyRejectedOn())<div class="alert alert-danger" role="alert" data-residency-rejected><strong>Resident's residency was rejected on {{ $detail->residencyRejectedOn() }}.</strong> Review before releasing. You can continue this request, or cancel it with a reason under More actions. <a class="alert-link" href="{{ route('admin.users.show', $reservation->user) }}">Open resident profile</a></div>@endif
 @include('messages.new-notice')
 
-<section class="rq-head" aria-labelledby="admin-request-heading" data-request-header data-reveal>
+<section class="rq-head rq-banner" aria-labelledby="admin-request-heading" data-request-header data-reveal>
+    @include('admin.reservations.request-art')
     <div class="rq-head-text">
+        <p class="rq-caption"><x-app-icon name="document"/>Document request</p>
         <h2 id="admin-request-heading">{{ $reservation->service->name }}</h2>
         <div class="rq-head-meta">
             <x-ui.status-badge :status="$detail->status()"/>
             @if($reservation->needsCorrection())<x-ui.badge tone="warn" icon="clock">Waiting for the resident's correction</x-ui.badge>@elseif($reservation->wasCorrected())<x-ui.badge tone="ok" icon="check">Corrected by the resident</x-ui.badge>@endif
             @if($detail->closedWithoutRelease())<x-ui.badge tone="danger" icon="ban">Closed without release</x-ui.badge>@endif
-            <span>{{ $detail->headerMeta() }}</span>
-            <span aria-hidden="true">·</span>
-            <span>Fee {{ $detail->fee() }} · {{ $detail->paymentLabel() }}</span>
+            <span class="rq-submission"><x-app-icon name="calendar"/>{{ $detail->headerMeta() }}</span>
+            <span class="rq-fee-summary"><x-app-icon name="cash"/>Fee {{ $detail->fee() }} · {{ $detail->paymentLabel() }}</span>
         </div>
     </div>
     @if($detail->mainAction())
@@ -26,9 +27,17 @@
             <a class="btn btn-primary" href="{{ $detail->mainAction()['href'] }}" data-main-action>{{ $detail->mainAction()['label'] }}</a>
         </div>
     @endif
+    <nav class="rq-jumps" aria-label="Jump to request section">
+        <a href="#process-heading"><x-app-icon name="edit"/>Process</a>
+        <a href="#messages"><x-app-icon name="mail"/>Messages</a>
+        <a href="#requirements-heading"><x-app-icon name="upload"/>Files</a>
+        <a href="#checkin-heading"><x-app-icon name="calendar"/>Check-in</a>
+        <a href="#fee-heading"><x-app-icon name="cash"/>Payment</a>
+        <a href="#activity-heading"><x-app-icon name="history"/>Activity</a>
+    </nav>
 </section>
 
-<div class="rq-grid">
+<div class="rq-grid rq-detail">
     <div class="rq-main">
         @if($reopen)@include('admin.reservations.reopen')@endif
         @if($detail->status() === \App\Enums\ReservationStatus::ReadyForPickup)
@@ -39,7 +48,7 @@
 
         <x-ui.card icon="edit" title="Process this request" heading-id="process-heading" class="rq-card" data-reveal>
             <div class="rv-callout tone-{{ $detail->status()->value }}">
-                <span class="rv-callout-icon" aria-hidden="true"><x-app-icon name="bell"/></span>
+                <span class="rv-callout-icon" aria-hidden="true"><x-app-icon :name="$detail->status()->icon()"/></span>
                 <div>
                     <strong>Current task</strong>
                     <p>{{ $detail->currentTask() }}</p>
@@ -111,11 +120,10 @@
 
     <aside class="rq-side" aria-label="Resident, appointment and payment">
         <x-ui.card icon="account" title="Resident" heading-id="resident-card-heading" class="rq-card" data-reveal>
-            <div class="rv-person"><x-resident-avatar :user="$reservation->user" :initials="true"/><div><span class="rv-person-name">{{ $detail->residentName() }}</span><span class="reservation-reference">{{ $reservation->user->email }}</span></div></div>
+            <div class="rv-person"><x-resident-avatar :user="$reservation->user" :initials="true"/><div><span class="rv-person-name">{{ $detail->residentName() }}</span>@if($detail->renamedTo())<small class="d-block app-note">Now: {{ $detail->renamedTo() }}</small>@endif</div></div>
             <dl class="rv-facts mt-3">
-                <div><dt>Resident</dt><dd>{{ $detail->residentName() }}@if($detail->renamedTo())<small class="d-block app-note">Now: {{ $detail->renamedTo() }}</small>@endif</dd></div>
-                <div><dt>Email</dt><dd>{{ $reservation->user->email }}</dd></div>
-                @if($detail->contact())<div><dt>Contact</dt><dd>{{ $detail->contact() }}</dd></div>@endif
+                <div><dt><x-app-icon name="mail"/>Email</dt><dd>{{ $reservation->user->email }}</dd></div>
+                @if($detail->contact())<div><dt><x-app-icon name="phone"/>Contact</dt><dd>{{ $detail->contact() }}</dd></div>@endif
             </dl>
             <a class="panel-link mt-3" href="{{ route('admin.users.show', $reservation->user) }}">Open resident profile <x-app-icon name="arrow"/></a>
         </x-ui.card>
