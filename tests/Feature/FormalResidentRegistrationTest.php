@@ -140,7 +140,7 @@ class FormalResidentRegistrationTest extends TestCase
         $user->forceFill(['email_verified_at' => now(), 'residency_status' => 'approved'])->save();
         $this->actingAs($user)->put(route('resident.profile.update'), $this->identity(['contact_number' => '09181234567']))->assertSessionHasNoErrors();
         $this->assertSame(ResidencyStatus::Approved, $user->fresh()->residency_status);
-        // Registration signs the resident in, which is a security event (06G); no profile change is recorded yet.
+        // Registration signs the resident in, which is a security event; no profile change is recorded yet.
         $this->assertSame(0, AuditLog::where('category', '!=', 'security')->count());
         $this->put(route('resident.profile.update'), $this->identity(['house_unit_number' => '14']))->assertSessionHasNoErrors();
         $user->refresh();

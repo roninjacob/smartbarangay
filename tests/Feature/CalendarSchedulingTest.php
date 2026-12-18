@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Prompt 03: closures, open days, slot generation, availability and booking revalidation. */
+/** Closures, open days, slot generation, availability and booking revalidation. */
 class CalendarSchedulingTest extends TestCase
 {
     private User $admin;
@@ -93,7 +93,7 @@ class CalendarSchedulingTest extends TestCase
         return $this->actingAs($this->admin)->post(route('admin.schedules.closures.store'), array_filter(['type' => 'dates', 'start_date' => $start, 'end_date' => $end, 'reason' => $reason]));
     }
 
-    /** Weekly closures can no longer be made on the Schedules page (Prompt 04b); old ones still apply, so they are made directly. */
+    /** Weekly closures can no longer be made on the Schedules page; old ones still apply, so they are made directly. */
     private function closeWeekly(array $weekdays, string $start = '2026-12-10', ?string $end = null, string $reason = 'Office closed on weekends'): array
     {
         return app(ScheduleCalendarChanges::class)->addClosure($this->admin, ['type' => 'weekly', 'weekdays' => $weekdays, 'start_date' => $start, 'end_date' => $end, 'reason' => $reason]);
@@ -381,7 +381,7 @@ class CalendarSchedulingTest extends TestCase
         $this->closeWeekly([0]);
         $this->startWizard();
 
-        // Prompt 05: the step is a calendar; closed and out-of-window days are shown but cannot be chosen.
+        // The step is a calendar; closed and out-of-window days are shown but cannot be chosen.
         $this->get(route('resident.reservations.schedule'))->assertOk()
             ->assertViewHas('picker', fn ($picker) => $picker['selected']['key'] === '2026-12-11'
                 && array_column($picker['sessions'], 'id') === [$open->id]

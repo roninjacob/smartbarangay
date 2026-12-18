@@ -1,5 +1,5 @@
 @props(['setup'])
-{{-- Guided "Service setup" (06C): the four steps of one service, each an existing page. Done steps show a tick,
+{{-- Guided "Service setup": the four steps of one service, each an existing page. Done steps show a tick,
      the current step is marked for screen readers, and a new service can only open step 1 until it is saved. --}}
 <nav {{ $attributes->class(['sv-steps']) }} aria-label="Service setup steps" data-setup-steps data-setup-current="{{ $setup->current }}">
     <div class="sv-steps-head">

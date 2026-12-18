@@ -1,6 +1,6 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- Screen 1 of docs/design/direction-d.html: greeting banner with the drawn illustration, attention items,
+{{-- Screen 1 of the Warm Civic design: greeting banner with the drawn illustration, attention items,
      four stats, today's appointments by session, quick actions. Data: AdminDashboardPresenter. --}}
 <section class="dash-banner scene-sky" aria-labelledby="welcome-heading" data-ambient data-reveal>
     <div class="dash-banner-copy">

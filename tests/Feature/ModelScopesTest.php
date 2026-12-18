@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Logic that moved from controllers into model scopes and accessors (prompt 03d). */
+/** Logic that moved from controllers into model scopes and accessors. */
 class ModelScopesTest extends TestCase
 {
     private User $resident;

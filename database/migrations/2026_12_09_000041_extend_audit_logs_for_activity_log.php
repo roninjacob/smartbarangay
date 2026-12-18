@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Activity log (06G): sign-in and system events can have no actor or no target (and lose the actor link when
+ * Activity log: sign-in and system events can have no actor or no target (and lose the actor link when
  * unverified cleanup removes an account that only signed in), each row gets a category for
  * filtering, and security events keep the IP address and browser. Existing rows get a category from a fixed
  * list of the action names written before this migration; nothing else in them changes.

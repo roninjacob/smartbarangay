@@ -1,5 +1,5 @@
 @extends('layouts.authenticated')
-{{-- Shell of the guided "Service setup" (06C): steps on top, the step's page, and the setup checklist beside it.
+{{-- Shell of the guided "Service setup": steps on top, the step's page, and the setup checklist beside it.
      A step page fills "setup" (and optionally "setup-aside" under the checklist); "setup-wide" pages such as
      the layout designer use the full width without the checklist. --}}
 @section('breadcrumbs')<li><a href="{{ route('admin.services.index') }}">Services &amp; documents</a></li>@endsection

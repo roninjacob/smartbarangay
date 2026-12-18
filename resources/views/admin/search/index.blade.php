@@ -1,6 +1,6 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- Full search results (06G): the same three groups as the top-bar suggestions, requests and residents paged
+{{-- Full search results: the same three groups as the top-bar suggestions, requests and residents paged
      separately. Data: GlobalSearch results formatted by SearchResultsPresenter ($results) and quick links. --}}
 <div class="report-page gs-page">
     <x-ui.page-hero heading-id="search-heading" eyebrow="Search" icon="search" :title="$searched ? 'Results for “'.$term.'”' : 'Search requests, residents and pages'"

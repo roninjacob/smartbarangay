@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-{{-- Shared error page (06H). Self-contained on purpose: no database, no signed-in user, no Vite build, no external
+{{-- Shared error page. Self-contained on purpose: no database, no signed-in user, no Vite build, no external
      fonts. Colours are the design tokens from resources/css/tokens.css; the theme comes from this browser only. --}}
 <html lang="en">
 <head>

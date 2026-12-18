@@ -1,4 +1,4 @@
-{{-- Prompt 04b: holidays and closed days. Weekly closures and open days made before 04b still show here with Remove. --}}
+{{-- Holidays and closed days. Weekly closures and open days made earlier still show here with Remove. --}}
 <section id="closed-days" class="dashboard-panel sched-card" aria-labelledby="closed-days-heading" data-closed-days>
     <div class="sched-card-summary">
         <span class="sched-card-icon" aria-hidden="true"><x-app-icon name="calendar"/></span>

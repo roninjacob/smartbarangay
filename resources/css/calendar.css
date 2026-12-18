@@ -884,7 +884,7 @@ a.rc-day:hover { box-shadow: 0 10px 18px -10px color-mix(in srgb, var(--ds-ink) 
     .rc-agenda > li { flex: 0 0 118px; scroll-snap-align: center; }
 }
 
-/* Day panel (06B-3): it grows with its content (no inner scrollbar). "Close this day" opens its reason field
+/* Day panel: it grows with its content (no inner scrollbar). "Close this day" opens its reason field
    under the button; capacity uses − / + steppers labelled Morning / Afternoon. */
 .admin-cal-expand > summary { width: fit-content; list-style: none; }
 .admin-cal-expand > summary::-webkit-details-marker { display: none; }

@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-/** Prompt 06E: bell menu, notifications page, attention popup, profile sections and settings. */
+/** Bell menu, notifications page, attention popup, profile sections and settings. */
 class NotificationsProfileRedesignTest extends TestCase
 {
     private User $admin;

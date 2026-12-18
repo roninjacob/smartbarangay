@@ -13,7 +13,7 @@ function applyTheme(theme) {
 // The head script may already have applied a browser-saved theme; reflect it on the buttons.
 if (toggles.length) applyTheme(normalizeTheme(document.documentElement.getAttribute('data-bs-theme')));
 
-// Keep a copy of a signed-in user's account theme for the error pages, which never ask the server (06H).
+// Keep a copy of a signed-in user's account theme for the error pages, which never ask the server.
 function rememberAccountTheme(theme) {
     try { window.localStorage.setItem(ACCOUNT_THEME_STORAGE_KEY, normalizeTheme(theme)); } catch { /* storage unavailable */ }
 }

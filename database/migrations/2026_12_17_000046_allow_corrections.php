@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/** 08D-4B: a wrong payment can be voided, a wrong file replaced, and a request returned to the resident. Nothing is deleted. */
+/** A wrong payment can be voided, a wrong file replaced, and a request returned to the resident. Nothing is deleted. */
 return new class extends Migration
 {
     public function up(): void

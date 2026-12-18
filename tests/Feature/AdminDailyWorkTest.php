@@ -27,7 +27,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\CertificatePdf;
 use Tests\TestCase;
 
-/** Prompt 06B: the redesigned Admin dashboard, request list, request details, schedules and residents pages. */
+/** The redesigned Admin dashboard, request list, request details, schedules and residents pages. */
 class AdminDailyWorkTest extends TestCase
 {
     private User $admin;
@@ -242,7 +242,7 @@ class AdminDailyWorkTest extends TestCase
 
         $html = $this->details($reservation);
         $this->assertSame([1, 'Scan QR &amp; check in', '#checkin-heading'], $this->mainAction($html));
-        // 08D-4A: printing no longer waits for the check-in, so the checklist says so.
+        // Printing no longer waits for the check-in, so the checklist says so.
         $this->assertStringContainsString('Step 1 of 4. You can print before or after check-in.', $html);
         $this->assertStringContainsString('data-more-action="office-cancel"', $html);
 
@@ -251,14 +251,14 @@ class AdminDailyWorkTest extends TestCase
 
         $this->post(route('admin.reservations.payment.store', $reservation), ['confirm_payment' => 1])->assertSessionHasNoErrors();
         [$count, $label, $href] = $this->mainAction($this->details($reservation));
-        // 08D-4A: the main action opens the Certificate card, where "Print now" and the preview are.
+        // The main action opens the Certificate card, where "Print now" and the preview are.
         $this->assertSame([1, 'Print certificate', '#certificate-heading'], [$count, $label, $href]);
 
         $preview = app(CanonicalDocumentPreview::class);
         $artifact = $preview->create($reservation->fresh(), $this->admin);
         $preview->reviewed($reservation->fresh(), $this->admin, $artifact['token']);
         $this->post(route('admin.reservations.generated.store', $reservation), ['preview_token' => $artifact['token']])->assertSessionHasNoErrors();
-        // 08D-4A: a prepared certificate must still be printed before the main action is the release.
+        // A prepared certificate must still be printed before the main action is the release.
         $this->assertSame([1, 'Print certificate', '#certificate-heading'], $this->mainAction($this->details($reservation)));
         app(CertificatePrints::class)->printOne($reservation->fresh(), $this->admin);
         $html = $this->details($reservation);
@@ -354,16 +354,16 @@ class AdminDailyWorkTest extends TestCase
         $this->assertSame($small, $measure());
         [$dashboard, $list, $details] = $small;
         // Every query of the request (session user, navigation badges, attention items, notifications included).
-        // Prompt 08B: one more attention count, "Past appointment, not ready" (30 -> 31).
-        // Prompt 08D: messages, resubmitted, and requests of rejected and of deactivated residents (31 -> 35).
-        // 08D-4A: "Print today" reads the day's requests with what decides a print, a fixed number of queries (35 -> 43).
-        // 08D-4B: how many of the waiting requests were corrected by their resident (43 -> 44).
+        // One more attention count, "Past appointment, not ready" (30 -> 31).
+        // Messages, resubmitted, and requests of rejected and of deactivated residents (31 -> 35).
+        // "Print today" reads the day's requests with what decides a print, a fixed number of queries (35 -> 43).
+        // How many of the waiting requests were corrected by their resident (43 -> 44).
         $this->assertLessThanOrEqual(44, $dashboard);
-        // Prompt 08D: the Messages badge and unread messages per listed request (13 -> 15).
+        // The Messages badge and unread messages per listed request (13 -> 15).
         $this->assertLessThanOrEqual(15, $list);
-        // Prompt 08B: "Close without release" checks payment, certificate and arrival; the ready time is read once more (32 -> 36).
-        // Prompt 08D: the Messages badge and the conversation of this request (36 -> 38).
-        // 08D-4B: the replaced files and the voided payments of this request (38 -> 40).
+        // "Close without release" checks payment, certificate and arrival; the ready time is read once more (32 -> 36).
+        // The Messages badge and the conversation of this request (36 -> 38).
+        // The replaced files and the voided payments of this request (38 -> 40).
         $this->assertLessThanOrEqual(40, $details);
     }
 }

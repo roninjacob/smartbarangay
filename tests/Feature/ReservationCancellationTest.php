@@ -55,7 +55,7 @@ class ReservationCancellationTest extends TestCase
         $this->assertDatabaseCount('qr_tickets', 1);
         $this->assertTrue($reservation->fresh()->status->blocksQrEligibility());
         $this->assertSame([], Status::Cancelled->allowedTransitions());
-        // Prompt 06D: one details page holds the timeline; the cancel control is the shared confirm form.
+        // One details page holds the timeline; the cancel control is the shared confirm form.
         $this->get(route('resident.reservations.show', $reservation))->assertSee('Cancelled')->assertSee('Your cancellation reason: No longer needed.')
             ->assertDontSee('action="'.$this->path($reservation).'"', false)->assertDontSee('aria-current="step"', false);
     }

@@ -1,4 +1,4 @@
-{{-- One filter bar for every report (06F): period presets, a Custom range, the range in words, removable chips.
+{{-- One filter bar for every report: period presets, a Custom range, the range in words, removable chips.
      Data: ReportPagePresenter ($page). --}}
 <section class="ui-card rp-filters" aria-label="Report filters" data-reveal>
     <div class="rp-filter-row">

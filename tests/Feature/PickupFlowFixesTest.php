@@ -30,7 +30,7 @@ use Tests\Support\CertificatePdf;
 use Tests\Support\RecordsCheckIn;
 use Tests\TestCase;
 
-/** Prompt 08B: request and pickup flow fixes. */
+/** Request and pickup flow fixes. */
 class PickupFlowFixesTest extends TestCase
 {
     use RecordsCheckIn;

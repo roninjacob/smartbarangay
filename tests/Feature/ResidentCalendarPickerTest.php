@@ -20,7 +20,7 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Prompt 05: the resident "Choose your schedule" step as a calendar and session cards. */
+/** The resident "Choose your schedule" step as a calendar and session cards. */
 class ResidentCalendarPickerTest extends TestCase
 {
     private User $admin;

@@ -86,7 +86,7 @@ class CertificateSystemFieldsTest extends TestCase
 
     private function position(int $index): array
     {
-        // 25 pt apart so one box per system field (29 since 06C-2) still fits on a Letter page.
+        // 25 pt apart so one box per system field (29 now) still fits on a Letter page.
         return ['page_number' => 1, 'x_position' => 40, 'y_position' => 40 + $index * 25, 'width' => 450,
             'height' => 20, 'font_size' => 10, 'alignment' => 'left', 'text_behavior' => 'wrap'];
     }

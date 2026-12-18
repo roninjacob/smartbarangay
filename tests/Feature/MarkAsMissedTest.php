@@ -146,7 +146,7 @@ class MarkAsMissedTest extends TestCase
             'ready after appointment' => ['ready_late', 'It was not ready before the appointment ended.'],
             'legacy without snapshot' => ['legacy', 'This request has no preserved appointment.'],
             'payment recorded' => ['payment', 'A payment is recorded.'],
-            // 08D-4A: a printed certificate no longer stops this; it becomes void (PrintBeforeArrivalTest).
+            // A printed certificate no longer stops this; it becomes void (PrintBeforeArrivalTest).
         ];
     }
 

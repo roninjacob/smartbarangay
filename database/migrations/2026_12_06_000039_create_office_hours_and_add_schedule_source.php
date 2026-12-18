@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Prompt 04b (additive only): weekly office hours (a morning and an afternoon session per weekday) and a
+ * Additive only: weekly office hours (a morning and an afternoon session per weekday) and a
  * `source` marker on schedules. Existing schedules keep source = null (made by hand).
  */
 return new class extends Migration

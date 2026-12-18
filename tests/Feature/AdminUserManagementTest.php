@@ -102,10 +102,10 @@ class AdminUserManagementTest extends TestCase
             ->assertSee('search=Resident', false)->assertSee('status=active', false)->assertSee('verification=verified', false);
         $selects = array_filter(DB::getQueryLog(), fn ($query) => str_starts_with(strtolower($query['query']), 'select'));
         $this->assertCount(2, array_filter($selects, fn ($query) => str_contains($query['query'], '"notifications"')));
-        // Prompt 03c: one fixed query loads the Sitio filter options; the sitio column needs no extra query.
-        // Prompt 03g: the admin nav badges add two fixed COUNT queries (requests and residents waiting for review).
+        // One fixed query loads the Sitio filter options; the sitio column needs no extra query.
+        // The admin nav badges add two fixed COUNT queries (requests and residents waiting for review).
         // Design polish: one fixed aggregate query fills the four totals above the list.
-        // Prompt 08D: the Messages nav badge (6 -> 7).
+        // The Messages nav badge (6 -> 7).
         $this->assertLessThanOrEqual(7, count($selects) - 2);
         $this->assertStringNotContainsString('password', implode(' ', array_column($selects, 'query')));
         DB::disableQueryLog();

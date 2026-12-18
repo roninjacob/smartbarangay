@@ -1,4 +1,4 @@
-// New request wizard helpers (06D). Progressive enhancement only: without JavaScript the service list is
+// New request wizard helpers. Progressive enhancement only: without JavaScript the service list is
 // complete and the native file inputs (which cover each upload tile) still accept a tap or a dropped file.
 import { formatFileSize, matchesServiceSearch } from './resident-request-helpers';
 

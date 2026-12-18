@@ -1,7 +1,7 @@
 import './unsaved-guard'; // first: its question comes before a form is locked for sending
 import { busyLabel, errorSummaryTitle, isLockableForm, needsErrorSummary } from './form-helpers';
 
-// Shared form behaviour for the signed-in pages (06H). The server still validates everything; this only
+// Shared form behaviour for the signed-in pages. The server still validates everything; this only
 // prevents double submits and points people at validation errors.
 
 const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;

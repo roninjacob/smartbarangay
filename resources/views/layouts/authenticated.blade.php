@@ -8,7 +8,7 @@
     $shellPicture = $shellUser->ownedProfilePicturePath() ? route($shellUser->role->value.'.profile.picture') : null;
     $shellIsAdmin = $shellUser->role === \App\Enums\UserRole::Admin;
 @endphp
-{{-- The app shell of docs/design/direction-d.html: a white sidebar (an off-canvas drawer below 992px) and a topbar
+{{-- The app shell of the Warm Civic design: a white sidebar (an off-canvas drawer below 992px) and a topbar
      with the page title, the request search (Admin), the theme switch, the bell and the account menu. --}}
 <div class="app-shell app-role-{{ $shellUser->role->value }}">
     <aside class="app-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="app-sidebar" aria-labelledby="app-sidebar-heading">
@@ -39,7 +39,7 @@
             </div>
             <div class="app-header-actions">
                 @if($shellIsAdmin)
-                    {{-- Smart search (06G): live grouped suggestions (global-search.js); without JavaScript the form
+                    {{-- Smart search: live grouped suggestions (global-search.js); without JavaScript the form
                          opens the full results page. On phones the icon button opens it as a full-width sheet. --}}
                     <button type="button" class="app-icon-button gs-open" data-gs-open aria-controls="app-search" aria-expanded="false" aria-label="Search"><x-app-icon name="search"/></button>
                     <div class="gs" id="app-search" data-global-search data-suggest-url="{{ route('admin.search.suggest') }}">

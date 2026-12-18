@@ -1,5 +1,5 @@
 /* Components: the styles behind resources/views/components/ui/* and the components strip of
-   docs/design/direction-d.html (buttons, inputs, badges, empty state, toast), plus the overlays (confirm
+   the Warm Civic design (buttons, inputs, badges, empty state, toast), plus the overlays (confirm
    dialog, notification menu, account dialog, attention dialog) and the shared building blocks every page uses.
    Values are the mockup's. Tokens only. */
 
@@ -424,7 +424,7 @@ a.ui-stat:hover { color: var(--ds-text); }
 @media (max-width: 575.98px) { .sb-attention-foot .btn { flex: 1 1 100%; justify-content: center; } .sb-attention-foot .btn-primary { order: -1; } }
 @media (prefers-reduced-motion: reduce) { .sb-attention-hero-icon, .sb-attention-list > li { animation: none; } }
 
-/* Shared form behaviour (06H, forms.js): busy button and the error summary at the top of long forms. */
+/* Shared form behaviour (forms.js): busy button and the error summary at the top of long forms. */
 .btn[aria-disabled="true"], .btn:disabled { cursor: not-allowed; }
 .btn .spinner-border-sm { width: 1em; height: 1em; border-width: .16em; vertical-align: -.15em; }
 .form-error-summary { margin: 0 0 18px; padding: 14px 16px; border: 1px solid var(--ds-st-rejected-fg); border-left-width: 4px; border-radius: 12px; background: var(--ds-st-rejected-bg); color: var(--ds-ink); }

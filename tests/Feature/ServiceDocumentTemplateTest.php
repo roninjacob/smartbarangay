@@ -63,7 +63,7 @@ class ServiceDocumentTemplateTest extends TestCase
         Storage::disk('local')->assertExists($template->stored_path);
         $this->assertSame([], Storage::disk('public')->allFiles());
         $this->get('/admin/services')->assertSee('Official File')->assertSee(strtoupper($format))->assertDontSee($template->stored_path, false);
-        // 06C: the certificate PDF is managed on step 3 (Document) of the guided setup.
+        // The certificate PDF is managed on step 3 (Document) of the guided setup.
         $this->get(route('admin.services.document-configuration.index', $service))->assertSee($template->original_filename)
             ->assertSee('Download Blank PDF')->assertSee('Replace Template')->assertSee('Remove Template')
             ->assertDontSee($template->stored_path, false);

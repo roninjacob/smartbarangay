@@ -1,5 +1,4 @@
-/* Stylesheet entry. One design system, ported from docs/design/direction-d.html (see docs/ARCHITECTURE.md,
-   "UI foundation"):
+/* Stylesheet entry. One design system (Warm Civic):
    1. vendor, tokens and base;
    2. QR verification and the IoT dashboard, then the protected landing and sign-in pages, in the same position
       relative to the system as before;

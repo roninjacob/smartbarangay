@@ -8,7 +8,7 @@ use RecursiveIteratorIterator;
 
 /**
  * GitHub Actions runs on Linux, where file names are case-sensitive; Windows and XAMPP are not. A path written as
- * tests/fixtures/... passed locally and broke CI from 06F to 06G (prompt 06H), so every literal path is checked
+ * tests/fixtures/... passed locally and once broke CI, so every literal path is checked
  * here letter for letter.
  */
 class PathCaseTest extends TestCase
@@ -22,7 +22,7 @@ class PathCaseTest extends TestCase
         $checked = 0;
         foreach (['app', 'config', 'routes', 'database', 'tests'] as $folder) {
             foreach ($this->files($root.'/'.$folder, 'php') as $file) {
-                preg_match_all("/\\b(".implode('|', array_keys(self::HELPERS)).")\\(\\s*'([^'\$]+)'\\s*\\)/", file_get_contents($file), $matches, PREG_SET_ORDER);
+                preg_match_all('/\\b('.implode('|', array_keys(self::HELPERS)).")\\(\\s*'([^'\$]+)'\\s*\\)/", file_get_contents($file), $matches, PREG_SET_ORDER);
                 foreach ($matches as [, $helper, $path]) {
                     $relative = self::HELPERS[$helper].ltrim($path, '/');
                     if (! file_exists($root.'/'.$relative)) {

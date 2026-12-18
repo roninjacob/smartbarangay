@@ -1,6 +1,6 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- Activity log (06G): every recorded event in one read-only timeline, newest first, Philippine time. Filters live
+{{-- Activity log: every recorded event in one read-only timeline, newest first, Philippine time. Filters live
      in the query string; each entry opens to show old -> new values and, for sign-ins, the IP address and device.
      Data: paginated ActivityEntryPresenter arrays ($activities) and ActivityLogPagePresenter ($page). --}}
 <div class="report-page al-page" data-activity-log>

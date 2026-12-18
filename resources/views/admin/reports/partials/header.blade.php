@@ -1,4 +1,4 @@
-{{-- Shared report header (06F): report name, one-line explanation, the selected range, Print and Download CSV.
+{{-- Shared report header: report name, one-line explanation, the selected range, Print and Download CSV.
      The print header below it is hidden on screen and starts every printed page set (A4, see reports.css).
      Data: ReportPagePresenter ($page). --}}
 <x-ui.page-hero heading-id="report-title" eyebrow="Reports & Analytics" icon="chart" :title="$page->title()" :text="$page->explanation()" :pill="$page->range()">

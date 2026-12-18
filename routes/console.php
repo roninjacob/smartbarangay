@@ -12,7 +12,7 @@ Artisan::command('inspire', function () {
 Schedule::command('smartbarangay:sync-office-hours')
     ->dailyAt('00:30')->timezone('Asia/Manila')->withoutOverlapping();
 
-// Real deletion (08C), as the Privacy Notice says. Run the command by hand without --execute to only count.
+// Real deletion, as the Privacy Notice says. Run the command by hand without --execute to only count.
 Schedule::command('smartbarangay:cleanup-unverified-users --execute')
     ->dailyAt('02:00')->timezone('Asia/Manila')->withoutOverlapping();
 

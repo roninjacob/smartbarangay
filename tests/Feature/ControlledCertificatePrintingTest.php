@@ -254,7 +254,7 @@ class ControlledCertificatePrintingTest extends TestCase
 
     public function test_lightweight_row_hint_never_bypasses_authoritative_integrity_checks(): void
     {
-        // 08D-4A: an Approved certificate may be printed, so the list links to it. The print itself still checks the file.
+        // An Approved certificate may be printed, so the list links to it. The print itself still checks the file.
         $reservation = $this->fixture('approved', false);
         $this->saved($reservation);
         // Real retrieval still verifies bytes, but a list should only inspect existence and size.

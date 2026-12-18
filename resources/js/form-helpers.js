@@ -1,4 +1,4 @@
-// Pure helpers for the shared form behaviour (forms.js, 06H). DOM-free so node --test can check them.
+// Pure helpers for the shared form behaviour (forms.js). DOM-free so node --test can check them.
 
 /** Forms that get the busy state: anything that changes data (POST, with or without a _method override). */
 export function isLockableForm({ method = 'get', target = '', optOut = false, handledElsewhere = false } = {}) {

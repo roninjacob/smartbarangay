@@ -31,7 +31,7 @@ use Smalot\PdfParser\Parser;
 use Tests\Support\PrintableRequests;
 use Tests\TestCase;
 
-/** 08D-4A: the office prints before the resident arrives, asks who will come, and can give a missed request another chance. */
+/** The office prints before the resident arrives, asks who will come, and can give a missed request another chance. */
 class PrintBeforeArrivalTest extends TestCase
 {
     use PrintableRequests;
@@ -531,7 +531,7 @@ class PrintBeforeArrivalTest extends TestCase
         }
         $this->get(route('admin.reports.reservations.export'))->assertOk();
         $this->artisan('smartbarangay:reporting-check')->assertSuccessful();
-        // 08D-4B: a void certificate is listed and marked, but it is not counted.
+        // A void certificate is listed and marked, but it is not counted.
         $documents = $this->get(route('admin.reports.documents'))->viewData('report');
         $this->assertSame([1, 1], [$documents['count'], $documents['voided']]);
     }

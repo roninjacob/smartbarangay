@@ -132,5 +132,5 @@ routes/               web.php, api.php, console.php
 tests/Feature, Unit/  PHPUnit tests
 tests/Js/             JavaScript tests
 firmware/             ESP32-CAM PlatformIO project
-docs/                 Documentation index and archived module notes
+docs/                 Install, deploy and structure guides
 ```

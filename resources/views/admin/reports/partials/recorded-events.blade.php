@@ -1,4 +1,4 @@
-{{-- Recorded Check-ins and Finalized PDFs in the shared Reports layout (06F, mockup screen 3): header, filter
+{{-- Recorded Check-ins and Finalized PDFs in the shared Reports layout: header, filter
      bar, KPIs, the over-time columns and by-service bars (each with View data), the service breakdown and the
      event table. Data: ReportPagePresenter ($page) and ReportChartPresenter charts over RecordedEventReports. --}}
 <div class="report-page" data-report="{{ $kind }}">

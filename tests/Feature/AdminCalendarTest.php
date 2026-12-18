@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-/** Prompt 04: the admin calendar page, its day panel and actions, and the "needs action" list. */
+/** The admin calendar page, its day panel and actions, and the "needs action" list. */
 class AdminCalendarTest extends TestCase
 {
     private User $admin;

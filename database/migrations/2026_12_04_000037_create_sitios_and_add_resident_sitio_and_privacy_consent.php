@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Prompt 03c (additive only): the admin-managed sitio list, the resident's chosen sitio and the stored
+ * Additive only: the admin-managed sitio list, the resident's chosen sitio and the stored
  * privacy consent time. No existing data is deleted or rewritten; typed addresses stay as they are.
  */
 return new class extends Migration

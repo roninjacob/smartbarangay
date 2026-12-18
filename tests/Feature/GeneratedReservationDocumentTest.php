@@ -120,7 +120,7 @@ class GeneratedReservationDocumentTest extends TestCase
 
     public static function statuses(): array
     {
-        // [status, recorded check-in, allowed]. 08D-4A: Approved and Ready for Pickup may be prepared with or without a check-in.
+        // [status, recorded check-in, allowed]. Approved and Ready for Pickup may be prepared with or without a check-in.
         return [['pending', true, false], ['under_review', true, false], ['approved', false, true], ['approved', true, true],
             ['ready_for_pickup', false, true], ['ready_for_pickup', true, true], ['completed', true, false], ['rejected', true, false], ['cancelled', true, false]];
     }
@@ -186,7 +186,7 @@ class GeneratedReservationDocumentTest extends TestCase
         $this->get(route('admin.reservations.show', $reservation))->assertSee('Preview Generated Document')->assertSee('Template Version')->assertDontSee('Generate Certificate');
         $this->get(route('admin.reservations.generated.show', $reservation))->assertOk()->assertDontSee($document->stored_path, false);
         $this->get(route('admin.reservations.generated.download', $reservation))->assertOk()->assertHeader('Content-Disposition', 'attachment; filename="Certificate.pdf"');
-        // 06G: the download is in the Activity log (who and which request); viewing the PDF inline is not.
+        // The download is in the Activity log (who and which request); viewing the PDF inline is not.
         $download = DB::table('audit_logs')->where('action', 'certificate_downloaded')->sole();
         $this->assertSame([auth()->id(), $reservation->id, 'certificates'], [(int) $download->user_id, (int) $download->target_id, $download->category]);
         // Residents, including the owner, never receive the finalized PDF online.

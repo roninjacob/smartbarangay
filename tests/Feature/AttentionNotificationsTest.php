@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** Prompt 03g: attention center, popup, nav badges, residency review box, notification categories and daily commands. */
+/** Attention center, popup, nav badges, residency review box, notification categories and daily commands. */
 class AttentionNotificationsTest extends TestCase
 {
     private User $admin;
@@ -113,7 +113,7 @@ class AttentionNotificationsTest extends TestCase
             'pickup_unfinished' => [],
             'not_collected' => [],
         ];
-        // 08D-4A: "Prepare document" became "Print today": today's certificates for residents who will surely come.
+        // "Prepare document" became "Print today": today's certificates for residents who will surely come.
         $today = $this->reservation(ReservationStatus::Approved, '2026-12-10', '16:00:00', '17:00:00');
         $today->forceFill(['document_template_snapshot' => ['version' => 1]])->save();
         $this->reservation(ReservationStatus::Approved, '2026-12-11')->forceFill(['document_template_snapshot' => ['version' => 1]])->save();
@@ -251,11 +251,11 @@ class AttentionNotificationsTest extends TestCase
             $seed();
         }
         $this->assertSame($small, $measure());
-        // Prompt 06B: the redesigned dashboard reads this month's requests, today's sessions and today's agenda
+        // The redesigned dashboard reads this month's requests, today's sessions and today's agenda
         // (with its resident, service, slot and arrival) instead of the recent list and resident total (30 -> 31).
-        // Prompt 08B: one more attention count, "Past appointment, not ready" (31 -> 32).
-        // Prompt 08D: four more counts (messages, resubmitted, requests of rejected and of deactivated residents) (32 -> 36).
-        // 08D-4B: how many of the waiting requests were corrected by their resident (36 -> 37).
+        // One more attention count, "Past appointment, not ready" (31 -> 32).
+        // Four more counts (messages, resubmitted, requests of rejected and of deactivated residents) (32 -> 36).
+        // How many of the waiting requests were corrected by their resident (36 -> 37).
         $this->assertLessThanOrEqual(37, $small);
     }
 

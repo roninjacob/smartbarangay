@@ -1,4 +1,4 @@
-// Idle sign-out (08C): warns shortly before the server ends an inactive session, in every open tab. The server owns
+// Idle sign-out: warns shortly before the server ends an inactive session, in every open tab. The server owns
 // the rule (SignOutWhenIdle): this script asks it before warning and before leaving, so work in another tab or an
 // active IoT scanner simply moves the deadline.
 import { idlePlan, sharedDeadline, signInUrl, timeLeft } from './idle-timeout-helpers';

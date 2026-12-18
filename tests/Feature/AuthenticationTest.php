@@ -20,7 +20,7 @@ class AuthenticationTest extends TestCase
     {
         parent::setUp();
 
-        // Follow Phase 1's isolated database approach, even if local .env uses MySQL.
+        // Use the isolated test database, even if local .env uses MySQL.
         config([
             'database.default' => 'sqlite',
             'database.connections.sqlite.database' => ':memory:',

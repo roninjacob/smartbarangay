@@ -1,4 +1,4 @@
-/* SmartBarangay design tokens, ported from docs/design/direction-d.html (Direction D "Warm Civic").
+/* SmartBarangay design tokens of the Warm Civic design.
    The mockup is the source of truth: every value below is copied from its :root and html[data-theme="dark"]
    blocks (mockup names in comments where they differ). Dark mode uses the app's switch,
    html[data-bs-theme="dark"]. Every text pair meets WCAG AA (4.5:1) in both themes and chart colours reach 3:1;
@@ -23,7 +23,7 @@
     --ds-border: #E1E7F0;
     --ds-border-strong: #CFD8E5;
     --ds-input-border: #C3CEDD;
-    /* Signed-in form fields (06H): 3:1 against surface and soft (WCAG 1.4.11); was --ds-border at 1.24:1. */
+    /* Signed-in form fields: 3:1 against surface and soft (WCAG 1.4.11); was --ds-border at 1.24:1. */
     --ds-field-border: #7D8BA0;
     --ds-ink: #14213D;
     --ds-text: #344257;
@@ -46,7 +46,7 @@
     --ds-danger-text: #B42318;
     --ds-on-danger: #FFFFFF;
     --ds-focus: #1E4E8C;
-    /* Disabled and busy controls (06H): solid colours instead of 50% opacity, which fell to 2.5:1. Muted on soft = 5.7:1. */
+    /* Disabled and busy controls: solid colours instead of 50% opacity, which fell to 2.5:1. Muted on soft = 5.7:1. */
     --ds-disabled-fg: var(--ds-muted);
     --ds-disabled-bg: var(--ds-soft);
     --ds-disabled-border: var(--ds-border);

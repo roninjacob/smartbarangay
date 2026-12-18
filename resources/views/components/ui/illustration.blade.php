@@ -1,5 +1,5 @@
 @props(['name' => 'greeting'])
-{{-- Decorative drawings copied from docs/design/direction-d.html, painted with tokens so they follow light and
+{{-- Decorative drawings copied from the Warm Civic design, painted with tokens so they follow light and
      dark. Hidden from assistive tech. Scenes of the Calayo shore for page banners: greeting (a house), requests
      (papers), schedule (a calendar), residents (neighbours), print (a printer at work), messages (a conversation), services
      (certificates), sitios (a map), scanner (a ticket being scanned), device (the IoT scanner), updates (a bell), history (the record).

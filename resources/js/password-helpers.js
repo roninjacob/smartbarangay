@@ -1,4 +1,4 @@
-// Pure helpers for the Change password card (06H). They mirror Password::defaults() in AppServiceProvider
+// Pure helpers for the Change password card. They mirror Password::defaults() in AppServiceProvider
 // (8+ characters, a letter, a number); the server always decides.
 
 export const MIN_LENGTH = 8;

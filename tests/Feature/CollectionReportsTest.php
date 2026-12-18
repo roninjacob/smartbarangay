@@ -254,7 +254,7 @@ class CollectionReportsTest extends TestCase
             ->assertDontSee('<script>resident()</script>', false)->assertDontSee('private internal note')->assertDontSee('fee_amount');
         $queries = DB::getQueryLog();
         DB::disableQueryLog();
-        // Prompt 03g: the admin nav badges add two fixed COUNT queries (requests and residents waiting for review).
+        // The admin nav badges add two fixed COUNT queries (requests and residents waiting for review).
         $this->assertLessThanOrEqual(18, count($queries));
         foreach ($queries as $query) {
             $this->assertMatchesRegularExpression('/^select /i', $query['query']);

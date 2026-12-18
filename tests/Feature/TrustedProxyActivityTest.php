@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Prompt 06H: the Activity log stores the visitor's real IP only when a configured proxy forwarded it. */
+/** The Activity log stores the visitor's real IP only when a configured proxy forwarded it. */
 class TrustedProxyActivityTest extends TestCase
 {
     protected function setUp(): void

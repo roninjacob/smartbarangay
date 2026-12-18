@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Prompt 06F: the shared Reports layout, period presets, KPIs, takeaway titles and print (the Activity log moved to ActivityLogTest in 06G). */
+/** The shared Reports layout, period presets, KPIs, takeaway titles and print (the Activity log is in ActivityLogTest). */
 class ReportsLayoutTest extends TestCase
 {
     private User $admin;

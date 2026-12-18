@@ -291,7 +291,7 @@ class ReservationNotificationsTest extends TestCase
         app(CheckInReservations::class)->record($r, $admin, app(CheckInReservations::class)->evidence($ticket, $admin));
         $this->get(route('admin.reservations.show', $r))->assertOk();
         $this->get(route('admin.activity-log.index'))->assertOk();
-        // Prompt 08D: check-in is no longer silent; the resident gets one in-app notice.
+        // Check-in is no longer silent; the resident gets one in-app notice.
         $this->assertSame(ReservationNotifications::RESIDENT_CHECKED_IN, $r->user->notifications()->sole()->type);
         $this->assertDatabaseCount('notifications', 1);
         $this->assertDatabaseCount('checkin_logs', 1);

@@ -21,7 +21,7 @@ use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Prompt 06G: the Activity log (recording, migration, one timeline from every source, filters, access, CSV). */
+/** The Activity log (recording, migration, one timeline from every source, filters, access, CSV). */
 class ActivityLogTest extends TestCase
 {
     private User $admin;

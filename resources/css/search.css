@@ -1,4 +1,4 @@
-/* ---------- Admin smart search (06G): suggestions popover, phone sheet and the full results page (gs-*) ---------- */
+/* ---------- Admin smart search: suggestions popover, phone sheet and the full results page (gs-*) ---------- */
 .gs { position: relative; }
 .gs-open { display: none; }
 .gs-spinner { width: 16px; height: 16px; flex: 0 0 16px; border: 2px solid var(--ds-border); border-top-color: var(--ds-primary); border-radius: 50%; animation: gs-spin .7s linear infinite; }

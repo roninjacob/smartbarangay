@@ -1,4 +1,4 @@
-// Reports print (06F): the Print button opens the browser print dialog. For the printout, every chart is drawn
+// Reports print: the Print button opens the browser print dialog. For the printout, every chart is drawn
 // in full and every "View data" table is opened; closed tables close again afterwards. Ctrl+P works the same.
 const reportPage = document.querySelector('.report-page');
 

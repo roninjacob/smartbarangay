@@ -1,4 +1,4 @@
-{{-- Idle sign-out warning (08C). idle-timeout.js opens it shortly before the server ends the session; the server
+{{-- Idle sign-out warning. idle-timeout.js opens it shortly before the server ends the session; the server
      decides (SignOutWhenIdle) and works without this dialog. Data: view composer in AppServiceProvider. --}}
 <dialog class="ui-confirm" id="idle-dialog" aria-labelledby="idle-title" aria-describedby="idle-text"
         data-idle-dialog data-idle-url="{{ route('session.activity') }}" data-idle-login="{{ route('login') }}"

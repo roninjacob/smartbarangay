@@ -1,6 +1,6 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- My Requests (06D): the former "My Reservations" and "Request Status" lists in one page. Active requests
+{{-- My Requests: the former "My Reservations" and "Request Status" lists in one page. Active requests
      first, then past ones; chips filter by group. Data: ResidentRequestListPresenter. --}}
 <x-ui.page-hero heading-id="requests-heading" eyebrow="My Requests" icon="inbox" title="Follow every document you asked for" text="Every request you have made. Open one to see where it is." art="requests">
     <x-slot:actions><a href="{{ route('resident.reservations.create') }}" class="btn btn-primary"><x-app-icon name="plus"/>New request</a></x-slot:actions>

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Prompt 06H audit: every list, report and dashboard area says something useful when there is no data yet. */
+/** Every list, report and dashboard area says something useful when there is no data yet. */
 class EmptyStatesTest extends TestCase
 {
     protected function setUp(): void

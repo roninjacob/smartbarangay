@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Prompt 06H: Change password on the Profile page for admins and residents. */
+/** Change password on the Profile page for admins and residents. */
 class ChangePasswordTest extends TestCase
 {
     private const CURRENT = 'Current-pass-2026';

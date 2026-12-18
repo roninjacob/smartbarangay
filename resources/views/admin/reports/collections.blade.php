@@ -1,6 +1,6 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- Collections in the shared Reports layout (06F, mockup screen 3): header, filter bar, KPIs, the collections
+{{-- Collections in the shared Reports layout: header, filter bar, KPIs, the collections
      line and the by-service bars (each with View data), the service breakdown and the payment table.
      Data: ReportPagePresenter ($page) and ReportChartPresenter charts over CollectionReports. --}}
 <div class="report-page" data-report="collections">

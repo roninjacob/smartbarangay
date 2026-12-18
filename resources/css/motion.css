@@ -1,4 +1,4 @@
-/* Motion, as in docs/design/direction-d.html: 380ms rise with a soft overshoot and a 60ms stagger, a 3px hover
+/* Motion, as in the Warm Civic design: 380ms rise with a soft overshoot and a 60ms stagger, a 3px hover
    lift, a button press, count-up, charts that draw in, the toast that slides in and out, the dialog that eases
    in, and the 350ms light/dark cross-fade. Transform and opacity only.
    JS hooks: layouts/app adds html.js before paint; app-shell.js marks [data-reveal] items .is-revealed,

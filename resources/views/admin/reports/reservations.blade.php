@@ -1,6 +1,6 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- Reservation Report in the shared Reports layout (06F, mockup screen 3): header, filter bar, KPIs, charts whose
+{{-- Reservation Report in the shared Reports layout: header, filter bar, KPIs, charts whose
      titles state the takeaway (each with View data), the request table. Data: ReportPagePresenter ($page) and
      ReportChartPresenter ($charts) over ReservationReports. --}}
 <div class="report-page" data-report="reservations">

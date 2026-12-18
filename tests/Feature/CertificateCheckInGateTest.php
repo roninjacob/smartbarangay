@@ -28,7 +28,7 @@ use Tests\TestCase;
 /**
  * The office finalizes and prints from Approved or Ready for Pickup; the finalized PDF is admin-only; releasing
  * (Completed) still needs a recorded check-in, the payment and a certificate.
- * 08D-4A: these tests used to say "print only after check-in and payment". Residents waited at the hall because of
+ * These tests used to say "print only after check-in and payment". Residents waited at the hall because of
  * that, so printing no longer waits for either; only release does.
  */
 class CertificateCheckInGateTest extends TestCase
@@ -125,7 +125,7 @@ class CertificateCheckInGateTest extends TestCase
         return $bytes;
     }
 
-    // 08D-4A: was "needs Ready for Pickup and a check-in". Printing early is the point now.
+    // Was "needs Ready for Pickup and a check-in". Printing early is the point now.
     public function test_rule1_finalize_works_from_approved_and_ready_for_pickup_without_a_check_in(): void
     {
         foreach (['approved', 'ready_for_pickup'] as $status) {
@@ -148,7 +148,7 @@ class CertificateCheckInGateTest extends TestCase
         $this->assertDatabaseCount('reservation_documents', 2);
     }
 
-    // 08D-4A: printing does not wait for the check-in any more; releasing still does.
+    // Printing does not wait for the check-in any more; releasing still does.
     public function test_scan_verification_alone_never_releases(): void
     {
         $reservation = $this->fixture('ready_for_pickup');
@@ -162,7 +162,7 @@ class CertificateCheckInGateTest extends TestCase
         $this->assertDatabaseCount('checkin_logs', 0);
     }
 
-    // 08D-4A: was "print needs a check-in". The print link works in both states; a closed request still refuses it.
+    // Was "print needs a check-in". The print link works in both states; a closed request still refuses it.
     public function test_rule2_and_rule6_print_works_before_check_in_and_stops_when_the_request_is_closed(): void
     {
         $reservation = $this->fixture();
@@ -230,7 +230,7 @@ class CertificateCheckInGateTest extends TestCase
         $this->historicalDocument($reservation);
         $this->actingAs($this->owner);
         $this->get(route('resident.reservations.document-preview.show', $reservation))->assertOk()
-            // 08D-4A: an Approved request may already be printed, but it is not ready for the resident yet.
+            // An Approved request may already be printed, but it is not ready for the resident yet.
             ->assertSee('Your document is being prepared at the barangay office.')
             ->assertViewHas('artifact', null)->assertDontSee('generated-document', false);
         $this->get(route('resident.reservations.document-preview.pdf', [$reservation, 'preview' => $artifact['token']]))->assertStatus(410);
@@ -245,7 +245,7 @@ class CertificateCheckInGateTest extends TestCase
     {
         $reservation = $this->fixture('ready_for_pickup', '50.00');
         $complete = fn () => $this->patch(route('admin.reservations.status', $reservation), ['expected_status' => 'ready_for_pickup', 'status' => 'completed']);
-        // Prompt 08B: payment waits for check-in. A payment recorded before that rule stays valid.
+        // Payment waits for check-in. A payment recorded before that rule stays valid.
         $this->post(route('admin.reservations.payment.store', $reservation), ['confirm_payment' => 1])
             ->assertSessionHasErrors(['payment' => ReservationPayments::CHECKIN_REQUIRED]);
         (new ReservationPayment)->forceFill(['reservation_id' => $reservation->id, 'amount' => '50.00', 'paid_at' => now('UTC'), 'recorded_by' => $this->admin->id])->save();
@@ -267,7 +267,7 @@ class CertificateCheckInGateTest extends TestCase
 
         $this->actingAs($this->admin);
         $this->checkIn($reservation);
-        // Prompt 03b: the service produces a certificate, so Completed waits for it.
+        // The service produces a certificate, so Completed waits for it.
         $complete()->assertSessionHasErrors(['status' => GeneratedReservationDocuments::PRINT_REQUIRED]);
         $this->finalize($reservation)->assertSessionHasNoErrors();
         $complete()->assertSessionHasNoErrors();
@@ -275,7 +275,7 @@ class CertificateCheckInGateTest extends TestCase
         $this->assertTrue($reservation->qrTicket->fresh()->isUsed());
     }
 
-    // Print before payment (08D-4A; prompt 03a-2 asked for payment first)
+    // Print before payment (payment used to come first)
 
     /** @return array<int, string> step number => state, read from the rendered checklist */
     private function checklist(Reservation $reservation): array
@@ -291,7 +291,7 @@ class CertificateCheckInGateTest extends TestCase
         return $this->post(route('admin.reservations.payment.store', $reservation), ['confirm_payment' => 1]);
     }
 
-    // 08D-4A: was "a paid service prints only after payment". Only the release waits for the payment now.
+    // Was "a paid service prints only after payment". Only the release waits for the payment now.
     public function test_paid_service_prints_before_payment_but_is_released_only_after_it(): void
     {
         $reservation = $this->fixture('ready_for_pickup', '50.00');
@@ -308,7 +308,7 @@ class CertificateCheckInGateTest extends TestCase
         $this->assertSame(ReservationStatus::Completed, $reservation->fresh()->status);
     }
 
-    // 08D-4A: a wrong payment record stops the release. It stops the print only for a resident who must pay first.
+    // A wrong payment record stops the release. It stops the print only for a resident who must pay first.
     public function test_payment_integrity_issue_blocks_release_and_a_pay_first_print(): void
     {
         $reservation = $this->fixture('ready_for_pickup', '50.00');
@@ -334,7 +334,7 @@ class CertificateCheckInGateTest extends TestCase
         $show = route('admin.reservations.show', $reservation);
         $complete = fn () => $this->patch(route('admin.reservations.status', $reservation), ['expected_status' => 'ready_for_pickup', 'status' => 'completed']);
 
-        // 08D-4A: printing is available at any time; payment and release keep their order.
+        // Printing is available at any time; payment and release keep their order.
         $this->assertSame([1 => 'next', 2 => 'locked', 3 => 'waiting', 4 => 'locked'], $this->checklist($reservation));
         $this->get($show)->assertSee('2. Record payment (₱50.00 received)')->assertSee('Check in the resident first.')
             ->assertSee('data-step="4" data-state="locked"', false);
@@ -348,7 +348,7 @@ class CertificateCheckInGateTest extends TestCase
         $complete()->assertSessionHasErrors('status');
 
         $this->pay($reservation)->assertSessionHasNoErrors();
-        // Print is next; completion waits for the certificate (prompt 03b).
+        // Print is next; completion waits for the certificate.
         $this->assertSame([1 => 'done', 2 => 'done', 3 => 'next', 4 => 'locked'], $this->checklist($reservation));
         $this->get($show)->assertSee('href="'.route('admin.reservations.document-preview.show', $reservation).'"', false)
             ->assertSee(GeneratedReservationDocuments::PRINT_REQUIRED);

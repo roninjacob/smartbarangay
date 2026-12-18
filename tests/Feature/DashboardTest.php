@@ -162,17 +162,17 @@ class DashboardTest extends TestCase
         $queries = DB::getQueryLog();
         DB::disableQueryLog();
         // Admin adds three fixed aggregate/absence queries for payment metrics and integrity alerts.
-        // Prompt 08D: residents also get the important updates pop-up and its dashboard banner (2 -> 4).
+        // Residents also get the important updates pop-up and its dashboard banner (2 -> 4).
         $notifications = $role === UserRole::Resident ? 4 : 2;
         $this->assertCount($notifications, array_filter($queries, fn ($query) => str_contains($query['query'], '"notifications"')));
-        // Prompt 03c: the resident dashboard adds one fixed query for the "choose your sitio" note.
-        // Prompt 03g: "Needs your attention" adds fixed COUNT/EXISTS queries (resident 2, admin 13; nav badges reuse them).
-        // Prompt 03: the "no open schedule" item reads closures once (admin 23 -> 24).
-        // Prompt 04: the "bookings on closed dates or inactive slots" item adds one query when nothing is booked ahead (24 -> 25).
-        // Prompt 04b: session labels read the office-hours times once per request (resident 7 -> 8, admin 25 -> 26), and when
+        // The resident dashboard adds one fixed query for the "choose your sitio" note.
+        // "Needs your attention" adds fixed COUNT/EXISTS queries (resident 2, admin 13; nav badges reuse them).
+        // The "no open schedule" item reads closures once (admin 23 -> 24).
+        // The "bookings on closed dates or inactive slots" item adds one query when nothing is booked ahead (24 -> 25).
+        // Session labels read the office-hours times once per request (resident 7 -> 8, admin 25 -> 26), and when
         // nothing is open the setup item checks once whether office hours are saved (admin 26 -> 27).
-        // Prompt 08D: residents get unread office messages, the nav badge and the closed-appointment banner, two queries (8 -> 12); four more admin counts (27 -> 31).
-        // 08D-4B: residents also see requests the office returned for correction, one query (12 -> 13).
+        // Residents get unread office messages, the nav badge and the closed-appointment banner, two queries (8 -> 12); four more admin counts (27 -> 31).
+        // Residents also see requests the office returned for correction, one query (12 -> 13).
         $this->assertLessThanOrEqual($role === UserRole::Resident ? 13 : 31, count($queries) - $notifications);
     }
 
@@ -195,10 +195,10 @@ class DashboardTest extends TestCase
         @$document->loadHTML($response->getContent());
         $xpath = new \DOMXPath($document);
         $this->assertSame(0, $xpath->query('//*[@aria-disabled="true"]//a')->length);
-        // Prompt 06B-3: the topbar avatar and the sidebar user card each open the account menu with its Logout form.
-        // Prompt 06D: residents also reach it from the Account tab of the bottom bar.
+        // The topbar avatar and the sidebar user card each open the account menu with its Logout form.
+        // Residents also reach it from the Account tab of the bottom bar.
         $this->assertSame($role === UserRole::Admin ? 2 : 3, $xpath->query('//form[@action="'.route('logout').'"][@method="POST"][not(@id="idle-sign-out")]')->length);
-        // Prompt 08C: the idle sign-out warning adds one more.
+        // The idle sign-out warning adds one more.
         $this->assertSame(1, $xpath->query('//dialog//form[@id="idle-sign-out"]')->length);
     }
 

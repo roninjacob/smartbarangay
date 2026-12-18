@@ -1,6 +1,6 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- QR tickets (06D): one card per ticket with the request, appointment and status. Data: ResidentTicketPresenter. --}}
+{{-- QR tickets: one card per ticket with the request, appointment and status. Data: ResidentTicketPresenter. --}}
 <x-ui.page-hero heading-id="tickets-heading" eyebrow="QR tickets" icon="qr" title="Show your ticket, claim your document" text="Tickets are issued after approval. Keep them private." art="greeting"/>
 
 @if($tickets->total() === 0)

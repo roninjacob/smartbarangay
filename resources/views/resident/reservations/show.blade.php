@@ -1,7 +1,7 @@
 @extends('layouts.authenticated')
 @section('breadcrumbs')<li><a href="{{ route('resident.reservations.index') }}">My Requests</a></li>@endsection
 @section('dashboard')
-{{-- Request details (06D): one page for the former reservation details and request status pages. Header with
+{{-- Request details: one page for the former reservation details and request status pages. Header with
      the one next action, the status timeline, then appointment, files, answers, fee and payment.
      Data: ResidentRequestPresenter; shared partials keep the same wording as the Admin page. --}}
 @php

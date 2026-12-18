@@ -1,4 +1,4 @@
-/* Dashboards: Admin dashboard (screen 1) and Resident Home (screen 4) of docs/design/direction-d.html. */
+/* Dashboards: Admin dashboard (screen 1) and Resident Home (screen 4) of the Warm Civic design. */
 
 /* ---------- Greeting banner (.banner): the surface is shared with .rp-hero in components.css ---------- */
 .dash-banner { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: center; gap: 24px; }

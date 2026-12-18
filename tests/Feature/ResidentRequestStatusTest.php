@@ -53,7 +53,7 @@ class ResidentRequestStatusTest extends TestCase
         $this->assertGuest();
     }
 
-    // Prompt 06D: Request Status merged into My Requests. The old URLs keep their access rules and only redirect.
+    // Request Status merged into My Requests. The old URLs keep their access rules and only redirect.
 
     public function test_old_list_redirects_to_my_requests_and_old_details_redirect_to_the_owned_request(): void
     {
@@ -84,7 +84,7 @@ class ResidentRequestStatusTest extends TestCase
         $selects = array_filter(DB::getQueryLog(), fn ($query) => str_starts_with(strtolower($query['query']), 'select'));
         $this->assertCount(3, array_filter($selects, fn ($query) => str_contains($query['query'], '"notifications"')));
         // Same bound as the My Requests list: page, total, status counts for the chips, services, schedules, office hours.
-        // Prompt 08D: the important updates pop-up, the My Requests badge and unread messages per request (6 -> 8).
+        // The important updates pop-up, the My Requests badge and unread messages per request (6 -> 8).
         $this->assertLessThanOrEqual(8, count($selects) - 3);
         DB::disableQueryLog();
         $this->get('/resident/reservations?page=2')->assertSee('My Service 01')->assertDontSee('My Service 11');

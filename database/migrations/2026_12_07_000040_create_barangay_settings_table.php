@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /** Barangay-wide values set once by an Admin (06C-2: the names of the Punong Barangay and the Secretary). */
+    /** Barangay-wide values set once by an Admin (the names of the Punong Barangay and the Secretary). */
     public function up(): void
     {
         Schema::create('barangay_settings', function (Blueprint $table) {

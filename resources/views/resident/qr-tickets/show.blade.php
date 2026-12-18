@@ -1,7 +1,7 @@
 @extends('layouts.authenticated')
 @section('breadcrumbs')<li><a href="{{ route('resident.qr-tickets.index') }}">QR tickets</a></li>@endsection
 @section('dashboard')
-{{-- One QR ticket (06D), a boarding pass for the barangay hall: the stub has a large code on white with its quiet zone
+{{-- One QR ticket, a boarding pass for the barangay hall: the stub has a large code on white with its quiet zone
      for the scanner, the body has the request, the appointment and what to bring. On a phone the stub comes first.
      Data: ResidentTicketPresenter. --}}
 @php($state = $presenter->state($ticket))

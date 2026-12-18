@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Prompt 06B-3: page titles use the sidebar names, the avatar menu holds the account links, and destructive forms use the shared confirm dialog. */
+/** Page titles use the sidebar names, the avatar menu holds the account links, and destructive forms use the shared confirm dialog. */
 class ShellConsistencyTest extends TestCase
 {
     protected function setUp(): void
@@ -36,7 +36,7 @@ class ShellConsistencyTest extends TestCase
 
     private function resident(array $attributes = []): User
     {
-        // A fixed name: a random one can contain an apostrophe, which the page escapes (06H flaky-test fix).
+        // A fixed name: a random one can contain an apostrophe, which the page escapes.
         return User::factory()->residencyApproved()->create(['role' => UserRole::Resident, 'is_active' => true, 'name' => 'Liza Mendoza', ...$attributes]);
     }
 
@@ -93,7 +93,7 @@ class ShellConsistencyTest extends TestCase
             $user = $role === UserRole::Admin ? $this->admin() : $this->resident();
             $html = $this->actingAs($user)->get(route($role->value.'.home'))->assertOk()->getContent();
 
-            // Prompt 06D: residents also open it from the Account tab of the bottom bar.
+            // Residents also open it from the Account tab of the bottom bar.
             $menus = $role === UserRole::Admin ? 2 : 3;
             $this->assertSame($menus, substr_count($html, 'data-account-menu-button'), 'topbar avatar, sidebar card and resident Account tab');
             $this->assertSame($menus, preg_match_all('#<div class="dropdown-menu app-account-dropdown[^"]*">.*?</form>#s', $html, $menus));
