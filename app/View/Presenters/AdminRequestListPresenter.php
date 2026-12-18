@@ -4,7 +4,7 @@ namespace App\View\Presenters;
 
 use App\Enums\ReservationStatus;
 
-/** Display data for the Admin request list (status tabs and empty state). It runs no queries. */
+/** Display data ng Admin request list (status tabs at empty state). Walang query. */
 final class AdminRequestListPresenter
 {
     /**
@@ -13,7 +13,7 @@ final class AdminRequestListPresenter
      */
     public function __construct(private readonly array $filters, private readonly array $counts) {}
 
-    /** "All" plus one tab per status; each keeps the other filters and starts at page 1. */
+    /** "All" at isang tab bawat status; dala ng bawat isa ang ibang filters at nagsisimula sa page 1. */
     public function statusTabs(): array
     {
         $current = $this->filters['status'] ?? null;
@@ -30,7 +30,7 @@ final class AdminRequestListPresenter
     }
 
     /**
-     * The non-empty statuses of the current list, for the coloured bar under the tabs.
+     * Mga status na may laman sa listahan, para sa kulay na bar sa ilalim ng tabs.
      *
      * @return list<array{tone: string, count: int}>
      */

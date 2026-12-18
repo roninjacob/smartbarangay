@@ -5,7 +5,10 @@ namespace App\View\Presenters;
 use App\Enums\SameDayBookingRule;
 use App\Support\SameDayBooking;
 
-/** The Same-day booking card: its choices, the typed values after a failed save, and the closing time per session. Runs no queries. */
+/**
+ * Same-day booking card: choices, tinype na values pagkatapos ng bigong save, at closing time bawat session. Walang
+ * query.
+ */
 final class SameDayBookingPresenter
 {
     private const DEFAULT_MINUTES = SameDayBooking::SHORT_NOTICE_MINUTES;
@@ -32,7 +35,7 @@ final class SameDayBookingPresenter
         };
     }
 
-    /** The smallest number the field accepts for the chosen rule. */
+    /** Pinakamaliit na number na tinatanggap ng field para sa napiling rule. */
     public function minimum(): int
     {
         return SameDayBooking::minMinutes(SameDayBookingRule::tryFrom($this->chosen()) ?? SameDayBookingRule::SessionStart);
@@ -48,7 +51,7 @@ final class SameDayBookingPresenter
         return $this->failed && is_string($this->old['same_day_rule'] ?? null) ? $this->old['same_day_rule'] : $this->saved->rule->value;
     }
 
-    /** The saved rule in one line. */
+    /** Naka-save na rule sa isang linya. */
     public function summary(): string
     {
         return 'Booking for today closes '.lcfirst($this->saved->description()).'.';

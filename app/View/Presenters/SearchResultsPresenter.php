@@ -8,14 +8,14 @@ use App\Models\User;
 use App\Support\Mask;
 
 /**
- * Top-bar search items as plain data for the JSON suggestions and the full results page. Only what an admin
- * needs to pick the right record: never a full phone number, email, address or any QR payload.
+ * Top-bar search items bilang simpleng data para sa JSON suggestions at full results page. Kailangan lang ni admin para
+ * mapili ang tamang record: walang buong phone number, email, address o QR payload.
  */
 class SearchResultsPresenter
 {
     public function __construct(private readonly string $term) {}
 
-    /** The JSON body of the suggestions endpoint. */
+    /** JSON body ng suggestions endpoint. */
     public function suggestions(array $groups): array
     {
         $result = [];

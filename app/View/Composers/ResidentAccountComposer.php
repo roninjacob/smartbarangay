@@ -7,20 +7,22 @@ use App\Rules\ResidentIdentityRules;
 use App\Services\ResidentIdentity;
 use Illuminate\View\View;
 
-/** Data for the resident account partials: residency banner, sitio note and identity fields. */
+/** Data para sa resident account partials: residency banner, sitio note at identity fields. */
 class ResidentAccountComposer
 {
+    /** Data ng residency banner. */
     public function residencyStatus(View $view): void
     {
         $view->with('residencyReview', $view->getData()['resident']->latestResidencyReview());
     }
 
+    /** Note tungkol sa sitio ng resident. */
     public function sitioNote(View $view): void
     {
         $view->with('needsSitio', $view->getData()['resident']->needsSitio());
     }
 
-    /** With active sitios the zone is chosen from the admin list; without them the typed fields stay. */
+    /** Kapag may active na sitios, pinipili ang zone sa listahan ni admin; kung wala, naiiwan ang typed fields. */
     public function identityFields(View $view): void
     {
         $profile = $view->getData()['identityProfile'] ?? null;

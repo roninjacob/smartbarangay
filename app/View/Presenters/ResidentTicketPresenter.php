@@ -6,8 +6,8 @@ use App\Enums\ReservationStatus;
 use App\Models\QrTicket;
 
 /**
- * QR tickets for the Resident (06D): the ticket cards of the list and the state of one ticket page
- * (ready, issued, historical or unavailable). Uses the tickets the controller loaded; no queries.
+ * QR tickets ng Resident: ticket cards ng listahan at state ng isang ticket page (ready, issued, historical o
+ * unavailable). Gamit ang tickets na na-load ng controller; walang query.
  */
 final class ResidentTicketPresenter
 {
@@ -29,8 +29,8 @@ final class ResidentTicketPresenter
     }
 
     /**
-     * What the ticket page says above the code. "showCode" follows the existing rule
-     * (ReservationStatus::canDisplayQrTicket); "active" is a ticket that can be presented for pickup.
+     * Ano ang sinasabi ng ticket page sa taas ng code. Sumusunod ang "showCode" sa existing rule
+     * (ReservationStatus::canDisplayQrTicket); ang "active" ay ticket na maipapakita para kumuha.
      *
      * @return array{tone: string, icon: string, title: string, text: string, showCode: bool, active: bool}
      */
@@ -53,7 +53,7 @@ final class ResidentTicketPresenter
             'text' => $status->residentMessage().' This ticket cannot be presented for pickup.', 'showCode' => false, 'active' => false];
     }
 
-    /** Steps done in the normal flow, or null when the request left it. */
+    /** Ilang step na ang tapos sa normal na flow, o null kapag umalis na. */
     public function progress(QrTicket $ticket): ?int
     {
         return ResidentRequestCopy::progress($ticket->reservation->status);

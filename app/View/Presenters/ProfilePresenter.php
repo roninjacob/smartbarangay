@@ -12,10 +12,9 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
- * Profile page (Admin and Resident): the header card and the sections that each save on their own.
- * Every section posts to the same profile update route with the same validation; the fields of the other
- * sections travel along as hidden stored values, so saving one section never changes another.
- * Residents without a structured name keep the single combined form (see combined()).
+ * Profile page (Admin at Resident): header card at sections na may kanya-kanyang save. Iisang profile update route at
+ * validation ang lahat; kasama ang fields ng ibang sections bilang hidden values, kaya hindi nagagalaw ang ibang
+ * section. Ang residents na walang hiwalay na pangalan ay may iisang combined form (tingnan ang combined()).
  */
 class ProfilePresenter
 {
@@ -38,7 +37,7 @@ class ProfilePresenter
         return $this->user->role === UserRole::Resident;
     }
 
-    /** Legacy residents (no first/last name yet) complete all identity fields in one form. */
+    /** Ang lumang residents (wala pang first/last name) ay pinupunan lahat ng identity fields sa isang form. */
     public function combined(): bool
     {
         return $this->isResident() && ! $this->user->hasStructuredName();
@@ -69,13 +68,13 @@ class ProfilePresenter
         return array_merge(...array_map(fn (ResidencyCorrectionField $field) => $field->inputs(), $this->corrections));
     }
 
-    /** An approved resident is warned that identity or address changes send residency back for review. */
+    /** Binababalaan ang approved na resident na babalik sa review ang residency kapag binago ang pangalan o address. */
     public function showsResetNote(): bool
     {
         return $this->isResident() && $this->user->residency_status === ResidencyStatus::Approved;
     }
 
-    /** Personal, Address and Contact sections, each a separate form. */
+    /** Personal, Address at Contact sections, hiwalay na form bawat isa. */
     public function sections(): array
     {
         $groups = $this->isResident() ? $this->residentGroups() : $this->adminGroups();
@@ -141,7 +140,7 @@ class ProfilePresenter
         ];
     }
 
-    /** Sitio choices for the select, with retired sitios marked. */
+    /** Sitio choices para sa select, may marka ang retired na sitios. */
     public function sitioOptions(): array
     {
         return $this->sitioOptions->map(fn ($sitio) => ['value' => (string) $sitio->id,

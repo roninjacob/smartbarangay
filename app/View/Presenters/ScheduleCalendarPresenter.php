@@ -8,7 +8,7 @@ use App\Models\Schedule;
 use App\Services\ClosedDayBookings;
 use Illuminate\Support\Collection;
 
-/** Labels and links for the Admin schedule calendar (grid cells, phone agenda, day panel). It runs no queries. */
+/** Labels at links ng schedule calendar ni admin (grid cells, phone agenda, day panel). Walang query. */
 final class ScheduleCalendarPresenter
 {
     /** @param  array<string, array<string, mixed>>  $monthDays  ScheduleCalendar::month()['days'] */
@@ -19,7 +19,7 @@ final class ScheduleCalendarPresenter
         return route('admin.schedules.calendar', ['month' => substr($date, 0, 7), 'date' => $date]).'#day-panel';
     }
 
-    /** "Closed · Barangay Day", or just the status label. */
+    /** "Closed · Barangay Day", o status label lang. */
     public function statusText(array $info): string
     {
         return $info['label'].($info['reason'] !== null ? ' · '.$info['reason'] : '');
@@ -35,21 +35,21 @@ final class ScheduleCalendarPresenter
         return $count.' '.($count === 1 ? 'session' : 'sessions');
     }
 
-    /** Why a booked day did not follow the new office hours; null for every other day. */
+    /** Kung bakit hindi sumunod sa bagong office hours ang booked na araw; null sa ibang araw. */
     public function lockNote(array $info): ?string
     {
         return $info['keptTimes'] === [] ? null
             : 'Has bookings — keeps '.implode(' and ', $info['keptTimes']).'. To change this day, use Close this day.';
     }
 
-    /** "Special hours on this day" for a session on other times than the office hours. */
+    /** "Special hours on this day" para sa session na iba ang oras sa office hours. */
     public function specialHours(Schedule $slot): ?string
     {
         return $slot->hasSpecialHours() ? OfficeHour::SPECIAL_HOURS_LABEL : null;
     }
 
     /**
-     * Why this session cannot be turned off, or null when nobody is booked or it is already off.
+     * Kung bakit hindi mapapatay ang session, o null kapag walang naka-book o naka-off na.
      *
      * @param  array{schedule: Schedule, booked: Collection}  $row  {@see ScheduleCalendar::daySlots()}
      */
@@ -58,7 +58,7 @@ final class ScheduleCalendarPresenter
         return $this->canToggle($row) && $row['schedule']->is_active && $row['booked']->isNotEmpty() ? Schedule::bookedLockMessage($row['booked']->count()) : null;
     }
 
-    /** What closing the day does to its bookings, under the reason field. */
+    /** Ano ang mangyayari sa bookings kapag isinara ang araw, sa ilalim ng reason field. */
     public function closingNote(array $info): string
     {
         $count = $info['bookings'];
@@ -68,7 +68,10 @@ final class ScheduleCalendarPresenter
                 .' will be cancelled and the '.($count === 1 ? 'resident' : 'residents').' will read this reason (at least '.ClosedDayBookings::MIN_REASON.' characters).';
     }
 
-    /** "Turn on" needs a session that has not started; "Turn off" one that residents can still book. A booked session on a closed day is already stopped. */
+    /**
+     * Kailangan ng "Turn on" ang session na hindi pa nagsisimula; ang "Turn off" ay session na puwede pang i-book.
+     * Naka-stop na ang booked na session sa saradong araw.
+     */
     public function canToggle(array $row): bool
     {
         if ($row['state'] === SessionState::DayClosed && $row['booked']->isNotEmpty()) {
@@ -84,13 +87,13 @@ final class ScheduleCalendarPresenter
         return $row['closedAt'] ? 'Booking for today closed at '.$row['closedAt']->format('g:i A').'.' : null;
     }
 
-    /** "2/20 booked · 18 left"; places left mean nothing once booking for today has closed. */
+    /** "2/20 booked · 18 left"; walang kahulugan ang bakante kapag sarado na ang booking ngayong araw. */
     public function bookedCount(array $row): string
     {
         return $row['booked']->count().'/'.$row['schedule']->capacity.' booked'.($row['started'] && ! $row['bookable'] ? '' : ' · '.$row['remaining'].' left');
     }
 
-    /** "1 open · 1 in progress", in the order of SessionState. */
+    /** "1 open · 1 in progress", ayon sa order ng SessionState. */
     public function sessionSummary(array $rows): string
     {
         $counts = collect($rows)->countBy(fn (array $row) => $row['state']->value);
@@ -99,13 +102,13 @@ final class ScheduleCalendarPresenter
             ->map(fn (SessionState $state) => $counts[$state->value].' '.$state->countLabel())->implode(' · ');
     }
 
-    /** Sessions whose capacity still matters: the ones residents can book. */
+    /** Sessions na mahalaga pa ang capacity: yung puwedeng i-book ng residents. */
     public function capacityRows(array $rows): array
     {
         return array_values(array_filter($rows, fn (array $row) => $row['bookable']));
     }
 
-    /** The full spoken label of a day cell. */
+    /** Buong label ng day cell para sa screen reader. */
     public function cellLabel(array $info): string
     {
         return $info['date']->format('l, F j, Y').': '.$this->statusText($info)
@@ -113,26 +116,26 @@ final class ScheduleCalendarPresenter
             .($info['needsAction'] > 0 ? ', '.$info['needsAction'].' need action' : '').($info['keptTimes'] !== [] ? ', keeps its old times' : '').($info['isToday'] ? ', today' : '');
     }
 
-    /** "Morning · 8:00 AM – 12:00 PM", or the time range for a slot made by hand. */
+    /** "Morning · 8:00 AM – 12:00 PM", o oras lang para sa gawang-kamay na slot. */
     public function slotLabel(Schedule $slot): string
     {
         return ($slot->sessionName() ? $slot->sessionName().' · ' : '').$slot->timeRange();
     }
 
-    /** Booked share of a day, 0–100, for the cell's fill bar. */
+    /** Bahagi ng araw na naka-book, 0–100, para sa fill bar ng cell. */
     public function fill(array $info): int
     {
         return $info['places'] > 0 ? (int) min(100, round($info['booked'] * 100 / $info['places'])) : 0;
     }
 
-    /** Booked share of one session, 0–100, for its bar in the day panel. */
+    /** Bahagi ng isang session na naka-book, 0–100, para sa bar sa day panel. */
     public function slotFill(array $row): int
     {
         return (int) min(100, round($row['booked']->count() * 100 / max(1, $row['schedule']->capacity)));
     }
 
     /**
-     * The shown month in four numbers, from the same day totals as the grid.
+     * Apat na numbers ng ipinapakitang buwan, galing sa parehong day totals ng grid.
      *
      * @return list<array{label: string, value: int, icon: string, tone: string, note: string}>
      */
@@ -150,7 +153,7 @@ final class ScheduleCalendarPresenter
         ];
     }
 
-    /** Days with sessions, closures or bookings: the phone agenda. */
+    /** Mga araw na may sessions, closures o bookings: ang phone agenda. */
     public function agenda(): Collection
     {
         return collect($this->monthDays)->filter(fn (array $info) => $info['hasContent'] || $info['bookings'] > 0);

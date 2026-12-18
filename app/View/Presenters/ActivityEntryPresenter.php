@@ -12,19 +12,19 @@ use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
 
 /**
- * Turns one ActivityFeed row into plain English for the page and the CSV: label, category, Manila time, actor,
- * target (with a link when an admin page exists), a one-line summary, the old -> new details, and for sign-in
- * events the IP address and a simple "browser on system" device name. Runs no queries.
+ * Ginagawang simpleng English ang isang row ng ActivityFeed para sa page at CSV: label, category, Manila time, actor,
+ * target (may link kung may admin page), isang linyang summary, luma -> bagong details, at sa sign-in events ang IP
+ * address at simpleng "browser on system" na device. Walang query.
  */
 class ActivityEntryPresenter
 {
     public const REPORTS = ['reservations' => 'Reservation report', 'collections' => 'Collections', 'checkins' => 'Recorded check-ins',
         'documents' => 'Finalized PDFs', 'activity' => 'Activity log'];
 
-    /** Values that only identify a stored revision; they mean nothing to a reader. */
+    /** Values na pang-identify lang ng revision; walang kahulugan sa nagbabasa. */
     private const HIDDEN_FIELDS = ['revision', 'source_revision', 'source_content_hash', 'residency_revision'];
 
-    /** What a change caused, not what was changed. */
+    /** Ang naging epekto ng palit, hindi ang mismong binago. */
     private const EFFECT_FIELDS = ['residents_notified', 'bookings_cancelled', 'cancelled_requests', 'kept_requests'];
 
     private const FIELD_LABELS = ['name' => 'Name', 'description' => 'Description', 'fee_amount' => 'Fee', 'is_active' => 'Active',
@@ -75,7 +75,7 @@ class ActivityEntryPresenter
         ];
     }
 
-    /** "Chrome on Windows" from a browser string, or "Unknown device". */
+    /** "Chrome on Windows" galing sa browser string, o "Unknown device". */
     public static function device(?string $agent): string
     {
         $agent = (string) $agent;
@@ -165,13 +165,13 @@ class ActivityEntryPresenter
         return null;
     }
 
-    /** "December 22, 2026" from a Y-m-d value. */
+    /** "December 22, 2026" galing sa Y-m-d na value. */
     private function day(mixed $date): string
     {
         return is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? CarbonImmutable::parse($date)->format('F j, Y') : 'another day';
     }
 
-    /** The schedules calendar on the session's day, or the calendar itself when the entry has no usable date. */
+    /** Schedules calendar sa araw ng session, o ang calendar mismo kapag walang magamit na petsa. */
     private function calendarDay(mixed $date): string
     {
         return is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
@@ -227,7 +227,7 @@ class ActivityEntryPresenter
         };
     }
 
-    /** "Office hours changed from … to …. 2 booked days kept their times. " or nothing when the hours stayed the same. */
+    /** "Office hours changed from … to …. 2 booked days kept their times. " o wala kapag walang nagbago sa oras. */
     private function officeHoursChange(array $old, array $new): string
     {
         $days = (int) ($new['locked_days'] ?? 0);
@@ -249,7 +249,7 @@ class ActivityEntryPresenter
         return $label.($target ? ' ('.$target.')' : '').($changed > 0 && str_starts_with($event, 'updated_') ? ': '.$changed.' '.($changed === 1 ? 'value' : 'values').' changed.' : '.').$this->cancelled($new).$this->notified($new);
     }
 
-    /** " Reason: … 3 bookings cancelled. 1 left for the office to handle." when a closed day had bookings. */
+    /** " Reason: … 3 bookings cancelled. 1 left for the office to handle." kapag may bookings ang isinarang araw. */
     private function cancelled(array $new): string
     {
         $count = (int) ($new['bookings_cancelled'] ?? 0);
@@ -260,7 +260,7 @@ class ActivityEntryPresenter
             .($kept > 0 ? ' '.$kept.' left for the office to handle.' : '');
     }
 
-    /** " 3 residents notified." when a schedule change told booked residents. */
+    /** " 3 residents notified." kapag sinabihan ng schedule change ang mga naka-book. */
     private function notified(array $new): string
     {
         $count = (int) ($new['residents_notified'] ?? 0);
@@ -307,7 +307,7 @@ class ActivityEntryPresenter
             'new' => array_key_exists($field, $new) ? $this->value($new[$field]) : null], $this->diff($old, $new));
     }
 
-    /** Keys whose value differs (added, removed or changed), technical revision keys left out. */
+    /** Keys na iba ang value (dinagdag, tinanggal o binago), tanggal ang technical revision keys. */
     private function diff(array $old, array $new): array
     {
         $keys = array_values(array_unique([...array_keys($old), ...array_keys($new)]));

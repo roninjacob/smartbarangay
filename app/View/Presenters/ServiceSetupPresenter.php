@@ -7,8 +7,8 @@ use App\Support\ServiceFee;
 use Illuminate\Support\Str;
 
 /**
- * Guided "Service setup": the four steps (each an existing page), the checklist and the "Ready / Needs" label,
- * from ServiceSetupStatus. No queries: the status array is prepared by the controller.
+ * Guided "Service setup": apat na steps (existing page bawat isa), checklist at "Ready / Needs" label, galing sa
+ * ServiceSetupStatus. Walang query: controller ang naghahanda ng status array.
  */
 final class ServiceSetupPresenter
 {
@@ -126,7 +126,9 @@ final class ServiceSetupPresenter
         return $this->ready() ? 'Ready' : 'Needs: '.implode(' / ', $this->missing());
     }
 
-    /** Shown before activating a service that is not fully set up. Activation itself keeps its existing rules. */
+    /**
+     * Ipinapakita bago i-activate ang service na hindi pa kumpleto ang setup. Hindi nagbabago ang rules ng activation.
+     */
     public function activationWarning(): ?string
     {
         if ($this->ready()) {
@@ -155,7 +157,7 @@ final class ServiceSetupPresenter
         ];
     }
 
-    /** Warning when the certificate prints an official's name that Settings has not set (finalizing waits for it). */
+    /** Warning kapag may pangalan ng official ang certificate na wala pa sa Settings (hinihintay ito ng finalize). */
     public function officialsWarning(): ?string
     {
         $missing = $this->status['officials'] ?? [];
@@ -164,7 +166,7 @@ final class ServiceSetupPresenter
             .'Certificates cannot be finalized until it is saved in Settings.';
     }
 
-    /** The checklist repeats the warning on every step except Review, which shows it in its own card. */
+    /** Inuulit ng checklist ang warning sa bawat step maliban sa Review, na may sariling card. */
     public function checklistOfficialsWarning(): ?string
     {
         return $this->current === 4 ? null : $this->officialsWarning();

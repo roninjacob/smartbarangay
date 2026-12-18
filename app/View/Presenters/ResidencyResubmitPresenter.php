@@ -4,7 +4,7 @@ namespace App\View\Presenters;
 
 use App\Enums\ResidencyStatus;
 
-/** The resident's answer to a decision on the profile page: "Submit for review" or "Request review again". */
+/** Sagot ng resident sa decision sa profile page: "Submit for review" o "Request review again". */
 final class ResidencyResubmitPresenter
 {
     /** @param  list<string>  $changed  labels of the fields changed since the decision */
@@ -42,7 +42,7 @@ final class ResidencyResubmitPresenter
         return $this->isRejected() ? 'Request review again' : 'Submit for review';
     }
 
-    /** Why the form is not available yet, or null. */
+    /** Kung bakit hindi pa available ang form, o null. */
     public function wait(): ?string
     {
         return $this->wait;

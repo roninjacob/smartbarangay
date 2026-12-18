@@ -13,10 +13,10 @@ use App\Support\ServiceFee;
 use Carbon\CarbonInterface;
 
 /**
- * Display data for the Admin request details page: header, the one main action, the pickup checklist and the
- * "More actions" area. Every state comes from values the controller already computed with the existing server
- * rules (check-in, payment, certificate and completion); this class runs no queries and decides nothing new.
- * Every link only leads to an existing form or page that the server re-checks.
+ * Display data ng request details page ni admin: header, iisang main action, pickup checklist at "More actions". Galing
+ * sa values na nakuwenta na ng controller gamit ang server rules (check-in, bayad, certificate, completion); walang
+ * query at walang bagong desisyon dito. Bawat link ay papunta lang sa existing na form o page na chine-check ulit ng
+ * server.
  */
 final class ReservationDetailPresenter
 {
@@ -53,13 +53,13 @@ final class ReservationDetailPresenter
         return $this->reservation->submitted_name;
     }
 
-    /** The account name now, when the resident changed it after submitting. */
+    /** Kasalukuyang pangalan ng account, kapag pinalitan ito ng resident pagkatapos mag-submit. */
     public function renamedTo(): ?string
     {
         return $this->reservation->renamed_to;
     }
 
-    /** The date the resident's residency was rejected, while this request is still open; otherwise null. */
+    /** Petsa na na-reject ang residency ng resident, habang bukas pa ang request; kung hindi, null. */
     public function residencyRejectedOn(): ?string
     {
         $resident = $this->reservation->user;
@@ -84,7 +84,7 @@ final class ReservationDetailPresenter
         return ServiceFee::format($this->reservation->fee_snapshot);
     }
 
-    /** "Request #1042 · Submitted Dec 1, 2026" for the header. */
+    /** "Request #1042 · Submitted Dec 1, 2026" para sa header. */
     public function headerMeta(): string
     {
         return 'Request #'.$this->reservation->id.' · Submitted '.$this->reservation->created_at->timezone('Asia/Manila')->format('M j, Y');
@@ -107,8 +107,8 @@ final class ReservationDetailPresenter
     }
 
     /**
-     * The one main action for the current step, or null when there is nothing to do here (closed request, or every
-     * open pickup step is locked).
+     * Iisang main action para sa kasalukuyang step, o null kapag wala nang gagawin (sarado na, o naka-lock ang lahat ng
+     * pickup step).
      *
      * @return array{label: string, href: string}|null
      */
@@ -123,7 +123,7 @@ final class ReservationDetailPresenter
         };
     }
 
-    /** Status choices for the processing form. Reject has its own form under "More actions". */
+    /** Status choices sa processing form. May sariling form ang Reject sa "More actions". */
     public function transitions(): array
     {
         return array_values(array_filter($this->status()->allowedTransitions(), fn (ReservationStatus $next) => $next !== ReservationStatus::Rejected));
@@ -134,7 +134,7 @@ final class ReservationDetailPresenter
         return in_array(ReservationStatus::Rejected, $this->status()->allowedTransitions(), true);
     }
 
-    /** Title of the "Reopen request" card. */
+    /** Title ng "Reopen request" card. */
     public function reopenTitle(): string
     {
         return match (true) {
@@ -149,7 +149,7 @@ final class ReservationDetailPresenter
         return $this->markMissedBlock === null;
     }
 
-    /** Why Mark as missed is not offered, shown only while the request is Ready for Pickup. */
+    /** Kung bakit wala ang Mark as missed, ipinapakita lang habang Ready for Pickup. */
     public function markMissedNote(): ?string
     {
         return $this->markMissedBlock !== null && $this->status() === ReservationStatus::ReadyForPickup ? $this->markMissedBlock : null;
@@ -160,7 +160,7 @@ final class ReservationDetailPresenter
         return $this->officeCancelBlock === null;
     }
 
-    /** Why Cancel by office is not offered, shown only for Approved and Ready for Pickup requests. */
+    /** Kung bakit wala ang Cancel by office, para lang sa Approved at Ready for Pickup. */
     public function officeCancelNote(): ?string
     {
         return $this->officeCancelBlock !== null && in_array($this->status(), [ReservationStatus::Approved, ReservationStatus::ReadyForPickup], true)
@@ -195,7 +195,7 @@ final class ReservationDetailPresenter
             ? PickupPlanSummary::for($this->reservation) : null;
     }
 
-    /** The resident is at the counter and the certificate still has to be printed. */
+    /** Nasa counter ang resident at kailangan pang i-print ang certificate. */
     public function canPrintAtCounter(): bool
     {
         return $this->printsAtCounter() && $this->finalizeBlock === null && ($this->canGenerateCertificate || $this->certificateState['can_print']);
@@ -223,8 +223,8 @@ final class ReservationDetailPresenter
     }
 
     /**
-     * Pickup checklist (Ready for Pickup): Check-in -> Payment -> Print -> Complete. Each step is done, next,
-     * waiting (open but a previous step comes first) or locked with the existing server reason.
+     * Pickup checklist (Ready for Pickup): Check-in -> Payment -> Print -> Complete. Bawat step ay done, next, waiting
+     * (bukas pero may nauuna) o locked na may reason galing sa server.
      */
     public function pickupSteps(): array
     {
@@ -274,7 +274,8 @@ final class ReservationDetailPresenter
             default => ['title' => $paymentTitle, 'state' => 'next', 'action' => ['href' => '#payment-heading', 'label' => 'Go to payment']],
         };
 
-        // Printing does not wait for the steps before it; only a lock (pay first, payment details, officials) stops it.
+        // Hindi hinihintay ng printing ang naunang steps; lock lang (pay first, payment details, officials) ang
+        // pumipigil.
         $printBlock = $state['print_block'] ?? null;
         $steps[] = match (true) {
             $document && $state['available'] && $state['can_print'] && $document->printed_at === null => ['title' => 'Print certificate', 'state' => 'next',
@@ -297,7 +298,7 @@ final class ReservationDetailPresenter
             ? ['title' => 'Mark as completed', 'state' => 'locked', 'action' => ['label' => 'Mark as completed'], 'reason' => $this->friendly($this->completionBlockReason)]
             : ['title' => 'Mark as completed', 'state' => 'next', 'action' => ['href' => '#next-status', 'label' => 'Go to completion']];
 
-        // Only the first unfinished step is "Next"; later open steps wait their turn.
+        // Ang unang hindi pa tapos na step lang ang "Next"; naghihintay ang mga kasunod.
         $seenNext = false;
         foreach ($steps as $i => $step) {
             if ($step['state'] === 'next') {
@@ -330,7 +331,7 @@ final class ReservationDetailPresenter
     }
 
     /**
-     * The status whose colour the entry takes.
+     * Ang status na ang kulay ang gagamitin ng entry.
      *
      * @param  array<string, mixed>  $activity
      */

@@ -5,13 +5,13 @@ namespace App\View\Presenters;
 use App\Models\OfficeHour;
 use App\Services\OfficeHoursSessions;
 
-/** The words of the office hours confirm dialog, from OfficeHoursSessions::impact(). It runs no queries. */
+/** Mga salita ng confirm dialog ng office hours, galing sa OfficeHoursSessions::impact(). Walang query. */
 final class OfficeHoursImpactPresenter
 {
     /** @param  array{times: list<array>, locked: list<array>}  $impact  {@see OfficeHoursSessions::impact()} */
     public function __construct(private readonly array $impact) {}
 
-    /** Nothing booked is affected, so the office hours are saved without a question. */
+    /** Walang naapektuhang booking, kaya sine-save agad ang office hours nang walang tanong. */
     public function isEmpty(): bool
     {
         return $this->impact['locked'] === [];
@@ -54,7 +54,7 @@ final class OfficeHoursImpactPresenter
     private function row(array $row): array
     {
         return ['date' => $row['date']->format('D, M j, Y'), 'session' => $row['session'].' · '.$row['time'],
-            // Cancelled or finished requests also keep a session's times.
+            // Naiiwan din ang oras ng session kapag may cancelled o tapos na requests.
             'booked' => $row['booked'] > 0 ? $row['booked'].' booked' : 'Past requests'];
     }
 }

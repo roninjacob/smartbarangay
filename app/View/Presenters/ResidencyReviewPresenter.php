@@ -12,7 +12,10 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
-/** Residency on the admin resident page: current status, what changed, and each decision with its effect. Runs no queries. */
+/**
+ * Residency sa resident page ni admin: kasalukuyang status, ano ang nagbago, at bawat decision kasama ang epekto.
+ * Walang query.
+ */
 final class ResidencyReviewPresenter
 {
     /**
@@ -30,7 +33,7 @@ final class ResidencyReviewPresenter
         private readonly Collection $activeRequests,
     ) {}
 
-    /** The resident waits for a decision: the review box at the top holds the form. */
+    /** Naghihintay ng decision ang resident: nasa review box sa taas ang form. */
     public function isWaiting(): bool
     {
         return $this->reason !== null;
@@ -51,7 +54,7 @@ final class ResidencyReviewPresenter
         };
     }
 
-    /** The "What changed" panel: after an approval, a correction request or a rejection. */
+    /** "What changed" panel: pagkatapos ng approval, pagpapaayos o rejection. */
     public function showsChanges(): bool
     {
         return $this->openReview !== null || $this->reason === ResidencyPendingReason::Changed;
@@ -112,15 +115,15 @@ final class ResidencyReviewPresenter
             ? 'Decided '.$this->at($this->latestReview->reviewed_at).' by '.($this->latestReview->reviewer?->name ?? 'a former account') : null];
     }
 
-    /** Heading of the newest history row: "Current" while it is still the resident's status. */
+    /** Heading ng pinakabagong history row: "Current" habang ito pa ang status ng resident. */
     public function newestLabel(): string
     {
         return $this->latestReview?->to_status === $this->resident->residency_status ? 'Current' : 'Latest decision';
     }
 
     /**
-     * The three decisions with the effect shown in the confirm dialog. The current status is left out, because
-     * the server refuses to save the same decision twice.
+     * Tatlong decision kasama ang epekto sa confirm dialog. Hindi kasama ang kasalukuyang status, dahil tinatanggihan
+     * ng server ang parehong decision nang dalawang beses.
      *
      * @return list<array{value: string, label: string, short: string, icon: string, tone: string, title: string, detail: string, confirm: string}>
      */

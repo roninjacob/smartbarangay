@@ -7,22 +7,21 @@ use App\Support\ServiceFee;
 use Carbon\CarbonImmutable;
 
 /**
- * Chart geometry for the report pages, drawn like the charts of docs/design/direction-d.html (screen 3):
- * a column chart over time, horizontal service bars, a status donut and a collections line. Each method takes
- * the data the report services already return and gives the view plain numbers, labels and a title that states
- * the takeaway. Exact values stay in the tables under each chart.
+ * Sukat ng charts sa report pages, ayon sa Warm Civic design: column chart sa paglipas ng oras, horizontal na service
+ * bars, status donut at collections line. Tinatanggap ng bawat method ang data ng report services at ibinibigay sa view
+ * ang numbers, labels at title na nagsasabi ng takeaway. Nasa tables sa ilalim ng chart ang eksaktong values.
  */
 class ReportChartPresenter
 {
     private const BUCKET_NOUNS = ['hour' => 'hour', 'day' => 'day', 'month' => 'month', 'year' => 'year'];
 
-    /** Donut colours follow the mockup: Completed green, Ready gold, Approved blue, and so on. */
+    /** Kulay ng donut: Completed green, Ready gold, Approved blue, at iba pa. */
     private const STATUS_COLOURS = [
         'completed' => 'var(--ds-c3)', 'ready_for_pickup' => 'var(--ds-c2)', 'approved' => 'var(--ds-c1)',
         'under_review' => 'var(--ds-c4)', 'pending' => 'var(--ds-c5)', 'rejected' => 'var(--ds-c6)', 'cancelled' => 'var(--ds-c7)',
     ];
 
-    /** Columns over time (requests or recorded events per bucket). Null when there is nothing to draw. */
+    /** Columns sa paglipas ng oras (requests o events bawat bucket). Null kapag walang ipapakita. */
     public function columns(array $series, string $bucket, string $noun, string $nounPlural): ?array
     {
         $values = array_map(fn ($row) => (int) $row['count'], $series);
@@ -63,8 +62,8 @@ class ReportChartPresenter
     }
 
     /**
-     * Horizontal bars ranked by value. Each row is ['name' => string, 'value' => int|string, 'display' => string];
-     * peso amounts arrive as decimal strings and are only used here for bar length.
+     * Horizontal bars ayon sa value. Bawat row ay ['name' => string, 'value' => int|string, 'display' => string];
+     * decimal strings ang peso amounts at dito lang ginagamit para sa haba ng bar.
      */
     public function bars(array $rows, string $leaderPhrase): ?array
     {
@@ -96,7 +95,7 @@ class ReportChartPresenter
             'summary' => implode(', ', array_map(fn ($bar) => $bar['title'], $bars))];
     }
 
-    /** Most requested services (ReservationReports' top five). */
+    /** Pinaka-requested na services (top five ng ReservationReports). */
     public function requestServices(iterable $services): ?array
     {
         $rows = [];
@@ -108,21 +107,21 @@ class ReportChartPresenter
         return $this->bars($rows, 'is the most requested service');
     }
 
-    /** Collections by service (CollectionReports' ranking, peso amounts). */
+    /** Collections bawat service (ranking ng CollectionReports, peso amounts). */
     public function collectionServices(array $ranking): ?array
     {
         return $this->bars(array_map(fn ($row) => ['name' => $row['name'], 'value' => $row['amount'],
             'display' => ServiceFee::format($row['amount'])], $ranking), 'brought in the most');
     }
 
-    /** Recorded events by service (RecordedEventReports' ranking). */
+    /** Recorded events bawat service (ranking ng RecordedEventReports). */
     public function eventServices(array $ranking, string $noun, string $nounPlural): ?array
     {
         return $this->bars(array_map(fn ($row) => ['name' => $row['name'], 'value' => (int) $row['count'],
             'display' => $row['count'].' '.((int) $row['count'] === 1 ? $noun : $nounPlural)], $ranking), 'had the most '.$nounPlural);
     }
 
-    /** Status donut for the submitted requests. $counts is keyed by status value. */
+    /** Status donut ng mga pinasang request. Naka-key sa status value ang $counts. */
     public function donut(array $counts, int $total): ?array
     {
         if ($total === 0) {
@@ -153,7 +152,7 @@ class ReportChartPresenter
             'summary' => implode(', ', array_map(fn ($segment) => $segment['label'].' '.$segment['count'], $segments))];
     }
 
-    /** Collections line: peso amounts per bucket, with the area under the line. */
+    /** Collections line: peso amount bawat bucket, may area sa ilalim ng line. */
     public function line(array $series, string $bucket, string $total, int $payments): ?array
     {
         $amounts = array_map(fn ($row) => (float) $row['amount'], $series);
@@ -193,13 +192,13 @@ class ReportChartPresenter
         ];
     }
 
-    /** A bucket key ("2026-11", "2026-12-08") in words, as the chart titles use it. */
+    /** Bucket key ("2026-11", "2026-12-08") sa salita, gaya ng gamit sa chart titles. */
     public function bucketLabel(string $label, string $bucket): string
     {
         return $this->longLabel($label, $bucket);
     }
 
-    /** A rounded axis top and four even steps (0, a, 2a, 3a, 4a). */
+    /** Rounded na taas ng axis at apat na pantay na step (0, a, 2a, 3a, 4a). */
     private function scale(float $peak): array
     {
         $raw = $peak / 4;

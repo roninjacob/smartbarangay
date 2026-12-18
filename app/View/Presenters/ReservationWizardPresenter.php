@@ -6,8 +6,8 @@ use App\Models\Service;
 use Illuminate\Support\Str;
 
 /**
- * The New request wizard header and the service cards of step 1 (06D). Completed steps link back to their
- * existing GET routes, which keep their own draft checks; display only, no queries.
+ * Header ng New request wizard at service cards ng step 1. May link pabalik ang tapos na steps sa existing GET routes
+ * nila, na may sariling draft checks; display lang, walang query.
  */
 final class ReservationWizardPresenter
 {
@@ -18,13 +18,13 @@ final class ReservationWizardPresenter
         4 => ['label' => 'Review', 'icon' => 'check-circle', 'route' => 'resident.reservations.confirm'],
     ];
 
-    /** Show the service search when the list is long enough to need it. */
+    /** Ipinapakita ang service search kapag ganito na kahaba ang listahan. */
     public const SEARCH_FROM = 6;
 
     /** @param  ?int  $bookAgainOf  the cancelled request this one is booked again from */
     public function __construct(private readonly int $step, private readonly ?int $bookAgainOf = null) {}
 
-    /** What is left to do when booking again, for steps 2 to 4. */
+    /** Ano pa ang gagawin kapag nag-book again, para sa steps 2 hanggang 4. */
     public function bookAgainNote(): ?string
     {
         return $this->bookAgainOf === null ? null : match ($this->step) {
@@ -35,7 +35,7 @@ final class ReservationWizardPresenter
         };
     }
 
-    /** Files belong to the request they were sent with, so a new request needs them again. */
+    /** Kasama ng request ang files nito, kaya kailangan ulit sa bagong request. */
     public function filesAgainNote(): ?string
     {
         return $this->bookAgainOf === null ? null
@@ -57,7 +57,7 @@ final class ReservationWizardPresenter
         return self::STEPS[$this->step]['icon'];
     }
 
-    /** The question of the step, in the banner. */
+    /** Ang tanong ng step, sa banner. */
     public function heading(bool $hasForm): string
     {
         return match ($this->step) {
@@ -68,7 +68,7 @@ final class ReservationWizardPresenter
         };
     }
 
-    /** One line under the question: what to do now. */
+    /** Isang linya sa ilalim ng tanong: ano ang gagawin ngayon. */
     public function lead(?string $service): string
     {
         return match ($this->step) {
@@ -79,7 +79,7 @@ final class ReservationWizardPresenter
         };
     }
 
-    /** Steps 1 and 2 show the choices so far beside the form; the calendar and the review need the full width. */
+    /** Sa steps 1 at 2, ipinapakita ang mga napili sa tabi ng form; buong lapad ang kailangan ng calendar at review. */
     public function showsSummary(): bool
     {
         return $this->step <= 2;
@@ -95,15 +95,15 @@ final class ReservationWizardPresenter
         ], array_keys(self::STEPS));
     }
 
-    /** The reviewed fee snapshot in words for the review step ("Free", "₱50.00"). */
+    /** Na-review na fee snapshot sa salita para sa review step ("Free", "₱50.00"). */
     public function fee(?string $amount): string
     {
         return ResidentRequestCopy::fee($amount);
     }
 
     /**
-     * One service card of step 1: fee in words ("Free", "₱50.00"), what to bring, and why it cannot be chosen
-     * (no fee configured, or the existing active-request rule).
+     * Isang service card ng step 1: fee sa salita ("Free", "₱50.00"), ano ang dadalhin, at kung bakit hindi mapipili
+     * (walang fee, o may active na request na).
      */
     public function service(Service $service, ?int $activeRequest): array
     {

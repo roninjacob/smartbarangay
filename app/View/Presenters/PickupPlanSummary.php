@@ -5,7 +5,7 @@ namespace App\View\Presenters;
 use App\Enums\PickupResponse;
 use App\Models\Reservation;
 
-/** The resident's pickup plan in one badge and at most one sentence, for the office. */
+/** Pickup plan ng resident sa isang badge at hanggang isang pangungusap, para sa office. */
 final class PickupPlanSummary
 {
     /** @return array{label: string, tone: string, icon: string, note: ?string} */

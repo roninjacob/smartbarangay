@@ -9,13 +9,13 @@ use App\Support\CertificateTypography;
 use Illuminate\Support\Collection;
 
 /**
- * What the layout designer and the step 4 sample preview draw: the toolbox fields with synthetic sample values,
- * the saved placements (PDF points) and the shared typography. Expects the template with fields.positions loaded;
- * the system samples come from DocumentSystemFields::samples() and never from a Resident record.
+ * Ang ipinapakita ng layout designer at step 4 sample preview: toolbox fields na may sample values, naka-save na
+ * placements (PDF points) at shared typography. Kailangang naka-load ang template at fields.positions; galing sa
+ * DocumentSystemFields::samples() ang system samples, hindi sa totoong resident.
  */
 final class DocumentDesignerPresenter
 {
-    /** Samples for custom answers, in the stored form the certificate prints (a date answer is saved as Y-m-d). */
+    /** Samples para sa custom answers, sa format na nakaprint sa certificate (Y-m-d ang naka-save na date). */
     public const CUSTOM_SAMPLES = ['text' => 'Employment', 'number' => '5', 'date' => '2026-11-12'];
 
     public function __construct(private readonly Service $service, private readonly DocumentTemplate $template, private readonly array $systemSamples) {}
@@ -45,7 +45,7 @@ final class DocumentDesignerPresenter
         ]))->values();
     }
 
-    /** Toolbox groups in plain words. */
+    /** Toolbox groups sa simpleng salita. */
     public function groups(): array
     {
         $fields = $this->fields();

@@ -7,19 +7,23 @@ use App\Services\AdminAttention;
 use App\Support\AttentionItem;
 use Illuminate\View\View;
 
-/** Nav badges (both roles) and the once-per-session "Needs your attention" popup. Counts come from AdminAttention. */
+/**
+ * Nav badges (parehong role) at ang "Needs your attention" popup na isang beses bawat session. Galing sa AdminAttention
+ * ang bilang.
+ */
 class AttentionComposer
 {
     public const POPUP_SESSION_KEY = 'admin_attention_popup_pending';
 
-    /** Read after the number on the Messages menu item; the 30 second update uses the same words. */
+    /** Binabasa pagkatapos ng number sa Messages menu; parehong salita ang gamit ng update bawat 30 segundo. */
     public const MESSAGES_LABEL = ['admin' => 'unread or waiting for a reply', 'resident' => 'with new messages'];
 
-    /** The popup never opens over the camera and scanner pages. */
+    /** Hindi lumalabas ang popup sa camera at scanner pages. */
     private const POPUP_EXCLUDED_ROUTES = ['admin.qr-verification.*', 'admin.iot-dashboard.*', 'admin.iot-scanner.*'];
 
     public function __construct(private readonly AdminAttention $attention) {}
 
+    /** Nilalagay ang bilang ng badges sa navigation. */
     public function navigation(View $view): void
     {
         $badges = [];
@@ -36,8 +40,8 @@ class AttentionComposer
     }
 
     /**
-     * Sign-in marks the session; the first eligible admin page after it decides: popup with urgent/action items, or none.
-     * Either way the marker is consumed, so the popup (and its counts) never repeat in that session.
+     * Minamarkahan ng sign-in ang session; ang unang admin page pagkatapos nito ang magdedesisyon: popup kapag may
+     * urgent/action items, o wala. Alinman doon, nauubos ang marker kaya hindi na mauulit ang popup sa session na iyon.
      */
     public function popup(View $view): void
     {

@@ -7,8 +7,8 @@ use App\Http\Requests\Admin\FilterActivityLogRequest;
 use Illuminate\Support\Collection;
 
 /**
- * Activity log filters: date presets (All time by default), category, admin, resident and search, the range in
- * words, removable chips and the sign-in problems summary. Every filter lives in the query string. No queries.
+ * Filters ng Activity log: date presets (All time ang default), category, admin, resident at search, ang range sa
+ * salita, chips na matatanggal at summary ng sign-in problems. Nasa query string lahat ng filter. Walang query.
  */
 class ActivityLogPagePresenter
 {
@@ -70,7 +70,7 @@ class ActivityLogPagePresenter
         return $this->period === null ? 'All time' : ReportPagePresenter::words($this->period['start'], $this->period['end']);
     }
 
-    /** Hidden fields that carry the other filters through a form that changes some of them. */
+    /** Hidden fields na nagdadala ng ibang filters sa form na nagpapalit ng ilan. */
     public function hidden(array $except): array
     {
         return array_diff_key($this->filters, array_flip($except));
@@ -100,7 +100,7 @@ class ActivityLogPagePresenter
             'url' => $this->url(['category' => ActivityCategory::Security->value, 'search' => null])];
     }
 
-    /** Every applied filter, each with a link that removes only that filter. */
+    /** Bawat naka-apply na filter, may link na nag-aalis lang ng filter na iyon. */
     public function chips(): array
     {
         $chips = [];

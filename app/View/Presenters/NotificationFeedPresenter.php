@@ -15,9 +15,9 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Collection;
 
 /**
- * Display data for the bell menu and the notifications page: one row per notification (category icon, title,
- * message, relative time, unread state, open and mark-read actions), the day groups and the filter chips.
- * Runs no queries: it gets the notifications and the counts from the controller or the bell composer.
+ * Display data ng bell menu at notifications page: isang row bawat notification (icon, title, message, relative time,
+ * unread, open at mark-read), day groups at filter chips. Walang query: galing sa controller o bell composer ang
+ * notifications at bilang.
  */
 class NotificationFeedPresenter
 {
@@ -67,7 +67,7 @@ class NotificationFeedPresenter
     }
 
     /**
-     * The page's notifications grouped by day in Philippine time: Today, Yesterday, Earlier.
+     * Notifications ng page na naka-group bawat araw sa Manila time: Today, Yesterday, Earlier.
      *
      * @return array<string, list<array<string, mixed>>>
      */
@@ -83,7 +83,7 @@ class NotificationFeedPresenter
     }
 
     /**
-     * Read-state chips (All, Unread) and category chips, each with its count and a link that keeps the other filter.
+     * Read-state chips (All, Unread) at category chips, bawat isa may bilang at link na dala ang ibang filter.
      *
      * @param  array{all: int, unread: int, categories: array<string, array{all: int, unread: int}>}  $counts
      * @return array{read: list<array<string, mixed>>, categories: list<array<string, mixed>>}
@@ -138,7 +138,7 @@ class NotificationFeedPresenter
             : 'Updates about your requests and your account. Read notifications stay in your history.';
     }
 
-    /** "Just now", "5 min ago", "3 h ago", "Yesterday", the weekday within a week, then the date. */
+    /** "Just now", "5 min ago", "3 h ago", "Yesterday", ang weekday sa loob ng isang linggo, tapos petsa. */
     private function when(CarbonInterface $time): string
     {
         $now = now('Asia/Manila');
@@ -155,14 +155,14 @@ class NotificationFeedPresenter
         };
     }
 
-    /** Where "I'll be there" and "I can't make it" are sent, while the question is open and can still be answered. */
+    /** Saan pinapadala ang "I'll be there" at "I can't make it", habang bukas pa at masasagot ang tanong. */
     private function askComing(DatabaseNotification $notification, array $data): ?string
     {
         return is_string($data['ask_until'] ?? null) && $notification->getAttribute('acknowledged_at') === null && CarbonImmutable::parse($data['ask_until'])->isFuture()
             ? route('resident.reservations.pickup.answer', (int) $data['reservation_id']) : null;
     }
 
-    /** One button per request the office cancelled with a closed day. */
+    /** Isang button bawat request na kina-cancel ng office dahil sa saradong araw. */
     private function bookAgain(array $requests): array
     {
         return array_map(fn (array $request) => ['label' => count($requests) === 1 ? 'Book again' : 'Book '.$request['service'].' again',

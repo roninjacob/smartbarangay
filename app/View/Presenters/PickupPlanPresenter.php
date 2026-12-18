@@ -7,7 +7,7 @@ use App\Enums\ReservationStatus;
 use App\Models\Reservation;
 use Carbon\CarbonImmutable;
 
-/** The "Will you come?" card of the resident's request page. It shows one question or one answer at a time; no queries. */
+/** "Will you come?" card sa request page ng resident. Isang tanong o isang sagot lang ang ipinapakita; walang query. */
 final readonly class PickupPlanPresenter
 {
     /**
@@ -17,7 +17,7 @@ final readonly class PickupPlanPresenter
     public function __construct(private Reservation $reservation, private bool $canAnswer, private bool $canChooseDay, private array $days = [],
         private ?CarbonImmutable $until = null, private ?string $suggested = null) {}
 
-    /** ask, confirmed, recent, options, moved, choose_again or closed; null when there is nothing to say. */
+    /** ask, confirmed, recent, options, moved, choose_again o closed; null kapag walang sasabihin. */
     public function state(): ?string
     {
         $reservation = $this->reservation;
@@ -95,7 +95,7 @@ final readonly class PickupPlanPresenter
         return array_map(fn (CarbonImmutable $day) => ['value' => $day->toDateString(), 'label' => $day->format('l, F j')], $this->days);
     }
 
-    /** The last moment the answer can be changed, while it still can. */
+    /** Huling oras na mapapalitan ang sagot, habang puwede pa. */
     public function until(): ?string
     {
         return $this->canAnswer ? $this->until?->format('F j, g:i A') : null;

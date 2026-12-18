@@ -4,12 +4,12 @@ namespace App\View\Presenters;
 
 use App\Models\User;
 
-/** Display values for the Admin resident account page. It runs no queries (the profile and sitio are loaded). */
+/** Display values ng resident account page ni admin. Walang query (naka-load na ang profile at sitio). */
 final class ResidentDetailPresenter
 {
     public function __construct(private readonly User $resident) {}
 
-    /** The sitio, or what the resident typed before sitios existed. */
+    /** Ang sitio, o ang tinype ng resident bago pa nagkaroon ng sitios. */
     public function sitio(): string
     {
         $profile = $this->resident->profile;

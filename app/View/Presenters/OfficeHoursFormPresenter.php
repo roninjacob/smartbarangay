@@ -3,8 +3,8 @@
 namespace App\View\Presenters;
 
 /**
- * Field values for the office-hours form: after a failed save the submitted values come back, otherwise the saved
- * settings (OfficeHoursSessions::settings()). It runs no queries.
+ * Values ng office-hours form: pagkatapos ng bigong save, bumabalik ang pinasang values; kung hindi, ang naka-save na
+ * settings (OfficeHoursSessions::settings()). Walang query.
  */
 final class OfficeHoursFormPresenter
 {
@@ -19,7 +19,7 @@ final class OfficeHoursFormPresenter
         return $this->failed;
     }
 
-    /** The editor starts open until office hours are saved, and after a failed save. */
+    /** Bukas ang editor hangga't hindi pa naka-save ang office hours, at pagkatapos ng bigong save. */
     public function open(): bool
     {
         return ! $this->settings['saved'] || $this->failed;
@@ -37,7 +37,7 @@ final class OfficeHoursFormPresenter
         return $this->failed ? (bool) data_get($this->old, $key) : $saved;
     }
 
-    /** "Different number per day" starts open when a day has its own number (saved or just submitted). */
+    /** Bukas agad ang "Different number per day" kapag may araw na sariling number (naka-save o kaka-submit). */
     public function perDayOpen(): bool
     {
         return collect($this->settings['days'])->contains(fn (array $day) => $day['capacity'] !== null)

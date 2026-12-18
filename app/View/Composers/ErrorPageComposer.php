@@ -10,19 +10,20 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 /**
- * Actions for the error pages (resources/views/errors). It never runs a database query: the 500 and 503 pages must
- * render while the database is down. A user that the request already loaded gets "Go to dashboard"; a session
- * that is known to be signed in gets the sign-in route, which sends signed-in users on to their own dashboard.
+ * Actions para sa error pages (resources/views/errors). Walang database query dito: dapat lumabas ang 500 at 503 kahit
+ * down ang database. Ang user na naka-load na ay makakakita ng "Go to dashboard"; ang session na alam na naka-sign in
+ * ay pupunta sa sign-in route, na magdadala sa sariling dashboard.
  */
 class ErrorPageComposer
 {
+    /** Nilalagay sa error page ang tamang buttons at message. */
     public function compose(View $view): void
     {
         $exception = $view->getData()['exception'] ?? null;
 
         $view->with([
             'errorHome' => $this->home(),
-            // The one 403 with its own wording and action: a resident whose residency is not approved yet.
+            // Ang nag-iisang 403 na may sariling wording at action: resident na hindi pa approved ang residency.
             'residencyMessage' => $exception instanceof Throwable && $exception->getMessage() === ResidencyStatus::BLOCKED_MESSAGE
                 ? ResidencyStatus::BLOCKED_MESSAGE : null,
             'retryAfter' => $this->retryAfter($exception),
@@ -49,7 +50,7 @@ class ErrorPageComposer
         }
     }
 
-    /** Seconds from a Retry-After header (429 and maintenance), or null. */
+    /** Segundo galing sa Retry-After header (429 at maintenance), o null. */
     private function retryAfter(mixed $exception): ?int
     {
         $value = $exception instanceof HttpExceptionInterface ? ($exception->getHeaders()['Retry-After'] ?? null) : null;
