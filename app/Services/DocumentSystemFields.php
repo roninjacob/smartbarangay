@@ -7,12 +7,27 @@ use App\Models\BarangaySetting;
 use App\Models\DocumentField;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Rules\ResidentIdentityRules;
 use Carbon\CarbonImmutable;
 
 /** Values ng system fields ng certificate (pangalan, edad, address, petsa, officials). */
 class DocumentSystemFields
 {
     public const ISSUE_POLICY = 'finalization_v1';
+
+    /** New mappings use Sitio. Keep the old alias selectable when editing that field. */
+    public static function mappingLabels(?DocumentField $editing = null): array
+    {
+        $labels = DocumentField::SYSTEM_LABELS;
+        if ($editing?->field_name !== 'resident_address_zone_purok') {
+            unset($labels['resident_address_zone_purok']);
+        }
+        if (ResidentIdentityRules::sitioMode()) {
+            $labels['resident_address_street'] = 'Street / Landmark';
+        }
+
+        return $labels;
+    }
 
     /** Iba't ibang format ng petsa para sa certificate. */
     public function dates(string $date): array
@@ -61,9 +76,9 @@ class DocumentSystemFields
         return [...$this->dates($date), 'resident_name' => 'Juan Santos Dela Cruz Jr.', 'resident_first_name' => 'Juan',
             'resident_middle_name' => 'Santos', 'resident_last_name' => 'Dela Cruz', 'resident_suffix' => 'Jr.',
             'resident_birthdate' => '2000-02-29', 'resident_age' => $this->age('2000-02-29', $date),
-            'resident_address' => '12, Sample Street, Purok 1, Barangay Calayo, Nasugbu, Batangas',
-            'resident_house_unit_number' => '12', 'resident_address_street' => 'Sample Street',
-            'resident_address_zone_purok' => 'Purok 1', 'resident_sitio' => 'Purok 1', 'resident_contact' => '0912 345 6789',
+            'resident_address' => '12, Main Road, Hulo, '.ResidentIdentity::LOCALITY,
+            'resident_house_unit_number' => '12', 'resident_address_street' => 'Main Road',
+            'resident_address_zone_purok' => 'Hulo', 'resident_sitio' => 'Hulo', 'resident_contact' => '0912 345 6789',
             'resident_civil_status' => 'Single', 'resident_occupation' => 'Teacher',
             'barangay_name' => 'Barangay Calayo', 'municipality_name' => 'Nasugbu', 'province_name' => 'Batangas',
             'punong_barangay_name' => 'Maria Reyes Santos', 'barangay_secretary_name' => 'Ana Cruz Villanueva',

@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Models\DocumentField;
 use App\Models\Schedule;
 use App\Models\Service;
+use App\Models\Sitio;
 use App\Models\User;
 use App\Services\CanonicalDocumentPreview;
 use App\Services\GeneratedReservationDocuments;
@@ -121,10 +122,63 @@ class CertificateSystemFieldsTest extends TestCase
         }
     }
 
+    public function test_new_address_choices_and_samples_match_the_sitio_form(): void
+    {
+        [, $admin, $service, $template] = $this->fixture(['resident_name']);
+        $this->actingAs($admin);
+        $url = route('admin.services.document-layout.edit', $service);
+        $fields = fn () => collect($this->get($url)->assertOk()->viewData('designer')['fields'])->keyBy('name');
+        $before = $fields();
+        $this->assertSame('Street / Sitio / Purok', $before['resident_address_street']['label']);
+        $this->assertFalse($before->has('resident_address_zone_purok'));
+        Sitio::forceCreate(['name' => 'Ilaya', 'is_active' => true, 'sort_order' => 0]);
+        $choices = $fields();
+        $this->assertFalse($choices->has('resident_address_zone_purok'));
+        $this->assertSame('Street / Landmark', $choices['resident_address_street']['label']);
+        $this->assertSame('Main Road', $choices['resident_address_street']['sample']);
+        $this->assertSame('Hulo', $choices['resident_sitio']['sample']);
+        $this->assertSame('12, Main Road, Hulo, Barangay Calayo, Nasugbu, Batangas', $choices['resident_address']['sample']);
+        $this->get(route('admin.services.document-fields.create', $service))->assertOk()
+            ->assertSee('Street / Landmark')->assertDontSee('resident_address_zone_purok');
+        $this->putJson(route('admin.services.document-layout.update', $service), ['version' => 1,
+            'pdf_revision' => $template->source_revision, 'placements' => [
+                [...$this->position(0), 'field_id' => $choices['resident_name']['field_id']],
+                [...$this->position(1), 'system_name' => 'resident_address_street'],
+                [...$this->position(2), 'system_name' => 'resident_sitio'],
+            ]])->assertOk();
+        $this->assertSame('Street / Landmark', $fields()['resident_address_street']['label']);
+        $this->assertDatabaseMissing('document_fields', ['field_name' => 'resident_address_zone_purok']);
+    }
+
+    public function test_existing_purok_mapping_and_issued_pdf_survive_sitio_mode_and_layout_save(): void
+    {
+        [, $admin, $service, $template, $reservation] = $this->fixture(['resident_address_zone_purok']);
+        $legacy = $template->fields()->sole();
+        $snapshot = $reservation->fresh()->resident_snapshot;
+        $this->assertSame(['Purok 1'], array_column(app(ReservationDocumentPreview::class)->data($reservation)['placements'], 'text'));
+        $artifact = app(CanonicalDocumentPreview::class)->create($reservation, $admin);
+        $reviewed = app(CanonicalDocumentPreview::class)->reviewed($reservation->fresh(), $admin, $artifact['token']);
+        $documents = app(GeneratedReservationDocuments::class);
+        $documents->generate($reservation->fresh(), $admin, $artifact['token']);
+        $bytes = $documents->bytes($reservation->fresh());
+        $this->assertSame($reviewed, $bytes);
+        Sitio::forceCreate(['name' => 'Hulo', 'is_active' => true, 'sort_order' => 0]);
+        $this->actingAs($admin)->get(route('admin.services.document-fields.edit', [$service, $legacy]))
+            ->assertOk()->assertSee('Additional Zone / Purok');
+        $designer = $this->get(route('admin.services.document-layout.edit', $service))->assertOk()->viewData('designer');
+        $this->assertSame($legacy->id, collect($designer['fields'])->firstWhere('name', 'resident_address_zone_purok')['field_id']);
+        $this->assertSame(1, $template->fresh()->version);
+        $this->putJson(route('admin.services.document-layout.update', $service), ['version' => 1,
+            'pdf_revision' => $template->source_revision, 'placements' => [[...$this->position(0), 'field_id' => $legacy->id]]])->assertOk();
+        $this->assertSame($legacy->getAttributes(), $legacy->fresh()->getAttributes());
+        $this->assertSame($snapshot, $reservation->fresh()->resident_snapshot);
+        $this->assertSame($bytes, $documents->bytes($reservation->fresh()));
+    }
+
     public function test_registry_designer_save_and_reload_preserve_existing_ids_and_all_new_mappings(): void
     {
-        [$resident, $admin, $service, $template] = $this->fixture(['resident_name']);
-        $original = $template->fields()->sole();
+        [, $admin, $service, $template] = $this->fixture(['resident_name', 'resident_address_zone_purok']);
+        $original = $template->fields()->where('field_name', 'resident_name')->sole();
         $original->update(['label' => 'Original saved label']);
         $this->actingAs($admin);
         $url = route('admin.services.document-layout.edit', $service);
