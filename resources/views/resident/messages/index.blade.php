@@ -1,7 +1,10 @@
+{{-- Messages page ng resident. --}}
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- Every conversation of this resident with the office, unread first. A row opens the conversation on its request or
-     profile page, which also marks it as read. Data: ResidentMessagesPresenter. --}}
+{{--
+    Lahat ng conversation ng resident sa office, unread muna. Binubuksan ng row ang conversation sa request o
+    profile page, at nababasa na rin ito. Data: ResidentMessagesPresenter.
+--}}
 <x-ui.page-hero heading-id="messages-page-heading" eyebrow="Messages" icon="chat" title="Your messages with the barangay office" art="messages"
     text="Each conversation is about one request or your residency review. Open it to read and reply."/>
 

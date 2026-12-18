@@ -1,8 +1,11 @@
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- Activity log: every recorded event in one read-only timeline, newest first, Philippine time. Filters live
-     in the query string; each entry opens to show old -> new values and, for sign-ins, the IP address and device.
-     Data: paginated ActivityEntryPresenter arrays ($activities) and ActivityLogPagePresenter ($page). --}}
+{{--
+    Activity log: lahat ng naka-record na event sa isang read-only timeline, pinakabago muna, Manila time.
+    Nasa query string ang filters; bawat entry ay nagpapakita ng luma -> bagong values at, sa sign-ins, ang IP
+    address at device. Data: paginated na ActivityEntryPresenter arrays ($activities) at
+    ActivityLogPagePresenter ($page).
+--}}
 <div class="report-page al-page" data-activity-log>
     <x-ui.page-hero heading-id="activity-heading" eyebrow="Insights" icon="history" title="Everything that happened in SmartBarangay" :pill="$page->range()" art="history"
         text="Sign-ins, requests, payments, check-ins, certificates, settings, resident accounts and downloads in one timeline. Entries are permanent: nobody can edit or delete them.">

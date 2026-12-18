@@ -1,4 +1,7 @@
-{{-- "Reopen request": undoes a request the office ended ($reopen: target, block, other, days; ReopenRequests). --}}
+{{--
+    "Reopen request": binubuksan ulit ang request na tinapos ng office ($reopen: target, block, other, days;
+    ReopenRequests).
+--}}
 <x-ui.card icon="refresh" :title="$detail->reopenTitle()" heading-id="reopen-heading" class="rq-card" data-reveal data-reopen-request>
     @error('followup')<p class="alert alert-danger" role="alert">{{ $message }}</p>@enderror
     @error('pickup')<p class="alert alert-danger" role="alert">{{ $message }}</p>@enderror

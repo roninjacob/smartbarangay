@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-{{-- Centered card for verification, throttling, expired-link and access pages. --}}
+{{-- Card sa gitna para sa verification, throttling, expired-link at access pages. --}}
 @section('content')
 <main id="main-content" class="auth-page au-center @yield('shell-class')" data-auth-page>
     @include('partials.auth-scene')

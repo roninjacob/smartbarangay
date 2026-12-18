@@ -1,3 +1,4 @@
+{{-- IoT devices page ni admin. --}}
 @extends('layouts.authenticated')
 @section('dashboard')
 <x-ui.page-hero heading-id="iot-page-heading" eyebrow="Verification" icon="chip" title="IoT control center" art="device"

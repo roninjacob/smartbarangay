@@ -1,3 +1,4 @@
+{{-- Pagpalit ng email bago ma-verify. --}}
 @extends('layouts.auth-action')
 @section('title', 'Change email address')
 @section('heading', 'Entered the wrong email?')

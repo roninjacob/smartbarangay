@@ -1,3 +1,4 @@
+{{-- Schedules page ni admin: calendar, day panel, office hours, closed days at same-day booking. --}}
 @extends('layouts.authenticated')
 @section('dashboard')
 @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
@@ -119,7 +120,10 @@
                         <p class="admin-cal-note mb-0" data-day-range>Closed by the range {{ $day['closure']->label() }}. Ranges are not split here; remove the range in <a href="#closed-days">Holidays and closed days</a>.</p>
                     @endif
                 @else
-                    {{-- The reason opens under the button; the shared confirm dialog asks once more before the day closes. --}}
+                    {{--
+                        Lumalabas ang reason sa ilalim ng button; nagtatanong ulit ang shared confirm dialog
+                        bago isara ang araw.
+                    --}}
                     <details class="admin-cal-expand" data-day-close-toggle @if($errors->closeDay->any()) open @endif>
                         <summary class="btn btn-sm btn-secondary"><x-app-icon name="ban"/>Close this day</summary>
                         <form method="POST" action="{{ route('admin.schedules.closures.store') }}" class="admin-cal-form" data-day-close

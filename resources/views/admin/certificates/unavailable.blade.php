@@ -1,3 +1,4 @@
+{{-- Page kapag hindi available ang certificate para i-print. --}}
 @extends('layouts.authenticated')
 @section('dashboard')
 <x-ui.card title="Print link unavailable">

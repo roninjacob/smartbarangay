@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-{{-- Shared error page. Self-contained on purpose: no database, no signed-in user, no Vite build, no external
-     fonts. Colours are the design tokens from resources/css/tokens.css; the theme comes from this browser only. --}}
+{{--
+    Shared na error page. Sadyang walang dependency: walang database, naka-sign in na user, Vite build o
+    external fonts. Galing sa resources/css/tokens.css ang kulay; sa browser na ito lang galing ang theme.
+--}}
 <html lang="en">
 <head>
     <meta charset="utf-8">
@@ -8,7 +10,10 @@
     <meta name="robots" content="noindex">
     <meta name="theme-color" content="#1E4E8C">
     <title>@yield('title') · SmartBarangay</title>
-    {{-- Same order as errorPageTheme() in resources/js/theme-toggle-helpers.js: account copy, browser choice, OS. --}}
+    {{--
+        Parehong order ng errorPageTheme() sa resources/js/theme-toggle-helpers.js: account copy, pinili sa
+        browser, OS.
+    --}}
     <script>document.documentElement.classList.add('js');try{var s=localStorage,a=s.getItem('smartbarangay-account-theme'),b=s.getItem('smartbarangay-theme'),ok=function(v){return v==='light'||v==='dark';};document.documentElement.setAttribute('data-bs-theme',ok(a)?a:ok(b)?b:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));}catch(e){}
         /* Day or night in Barangay Calayo (UTC+8), as App\Support\DayPart: the sun from 6 AM to 6 PM. */
         var h=(new Date().getUTCHours()+8)%24;if(h<6||h>=18)document.documentElement.setAttribute('data-sky','night');</script>
@@ -91,7 +96,7 @@
 <main id="main-content">
     <a class="brand" href="{{ $errorHome['url'] }}"><img src="{{ asset('images/smartbarangay-mark.svg') }}" alt="" width="40" height="40"><span><strong>Smart<span>Barangay</span></strong><small>Barangay Calayo · Nasugbu, Batangas</small></span></a>
     <section class="card" aria-labelledby="error-title" data-code="@yield('code')">
-        {{-- The shore of Calayo with the number of the error floating on the sea. Only decoration. --}}
+        {{-- Tabing-dagat ng Calayo na may number ng error na lumulutang sa dagat. Pang-design lang. --}}
         <div class="scene" aria-hidden="true">
             <svg viewBox="0 0 640 230" preserveAspectRatio="xMidYMax slice" focusable="false">
                 <g class="day"><circle cx="520" cy="62" r="52" fill="#E0B14A" opacity=".18"/><path class="rays" d="M520 14V4M554 28l7-7M568 62h10M554 96l7 7M520 110v10M486 96l-7 7M472 62h-10M486 28l-7-7" stroke="#E0B14A" stroke-width="5" stroke-linecap="round"/><circle cx="520" cy="62" r="32" fill="#E9B949"/><g fill="#FFFFFF" opacity=".9"><path class="cloud" d="M70 66a16 16 0 0 1 16-16 24 24 0 0 1 45-6 18 18 0 0 1 20 22Z"/><path class="cloud" d="M372 46a12 12 0 0 1 12-12 18 18 0 0 1 33-4 14 14 0 0 1 15 16Z"/></g></g>

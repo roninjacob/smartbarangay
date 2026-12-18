@@ -1,6 +1,8 @@
-{{-- Recorded Check-ins and Finalized PDFs in the shared Reports layout: header, filter
-     bar, KPIs, the over-time columns and by-service bars (each with View data), the service breakdown and the
-     event table. Data: ReportPagePresenter ($page) and ReportChartPresenter charts over RecordedEventReports. --}}
+{{--
+    Check-ins at Finalized PDFs sa shared Reports layout: header, filter bar, KPIs, columns sa paglipas ng
+    oras at bars bawat service (may View data), breakdown bawat service at table ng events. Data:
+    ReportPagePresenter ($page) at ReportChartPresenter charts galing sa RecordedEventReports.
+--}}
 <div class="report-page" data-report="{{ $kind }}">
     @include('admin.reports.partials.header')
     @include('admin.reports.partials.filter-bar', ['reportKind' => $kind])

@@ -1,6 +1,9 @@
 @props(['title' => null, 'subtitle' => null, 'headingLevel' => 2, 'headingId' => null, 'padded' => true, 'icon' => null])
-{{-- Surface card (mockup .card: radius 22, soft shadow, 24/26 padding) with an optional heading row
-     (.card-head) and an "actions" slot on the right. "icon" puts a blue-and-gold tile beside the heading. With headingId the heading gets that id and labels the card. --}}
+{{--
+    Surface card na may optional na heading row (.card-head) at "actions" slot sa kanan. Ang "icon" ay
+    naglalagay ng blue-and-gold tile sa tabi ng heading. Kapag may headingId, iyon ang id ng heading at label
+    ng card.
+--}}
 <section {{ $attributes->class(['ui-card', 'u-spot', 'is-flush' => ! $padded])->merge($headingId ? ['aria-labelledby' => $headingId] : []) }}>
     @php($hasActions = isset($actions) && $actions->isNotEmpty())
     @if($title || $hasActions)

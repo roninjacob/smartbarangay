@@ -1,4 +1,4 @@
-{{-- The resident's next step after corrections were requested or the residency was rejected ($resubmit). --}}
+{{-- Susunod na gagawin ng resident pagkatapos ipaayos o ma-reject ang residency ($resubmit). --}}
 <x-ui.card icon="refresh" :title="$resubmit->title()" heading-id="resubmit-heading" id="resubmit" :subtitle="$resubmit->text()" class="pf-resubmit mb-4" data-residency-resubmit>
     <p class="app-note" data-resubmit-changes>{{ $resubmit->changedText() }}</p>
     @error('note')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror

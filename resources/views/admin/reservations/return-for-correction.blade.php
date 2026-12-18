@@ -1,4 +1,6 @@
-{{-- "Return for correction" (ResidentCorrections): back to Pending with a message; the slot is kept. --}}
+{{--
+    "Return for correction" (ResidentCorrections): babalik sa Pending na may message; hawak pa rin ang slot.
+--}}
 <details class="rq-fold" @if($errors->has('correction_message')) open @endif data-return-for-correction>
     <summary><x-app-icon name="edit"/><span>Something is wrong? Return it to the resident</span></summary>
     <form method="POST" action="{{ route('admin.reservations.return.store', $reservation) }}">

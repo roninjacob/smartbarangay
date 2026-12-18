@@ -1,8 +1,11 @@
+{{-- Home ng resident. --}}
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- Resident Home, made for a phone first: the greeting over the shore with "New request", the shortcuts, the newest
-     request with its five stops and the next appointment with the QR ticket. On wider screens the recent requests and
-     the status summary sit beside it. Data: ResidentHomePresenter. --}}
+{{--
+    Resident Home, phone muna: greeting sa tabing-dagat na may "New request", shortcuts, pinakabagong request
+    na may limang hinto at susunod na appointment na may QR ticket. Sa malapad na screen, nasa tabi ang recent
+    requests at status summary. Data: ResidentHomePresenter.
+--}}
 @php($latest = $home->latest())
 @php($next = $home->nextAppointment())
 @php($readyCount = $counts[\App\Enums\ReservationStatus::ReadyForPickup->value])

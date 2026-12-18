@@ -1,4 +1,6 @@
-{{-- Requirement fields, shared by the quick add form (step 2) and the edit page. $prefix keeps ids unique. --}}
+{{--
+    Fields ng requirement, shared ng quick add form (step 2) at edit page. Ang $prefix ay para unique ang ids.
+--}}
 <div class="sv-fields">
     <div class="ui-field">
         <label for="{{ $prefix }}-name" class="form-label">Requirement Name <span class="sv-optional">(required)</span></label>

@@ -7,14 +7,16 @@
     $currentIndex = $terminal ? -1 : array_search($status, $flow, true);
 @endphp
 @if($compact)
-    {{-- Five-step progress bar (the phone home's .mini-steps), with the step in words. --}}
+    {{-- Five-step progress bar, may step sa salita. --}}
     <div {{ $attributes->class(['sb-progress', 'is-terminal' => $terminal]) }}>
         <span class="sb-progress-bar" aria-hidden="true">@foreach($flow as $step)<span @class(['is-on' => ! $terminal && $loop->index <= $currentIndex])></span>@endforeach</span>
         <span class="sb-progress-text">{{ $terminal ? $status->label() : 'Step '.($currentIndex + 1).' of 5 · '.$status->label() }}</span>
     </div>
 @else
-    {{-- Status timeline (mockup .tl): done steps get a tick, the current one is solid, the rest are dashed. Each
-         step also says its state in words for screen readers. Rejected and Cancelled end the timeline. --}}
+    {{--
+        Status timeline: may check ang tapos na steps, solid ang kasalukuyan, dashed ang iba. Sinasabi rin ng
+        bawat step ang state nito para sa screen readers. Natatapos ang timeline sa Rejected at Cancelled.
+    --}}
     <ol {{ $attributes->class(['sb-tl', 'is-terminal' => $terminal]) }} aria-label="Request progress">
         @if($terminal)
             <li class="is-current is-stopped">

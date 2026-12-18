@@ -1,3 +1,4 @@
+{{-- Service setup step 3: layout designer ng certificate (document-designer.js). --}}
 @extends('admin.services.setup')
 @section('setup-wide')
 @if(!$available)

@@ -1,7 +1,9 @@
 @props(['name', 'size' => null, 'href' => null, 'label' => null, 'linkText' => 'View'])
 @php($extension = strtoupper(pathinfo($name, PATHINFO_EXTENSION) ?: 'FILE'))
-{{-- A submitted file (mockup .file): a document icon, the requirement and file name with type and size, and a
-     View or Download link. --}}
+{{--
+    In-upload na file: document icon, requirement at pangalan ng file na may uri at laki, at View o Download
+    link.
+--}}
 <div {{ $attributes->class(['rv-file']) }}>
     <span class="rv-file-icon" aria-hidden="true"><x-app-icon name="document"/></span>
     <span class="rv-file-text">

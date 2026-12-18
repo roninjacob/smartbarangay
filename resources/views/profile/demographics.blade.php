@@ -1,4 +1,7 @@
-{{-- Resident demographics: its own form and route; the page-level error summary in profile/edit covers its errors. --}}
+{{--
+    Demographics ng resident: sariling form at route; ang error summary ng profile/edit ang sumasakop sa
+    errors nito.
+--}}
 <x-ui.card class="pf-section is-demographics" id="resident-demographics" icon="users" title="Demographic information" heading-id="demographic-heading" subtitle="Optional here; a document may require specific information.">
         <p class="pf-hint">Updates apply to new requests and do not rewrite existing requests. Emergency contacts stay private and are not mapped to certificates.</p>
         <form method="POST" action="{{ route('resident.profile.demographics.update') }}">

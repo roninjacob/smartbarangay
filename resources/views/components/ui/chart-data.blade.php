@@ -1,5 +1,8 @@
 @props(['table', 'summary' => 'View data', 'caption' => null])
-{{-- "View data" under a chart: the same figures as an accessible table, closed by default and open when printed. --}}
+{{--
+    "View data" sa ilalim ng chart: parehong figures bilang accessible na table, sarado by default at bukas
+    kapag pini-print.
+--}}
 <details {{ $attributes->class('report-chart-data') }}>
     <summary><x-app-icon name="list"/>{{ $summary }}</summary>
     <div class="table-responsive">

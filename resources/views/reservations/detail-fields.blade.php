@@ -1,4 +1,7 @@
-{{-- Inputs for saved request details ($fields: DetailFormPresenter rows), shared by the office and the resident form. --}}
+{{--
+    Inputs ng naka-save na request details ($fields: rows ng DetailFormPresenter), shared ng office at
+    resident form.
+--}}
 @foreach($fields as $field)
     <div class="rr-question">
         <label class="form-label" for="{{ $field['id'] }}">{{ $field['label'] }} <span @class(['rv-tag', 'is-required' => $field['required']])>{{ $field['required'] ? 'Required' : 'Optional' }}</span></label>

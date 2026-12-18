@@ -1,3 +1,4 @@
+{{-- Service setup step 1: details at fee ng service. --}}
 @extends('admin.services.setup')
 @section('setup')
 <form method="POST" action="{{ $service->exists ? route('admin.services.update', $service) : route('admin.services.store') }}" class="sv-form" autocomplete="off" data-unsaved="Service details" data-draft="service" data-error-summary>

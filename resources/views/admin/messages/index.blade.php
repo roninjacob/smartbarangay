@@ -1,6 +1,10 @@
+{{-- Messages page ni admin (inbox). --}}
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- Every conversation with a resident: unread first, then those waiting for an office reply. Data: MessageInboxPresenter. --}}
+{{--
+    Lahat ng conversation sa residents: unread muna, tapos ang naghihintay ng sagot ng office. Data:
+    MessageInboxPresenter.
+--}}
 <x-ui.page-hero heading-id="messages-page-heading" eyebrow="Daily work" icon="chat" title="Questions and answers with residents" art="messages"
     text="Each conversation belongs to one request or to a resident's residency review. Open it to read and reply."/>
 

@@ -1,4 +1,7 @@
-{{-- A payment recorded by mistake is voided, never deleted (ReservationPayments::void). Not a refund. --}}
+{{--
+    Vino-void ang bayad na mali ang pagka-record, hindi binubura (ReservationPayments::void). Hindi ito
+    refund.
+--}}
 <details class="rq-fold" @if($errors->hasAny(['void_reason', 'current_password', 'void_payment', 'payment_id'])) open @endif data-void-payment>
     <summary><x-app-icon name="alert"/><span>Recorded by mistake?</span></summary>
     <form method="POST" action="{{ route('admin.reservations.payment.void', $reservation) }}">

@@ -1,3 +1,4 @@
+{{-- Verify email page (pagkatapos mag-register). --}}
 @extends('layouts.auth-action')
 @section('title', 'Verify your email')
 @section('heading', 'Check your inbox')

@@ -1,6 +1,8 @@
 @props(['chart', 'label'])
-{{-- Status donut with its legend (mockup screen 3). The legend repeats every label, count and share in text, so the
-     colours are never the only way to read it. The segments sweep in from data-dash (app-shell.js). --}}
+{{--
+    Status donut na may legend. Inuulit ng legend ang bawat label, bilang at bahagi sa text, kaya hindi lang
+    kulay ang paraan para mabasa. Umiikot papasok ang segments galing sa data-dash (app-shell.js).
+--}}
 <div {{ $attributes->class('chart-donut') }}>
     <svg class="chart" viewBox="0 0 220 220" role="img" aria-label="{{ $label }}: {{ $chart['summary'] }}">
         <g transform="rotate(-90 110 110)">

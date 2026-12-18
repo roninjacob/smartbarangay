@@ -1,3 +1,4 @@
+{{-- Resident account page ni admin: profile, residency review, requests at access. --}}
 @extends('layouts.authenticated')
 @section('breadcrumbs')<li><a href="{{ route('admin.users.index') }}">Residents</a></li>@endsection
 @section('dashboard')
@@ -13,7 +14,7 @@
         </x-ui.notice>
     @endif
 
-    {{-- Header card: who this is, how to reach them, and every status as a badge with words and an icon. --}}
+    {{-- Header card: sino ito, paano makokontak, at bawat status bilang badge na may salita at icon. --}}
     <header class="ra-head scene-sky" data-resident-header data-ambient data-reveal>
         <x-ui.sky-light class="rp-hero-sky"/>
         <x-resident-avatar :user="$resident" :large="true"/>
@@ -32,7 +33,7 @@
                 <x-ui.badge :tone="$resident->residency_status->tone()" :icon="$resident->residency_status->icon()" data-residency-badge>{{ $resident->residency_status->label() }}</x-ui.badge>
             </div>
         </div>
-        {{-- Always the residency status of this moment, whatever the histories below show. --}}
+        {{-- Laging ang kasalukuyang residency status, anuman ang ipinapakita ng history sa ibaba. --}}
         <div class="ra-current tone-{{ $residency->current()['status']->tone() }}" data-current-residency="{{ $residency->current()['status']->value }}">
             <span class="ra-current-icon" aria-hidden="true"><x-app-icon :name="$residency->current()['status']->icon()"/></span>
             <p><small>Current residency status</small><strong>{{ $residency->current()['status']->label() }}</strong><span>{{ $residency->current()['text'] }}</span>@if($residency->current()['meta'])<span class="ra-current-meta">{{ $residency->current()['meta'] }}</span>@endif</p>
@@ -157,8 +158,11 @@
                 @endforelse
             </x-ui.card>
 
-            {{-- Account access (mockup danger card): one small button; the shared confirm dialog explains it first.
-                 The server still checks the expected current state, so a stale page cannot flip the account twice. --}}
+            {{--
+                Account access: isang maliit na button; ipinapaliwanag muna ng shared confirm dialog.
+                Chine-check pa rin ng server ang inaasahang state, kaya hindi mada-dalawang beses ng lumang
+                page ang pagpalit.
+            --}}
             <section @class(['ui-card rq-card ra-access', 'is-danger' => $resident->is_active]) aria-labelledby="account-access-heading" data-account-access>
                 <h3 id="account-access-heading" class="ui-card-title"><x-app-icon :name="$resident->is_active ? 'alert' : 'check-circle'"/>Account access</h3>
                 <p class="app-note">{{ $resident->is_active ? 'Deactivating prevents this Resident from signing in or continuing to use protected pages. Existing reservations and transaction records remain preserved.' : 'Activating allows this Resident to sign in again. Email verification is still required before accessing protected Resident pages.' }}</p>

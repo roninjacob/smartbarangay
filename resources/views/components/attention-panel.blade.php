@@ -1,5 +1,7 @@
-{{-- "Needs your attention" card (mockup screen 1): attention items in a grid, built from AttentionItem rows.
-     With no items it shows $empty, or nothing when $empty is null. --}}
+{{--
+    "Needs your attention" card: attention items sa grid, galing sa AttentionItem rows. Kapag walang items,
+    ipinapakita ang $empty, o wala kapag null ang $empty.
+--}}
 @props(['items', 'empty' => null, 'heading' => 'Needs your attention', 'subtitle' => null])
 @if(count($items) > 0 || $empty !== null)
     <section {{ $attributes->class(['ui-card', 'sb-attention']) }} aria-labelledby="attention-heading" data-attention-panel>

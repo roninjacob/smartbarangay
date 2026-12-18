@@ -1,5 +1,8 @@
-{{-- One conversation ($conversation: MessageThreadPresenter), the same card for the resident and the office. The page
-     shows every message; message-thread.js adds new ones while the page is visible. Text is always escaped. --}}
+{{--
+    Isang conversation ($conversation: MessageThreadPresenter), parehong card para sa resident at office.
+    Lahat ng message ay nasa page; nagdadagdag ang message-thread.js ng bago habang kita ang page. Laging
+    escaped ang text.
+--}}
 <x-ui.card icon="mail" :title="$conversation->title()" heading-id="messages-heading" id="messages" :subtitle="$conversation->subtitle()" class="msg-card" data-reveal
     data-message-thread="{{ $conversation->url() }}" data-last-id="{{ $conversation->lastId() }}">
     @if($conversation->newCount() > 0)

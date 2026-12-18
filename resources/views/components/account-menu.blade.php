@@ -1,7 +1,9 @@
 @props(['user', 'roleLabel', 'picture' => null, 'placement' => 'topbar'])
-{{-- The account menu, opened by the topbar avatar, the sidebar user card and the Resident bottom bar "Account"
-     item (the same links in all three): who is signed in, Profile / Account Settings, Settings, the public
-     website and Logout. --}}
+{{--
+    Account menu, binubuksan ng avatar sa topbar, user card sa sidebar at "Account" sa bottom bar ng Resident
+    (parehong links sa tatlo): sino ang naka-sign in, Profile / Account Settings, Settings, public website at
+    Logout.
+--}}
 @php
     $prefix = $user->role->value;
     $inSidebar = $placement === 'sidebar';

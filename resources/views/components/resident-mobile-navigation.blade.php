@@ -1,6 +1,8 @@
 @props(['user', 'picture' => null])
-{{-- Resident bottom bar on phones and tablets: the same destinations as the sidebar, with New request raised in the
-     middle under the thumb. "Account" opens the account menu (profile, settings, public website, logout). --}}
+{{--
+    Bottom bar ng Resident sa phone at tablet: parehong destinations ng sidebar, nasa gitna ang New request.
+    Binubuksan ng "Account" ang account menu (profile, settings, public website, logout).
+--}}
 @php($links = [
     ['label' => 'Home', 'route' => 'resident.home', 'active' => 'resident.home', 'icon' => 'dashboard'],
     ['label' => 'My Requests', 'route' => 'resident.reservations.index', 'active' => [

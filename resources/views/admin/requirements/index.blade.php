@@ -1,3 +1,4 @@
+{{-- Service setup step 2: listahan ng requirements ng service. --}}
 @extends('admin.services.setup')
 @section('setup')
 @if($errors->has('requirement'))<div class="alert alert-danger" role="alert">{{ $errors->first('requirement') }}</div>@endif

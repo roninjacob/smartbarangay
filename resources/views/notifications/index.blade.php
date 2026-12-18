@@ -1,8 +1,11 @@
+{{-- Notifications page. --}}
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- Notifications (Admin and Resident): read-state and category chips with counts, the list grouped by day
-     (Today, Yesterday, Earlier), "Mark all as read", pagination and an empty state per filter.
-     Data: NotificationFeedPresenter ($feed, $groups, $chips, $emptyState). --}}
+{{--
+    Notifications (Admin at Resident): read-state at category chips na may bilang, listahan na naka-group
+    bawat araw (Today, Yesterday, Earlier), "Mark all as read", pagination at empty state bawat filter. Data:
+    NotificationFeedPresenter ($feed, $groups, $chips, $emptyState).
+--}}
 <x-ui.page-hero heading-id="updates-heading" eyebrow="Updates" icon="bell" :title="$feed->headline()" art="updates" :text="$feed->subtitle()">
     @if($chips['read'][1]['count'] > 0)
         <x-slot:actions>

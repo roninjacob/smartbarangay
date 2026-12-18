@@ -1,7 +1,11 @@
+{{-- Page ng Correct details ni admin. --}}
 @extends('layouts.authenticated')
 @section('breadcrumbs')<li><a href="{{ route('admin.reservations.index') }}">Requests</a></li><li><a href="{{ route('admin.reservations.show', $reservation) }}">Request #{{ $reservation->id }}</a></li>@endsection
 @section('dashboard')
-{{-- "Correct details" ($form: DetailFormPresenter). Saving makes the old certificate void and a new one in one step. --}}
+{{--
+    "Correct details" ($form: DetailFormPresenter). Kapag sine-save, nagiging void ang lumang certificate at
+    may bago sa iisang step.
+--}}
 <a href="{{ route('admin.reservations.show', $reservation) }}" class="rv-back"><x-app-icon name="chevron-left"/>Back to request #{{ $reservation->id }}</a>
 @error('correction')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
 @error('details')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror

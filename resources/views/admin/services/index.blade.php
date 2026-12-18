@@ -1,3 +1,4 @@
+{{-- Services & documents page ni admin: listahan ng services at setup status. --}}
 @extends('layouts.authenticated')
 @section('dashboard')
 <x-ui.page-hero heading-id="services-heading" eyebrow="Settings" icon="services" title="The documents residents can request" art="services"

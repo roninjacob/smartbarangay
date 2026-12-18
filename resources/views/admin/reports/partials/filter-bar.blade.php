@@ -1,5 +1,7 @@
-{{-- One filter bar for every report: period presets, a Custom range, the range in words, removable chips.
-     Data: ReportPagePresenter ($page). --}}
+{{--
+    Iisang filter bar para sa lahat ng report: period presets, Custom range, range sa salita at chips na
+    matatanggal. Data: ReportPagePresenter ($page).
+--}}
 <section class="ui-card rp-filters" aria-label="Report filters" data-reveal>
     <div class="rp-filter-row">
         <nav aria-label="Reporting period">

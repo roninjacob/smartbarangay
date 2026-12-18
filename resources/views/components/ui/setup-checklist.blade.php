@@ -1,5 +1,5 @@
 @props(['setup'])
-{{-- Setup checklist beside each step: what is done and what is still needed, with a link to fix it. --}}
+{{-- Setup checklist sa tabi ng bawat step: ano ang tapos at ano pa ang kailangan, may link para ayusin. --}}
 <aside {{ $attributes->class(['ui-card', 'sv-checklist']) }} aria-labelledby="setup-checklist-heading" data-setup-checklist>
     <h2 class="ui-card-title" id="setup-checklist-heading">Setup checklist</h2>
     <p class="ui-card-sub">{{ $setup->hint() }}</p>

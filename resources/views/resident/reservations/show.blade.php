@@ -1,9 +1,11 @@
+{{-- Request details page ng resident. --}}
 @extends('layouts.authenticated')
 @section('breadcrumbs')<li><a href="{{ route('resident.reservations.index') }}">My Requests</a></li>@endsection
 @section('dashboard')
-{{-- Request details: one page for the former reservation details and request status pages. Header with
-     the one next action, the status timeline, then appointment, files, answers, fee and payment.
-     Data: ResidentRequestPresenter; shared partials keep the same wording as the Admin page. --}}
+{{--
+    Request details: header na may iisang next action, status timeline, tapos appointment, files, sagot, fee
+    at bayad. Data: ResidentRequestPresenter; parehong wording sa Admin page dahil shared partials.
+--}}
 @php
     $status = $details->status();
     $date = $reservation->appointment->date;

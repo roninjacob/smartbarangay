@@ -1,6 +1,9 @@
-{{-- Shown once per session, on the first admin page after sign-in, when urgent or action items exist (AttentionComposer;
-     never on the QR verification, IoT dashboard or IoT scanner pages). Items arrive ordered by severity; each has a
-     count, a title, a short reason and one action. "Remind me later" only closes it; the dashboard panel keeps the list. --}}
+{{--
+    Isang beses bawat session, sa unang admin page pagkatapos mag-sign in, kapag may urgent o action items
+    (AttentionComposer; hindi sa QR verification, IoT dashboard o IoT scanner pages). Naka-order ayon sa
+    severity; bawat isa may bilang, title, maikling reason at isang action. Isinasara lang ng "Remind me
+    later"; nasa dashboard panel pa rin ang listahan.
+--}}
 @if($attentionPopupItems !== [])
     <div class="modal fade sb-attention-modal" id="attention-popup" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="attention-popup-title" aria-describedby="attention-popup-sub" data-attention-popup>
         <div class="modal-dialog modal-dialog-centered">

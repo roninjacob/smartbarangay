@@ -1,3 +1,4 @@
+{{-- Service setup step 4: review at sample preview ng certificate. --}}
 @extends('admin.services.setup')
 @section('setup')
 @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif

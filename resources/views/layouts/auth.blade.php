@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-{{-- Account forms: the words about SmartBarangay on the left and the form card on the right, over one sky. --}}
+{{-- Account forms: salita tungkol sa SmartBarangay sa kaliwa at form card sa kanan, sa iisang langit. --}}
 @section('content')
 @php
     $previewStatuses = collect([

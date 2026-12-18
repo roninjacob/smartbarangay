@@ -1,4 +1,4 @@
-{{-- Resident Home: requests by status as labelled bars (mockup horizontal bar language). --}}
+{{-- Resident Home: requests bawat status bilang naka-label na bars. --}}
 @props(['statuses', 'counts', 'total'])
 @php($largest = max(1, ...array_values($counts)))
 <x-ui.card icon="chart" title="Requests by status" headingId="status-overview-heading" data-reveal>

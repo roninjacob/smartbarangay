@@ -1,8 +1,12 @@
+{{-- New request wizard (layout ng apat na step). --}}
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- New request wizard: a boat sails past the four stops (Service, Requirements, Schedule, Review) in the banner, which
-     also asks the question of the step. Completed stops link back. Beside steps 1 and 2 stands what was chosen so far.
-     Data: ReservationWizardPresenter; each step keeps its own forms, draft and validation. --}}
+{{--
+    New request wizard: dumadaan ang bangka sa apat na hinto (Service, Requirements, Schedule, Review) sa
+    banner, na nagtatanong din ng step. May link pabalik ang tapos na hinto. Sa tabi ng steps 1 at 2 ang
+    napili hanggang ngayon. Data: ReservationWizardPresenter; may sariling forms, draft at validation ang
+    bawat step.
+--}}
 @php($hasForm = isset($documentTemplate))
 <div class="rv-wizard reservation-wizard" data-wizard>
     <header class="rr-voyage scene-sky" aria-labelledby="reservation-step-heading" data-ambient data-reveal>
@@ -13,7 +17,10 @@
             <p class="rp-explain">{{ $wizard->lead(($service ?? null)?->name) }}</p>
         </div>
         <nav class="rr-wiz" aria-label="Reservation progress" data-wizard-step="{{ $wizard->step() }}" style="--step: {{ $wizard->step() }}">
-            {{-- From back to front: the hills of Calayo, the far waves, the boat, then the near waves over its hull. --}}
+            {{--
+                Mula likod hanggang harap: bundok ng Calayo, malayong alon, bangka, tapos malapit na alon sa
+                ibabaw nito.
+            --}}
             <x-sea-scene layer="back"/>
             <span class="rr-wiz-boat" aria-hidden="true"><x-sailboat/></span>
             <x-sea-scene layer="front"/>

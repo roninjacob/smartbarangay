@@ -1,5 +1,5 @@
 @props(['status', 'label' => null])
-{{-- Availability of a date or session (App\Enums\AvailabilityStatus, mockup .badge .av-*) with its icon and label. --}}
+{{-- Availability ng petsa o session (App\Enums\AvailabilityStatus) na may icon at label. --}}
 @php($availabilityIcon = [
     'available' => 'check', 'few_left' => 'exclaim', 'full' => 'minus-circle', 'closed' => 'lock',
     'past' => 'clock', 'not_open_yet' => 'clock', 'no_slots' => 'lock',

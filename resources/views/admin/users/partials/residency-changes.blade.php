@@ -1,4 +1,4 @@
-{{-- "What changed" since the last approval, correction request or rejection, with the resident's note. --}}
+{{-- "What changed" mula sa huling approval, pagpapaayos o rejection, kasama ang note ng resident. --}}
 @if($residency->showsChanges())
     <section class="rd-changes" aria-labelledby="residency-changes-panel" data-residency-changes>
         <h3 id="residency-changes-panel">{{ $residency->changesTitle() }}</h3>

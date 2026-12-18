@@ -1,6 +1,8 @@
-{{-- Important updates the resident has not acknowledged yet ($importantNotices, NotificationFeedPresenter items). It
-     opens once: "Got it", Esc and the close button acknowledge them (attention-popup.js); opening one acknowledges it
-     too. They stay in the notification history. --}}
+{{--
+    Important updates na hindi pa na-acknowledge ng resident ($importantNotices, NotificationFeedPresenter
+    items). Isang beses lumalabas: "Got it", Esc at close button ang nag-a-acknowledge (attention-popup.js);
+    kapag binuksan ang isa, acknowledged din ito. Nasa notification history pa rin sila.
+--}}
 @if($importantNotices !== [])
     <div class="modal fade sb-attention-modal" id="resident-notices" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="resident-notices-title" data-attention-popup>
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">

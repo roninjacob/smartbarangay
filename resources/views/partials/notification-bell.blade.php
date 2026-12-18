@@ -1,7 +1,10 @@
-{{-- Topbar bell (mockup .icon-btn + dot) and its menu: "Notifications" with "Mark all as read", the five newest
-     (category icon, title, one-line message, relative time, unread dot), "View all notifications", or an empty state.
-     Data: the bell composer ($notificationUnreadCount, $notificationMenu, $notificationFeed). Bootstrap's dropdown
-     closes it on Escape and outside clicks and moves focus with the arrow keys; notification-live.js keeps the count. --}}
+{{--
+    Bell sa topbar at menu nito: "Notifications" na may "Mark all as read", limang pinakabago (icon, title,
+    isang linyang message, relative time, unread dot), "View all notifications", o empty state. Data: bell
+    composer ($notificationUnreadCount, $notificationMenu, $notificationFeed). Bootstrap dropdown ang
+    nagsasara sa Escape at click sa labas at gumagalaw ng focus sa arrow keys; notification-live.js ang
+    nag-a-update ng bilang.
+--}}
 <div class="dropdown notification-dropdown" data-notification-live data-summary-url="{{ route(auth()->user()->role->value.'.notifications.summary') }}" data-since="{{ now('UTC')->toIso8601String() }}">
     <button class="notification-bell btn" type="button" id="notification-bell" data-bs-toggle="dropdown" data-bs-display="static" data-bs-auto-close="outside" aria-expanded="false" aria-controls="notification-preview" aria-haspopup="true" aria-label="Notifications, {{ $notificationUnreadCount }} unread">
         <x-app-icon name="bell"/>
