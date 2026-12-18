@@ -5,6 +5,7 @@ namespace App\View\Presenters;
 use App\Models\DocumentField;
 use App\Models\DocumentTemplate;
 use App\Models\Service;
+use App\Services\DocumentSystemFields;
 use App\Support\CertificateTypography;
 use Illuminate\Support\Collection;
 
@@ -18,7 +19,12 @@ final class DocumentDesignerPresenter
     /** Samples para sa custom answers, sa format na nakaprint sa certificate (Y-m-d ang naka-save na date). */
     public const CUSTOM_SAMPLES = ['text' => 'Employment', 'number' => '5', 'date' => '2026-11-12'];
 
-    public function __construct(private readonly Service $service, private readonly DocumentTemplate $template, private readonly array $systemSamples) {}
+    private readonly array $mappingLabels;
+
+    public function __construct(private readonly Service $service, private readonly DocumentTemplate $template, private readonly array $systemSamples)
+    {
+        $this->mappingLabels = DocumentSystemFields::mappingLabels();
+    }
 
     public function fields(): Collection
     {
@@ -27,7 +33,7 @@ final class DocumentDesignerPresenter
             'name' => $field->field_name, 'label' => $field->label, 'source' => $field->source,
             'type' => $field->field_type->value, 'options' => $field->options,
         ])->values();
-        foreach (DocumentField::SYSTEM_LABELS as $name => $label) {
+        foreach ($this->mappingLabels as $name => $label) {
             if (! $this->template->fields->contains('field_name', $name)) {
                 $fields->push(['key' => 'system:'.$name, 'field_id' => null, 'system_name' => $name,
                     'name' => $name, 'label' => $label, 'source' => 'system', 'type' => DocumentField::SYSTEM_FIELDS[$name], 'options' => null]);

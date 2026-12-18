@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveDocumentFieldRequest;
 use App\Models\DocumentField;
 use App\Models\Service;
+use App\Services\DocumentSystemFields;
 use App\Services\DocumentTemplateConfiguration;
 use App\Services\ServiceSetupStatus;
 use Illuminate\Http\RedirectResponse;
@@ -45,7 +46,7 @@ class DocumentFieldController extends Controller
             'setup' => app(ServiceSetupStatus::class)->setup($service, 3),
             'service' => $service, 'template' => $service->dynamicDocumentTemplate()->firstOrFail(),
             'field' => $field, 'position' => $field->exists ? $field->positions->first() : null,
-            'types' => self::TYPES, 'systemFields' => collect(DocumentField::SYSTEM_LABELS)
+            'types' => self::TYPES, 'systemFields' => collect(DocumentSystemFields::mappingLabels($field))
                 ->map(fn (string $label, string $name) => ['name' => $name, 'label' => $label, 'type' => DocumentField::SYSTEM_FIELDS[$name]])->values()]);
     }
 

@@ -61,6 +61,7 @@ class DocumentLayoutController extends Controller
             // Dito dinadaan ang bawat field; kapag may hindi nahanap, hindi sine-save ang buong layout.
             app(DocumentLayout::class)->validate(Storage::disk('local')->path($template->service->documentTemplate->stored_path), $data['placements']);
             $placements = [];
+            $labels = DocumentSystemFields::mappingLabels();
             foreach ($data['placements'] as $position) {
                 $id = $position['field_id'] ?? null;
                 $name = $position['system_name'] ?? null;
@@ -74,7 +75,7 @@ class DocumentLayoutController extends Controller
                     }
                 } else {
                     $field = $template->fields()->firstOrCreate(['field_name' => $name], [
-                        'label' => DocumentField::SYSTEM_LABELS[$name], 'source' => 'system', 'field_type' => DocumentField::SYSTEM_FIELDS[$name],
+                        'label' => $labels[$name] ?? DocumentField::SYSTEM_LABELS[$name], 'source' => 'system', 'field_type' => DocumentField::SYSTEM_FIELDS[$name],
                         'is_required' => false, 'sort_order' => 0,
                     ]);
                     if ($field->source !== 'system') {
