@@ -11,8 +11,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
+/** Settings page: theme at iba pang personal na preferences. */
 class UserPreferencesController extends Controller
 {
+    /** Ipinapakita ang settings page. */
     public function edit(Request $request): View
     {
         $role = $request->user()->role;
@@ -29,6 +31,7 @@ class UserPreferencesController extends Controller
         ]);
     }
 
+    /** Sine-save ang preferences. */
     public function update(UpdateUserPreferencesRequest $request): RedirectResponse
     {
         $data = $request->validated();

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-/** One admin, one approved resident and a service, for the admin and resident interaction tests (08D). */
+/** One admin, one approved resident and a service, for the admin and resident interaction tests. */
 abstract class InteractionTestCase extends TestCase
 {
     protected User $resident;

@@ -6,6 +6,7 @@ use App\Rules\ResidentIdentityRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 
+/** Validation ng register form ng resident. */
 class RegisterRequest extends FormRequest
 {
     public function authorize(): bool
@@ -27,7 +28,8 @@ class RegisterRequest extends FormRequest
             ...ResidentIdentityRules::rules(),
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'max:72', 'confirmed', Password::defaults()],
-            // Stored as users.privacy_consented_at on registration (not as an audit row, which would block unverified-account cleanup).
+            // Sine-save bilang users.privacy_consented_at sa registration (hindi audit row, para hindi maharangan ang
+            // cleanup ng unverified accounts).
             'privacy_consent' => ['accepted'],
         ];
     }

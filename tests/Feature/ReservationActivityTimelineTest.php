@@ -92,7 +92,7 @@ class ReservationActivityTimelineTest extends TestCase
         $forward = $timeline->forReservation($r->id);
         $this->assertSame(['Request Submitted', 'Under Review', 'Approved', 'QR Issued', 'Certificate Finalized', 'Ready for Pickup', 'Checked In', 'Payment Recorded', 'Completed'], $forward->pluck('title')->all());
         $this->assertSame($forward->pluck('source')->all(), $timeline->forReservation($r->id)->pluck('source')->all());
-        // The Activity log (06G) uses the same tie priorities, newest first.
+        // The Activity log uses the same tie priorities, newest first.
         $this->assertSame(['status_changed', 'payment_recorded', 'checked_in', 'status_changed', 'certificate_generated', 'qr_issued', 'status_changed', 'status_changed', 'request_submitted'],
             app(ActivityFeed::class)->query([], null)->get()->pluck('event')->all());
     }

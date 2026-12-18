@@ -1,3 +1,4 @@
+// Requests ng document builder sa server (fetch) at ang mga error message nito.
 export class DocumentBuilderError extends Error {}
 
 function responseError(response, action) {

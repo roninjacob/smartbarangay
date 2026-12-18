@@ -92,7 +92,7 @@ class ReservationFollowupsTest extends TestCase
 
     public static function protectedRecords(): array
     {
-        // 08D-4A: a printed certificate no longer protects the request; it becomes void (PrintBeforeArrivalTest).
+        // A printed certificate no longer protects the request; it becomes void (PrintBeforeArrivalTest).
         return [['payment'], ['arrival']];
     }
 

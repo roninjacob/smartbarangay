@@ -1,3 +1,4 @@
+{{-- Page kapag invalid o expired ang verification link. --}}
 @extends('layouts.auth-action', ['icon' => 'warning'])
 @section('title', 'Verification link unavailable')
 @section('heading', 'Request a fresh link')

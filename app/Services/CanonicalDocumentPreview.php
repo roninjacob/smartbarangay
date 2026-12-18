@@ -18,6 +18,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Throwable;
 
+/** Gumagawa at nagtatabi ng preview PDF ng certificate (pansamantala, private storage). */
 class CanonicalDocumentPreview
 {
     public const STALE = 'This preview has expired or changed. Open Preview Document again and review it before finalizing.';
@@ -28,6 +29,7 @@ class CanonicalDocumentPreview
 
     public const GENERATION_HOUR_LIMIT = 30;
 
+    /** Hash ng lahat ng nakakaapekto sa preview, para malaman kung luma na ito. */
     public function fingerprint(Reservation $reservation, array $data): string
     {
         $values = [CertificateTypography::renderer(), $reservation->id, $reservation->service_id,
@@ -36,7 +38,7 @@ class CanonicalDocumentPreview
         if (isset($data['issue_date'])) {
             $values[] = $data['issue_date'];
         }
-        // Residents get a marked copy. An unmarked copy prepared before this rule never matches.
+        // May tatak ang kopya ng residents. Hindi tutugma ang kopyang walang tatak na ginawa bago ang rule na ito.
         if ($data['preview_only'] ?? false) {
             $values[] = PreviewOnlyPdf::MARK;
         }
@@ -44,6 +46,7 @@ class CanonicalDocumentPreview
         return hash('sha256', json_encode($values, JSON_THROW_ON_ERROR));
     }
 
+    /** Ginagawa ang preview PDF at nagbibigay ng token. */
     public function create(Reservation $reservation, User $user): array
     {
         $path = null;
@@ -58,7 +61,7 @@ class CanonicalDocumentPreview
                 throw new TooManyRequestsHttpException(2, 'Another PDF preview is being prepared for your account. Try again in 2 seconds.');
             }
             $deadline = now()->addSeconds(120)->timestamp;
-            // Read/recheck under short locks; render after releasing database locks.
+            // Maikling lock lang sa pagbasa at pag-check; pagkatapos bitawan ang lock saka gagawin ang PDF.
             [$record, $data, $previous, $reusable] = DB::transaction(function () use ($reservation, $user) {
                 [$record, $data] = $this->lockedData($reservation, $user);
                 $previous = Cache::get($this->currentKey($record, $user));
@@ -79,7 +82,7 @@ class CanonicalDocumentPreview
                 return [$record, $data, $previous, $reusable];
             });
             if ($reusable) {
-                // Review state lives in the protected token entry, never the reuse index.
+                // Nasa protected na token entry ang review state, hindi sa reuse index.
                 return $reusable;
             }
             $fingerprint = $this->fingerprint($record, $data);
@@ -112,8 +115,8 @@ class CanonicalDocumentPreview
                 if (! Cache::put('document-preview:'.$token, $artifact, now()->addMinutes(30))) {
                     throw new \RuntimeException('Preview cache unavailable.');
                 }
-                // Retain the pointer longer than the token so an expired replacement
-                // can retire the preceding temporary file for this owner/reservation.
+                // Mas matagal ang pointer kaysa sa token para matanggal ng kapalit ang naunang temporary file ng
+                // parehong owner at request.
                 if (! Cache::put($this->currentKey($record, $user), $artifact, now()->addDay())) {
                     throw new \RuntimeException('Preview cache unavailable.');
                 }
@@ -162,7 +165,10 @@ class CanonicalDocumentPreview
         return [$record, $data];
     }
 
-    /** Everyone except an Admin gets the "PREVIEW ONLY" copy; the Admin's reviewed bytes become the final certificate. */
+    /**
+     * "PREVIEW ONLY" na kopya para sa lahat maliban kay admin; ang na-review na bytes ni admin ang magiging final na
+     * certificate.
+     */
     private function dataFor(Reservation $reservation, User $user, ?string $issueDate = null): ?array
     {
         $data = app(ReservationDocumentPreview::class)->data($reservation, $issueDate, $user);
@@ -196,6 +202,7 @@ class CanonicalDocumentPreview
         }
     }
 
+    /** Ibinabalik ang PDF na na-review gamit ang token; para kay admin, ito ang gagawing final. */
     public function reviewed(Reservation $reservation, User $user, ?string $token, bool $finalizing = false, bool $markReviewed = true, ?string $finalizationDate = null): string
     {
         $artifact = is_string($token) && preg_match('/\A[A-Za-z0-9]{40}\z/', $token)
@@ -246,11 +253,12 @@ class CanonicalDocumentPreview
         return $bytes;
     }
 
+    /** Binubura ang preview files na lampas isang araw na. */
     public function cleanup(): int
     {
         $disk = Storage::disk('local');
         $deleted = 0;
-        // Cache tokens live for 30 minutes. A full day protects every still-valid workflow.
+        // 30 minuto ang buhay ng cache tokens. Isang buong araw para siguradong walang naaapektuhang valid pa.
         foreach ($disk->allFiles('document-previews') as $path) {
             $token = pathinfo($path, PATHINFO_FILENAME);
             $artifact = Cache::get('document-preview:'.$token);

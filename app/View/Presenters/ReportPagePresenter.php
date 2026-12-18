@@ -9,9 +9,9 @@ use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 
 /**
- * The shared Reports layout (06F): header with Print and Download CSV, the period presets, the selected range
- * in words, removable filter chips, the KPI cards and the print header. It only reads the filters, the resolved
- * period and the data the report services already returned; it runs no queries.
+ * Shared na Reports layout: header na may Print at Download CSV, period presets, range sa salita, filter chips na
+ * matatanggal, KPI cards at print header. Binabasa lang ang filters, period at data na binalik ng report services;
+ * walang query.
  */
 class ReportPagePresenter
 {
@@ -71,7 +71,7 @@ class ReportPagePresenter
         return $this->filters['period'] ?? 'month';
     }
 
-    /** The five preset buttons; Custom is the form beside them. */
+    /** Limang preset buttons; ang Custom ay ang form sa tabi nila. */
     public function presets(): array
     {
         return array_map(fn ($key) => ['key' => $key, 'label' => ReservationReportRequest::MODES[$key],
@@ -93,7 +93,7 @@ class ReportPagePresenter
         return $this->filters['end'] ?? ($this->filters['date'] ?? $this->period['end']->toDateString());
     }
 
-    /** "December 8, 2026", "December 1–31, 2026", "November 3 – December 2, 2026" or "Dec 30, 2025 – Jan 5, 2026". */
+    /** "December 8, 2026", "December 1–31, 2026", "November 3 – December 2, 2026" o "Dec 30, 2025 – Jan 5, 2026". */
     public function range(): string
     {
         return self::words($this->period['start'], $this->period['end']);
@@ -114,7 +114,7 @@ class ReportPagePresenter
         return $start->format('M j, Y').' – '.$end->format('M j, Y');
     }
 
-    /** Applied filters other than the default (This month, valid payments), each with a link that removes it. */
+    /** Naka-apply na filters na hindi default (This month, valid payments), bawat isa may link na nag-aalis nito. */
     public function chips(): array
     {
         $chips = [];
@@ -134,15 +134,15 @@ class ReportPagePresenter
         return route('admin.reports.'.$this->kind);
     }
 
-    /** Printed-on line for the print header, Philippine time. */
+    /** Printed-on line para sa print header, Manila time. */
     public function printedAt(): string
     {
         return CarbonImmutable::now('Asia/Manila')->format('M j, Y, g:i A');
     }
 
     /**
-     * The page's charts as view variables: overTime and byService on every report, byStatus on Reservations.
-     * Each is null when there is nothing to draw, so the view shows its empty state instead.
+     * Charts ng page bilang view variables: overTime at byService sa bawat report, byStatus sa Reservations. Null kapag
+     * walang ipapakita, kaya empty state ang lalabas.
      */
     public function charts(): array
     {
@@ -171,7 +171,7 @@ class ReportPagePresenter
         };
     }
 
-    /** Three or four KPI cards built from figures the report service already returned. */
+    /** Tatlo o apat na KPI cards galing sa figures ng report service. */
     public function kpis(): array
     {
         if ($this->report === null) {
@@ -201,7 +201,7 @@ class ReportPagePresenter
         ];
     }
 
-    /** Reservation Report: what happened in the period, counted on the day it happened. */
+    /** Reservation Report: ano ang nangyari sa period, binilang sa araw na nangyari. */
     public function events(): array
     {
         $tiles = [

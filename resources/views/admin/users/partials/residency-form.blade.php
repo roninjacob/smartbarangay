@@ -1,6 +1,9 @@
-{{-- Residency decision ($residency: ResidencyReviewPresenter). Each option carries its own confirm-dialog text; the quick
-     buttons only choose an option, so the same form and server rules are used. residency-review.js shows the field list
-     for corrections only; without JavaScript it stays visible and is ignored for the other decisions. --}}
+{{--
+    Residency decision ($residency: ResidencyReviewPresenter). May sariling confirm-dialog text ang bawat
+    option; pumipili lang ng option ang quick buttons, kaya parehong form at server rules. Ipinapakita ng
+    residency-review.js ang field list kapag pagpapaayos lang; kapag walang JavaScript, kita ito pero hindi
+    pinapansin sa ibang decision.
+--}}
 <form method="POST" action="{{ route('admin.users.residency', $resident) }}" data-residency-form data-confirm="Save this residency decision?" data-confirm-action="Save decision" data-confirm-tone="primary" data-confirm-from="#residency_status">
     @csrf @method('PATCH')
     <input type="hidden" name="expected_residency_revision" value="{{ $resident->residency_revision }}">

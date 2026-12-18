@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin;
 use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng pangalan ng officials. */
 class UpdateBarangayOfficialsRequest extends FormRequest
 {
     protected $errorBag = 'officials';
@@ -24,7 +25,7 @@ class UpdateBarangayOfficialsRequest extends FormRequest
         ];
     }
 
-    /** Back to the officials card, so its messages are in view. */
+    /** Bumabalik sa officials card para makita ang messages. */
     protected function getRedirectUrl(): string
     {
         return route('admin.settings.edit').'#barangay-officials';

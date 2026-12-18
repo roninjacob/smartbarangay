@@ -13,6 +13,7 @@ use Symfony\Component\Console\Exception\RuntimeException;
 use Symfony\Component\Console\Input\StreamableInputInterface;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
+/** Command para gumawa ng admin account. Ito lang ang paraan para magkaroon ng admin. */
 class CreateAdmin extends Command
 {
     protected $signature = 'smartbarangay:create-admin
@@ -23,6 +24,7 @@ class CreateAdmin extends Command
 
     protected $description = 'Create an authorized Barangay Calayo administrator securely';
 
+    /** Kinukuha ang pangalan, email at password, vina-validate, tapos ginagawa ang admin na hindi pa verified. */
     public function handle(): int
     {
         $stdinMode = (bool) $this->option('password-stdin');
@@ -53,7 +55,7 @@ class CreateAdmin extends Command
                 $password = $this->passwordFromStdin();
                 $confirmation = $password;
             } else {
-                // Disable visible-input fallback when the terminal cannot hide passwords.
+                // Hindi papayagang makita ang password habang tina-type kapag hindi kaya ng terminal na itago ito.
                 $password = $this->secret('Password', false);
                 $confirmation = $this->secret('Password Confirmation', false);
             }
@@ -117,7 +119,7 @@ class CreateAdmin extends Command
             throw new RuntimeException('--password-stdin requires piped input. Password entry through a terminal is refused.');
         }
 
-        // 72 bcrypt bytes, optional CRLF, and one extra byte to detect overflow.
+        // 72 bytes ng bcrypt, posibleng CRLF, at isang extra byte para malaman kung sobra ang haba.
         $password = @stream_get_contents($stream, 75);
         if ($password === false) {
             throw new RuntimeException('Unable to read password from standard input.');

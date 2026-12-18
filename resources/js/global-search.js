@@ -1,7 +1,8 @@
-// Admin top-bar search (06G): live, grouped suggestions in an ARIA combobox. Typing 2+ characters waits 250 ms,
-// cancels the previous request and asks /admin/search/suggest. Everything from the server is written with
-// textContent (never innerHTML), so names and services cannot inject markup. Ctrl+K or "/" focuses the box;
-// Up/Down move, Enter opens, Esc closes. On phones the search icon opens a full-width sheet.
+// Top-bar search ni admin: live na suggestions na naka-group sa ARIA combobox. Kapag 2+ characters,
+// naghihintay ng 250 ms, kina-cancel ang naunang request at nagtatanong sa /admin/search/suggest. textContent
+// ang gamit sa lahat ng galing sa server (hindi innerHTML), kaya hindi makakapag-inject ng markup ang names
+// at services. Ctrl+K o "/" para sa focus; Up/Down para gumalaw, Enter para buksan, Esc para isara. Sa phone,
+// full-width sheet ang binubuksan ng search icon.
 import { leaveIfSignedOut } from './idle-timeout';
 import { openPage } from './unsaved-guard';
 import {
@@ -148,7 +149,7 @@ if (root) {
             tip.textContent = emptyMessage.tip;
             message.append(title, tip);
             if (emptyMessage.retry) {
-                // A failed lookup can be tried again without retyping (06H).
+                // Puwedeng subukan ulit ang bigong search nang hindi nagta-type ulit.
                 const retry = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-primary gs-retry', textContent: 'Try again' });
                 retry.addEventListener('click', () => { input.focus(); emptyMessage.retry(); });
                 message.append(retry);

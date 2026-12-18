@@ -1,7 +1,9 @@
-{{-- Pickup checklist (Ready for Pickup only), drawn like the mockup's .steps: Done, Next, Available or Locked, each
-     with an icon and a word, never colour alone. Steps come from ReservationDetailPresenter, which uses the same
-     server rules (check-in, payment, certificate and completion); every enabled link only leads to an existing
-     form that the server re-checks. --}}
+{{--
+    Pickup checklist (Ready for Pickup lang): Done, Next, Available o Locked, bawat isa may icon at salita,
+    hindi kulay lang. Galing sa ReservationDetailPresenter ang steps, na gumagamit ng parehong server rules
+    (check-in, bayad, certificate, completion); papunta lang sa existing na form ang bawat link at chine-check
+    ulit ng server.
+--}}
 <ol class="rq-steps" aria-label="Pickup checklist" data-pickup-checklist>
     @foreach($detail->pickupSteps() as $i => $step)
         <li class="rq-step is-{{ $step['state'] }}" data-step="{{ $i + 1 }}" data-state="{{ $step['state'] }}" @if($step['state'] === 'next') aria-current="step" @endif>

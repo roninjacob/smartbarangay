@@ -1,7 +1,10 @@
-{{-- One accessible confirmation dialog for destructive or final actions. A form opts in with
-     data-confirm="Question" (plus optional data-confirm-detail, data-confirm-action and data-confirm-tone="danger").
-     confirm-dialog.js opens this dialog before the form is sent; the same form and server rules are used, and
-     without JavaScript the form submits as before. The native <dialog> traps focus and closes on Esc. --}}
+{{--
+    Iisang accessible na confirmation dialog para sa delete o final na actions. Mag-opt in ang form gamit ang
+    data-confirm="Question" (at optional na data-confirm-detail, data-confirm-action at
+    data-confirm-tone="danger"). Binubuksan ito ng confirm-dialog.js bago i-send ang form; parehong form at
+    server rules, at kapag walang JavaScript, normal na nagsu-submit. Ang native <dialog> ang nagta-trap ng
+    focus at nagsasara sa Esc.
+--}}
 <dialog class="ui-confirm" id="ui-confirm" aria-labelledby="ui-confirm-title" aria-describedby="ui-confirm-detail" data-confirm-dialog>
     <form method="dialog" class="ui-confirm-body">
         <span class="ui-confirm-icon" aria-hidden="true"><x-app-icon name="alert"/></span>

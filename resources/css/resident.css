@@ -1,5 +1,5 @@
-/* Resident pages (06D): New request wizard, My Requests, request details and QR tickets, from
-   docs/design/direction-d.html screen 4 and the components strip. Classes use the rr- prefix (resident request);
+/* Resident pages: New request wizard, My Requests, request details and QR tickets, from
+   the Warm Civic design (screen 4) and the components strip. Classes use the rr- prefix (resident request);
    the status timeline reuses .sb-tl and the chips reuse .rv-chip. Big tap targets, one main action, no
    colored left borders, no nested scroll. */
 

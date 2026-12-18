@@ -1,8 +1,10 @@
 @extends('layouts.authenticated')
 @section('breadcrumbs')@if($batch)<li><a href="{{ route('admin.print-queue.index') }}">Print today</a></li>@elseif($artifact['reservation_id'])<li><a href="{{ route('admin.reservations.index') }}">Requests</a></li>@else<li><a href="{{ route('admin.services.index') }}">Services &amp; documents</a></li>@endif @endsection
 @section('dashboard')
-{{-- Print view inside the admin shell. Print CSS (setup.css) hides the shell and these controls, so only the
-     certificate pages print, each on its own paper size. --}}
+{{--
+    Print view sa loob ng admin shell. Tinatago ng print CSS (setup.css) ang shell at controls, kaya
+    certificate pages lang ang napi-print, bawat isa sa sariling paper size.
+--}}
 <div class="unified-certificate-print">
     <x-ui.card class="certificate-print-controls" :title="$artifact['service']" :subtitle="$subtitle">
         <x-slot:actions>

@@ -9,7 +9,7 @@ use App\Services\ReservationNotifications;
 use App\Services\ScheduleChangeNotices;
 use App\Services\ScheduledNotifications;
 
-/** Notification page tabs. Every stored notification type belongs to exactly one category. */
+/** Mga tab sa notifications page. Bawat klase ng notification ay nasa isang tab lang. */
 enum NotificationCategory: string
 {
     case Reservations = 'reservations';

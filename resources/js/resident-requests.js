@@ -1,11 +1,12 @@
-// New request wizard helpers (06D). Progressive enhancement only: without JavaScript the service list is
-// complete and the native file inputs (which cover each upload tile) still accept a tap or a dropped file.
+// Helpers ng New request wizard. Dagdag lang: kapag walang JavaScript, kumpleto pa rin ang service list at
+// tumatanggap pa rin ng tap o dropped file ang native file inputs.
 import { formatFileSize, matchesServiceSearch } from './resident-request-helpers';
 
-// QR ticket page: the Print button opens the browser print dialog; the print styles are in resident.css.
+// QR ticket page: binubuksan ng Print button ang print dialog; nasa resident.css ang print styles.
 document.querySelector('[data-ticket-print]')?.addEventListener('click', () => window.print());
 
-// The boat sails from the step the resident was on; choosing another day on the calendar stays on the same step.
+// Naglalayag ang bangka mula sa step na pinanggalingan ng resident; nananatili sa parehong step kapag ibang
+// araw ang pinili sa calendar.
 document.querySelectorAll('[data-wizard]').forEach((wizard) => {
     const nav = wizard.querySelector('[data-wizard-step]');
     const step = Number(nav.dataset.wizardStep);
@@ -13,14 +14,14 @@ document.querySelectorAll('[data-wizard]').forEach((wizard) => {
     try {
         last = Number(sessionStorage.getItem('sb-wizard-step')) || 0;
         sessionStorage.setItem('sb-wizard-step', String(step));
-    } catch { /* storage is blocked: no memory of the last step */ }
+    } catch { /* blocked ang storage: hindi matatandaan ang huling step */ }
     if (last === step) return;
     nav.style.setProperty('--from', String(last || Math.max(1, step - 1)));
     wizard.style.setProperty('--way', last > step ? '-1' : '1');
     wizard.classList.add('is-sailing');
 });
 
-// Steps 1 and 3: say what is chosen above the Continue button and on the ticket stub.
+// Steps 1 at 3: sinasabi ang napili sa taas ng Continue button at sa ticket stub.
 document.querySelectorAll('[data-wizard-pick]').forEach((form) => {
     const line = form.querySelector('[data-pick-line]');
     const rows = document.querySelectorAll('[data-pick-row]');
@@ -43,11 +44,11 @@ document.querySelectorAll('[data-wizard-pick]').forEach((form) => {
     show(false);
 });
 
-// The row of open days starts at the chosen one.
+// Nagsisimula sa napiling araw ang row ng bukas na araw.
 const chosenDay = document.querySelector('.rc-agenda .is-selected');
 if (chosenDay) chosenDay.closest('.rc-agenda').scrollLeft = chosenDay.parentElement.offsetLeft - 24;
 
-// Step 1: filter the service cards as the resident types.
+// Step 1: sina-salain ang service cards habang nagta-type ang resident.
 document.querySelectorAll('[data-service-filter]').forEach((input) => {
     const list = document.getElementById(input.dataset.serviceFilter);
     if (!list) return;
@@ -67,7 +68,8 @@ document.querySelectorAll('[data-service-filter]').forEach((input) => {
     });
 });
 
-// Step 4: upload tiles show the chosen file with Replace and Remove; dragging highlights the tile.
+// Step 4: ipinapakita ng upload tiles ang napiling file na may Replace at Remove; naka-highlight ang tile
+// kapag nagda-drag.
 document.querySelectorAll('[data-upload-tile]').forEach((tile) => {
     const input = tile.querySelector('[data-upload-input]');
     const drop = tile.querySelector('[data-upload-drop]');

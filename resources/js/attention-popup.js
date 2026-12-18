@@ -1,13 +1,13 @@
 import { Modal } from 'bootstrap';
 
-// Opens the "Needs your attention" popup (admin, once per session) or the important updates (resident) when the
-// server rendered one. Bootstrap's modal provides the focus trap, Esc and the close buttons.
+// Binubuksan ang "Needs your attention" popup (admin, isang beses bawat session) o ang important updates
+// (resident) kapag may ginawa ang server. Bootstrap modal ang bahala sa focus trap, Esc at close buttons.
 const popup = document.querySelector('[data-attention-popup]');
 if (popup) {
     const acknowledge = popup.querySelector('[data-acknowledge-notices]');
     if (acknowledge) {
-        // Closing acknowledges everything that was shown; opening one update leaves the page and the server
-        // acknowledges that one, so the others show again on the next page.
+        // Kapag isinara, acknowledged na lahat ng ipinakita; kapag binuksan ang isang update, aalis sa page
+        // at iyon lang ang ia-acknowledge ng server, kaya lalabas ulit ang iba sa susunod na page.
         popup.addEventListener('hidden.bs.modal', () => {
             fetch(acknowledge.action, {
                 method: 'POST', body: new FormData(acknowledge), headers: { Accept: 'application/json' }, credentials: 'same-origin', keepalive: true,

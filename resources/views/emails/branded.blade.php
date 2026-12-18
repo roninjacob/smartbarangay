@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
-{{-- The one HTML email layout (EmailContent $email). Tables and inline styles because mail apps need them; the
-     colours are the Warm Civic light tokens. Solid backgrounds keep it readable when Gmail darkens it. --}}
+{{--
+    Iisang HTML email layout (EmailContent $email). Tables at inline styles dahil kailangan ng mail apps; Warm
+    Civic light tokens ang kulay. Solid na background para mabasa pa rin kapag pinadilim ng Gmail.
+--}}
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

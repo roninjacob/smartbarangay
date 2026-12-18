@@ -2,11 +2,11 @@
 
 namespace App\Enums;
 
-/** What the resident answered to "Will you come?". No answer is null. */
+/** Sagot ng resident sa "Will you come?". Null kapag wala pang sagot. */
 enum PickupResponse: string
 {
     case Confirmed = 'confirmed';
     case CannotAttend = 'cannot_attend';
-    /** The office closed the other day the resident had chosen, so they may choose again. */
+    /** Isinara ng office ang ibang araw na pinili ng resident, kaya puwede siyang pumili ulit. */
     case DayClosed = 'day_closed';
 }

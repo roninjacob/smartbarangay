@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng "Reprint without changes" (reason). */
 class ReplaceCertificateRequest extends FormRequest
 {
     public function authorize(): bool

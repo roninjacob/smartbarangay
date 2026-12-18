@@ -6,6 +6,7 @@ use App\Services\IotDeviceProvisioning;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
+/** Command para i-pair, i-rotate o i-revoke ang ESP32-CAM scanner. */
 class ManageIotDevice extends Command
 {
     protected $signature = 'smartbarangay:iot-device {action : provision, rotate or revoke}
@@ -15,6 +16,7 @@ class ManageIotDevice extends Command
 
     protected $description = 'Provision, rotate or revoke an independent IoT device identity';
 
+    /** Ginagawa ang napiling device action at sinasabi lang kung tagumpay o hindi. */
     public function handle(IotDeviceProvisioning $provisioning): int
     {
         $action = $this->argument('action');
@@ -35,7 +37,7 @@ class ManageIotDevice extends Command
                 $provisioning->issue($id, (string) $name, $this->option('output'), $action === 'rotate');
             }
         } catch (\Throwable) {
-            // Never render query bindings, encrypted material or private file contents.
+            // Huwag ipakita ang query bindings, encrypted na data o laman ng private files.
             $this->error('Device operation failed. Check identity, migration readiness and private file permissions.');
 
             return self::FAILURE;

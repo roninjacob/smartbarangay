@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/** Pagpa-pair ng scanner sa isang admin session. */
 class IotScannerPairing extends Model
 {
     public $timestamps = false;

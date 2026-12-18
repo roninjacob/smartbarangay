@@ -12,19 +12,20 @@ use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Signs a person out after accounts.idle_minutes without real activity. Every page request and form post is real
- * activity, including search suggestions (they are only sent while someone types). The routes below are timers.
+ * Sina-sign out ang tao pagkatapos ng accounts.idle_minutes na walang totoong ginagawa. Totoong activity ang bawat page
+ * request at form post, pati search suggestions (habang nagta-type lang). Timers ang mga route sa ibaba.
  */
 class SignOutWhenIdle
 {
     public const MESSAGE = 'You were signed out after %d minutes of inactivity. Sign in again to continue.';
 
-    /** Requests that pages send by themselves; they never keep a session alive. */
+    /** Requests na kusang pinapadala ng pages; hindi nila pinapahaba ang session. */
     private const BACKGROUND_ROUTES = ['*.notifications.summary', '*.messages.poll', 'verification.status', 'session.activity',
         'admin.iot-dashboard.data', 'admin.iot-scanner.*'];
 
     public function __construct(private readonly IdleSession $idle, private readonly ActivityRecorder $activity) {}
 
+    /** Sina-sign out kapag lampas na sa idle time; kung hindi, ina-update ang huling activity. */
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->user() || ! $request->hasSession()) {
@@ -50,7 +51,7 @@ class SignOutWhenIdle
     private function signOut(Request $request, bool $background): Response
     {
         $userId = $request->user()->id;
-        // Several open tabs can ask at the same moment; the Activity log gets one entry per session.
+        // Puwedeng sabay magtanong ang ilang tab; isang entry lang bawat session sa Activity log.
         if (Cache::add('idle-sign-out:'.hash('sha256', $request->session()->getId()), true, 300)) {
             $this->activity->security(ActivityEvents::SIGNED_OUT_IDLE, $request, $userId, $userId);
         }
@@ -63,6 +64,7 @@ class SignOutWhenIdle
             : redirect()->route('login', ['signed_out' => 'idle']);
     }
 
+    /** Message na lumalabas sa login page pagkatapos ma-sign out. */
     public static function message(): string
     {
         return sprintf(self::MESSAGE, max(1, (int) config('accounts.idle_minutes')));

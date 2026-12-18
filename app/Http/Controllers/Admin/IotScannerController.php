@@ -13,13 +13,16 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
+/** Koneksyon ng QR verification page ni admin sa scanner (pair, poll, preview). */
 class IotScannerController extends Controller
 {
+    /** Listahan ng scanners na puwedeng ikonekta. */
     public function devices(Request $request, IotScannerSessions $scanners): JsonResponse
     {
         return $this->respond(['devices' => $scanners->devices($request)]);
     }
 
+    /** Gumagawa ng pairing code. */
     public function challenge(Request $request, IotScannerSessions $scanners): JsonResponse
     {
         $id = $request->input('device_id');
@@ -32,14 +35,16 @@ class IotScannerController extends Controller
         return $this->respond($result);
     }
 
+    /** Kinukuha ang bagong scan result para sa page. */
     public function poll(Request $request, IotScannerSessions $scanners): JsonResponse
     {
-        // Optional: acknowledge or keep reviewing one delivered verification event.
+        // Optional: i-acknowledge o patuloy na i-review ang isang verification event.
         $request->validate(['ack' => ['sometimes', 'nullable', 'uuid'], 'review' => ['sometimes', 'nullable', 'uuid']]);
 
         return $this->respond($scanners->poll($request));
     }
 
+    /** Dinidiskonekta ang scanner sa page. */
     public function disconnect(Request $request, IotScannerSessions $scanners): JsonResponse
     {
         $scanners->disconnect($request);
@@ -47,6 +52,7 @@ class IotScannerController extends Controller
         return $this->respond(['state' => 'unpaired']);
     }
 
+    /** Kinokonekta ang page sa automatic scanner. */
     public function connect(Request $request, IotAutomaticScanner $scanner): JsonResponse
     {
         $data = $request->validate(['device_id' => ['required', 'uuid'], 'preview' => ['sometimes', 'boolean']]);
@@ -54,6 +60,7 @@ class IotScannerController extends Controller
         return $this->respond($scanner->connect($request, $data['device_id'], (bool) ($data['preview'] ?? false)));
     }
 
+    /** Status ng camera preview. */
     public function preview(Request $request, IotAutomaticScanner $scanner): JsonResponse
     {
         $data = $request->validate(['enabled' => ['required', 'boolean']]);
@@ -61,9 +68,10 @@ class IotScannerController extends Controller
         return $this->respond($scanner->preview($request, (bool) $data['enabled']));
     }
 
+    /** Pinakabagong camera frame. */
     public function frame(Request $request, IotAutomaticScanner $scanner): Response
     {
-        // Optional: the sequence the page already shows. An unchanged frame returns 204 with fresh age.
+        // Optional: sequence na nakikita na ng page. Kapag walang bagong frame, 204 ang sagot.
         $known = $request->header('X-SB-Frame-After');
         $frame = $scanner->frameSnapshot($request, is_string($known) && ctype_digit($known) && strlen($known) <= 10 ? (int) $known : null);
 

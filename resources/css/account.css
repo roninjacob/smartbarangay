@@ -1,4 +1,4 @@
-/* Account pages (06E): Profile (header card, photo, sections that each save on their own) and Settings
+/* Account pages: Profile (header card, photo, sections that each save on their own) and Settings
    (appearance with live preview, about, officials, system controls). Also the residency notice and the
    account notes shared with the resident dashboard. */
 
@@ -121,7 +121,7 @@ dl.sg-about + .btn .app-icon { width: 16px; height: 16px; }
 .residency-banner .residency-banner-message { margin-top: 10px; padding: 10px 12px; border-radius: var(--ds-radius-sm); background: var(--ds-surface); }
 .residency-banner .residency-banner-meta { margin-top: 6px; color: var(--ds-muted); font-size: 12px; }
 
-/* Change password (06H): show/hide toggle, live rules and strength hint. */
+/* Change password: show/hide toggle, live rules and strength hint. */
 .pf-password .pf-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 575.98px) { .pf-password .pf-fields { grid-template-columns: 1fr; } }
 .pf-password .password-field { position: relative; }
@@ -158,7 +158,7 @@ dl.sg-about + .btn .app-icon { width: 16px; height: 16px; }
     .pf-avatar-edit:hover { transform: none; }
 }
 
-/* ---------- Residency corrections and email preferences (08D) ---------- */
+/* ---------- Residency corrections and email preferences ---------- */
 .residency-banner.is-rejected { border-color: color-mix(in srgb, var(--ds-st-rejected-fg) 40%, transparent); background: linear-gradient(120deg, var(--ds-st-rejected-bg), var(--ds-surface) 75%); }
 .residency-banner.is-rejected .residency-banner-icon { color: var(--ds-st-rejected-fg); }
 .pf-field.is-flagged { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--ds-accent) 60%, transparent); border-radius: var(--ds-radius-sm); background: var(--ds-accent-tint); }

@@ -1,3 +1,4 @@
+{{-- Residents & Users list ni admin. --}}
 @extends('layouts.authenticated')
 @section('dashboard')
 @php($activeFilters = $list->activeFilters())
@@ -17,7 +18,7 @@
 <section class="dashboard-panel resident-account-catalog" aria-labelledby="resident-accounts-heading">
     <div class="dashboard-panel-heading"><span class="ui-card-icon" aria-hidden="true"><x-app-icon name="users"/></span><div class="flex-grow-1 min-w-0"><h2 id="resident-accounts-heading">Barangay Calayo residents</h2><p class="panel-description">Find Resident accounts and manage access to barangay services.</p></div><span class="panel-count">{{ number_format($users->total()) }} {{ \Illuminate\Support\Str::plural('resident', $users->total()) }}</span></div>
     @if($errors->any())<div class="alert alert-danger mx-3" role="alert">{{ $errors->first() }}</div>@endif
-    {{-- The search is always in view; the other filters open in a panel, with a chip for each active one. --}}
+    {{-- Laging kita ang search; nasa panel ang ibang filters, may chip bawat active. --}}
     <form method="GET" action="{{ route('admin.users.index') }}" class="resident-filters" data-resident-filters>
         <div class="resident-filter-bar">
             <div class="resident-filter-search"><label class="form-label" for="search">Search residents</label><input class="form-control" id="search" name="search" type="search" maxlength="255" value="{{ $filters['search'] ?? '' }}" placeholder="Name, email or contact number"></div>

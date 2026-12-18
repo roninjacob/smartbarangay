@@ -1,5 +1,7 @@
-{{-- The sky and the shore of Calayo behind the whole account page: hills, the barangay hall, houses, a boat and the sea.
-     It always keeps its own shape (nothing is cut off) and follows day, night and the theme with CSS. Decorative. --}}
+{{--
+    Langit at tabing-dagat ng Calayo sa likod ng account page: bundok, barangay hall, bahay, bangka at dagat.
+    Laging buo ang hugis at sumusunod sa araw, gabi at theme gamit ang CSS. Pang-design lang.
+--}}
 <div class="au-sky" aria-hidden="true">
     <svg class="au-land" viewBox="0 0 1440 260" fill="none" focusable="false">
         <path class="cloud" d="M150 46a18 18 0 0 1 18-18 26 26 0 0 1 48-6 20 20 0 0 1 22 24Z" fill="var(--au-cloud)"/>

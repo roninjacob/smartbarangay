@@ -10,12 +10,12 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Display data for the Resident Home (mockup screen 4): greeting, the newest request with its progress, the next
- * appointment and the "New request" action. Built from the reservations the controller already loaded; no queries.
+ * Display data ng Resident Home: greeting, pinakabagong request at progress nito, susunod na appointment at "New
+ * request" action. Galing sa reservations na na-load na ng controller; walang query.
  */
 final class ResidentHomePresenter
 {
-    /** The five steps of the normal flow, in order (the progress bar of the request card). */
+    /** Limang step ng normal na flow, ayon sa order (progress bar ng request card). */
     private const FLOW = [
         ReservationStatus::Pending, ReservationStatus::UnderReview, ReservationStatus::Approved,
         ReservationStatus::ReadyForPickup, ReservationStatus::Completed,
@@ -33,7 +33,7 @@ final class ResidentHomePresenter
         return filled($this->viewer->first_name) ? $this->viewer->first_name : Str::before(trim($this->viewer->name).' ', ' ');
     }
 
-    /** "Magandang umaga, Juan!" (Filipino greeting of the mockup). */
+    /** "Magandang umaga, Juan!" (Filipino greeting). */
     public function greeting(): string
     {
         $hour = $this->now->hour;
@@ -42,7 +42,7 @@ final class ResidentHomePresenter
         return $part.', '.$this->firstName().'!';
     }
 
-    /** The English line under the greeting. */
+    /** English na linya sa ilalim ng greeting. */
     public function subline(): string
     {
         $hour = $this->now->hour;
@@ -61,7 +61,7 @@ final class ResidentHomePresenter
         return $this->recent->first();
     }
 
-    /** Steps done in the normal flow (1–5), or null for Rejected and Cancelled, which leave the flow. */
+    /** Ilang step na ang tapos sa normal na flow (1–5), o null para sa Rejected at Cancelled. */
     public function progress(Reservation $reservation): ?int
     {
         $index = array_search($reservation->status, self::FLOW, true);
@@ -74,7 +74,7 @@ final class ResidentHomePresenter
         return count(self::FLOW);
     }
 
-    /** The nearest upcoming appointment of an Approved or Ready for Pickup request, if any. */
+    /** Pinakamalapit na appointment ng Approved o Ready for Pickup na request, kung mayroon. */
     public function nextAppointment(): ?Reservation
     {
         $today = $this->now->toDateString();

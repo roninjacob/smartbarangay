@@ -1,10 +1,11 @@
 import { askConfirm } from './confirm-dialog';
 
-// Schedules page: before office hours are saved or a day is closed, the server says which bookings are affected and the
-// app's dialog lists them (form[data-impact] holds the address to ask). The server decides again when the form is sent.
-// With nothing to list, data-impact-confirm asks a simple question first; without it the form is sent right away.
+// Schedules page: bago i-save ang office hours o isara ang araw, sinasabi ng server kung aling bookings ang
+// apektado at nililista ito ng dialog (nasa form[data-impact] ang address na tatanungin). Nagdedesisyon ulit
+// ang server kapag sinend ang form. Kapag walang ililista, simpleng tanong muna kung may data-impact-confirm;
+// kung wala, sinesend agad.
 
-/** The list to confirm, 'invalid' when the server refused the values, or null when there is nothing to list. */
+/** Listahang ico-confirm, 'invalid' kapag tinanggihan ng server ang values, o null kapag walang ililista. */
 async function impactOf(form) {
     try {
         const response = await fetch(form.dataset.impact, {
@@ -13,7 +14,7 @@ async function impactOf(form) {
         if (response.type === 'opaqueredirect') return 'invalid';
         if (response.status !== 200) return null;
         const holder = document.createElement('template');
-        holder.innerHTML = await response.text(); // our own Blade partial, escaped by the server
+        holder.innerHTML = await response.text(); // sariling Blade partial namin, naka-escape na sa server
 
         return holder.content.querySelector('[data-impact-title]');
     } catch {
@@ -21,9 +22,9 @@ async function impactOf(form) {
     }
 }
 
-/** True when the form may be sent. */
+/** True kapag puwede nang i-send ang form. */
 function confirmed(form, impact) {
-    if (impact === 'invalid') return true; // sent as usual, so the page shows what to correct
+    if (impact === 'invalid') return true; // sinesend gaya ng dati, para makita sa page ang aayusin
     if (impact !== null) {
         const { impactTitle, impactText, impactAction, impactTone } = impact.dataset;
 
@@ -51,7 +52,7 @@ document.querySelectorAll('form[data-impact]').forEach((form) => {
         if (agreed) form.requestSubmit(button ?? undefined);
         else button?.focus();
     });
-    // A changed answer, or a page that comes back, is checked again.
+    // Chine-check ulit kapag nagbago ang sagot o bumalik ang page.
     ['input', 'change'].forEach((type) => form.addEventListener(type, () => { agreed = false; }));
     window.addEventListener('pageshow', () => { agreed = false; });
 });

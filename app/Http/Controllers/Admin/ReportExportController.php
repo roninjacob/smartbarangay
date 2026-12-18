@@ -16,23 +16,28 @@ use App\Support\ActivityEvents;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
+/** CSV download ng bawat report. */
 class ReportExportController extends Controller
 {
+    /** CSV ng reservation report. */
     public function reservations(ReservationReportRequest $request): Response
     {
         return $this->download($request, 'reservations');
     }
 
+    /** CSV ng collections report. */
     public function collections(CollectionReportRequest $request): Response
     {
         return $this->download($request, 'collections');
     }
 
+    /** CSV ng check-ins report. */
     public function checkins(CheckInReportRequest $request): Response
     {
         return $this->download($request, 'checkins');
     }
 
+    /** CSV ng documents report. */
     public function documents(DocumentReportRequest $request): Response
     {
         return $this->download($request, 'documents');
@@ -40,7 +45,7 @@ class ReportExportController extends Controller
 
     private function download(ReservationReportRequest $request, string $kind): Response
     {
-        // HEAD remains read-only metadata access and never materializes a CSV.
+        // Metadata lang ang HEAD at hindi gumagawa ng CSV.
         if ($request->isMethod('HEAD')) {
             return response('', 200, ['Cache-Control' => 'private, no-store']);
         }

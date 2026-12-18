@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+/** Status ng residency ng resident: Pending, Approved o Rejected. */
 enum ResidencyStatus: string
 {
     case Pending = 'pending';
@@ -21,7 +22,7 @@ enum ResidencyStatus: string
         };
     }
 
-    /** Badge icon, so the state is never shown by colour alone. */
+    /** Icon ng badge, para hindi kulay lang ang basehan. */
     public function icon(): string
     {
         return match ($this) {
@@ -32,7 +33,7 @@ enum ResidencyStatus: string
         };
     }
 
-    /** Badge colour tone (one of the reservation status tones in components.css). */
+    /** Kulay ng badge (isa sa mga tone ng status sa components.css). */
     public function tone(): string
     {
         return match ($this) {

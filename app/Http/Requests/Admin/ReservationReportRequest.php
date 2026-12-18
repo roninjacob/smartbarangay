@@ -6,11 +6,15 @@ use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validation at period ng reservation report. */
 class ReservationReportRequest extends FormRequest
 {
     protected $redirectRoute = 'admin.reports.reservations';
 
-    /** Report periods. The first six are the preset buttons; Yesterday and Specific Date stay valid for links. */
+    /**
+     * Mga period ng report. Ang unang anim ay preset buttons; valid pa rin ang Yesterday at Specific Date para sa
+     * links.
+     */
     public const MODES = ['today' => 'Today', 'week' => 'This week', 'month' => 'This month', 'last_month' => 'Last month',
         'year' => 'This year', 'custom' => 'Custom', 'yesterday' => 'Yesterday', 'date' => 'Specific date'];
 

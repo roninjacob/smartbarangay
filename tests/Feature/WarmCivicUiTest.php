@@ -14,7 +14,7 @@ use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
-/** Prompt 06B-2: the shared UI of docs/design/direction-d.html: toasts, the confirm dialog, the theme switch and report charts. */
+/** The shared UI of the Warm Civic design: toasts, the confirm dialog, the theme switch and report charts. */
 class WarmCivicUiTest extends TestCase
 {
     private User $admin;

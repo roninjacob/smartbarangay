@@ -4,9 +4,10 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Table barangay_settings: key/value settings ng barangay.
 return new class extends Migration
 {
-    /** Barangay-wide values set once by an Admin (06C-2: the names of the Punong Barangay and the Secretary). */
+    /** Values para sa buong barangay na sine-set ni admin (pangalan ng Punong Barangay at Secretary). */
     public function up(): void
     {
         Schema::create('barangay_settings', function (Blueprint $table) {

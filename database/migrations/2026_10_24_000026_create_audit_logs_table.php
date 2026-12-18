@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Table audit_logs: record ng mga ginawa ni admin (luma at bagong values).
 return new class extends Migration
 {
     public function up(): void

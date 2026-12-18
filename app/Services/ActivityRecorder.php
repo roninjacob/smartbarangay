@@ -7,12 +7,13 @@ use App\Support\ActivityEvents;
 use Illuminate\Http\Request;
 
 /**
- * The only writer of audit_logs. Rows are append-only (the model refuses updates and deletes). Security events
- * also keep the IP address and a shortened browser string. Callers pass only safe values: never passwords,
- * hashes, tokens, session ids, QR payloads or device secrets.
+ * Ito lang ang nagsusulat sa audit_logs. Dagdag lang ang rows (tinatanggihan ng model ang update at delete). Sa
+ * security events, may IP address at maikling browser string. Ligtas na values lang ang ipinapasa: bawal ang password,
+ * hash, token, session id, QR payload at device secret.
  */
 class ActivityRecorder
 {
+    /** Nagsusulat ng isang entry sa Activity log, kasama ang luma at bagong values. */
     public function record(string $event, ?int $actorId, ?int $targetId, array $old = [], array $new = [], ?Request $request = null): AuditLog
     {
         $log = new AuditLog;
@@ -27,7 +28,7 @@ class ActivityRecorder
         return $log;
     }
 
-    /** A sign-in or password event. The request supplies the IP address and browser. */
+    /** Sign-in o password event. Galing sa request ang IP address at browser. */
     public function security(string $event, Request $request, ?int $actorId, ?int $targetId, array $details = []): AuditLog
     {
         return $this->record($event, $actorId, $targetId, [], $details, $request);

@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng pagbalik ng request para ayusin (message sa resident). */
 class ReturnForCorrectionRequest extends FormRequest
 {
     public function authorize(): bool

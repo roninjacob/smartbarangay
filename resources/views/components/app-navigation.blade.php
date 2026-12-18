@@ -1,6 +1,8 @@
 @props(['groups', 'roleLabel'])
-{{-- Sidebar navigation built from config/navigation.php. An item may carry 'active' (route patterns that mark it
-     current), 'children' (a disclosure submenu) or 'live' (its number updates every 30 seconds). --}}
+{{--
+    Sidebar navigation galing sa config/navigation.php. Puwedeng may 'active' (route patterns na nagmamarka ng
+    current), 'children' (submenu) o 'live' (nag-a-update ang number bawat 30 segundo) ang item.
+--}}
 <nav class="app-navigation" aria-label="{{ $roleLabel }} navigation">
     @foreach($groups as $heading => $items)
         <div class="app-nav-group">

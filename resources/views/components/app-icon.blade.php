@@ -1,5 +1,5 @@
 @props(['name' => 'document'])
-{{-- Line icons (24px grid, 2px stroke). Paths marked "mockup" are copied from docs/design/direction-d.html. --}}
+{{-- Line icons (24px grid, 2px stroke). Ang paths na may "mockup" ay kinopya sa Warm Civic design. --}}
 @php
     $iconPaths = [
     'check' => 'M5 12.5l4.5 4.5L19 7',                                                              // mockup

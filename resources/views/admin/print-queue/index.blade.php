@@ -1,7 +1,11 @@
+{{-- Print today page ni admin. --}}
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- "Print today" ($page: PrintQueuePresenter): the day's certificates to print now, the printed ones that wait for
-     their resident, and everyone else behind one button. The admin may print any row that is not locked. --}}
+{{--
+    "Print today" ($page: PrintQueuePresenter): certificates na ipi-print ngayon, na-print na naghihintay ng
+    resident, at ang iba sa likod ng isang button. Puwedeng i-print ni admin ang kahit anong row na hindi
+    naka-lock.
+--}}
 <x-ui.page-hero heading-id="print-queue-heading" eyebrow="Daily work" icon="print" :title="$page->heading()" art="print" :pill="$page->dayLabel()"
     text="For residents who said they will come, so their document is ready when they arrive.">
     @if($page->printCount() > 0)

@@ -21,8 +21,10 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/** Designer ng certificate: kung saan ilalagay ang bawat field sa PDF. */
 class DocumentLayoutController extends Controller
 {
+    /** Binubuksan ang designer. */
     public function edit(Service $service, CertificatePreview $pdf, ServiceSetupStatus $setup): View
     {
         $template = $service->dynamicDocumentTemplate()->with('fields.positions')->firstOrFail();
@@ -34,6 +36,7 @@ class DocumentLayoutController extends Controller
             'designer' => $designer->data(), 'designerPanels' => $designer]);
     }
 
+    /** Ibinibigay ang official PDF na background ng designer. */
     public function pdf(Request $request, Service $service): StreamedResponse
     {
         return DB::transaction(function () use ($request, $service) {
@@ -46,6 +49,7 @@ class DocumentLayoutController extends Controller
         });
     }
 
+    /** Sine-save ang layout (JSON) galing sa designer. */
     public function update(SaveDocumentLayoutRequest $request, Service $service, DocumentTemplateConfiguration $builder): JsonResponse
     {
         $data = $request->validated();
@@ -54,7 +58,7 @@ class DocumentLayoutController extends Controller
                 || app(CertificatePreview::class)->service($template->service)['kind'] !== 'pdf') {
                 throw ValidationException::withMessages(['layout' => 'The official PDF has changed or is unavailable. Reload the configuration before designing its layout.']);
             }
-            // Resolve every field through this template. A failed lookup rolls back the entire layout.
+            // Dito dinadaan ang bawat field; kapag may hindi nahanap, hindi sine-save ang buong layout.
             app(DocumentLayout::class)->validate(Storage::disk('local')->path($template->service->documentTemplate->stored_path), $data['placements']);
             $placements = [];
             foreach ($data['placements'] as $position) {
@@ -88,7 +92,7 @@ class DocumentLayoutController extends Controller
             }
         });
 
-        // Return the new configuration version for subsequent layout saves.
+        // Ibinabalik ang bagong version para sa susunod na save ng layout.
         return response()->json(['message' => 'Document layout saved.', 'version' => (int) $data['version'] + 1]);
     }
 }

@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
+/** Authentication ng IoT device: signature, timestamp at nonce ng bawat request. */
 class IotDeviceAuthentication
 {
     public const PATH = '/api/iot/v1/probe';
@@ -19,11 +20,13 @@ class IotDeviceAuthentication
 
     public const MAX_BODY_BYTES = 1024;
 
+    /** Pinakamalaking body na tatanggapin para sa route. */
     public static function bodyLimit(Request $request): int
     {
         return $request->getRequestUri() === '/api/iot/v1/preview' ? 45056 : self::MAX_BODY_BYTES;
     }
 
+    /** Chine-check ang signature at ibinabalik ang device id, o null kapag hindi valid. */
     public function authenticate(Request $request): ?string
     {
         $headers = [];
@@ -53,7 +56,7 @@ class IotDeviceAuthentication
 
         try {
             return DB::transaction(function () use ($headers, $timestamp, $canonical) {
-                // Also serializes revocation/rotation with successful authentication.
+                // Dahil naka-lock, hindi rin sumasabay ang revoke o rotate sa matagumpay na authentication.
                 $device = IotDevice::lockForUpdate()->find($headers['X-SB-Device']);
                 if (! $device || $device->revoked_at || $device->credential_version !== (int) $headers['X-SB-Key-Version']
                     || abs(now()->timestamp - $timestamp) > self::CLOCK_SKEW) {
@@ -71,7 +74,7 @@ class IotDeviceAuthentication
                 DB::table('iot_request_nonces')->insert([
                     'device_id' => $device->id,
                     'nonce_hash' => hash('sha256', $headers['X-SB-Nonce']),
-                    // A future-dated request must remain blocked throughout its acceptance window.
+                    // Naka-block pa rin ang request na may petsang nasa hinaharap habang nasa acceptance window.
                     'expires_at' => Carbon::createFromTimestampUTC($timestamp + self::CLOCK_SKEW + 1),
                 ]);
 

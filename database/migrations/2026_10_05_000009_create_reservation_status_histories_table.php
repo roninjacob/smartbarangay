@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Table reservation_status_histories: history ng bawat palit ng status (from, to, sino, notes).
 return new class extends Migration
 {
     public function up(): void

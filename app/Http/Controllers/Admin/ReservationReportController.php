@@ -11,8 +11,10 @@ use App\View\Presenters\ReportPagePresenter;
 use Illuminate\View\View;
 use RuntimeException;
 
+/** Reservation report: bilang ng requests ayon sa status, service at period. */
 class ReservationReportController extends Controller
 {
+    /** Kinukuha ang data ng report at ipinapakita ang page. */
     public function __invoke(ReservationReportRequest $request, ReservationReports $reports): View
     {
         $filters = ['period' => 'month', ...$request->safe()->except('page')];

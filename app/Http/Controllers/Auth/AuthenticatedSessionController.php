@@ -20,13 +20,16 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+/** Login at logout. */
 class AuthenticatedSessionController extends Controller
 {
+    /** Ipinapakita ang login page. */
     public function create(Request $request): View
     {
         return view('auth.login', ['notice' => $request->query('signed_out') === 'idle' ? SignOutWhenIdle::message() : null]);
     }
 
+    /** Chine-check ang email at password (may throttle) at sina-sign in ang user. */
     public function store(LoginRequest $request, SignInLimiter $limiter): RedirectResponse|Response|JsonResponse
     {
         if (($seconds = $limiter->blockedFor($request->ip())) !== null) {
@@ -70,8 +73,8 @@ class AuthenticatedSessionController extends Controller
             'hash' => sha1($request->user()->getEmailForVerification()),
         ]);
 
-        // Resume only this account's verification link. The signed middleware
-        // validates its signature and expiry; arbitrary intended URLs stay ignored.
+        // Itutuloy lang ang verification link ng account na ito. Ang signed middleware ang nagche-check ng signature at
+        // expiry; hindi pinapansin ang ibang intended URL.
         if (is_string($intended) && Str::before($intended, '?') === $verificationUrl) {
             return redirect()->to($intended);
         }
@@ -92,6 +95,7 @@ class AuthenticatedSessionController extends Controller
             : response()->view('auth.login', ['notice' => $message], 429, ['Retry-After' => $seconds]);
     }
 
+    /** Sina-sign out ang user. */
     public function destroy(Request $request): RedirectResponse
     {
         Auth::logout();

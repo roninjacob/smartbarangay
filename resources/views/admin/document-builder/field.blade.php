@@ -1,3 +1,4 @@
+{{-- Service setup step 3: form para magdagdag o mag-edit ng field ng certificate. --}}
 @extends('admin.services.setup')
 @section('setup')
 <form method="POST" action="{{ $field->exists ? route('admin.services.document-fields.update', [$service, $field]) : route('admin.services.document-fields.store', $service) }}" class="sv-field-form" data-builder-field autocomplete="off" data-unsaved="Certificate detail" data-draft="detail">

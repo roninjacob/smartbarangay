@@ -12,15 +12,18 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The resident "Choose your schedule" step: a month grid and the session cards of one date. Every status
- * comes from ScheduleAvailability; this class only arranges it. The output holds dates, statuses, places
- * left and times, never names, request ids or capacities.
+ * "Choose your schedule" step ng resident: month grid at session cards ng isang petsa. Galing sa ScheduleAvailability
+ * ang bawat status; inaayos lang dito. Petsa, status, bakante at oras lang ang laman; walang pangalan, request ids o
+ * capacity.
  */
 class ResidentSchedulePicker
 {
     public function __construct(private readonly ScheduleAvailability $availability) {}
 
-    /** The first candidate month (Y-m) inside the bookable range: current Philippine month through the last bookable date's month. */
+    /**
+     * Unang buwan (Y-m) sa loob ng range na puwedeng i-book: kasalukuyang buwan hanggang buwan ng huling petsang
+     * puwedeng i-book.
+     */
     public function month(array $candidates, ?CarbonInterface $now = null): CarbonImmutable
     {
         [$first, $last] = $this->monthRange($now);
@@ -90,7 +93,7 @@ class ResidentSchedulePicker
     private function cell(CarbonImmutable $date, array $day, bool $isToday, bool $isSelected): array
     {
         $status = AvailabilityStatus::from($day['status']);
-        // Today is not over yet; only its sessions stopped taking bookings.
+        // Hindi pa tapos ang araw; ang sessions lang ang huminto sa pagtanggap.
         $closedToday = $isToday && $status === AvailabilityStatus::Past;
         $label = $closedToday ? 'Unavailable' : $status->label();
         $text = $label.($day['reason'] ? ', '.$day['reason'] : '');
@@ -112,7 +115,7 @@ class ResidentSchedulePicker
     }
 
     /**
-     * Sessions that no longer take bookings are left out.
+     * Hindi isinasama ang sessions na hindi na tumatanggap ng booking.
      *
      * @param  list<array{id: int, start_time: string, end_time: string, remaining: int, status: string}>  $slots
      */
@@ -136,14 +139,14 @@ class ResidentSchedulePicker
                     AvailabilityStatus::FewLeft => 'Few left · '.$places,
                     default => $places,
                 },
-                // Only a session of today can be this close to its closing time.
+                // Session lang ngayong araw ang puwedeng ganito kalapit sa closing time.
                 'closingSoon' => $status->isBookable() ? $booking->closingSoonNote($date, $slot['start_time'], $slot['end_time'], $now) : null,
                 'chosen' => $status->isBookable() && $slot['id'] === $chosenId,
             ];
         }, array_values(array_filter($slots, fn (array $slot) => $slot['status'] !== AvailabilityStatus::Past->value)));
     }
 
-    /** The next day with a free place, for a resident who wanted today; later months only when this one has none. */
+    /** Susunod na araw na may bakante, para sa gustong ngayon; susunod na buwan lang kapag wala na sa buwang ito. */
     private function nextOpenDay(array $cells, array $bookable, CarbonImmutable $now, SameDayBooking $booking): ?array
     {
         if ($bookable !== []) {
@@ -160,7 +163,7 @@ class ResidentSchedulePicker
             ->excludingDates($this->availability->closedDatesInWindow($now));
     }
 
-    /** Only looked up when the shown month has no open date. */
+    /** Hinahanap lang kapag walang bukas na petsa sa ipinapakitang buwan. */
     private function emptyNote(bool $hasNext, CarbonImmutable $now, SameDayBooking $booking): string
     {
         $anyOpen = $this->openSlots($now, $booking)->exists();

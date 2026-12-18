@@ -11,7 +11,9 @@ use App\View\Presenters\MessageThreadPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Opening a conversation on a page, and its live update. Both mark it as read by the viewer's side. */
+/**
+ * Pagbukas ng conversation sa isang page at ang live update nito. Parehong minamarkahang nabasa ng side ng tumitingin.
+ */
 trait ShowsMessages
 {
     private function conversation(User $viewer, User $resident, ?Reservation $reservation, int $after = 0): MessageThreadPresenter

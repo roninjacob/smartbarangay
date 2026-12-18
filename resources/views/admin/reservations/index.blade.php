@@ -1,3 +1,4 @@
+{{-- Listahan ng requests ni admin (may status tabs at filters). --}}
 @extends('layouts.authenticated')
 @section('dashboard')
 <x-ui.page-hero heading-id="requests-heading" eyebrow="Daily work" icon="inbox" title="Every document request, from submitted to released" art="requests"

@@ -1,3 +1,4 @@
+{{-- Page kapag masyadong maraming subok (throttled). --}}
 @extends('layouts.auth-action', ['icon' => 'clock'])
 @section('title', 'Please wait')
 @section('heading', 'Try again shortly')

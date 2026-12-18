@@ -9,9 +9,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
+/** Tinatapos ang lahat ng session ng user kapag nagbago ang password. */
 class PasswordSessionRevocation
 {
-    /** Broker-authorized guest reset: revoke every existing session, without signing in. */
+    /** Reset ng guest na pinayagan ng broker: tinatapos ang lahat ng existing session nang hindi nagsa-sign in. */
     public function reset(User $user, string $password): void
     {
         $guard = Auth::guard('web');
@@ -19,7 +20,7 @@ class PasswordSessionRevocation
             DB::transaction(function () use ($user, $password, $guard) {
                 $locked = User::lockForUpdate()->findOrFail($user->id);
                 $locked->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60)])->save();
-                // logoutOtherDevices needs an in-memory guard user. setUser does not create a login session.
+                // Kailangan ng logoutOtherDevices ang user sa guard. Hindi gumagawa ng login session ang setUser.
                 $guard->setUser($locked);
                 Auth::logoutOtherDevices($password);
                 if (config('session.driver') === 'database') {
@@ -29,7 +30,7 @@ class PasswordSessionRevocation
                 $user->setRawAttributes($locked->getAttributes(), true);
             });
         } finally {
-            // A stale incoming remember cookie must not mint a fresh remembered login during a guest reset.
+            // Hindi dapat makagawa ng bagong remembered login ang lumang remember cookie habang nagre-reset.
             Cookie::unqueue($guard->getRecallerName());
             $guard->forgetUser();
         }

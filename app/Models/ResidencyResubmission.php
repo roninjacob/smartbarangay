@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
-/** A resident's answer to a residency decision: "Submit for review" or "Request review again". Never edited. */
+/** Sagot ng resident sa residency decision: "Submit for review" o "Request review again". Hindi ine-edit. */
 class ResidencyResubmission extends Model
 {
     public const NOTE_LENGTH = 500;
@@ -28,13 +28,13 @@ class ResidencyResubmission extends Model
         static::deleting(fn () => throw new LogicException('Residency resubmissions cannot be deleted.'));
     }
 
-    /** The decision this answers; null only for accounts without a recorded decision. */
+    /** Ang decision na sinasagot nito; null lang sa accounts na walang naka-record na decision. */
     public function review(): BelongsTo
     {
         return $this->belongsTo(ResidencyReview::class, 'residency_review_id');
     }
 
-    /** No later decision exists, so the office still has to answer. */
+    /** Query: wala pang mas bagong decision, kaya kailangan pang sagutin ng office. */
     public function scopeUnanswered(Builder $query): Builder
     {
         return $query->whereNotExists(fn ($later) => $later->selectRaw('1')->from('residency_reviews')

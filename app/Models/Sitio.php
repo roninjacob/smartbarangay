@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** A sitio of Barangay Calayo, managed by admins. Residents choose one for their address. */
+/** Isang sitio ng Barangay Calayo, hawak ni admin. Pumipili dito ang residents para sa address nila. */
 class Sitio extends Model
 {
     protected $guarded = ['*'];
@@ -22,13 +22,13 @@ class Sitio extends Model
         return $this->hasMany(ResidentProfile::class);
     }
 
-    /** Alphabetical by name, ignoring letter case. The legacy sort_order column is no longer used. */
+    /** Query: alphabetical ayon sa pangalan, hindi pinapansin ang capital letters. */
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderByRaw('LOWER(name)')->orderBy('id');
     }
 
-    /** Sitios list search: the name contains the text typed. */
+    /** Query: search ng sitios list sa pangalan. */
     public function scopeSearch(Builder $query, ?string $search): Builder
     {
         $search = trim((string) $search);
@@ -36,14 +36,14 @@ class Sitio extends Model
         return $query->when($search !== '', fn (Builder $query) => $query->where('name', 'like', '%'.$search.'%'));
     }
 
-    /** Active sitios, plus the given current one even when inactive (a resident keeps their sitio). */
+    /** Query: active na sitios, kasama ang kasalukuyang sitio ng resident kahit inactive. */
     public function scopeSelectableFor(Builder $query, ?int $currentId): Builder
     {
         return $query->where(fn (Builder $query) => $query->where('is_active', true)
             ->when($currentId, fn (Builder $query) => $query->orWhere('id', $currentId)))->ordered();
     }
 
-    /** Trimmed, single-spaced name. */
+    /** Pangalan na walang sobrang spaces. */
     public static function normalizeName(mixed $name): ?string
     {
         if (! is_string($name)) {
@@ -60,8 +60,8 @@ class Sitio extends Model
     }
 
     /**
-     * Recompute users.address for residents in this sitio after a rename. No residency reset and no
-     * reservation change: requests keep the address text stored in their own snapshot.
+     * Binubuo ulit ang users.address ng residents sa sitio pagkatapos i-rename. Walang reset ng residency at hindi
+     * ginagalaw ang requests (may sariling snapshot ng address ang bawat isa).
      */
     public function recomputeResidentAddresses(): int
     {

@@ -1,5 +1,5 @@
 @props(['chart', 'label'])
-{{-- Collections line with a soft area (mockup screen 3). The line draws itself in; points and the peak label fade in. --}}
+{{-- Collections line na may soft area. Kusang gumuguhit ang line; lumalabas ang points at peak label. --}}
 <svg {{ $attributes->class('chart') }} viewBox="0 0 560 280" role="img" aria-label="{{ $label }}: {{ $chart['summary'] }}">
     <text class="chart-axis" x="58" y="12">{{ $chart['axis']['y'] }}</text>
     <text class="chart-axis" x="299" y="274" text-anchor="middle">{{ $chart['axis']['x'] }}</text>

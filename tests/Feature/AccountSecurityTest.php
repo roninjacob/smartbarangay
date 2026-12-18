@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** Prompt 08C: admin rescue commands, unverified-account cleanup, idle sign-out and the sign-in limit per IP address. */
+/** Admin rescue commands, unverified-account cleanup, idle sign-out and the sign-in limit per IP address. */
 class AccountSecurityTest extends TestCase
 {
     private User $admin;

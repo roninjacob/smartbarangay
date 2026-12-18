@@ -1,4 +1,4 @@
-// Pure helpers for the admin top-bar search. No DOM or network access here, so they are unit-tested in tests/Js.
+// Pure helpers para sa top-bar search ni admin. Walang DOM o network, kaya may unit tests sa tests/Js.
 
 export const MIN_LENGTH = 2;
 export const MAX_LENGTH = 100;
@@ -6,7 +6,7 @@ export const DEBOUNCE_MS = 250;
 export const RECENT_KEY = 'smartbarangay.recentSearches';
 export const RECENT_LIMIT = 5;
 
-/** Trimmed, inner spaces collapsed, at most 100 characters (the server applies the same rule). */
+/** Trimmed, isang space lang sa pagitan, hanggang 100 characters (parehong rule sa server). */
 export function normalizeTerm(value) {
     return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_LENGTH);
 }
@@ -15,7 +15,10 @@ export function shouldSuggest(term) {
     return normalizeTerm(term).length >= MIN_LENGTH;
 }
 
-/** Calls fn once, `wait` ms after the last call; cancel() drops a pending call. Timers are injectable for tests. */
+/**
+ * Tinatawag ang fn nang isang beses, `wait` ms pagkatapos ng huling tawag; kina-cancel ng cancel() ang
+ * naghihintay. Napapalitan ang timers para sa tests.
+ */
 export function createDebouncer(fn, wait = DEBOUNCE_MS, timers = { set: (callback, ms) => setTimeout(callback, ms), clear: (id) => clearTimeout(id) }) {
     let id = null;
 
@@ -33,8 +36,8 @@ export function createDebouncer(fn, wait = DEBOUNCE_MS, timers = { set: (callbac
 }
 
 /**
- * Keeps only the newest request: begin() aborts the previous one and returns a fresh AbortSignal plus an
- * isCurrent() check, so a slow, older response can never replace newer suggestions.
+ * Pinakabagong request lang ang tinatago: ina-abort ng begin() ang nauna at nagbibigay ng bagong AbortSignal
+ * at isCurrent() check, kaya hindi mapapalitan ng mabagal na lumang response ang bagong suggestions.
  */
 export function createRequestGate(makeController = () => new AbortController()) {
     let controller = null;
@@ -56,8 +59,9 @@ export function createRequestGate(makeController = () => new AbortController()) 
 }
 
 /**
- * Splits text into plain and matched parts for every typed word (2+ characters), case-insensitive. The caller
- * renders parts with textContent, so no HTML from the server or the user is ever interpreted.
+ * Hinahati ang text sa plain at tugmang parts para sa bawat tinype na salita (2+ characters), hindi
+ * case-sensitive. textContent ang gamit ng tumatawag, kaya walang HTML na mai-interpret galing sa server o
+ * user.
  */
 export function highlightParts(text, term) {
     const value = String(text ?? '');
@@ -82,7 +86,7 @@ export function highlightParts(text, term) {
     return parts;
 }
 
-/** The next active option for Up/Down: wraps around; -1 (nothing active) moves to the first or last option. */
+/** Susunod na active option para sa Up/Down: umiikot; ang -1 (walang active) ay papunta sa una o huli. */
 export function nextIndex(current, count, delta) {
     if (!Number.isInteger(count) || count <= 0) return -1;
     if (!Number.isInteger(current) || current < 0) return delta < 0 ? count - 1 : 0;
@@ -90,7 +94,7 @@ export function nextIndex(current, count, delta) {
     return (current + delta + count) % count;
 }
 
-/** Every option in display order, with its group, for keyboard movement and aria-activedescendant. */
+/** Lahat ng option ayon sa order, kasama ang group, para sa keyboard at aria-activedescendant. */
 export function flattenGroups(groups) {
     if (!Array.isArray(groups)) return [];
 
@@ -99,7 +103,7 @@ export function flattenGroups(groups) {
         .map((item) => ({ ...item, group: group.key })));
 }
 
-/** The screen-reader count after suggestions load. */
+/** Bilang para sa screen reader pagkatapos mag-load ng suggestions. */
 export function countLabel(total) {
     const count = Number.isInteger(total) && total > 0 ? total : 0;
     if (count === 0) return 'No results';
@@ -107,7 +111,7 @@ export function countLabel(total) {
     return `${count} ${count === 1 ? 'result' : 'results'}`;
 }
 
-/** Ctrl+K / Cmd+K anywhere, or "/" when the person is not typing in a field. */
+/** Ctrl+K / Cmd+K kahit saan, o "/" kapag hindi nagta-type sa field. */
 export function isSearchShortcut(event) {
     if (!event || event.altKey) return false;
     const key = String(event.key ?? '').toLowerCase();
@@ -119,7 +123,10 @@ export function isSearchShortcut(event) {
     return !(target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag));
 }
 
-/** Recent searches from localStorage; storage may be missing, full or blocked, so every access is guarded. */
+/**
+ * Recent searches galing sa localStorage; puwedeng wala, puno o blocked ang storage, kaya naka-guard ang
+ * bawat access.
+ */
 export function readRecent(storage) {
     try {
         const parsed = JSON.parse(storage?.getItem(RECENT_KEY) ?? '[]');
@@ -136,7 +143,7 @@ export function saveRecent(storage, term) {
     try {
         storage?.setItem(RECENT_KEY, JSON.stringify(list));
     } catch {
-        // Private browsing or a full quota: recent searches are a convenience only.
+        // Private browsing o puno ang quota: dagdag na tulong lang ang recent searches.
     }
 
     return list;
@@ -146,7 +153,7 @@ export function clearRecent(storage) {
     try {
         storage?.removeItem(RECENT_KEY);
     } catch {
-        // Nothing to clear when storage is unavailable.
+        // Walang lilinisin kapag walang storage.
     }
 
     return [];

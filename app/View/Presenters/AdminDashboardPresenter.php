@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Display data for the Admin dashboard. Built from data the controller already loaded; it runs no queries.
+ * Display data ng Admin dashboard. Galing sa data na na-load na ng controller; walang query.
  *
  * @phpstan-type Row array{reservation: Reservation, name: string, service: string, checkin: string, tone: string}
  */
@@ -49,7 +49,7 @@ final class AdminDashboardPresenter
         return $this->now;
     }
 
-    /** "Office open 8:00 AM – 5:00 PM" from today's active sessions, or a closed note. */
+    /** "Office open 8:00 AM – 5:00 PM" galing sa active sessions ngayon, o closed note. */
     public function officeLine(): string
     {
         if ($this->sessions->isEmpty()) {
@@ -65,7 +65,7 @@ final class AdminDashboardPresenter
     }
 
     /**
-     * The four stat cards (mockup screen 1). "prefix" and "decimals" let the count-up print the same text as the server.
+     * Apat na stat cards. Para sa count-up ang "prefix" at "decimals" para pareho ang text sa server.
      *
      * @return list<array{label: string, value: int|float, formatted: ?string, prefix: string, decimals: int, icon: string, tone: string, note: string, href: string}>
      */
@@ -87,7 +87,7 @@ final class AdminDashboardPresenter
         ];
     }
 
-    /** One line under the stats so today's collections stay visible. */
+    /** Isang linya sa ilalim ng stats para makita ang nakolekta ngayon. */
     public function collectionsToday(): string
     {
         $paid = $this->collections['paid_today'];
@@ -113,8 +113,8 @@ final class AdminDashboardPresenter
     }
 
     /**
-     * Today's sessions in time order with their requests; requests on another slot (made by hand, turned off or legacy)
-     * follow under their own time.
+     * Sessions ngayon ayon sa oras kasama ang requests; ang requests sa ibang slot (gawang-kamay, naka-off o luma) ay
+     * nasa ilalim ng sarili nilang oras.
      *
      * @return list<array{title: string, booked: ?string, percent?: int, left?: string, rows: list<Row>}>
      */
@@ -138,7 +138,7 @@ final class AdminDashboardPresenter
         return $groups;
     }
 
-    /** "Morning · 8:00 AM – 12:00 PM", or only the time when the session has no name. */
+    /** "Morning · 8:00 AM – 12:00 PM", o oras lang kapag walang pangalan ang session. */
     private function sessionTitle(Schedule $session): string
     {
         return $session->sessionName() === null ? $session->timeRange() : $session->sessionName().' · '.$session->timeRange();

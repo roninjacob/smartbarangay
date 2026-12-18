@@ -24,7 +24,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Support\InteractionTestCase;
 
-/** Prompt 08D, steps 4, 5 and 5B: what the resident cannot miss, and the branded emails. */
+/** What the resident cannot miss, and the branded emails. */
 class ResidentNoticesAndEmailsTest extends InteractionTestCase
 {
     /** Moves a request to a status the way the office does: the change, its history and its notice in one transaction. */

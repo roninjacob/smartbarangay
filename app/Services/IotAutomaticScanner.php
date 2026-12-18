@@ -16,16 +16,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+/** Automatic na scanner: tumatanggap ng status, scans at preview frames ng ESP32-CAM at ibinibigay sa page ni admin. */
 class IotAutomaticScanner
 {
     public const FRAME_BYTES = 32768;
 
-    // Stored preview after re-encoding at the camera's own resolution (no downscaling).
+    // Laki ng naka-save na preview pagkatapos i-re-encode sa sariling resolution ng camera (hindi pinapaliit).
     public const STORED_FRAME_BYTES = 65536;
 
     public const PREVIEW_QUALITY = 82;
 
-    // Smallest accepted spacing between uploads; the scanner sends one about every 0.8 s.
+    // Pinakamaikling pagitan ng uploads; mga bawat 0.8 s nagpapadala ang scanner.
     public const PREVIEW_MIN_SPACING_MS = 500;
 
     private function device(Request $request): IotDevice
@@ -53,13 +54,14 @@ class IotAutomaticScanner
         return $state;
     }
 
+    /** Heartbeat ng device: sine-save ang status at ibinabalik ang dapat gawin ng scanner. */
     public function status(Request $request, array $body): array
     {
         return DB::transaction(function () use ($request, $body) {
             $device = $this->device($request);
             $this->fresh($body['captured_at_ms']);
             $state = $this->state($device, $body['boot_id']);
-            // An older delayed heartbeat cannot roll a newer boot backwards.
+            // Hindi puwedeng ibalik sa luma ang boot dahil lang sa delayed na heartbeat.
             abort_if($body['captured_at_ms'] < $state->last_status_capture, 409);
             $previousBoot = $state->boot_id;
             app(IotTelemetry::class)->heartbeat($state, $body);
@@ -70,12 +72,12 @@ class IotAutomaticScanner
             }
             $state->forceFill(['last_seen_at' => now('UTC'), 'camera_state' => $body['camera_state'],
                 'last_status_capture' => $body['captured_at_ms'], 'heartbeat_at' => now('UTC')])->save();
-            // Desired ON/OFF and any open restart; reconciled with what this heartbeat reports.
+            // Gustong ON/OFF at bukas na restart; tinutugma sa sinasabi ng heartbeat na ito.
             $control = app(IotDeviceControl::class)->heartbeat($device, $previousBoot, $body['boot_id'],
                 is_array($body['telemetry'] ?? null) ? $body['telemetry'] : []);
             $lease = IotScannerPairing::find($device->id);
             $adminLive = $lease && $lease->automatic && app(IotScannerSessions::class)->live($lease, $device);
-            // A disabled scanner never captures preview images.
+            // Hindi kumukuha ng preview images ang naka-disable na scanner.
             $preview = $adminLive && $control['enabled'] && $lease->preview_until?->isFuture();
             if (! $control['enabled']) {
                 $this->deleteFrame($device->id);
@@ -83,13 +85,14 @@ class IotAutomaticScanner
 
             return ['ok' => true, 'preview' => (bool) $preview, 'lease_id' => $preview ? $lease->id : null,
                 'preview_expires_at' => $preview ? $lease->preview_until->toIso8601String() : null,
-                // Older firmware ignores these keys; newer firmware holds or clears its LED/OLED result
-                // and applies the desired ON/OFF state and restart.
+                // Hindi pinapansin ng lumang firmware ang keys na ito; ang bago ay hinahawakan o nililinis ang LED/OLED
+                // result at ina-apply ang ON/OFF at restart.
                 'result' => app(IotVerificationEvents::class)->forDevice($device->id, (bool) $adminLive),
                 'control' => $control];
         }, 3);
     }
 
+    /** Tumatanggap ng na-scan na QR galing sa device at vine-verify ito. */
     public function scan(Request $request, array $body): array
     {
         return DB::transaction(function () use ($request, $body) {
@@ -97,7 +100,7 @@ class IotAutomaticScanner
             $this->fresh($body['captured_at_ms']);
             $state = $this->state($device, $body['boot_id']);
             abort_unless($state->boot_id === $body['boot_id'], 409);
-            // A scanner switched OFF by an Admin verifies nothing, even before it applies the command.
+            // Walang vine-verify ang scanner na pinatay ni admin, kahit hindi pa nito na-apply ang command.
             abort_unless(app(IotDeviceControl::class)->desired($device->id)['enabled'], 409);
             abort_if($body['scanner_session'] < $state->last_session
                 || ($body['scanner_session'] === (int) $state->last_session && $body['sequence'] <= $state->last_sequence)
@@ -123,10 +126,11 @@ class IotAutomaticScanner
         }, 3);
     }
 
+    /** Kinokonekta ang page ni admin sa scanner. */
     public function connect(Request $request, string $id, bool $preview = false): array
     {
         return DB::transaction(function () use ($request, $id, $preview) {
-            // Reuse the existing exclusive, password/session-bound Admin lease.
+            // Ginagamit ulit ang existing na lease ni admin na naka-bind sa password at session.
             app(IotScannerSessions::class)->challenge($request, $id);
             IotScannerPairing::findOrFail($id)->forceFill(['automatic' => true, 'paired_at' => now('UTC'),
                 'challenge_hash' => null, 'preview_until' => $preview ? now('UTC')->addSeconds(10) : null, 'monitor_started_ms' => now()->getTimestampMs()])->save();
@@ -148,6 +152,7 @@ class IotAutomaticScanner
         return [$device, $lease];
     }
 
+    /** Ibinibigay sa page ang bagong result. */
     public function poll(Request $request): array
     {
         return DB::transaction(function () use ($request) {
@@ -159,7 +164,7 @@ class IotAutomaticScanner
             $lease->save();
             $events = app(IotVerificationEvents::class);
             $session = hash('sha256', $request->session()->getId());
-            // Acknowledge first, then renew: both apply only to the named event and this session.
+            // Acknowledge muna, tapos renew: sa event na ito at sa session na ito lang.
             if (is_string($request->input('ack'))) {
                 $events->acknowledge($device->id, $request->input('ack'), $session);
             }
@@ -168,8 +173,8 @@ class IotAutomaticScanner
             }
             $state = IotDeviceState::find($device->id);
             $result = null;
-            // One result at a time. While this Admin reviews one, later scans are not delivered; they
-            // expire with their five-second capture lifetime and never perform a transaction.
+            // Isang result lang sa isang pagkakataon. Habang nire-review ni admin ang isa, hindi ibinibigay ang susunod
+            // na scans; mag-e-expire sila pagkatapos ng limang segundo at walang transaction na mangyayari.
             $event = $events->underReview($events->current($device->id)) ? null
                 : IotDeviceScanEvent::where('device_id', $device->id)->whereNull('consumed_at')
                     ->where('captured_at_ms', '>=', $lease->monitor_started_ms)
@@ -203,6 +208,7 @@ class IotAutomaticScanner
         }, 3);
     }
 
+    /** Ino-on o ino-off ang camera preview. */
     public function preview(Request $request, bool $enabled): array
     {
         return DB::transaction(function () use ($request, $enabled) {
@@ -216,15 +222,16 @@ class IotAutomaticScanner
         }, 3);
     }
 
+    /** Tumatanggap ng preview frame galing sa device. */
     public function upload(Request $request, array $body): array
     {
         $jpeg = base64_decode($body['image'], true);
         abort_unless(is_string($jpeg) && strlen($jpeg) <= self::FRAME_BYTES, 422);
         $size = @getimagesizefromstring($jpeg);
         abort_unless($size && $size[2] === IMAGETYPE_JPEG && $size[0] <= 640 && $size[1] <= 480, 422);
-        // Re-encode the bounded pixels to strip metadata and any non-image segments. The camera's
-        // own resolution (at most 640x480) is kept: downscaling to 320 px at quality 55 and then
-        // enlarging in the browser was what made the preview look heavily pixelated.
+        // Nire-re-encode ang pixels para matanggal ang metadata at ibang hindi image na laman. Sariling resolution ng
+        // camera ang gamit (hanggang 640x480); dati pinapaliit sa 320 px at pinalalaki sa browser kaya malabo ang
+        // preview.
         abort_unless(function_exists('imagecreatefromstring'), 503);
         $image = @imagecreatefromstring($jpeg);
         abort_unless($image, 422);
@@ -258,11 +265,13 @@ class IotAutomaticScanner
         }, 3);
     }
 
+    /** Pinakabagong preview frame. */
     public function frame(Request $request): string
     {
         return $this->frameSnapshot($request)['jpeg'];
     }
 
+    /** Frame at sequence number, o 204 kapag walang bago. */
     public function frameSnapshot(Request $request, ?int $known = null): array
     {
         return DB::transaction(function () use ($request, $known) {
@@ -276,7 +285,7 @@ class IotAutomaticScanner
 
             $sequence = (int) $state->frame_sequence;
             $ageMs = max($age, now()->getTimestampMs() - $state->frame_at->getTimestampMs());
-            // The browser already shows this frame: confirm freshness without sending it again.
+            // Nakikita na ng browser ang frame na ito: kinukumpirma lang na bago pa ito nang hindi pinapadala ulit.
             if ($known !== null && $known === $sequence) {
                 return ['jpeg' => null, 'age_ms' => $ageMs, 'sequence' => $sequence];
             }
@@ -295,11 +304,13 @@ class IotAutomaticScanner
         return 'iot-preview/'.$id.'.frame';
     }
 
+    /** Binubura ang naka-save na frame ng device. */
     public function deleteFrame(string $id): void
     {
         Storage::disk('local')->delete($this->framePath($id));
     }
 
+    /** Nililinis ang lumang leases at frames. */
     public function prune(): void
     {
         IotDeviceScanEvent::where('expires_at', '<=', now('UTC'))->delete();

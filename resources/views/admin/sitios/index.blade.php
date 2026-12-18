@@ -1,3 +1,4 @@
+{{-- Settings > Sitios page ni admin. --}}
 @extends('layouts.authenticated')
 @section('dashboard')
 <x-ui.page-hero heading-id="sitios-page-heading" eyebrow="Settings" icon="pin" title="The sitios of Barangay Calayo" art="sitios"
@@ -64,7 +65,10 @@
     @endif
 </x-ui.card>
 
-{{-- Small dialogs. With JavaScript they open as modals; without it the link's #target shows them in the page. --}}
+{{--
+    Maliit na dialogs. Kapag may JavaScript, modal sila; kapag wala, ipinapakita sila sa page gamit ang
+    #target ng link.
+--}}
 <dialog class="st-dialog" id="sitio-add" aria-labelledby="sitio-add-title" @if($reopen === 'add') data-dialog-autoopen @endif>
     <form method="POST" action="{{ route('admin.sitios.store') }}" class="st-dialog-body">
         @csrf

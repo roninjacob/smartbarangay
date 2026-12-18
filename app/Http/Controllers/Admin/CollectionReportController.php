@@ -12,8 +12,10 @@ use App\View\Presenters\ReportPagePresenter;
 use Illuminate\View\View;
 use RuntimeException;
 
+/** Collections report: mga bayad na natanggap sa napiling period. */
 class CollectionReportController extends Controller
 {
+    /** Kinukuha ang data ng report at ipinapakita ang page. */
     public function __invoke(CollectionReportRequest $request, CollectionReports $collections, ReservationReports $periods): View
     {
         $filters = ['period' => 'month', 'view' => 'valid', ...$request->safe()->except('page')];

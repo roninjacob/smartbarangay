@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** When residents can no longer book a session of today (admin Schedules page, "Same-day booking"). */
+/** Kung kailan hindi na puwedeng mag-book ng session ngayong araw (Schedules page ni admin, "Same-day booking"). */
 enum SameDayBookingRule: string
 {
     case SessionStart = 'session_start';
@@ -18,7 +18,7 @@ enum SameDayBookingRule: string
         };
     }
 
-    /** One plain sentence for the office under each choice. */
+    /** Isang simpleng pangungusap para sa office sa ilalim ng bawat choice. */
     public function hint(): string
     {
         return match ($this) {

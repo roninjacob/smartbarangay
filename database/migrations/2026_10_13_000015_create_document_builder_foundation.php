@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Tables document_templates, document_fields at document_field_positions para sa certificate builder.
 return new class extends Migration
 {
     public function up(): void

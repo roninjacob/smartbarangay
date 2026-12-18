@@ -1,5 +1,8 @@
-{{-- The light in the sky of Calayo: the sun by day, the moon with its stars by night. Both are drawn and the page shows
-     one of them (html[data-daypart], App\Support\DayPart). Used alone on the sign-in pages and inside the banner drawings. --}}
+{{--
+    Ilaw sa langit ng Calayo: araw kapag umaga, buwan at bituin kapag gabi. Parehong iginuguhit at isa lang
+    ang ipinapakita ng page (html[data-daypart], App\Support\DayPart). Gamit mag-isa sa sign-in pages at sa
+    loob ng banner drawings.
+--}}
 <svg {{ $attributes->class(['ui-sky']) }} viewBox="0 0 160 160" fill="none" aria-hidden="true" focusable="false">
     <g class="sky-day">
         <circle cx="80" cy="80" r="66" style="fill:var(--ds-accent)" opacity=".14"/>

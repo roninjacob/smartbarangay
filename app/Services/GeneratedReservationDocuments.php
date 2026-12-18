@@ -18,6 +18,7 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
+/** Paggawa, pag-check at pagkuha ng final na certificate ng request. */
 class GeneratedReservationDocuments
 {
     public const UNAVAILABLE = 'This request has no saved personalized PDF. Review Reservation Details to generate a certificate when historical information is available. Blank copies are available separately in Services & Documents.';
@@ -40,15 +41,16 @@ class GeneratedReservationDocuments
 
     public const PRINT_NEW_COPY = 'Print the new copy first. The earlier one is void.';
 
-    /** The resident's arrival recorded by CheckInReservations. A verified scan alone is not a check-in. */
+    /** Ang pagdating ng resident na naka-record sa CheckInReservations. Hindi pa check-in ang verified na scan lang. */
     public function checkedIn(Reservation $reservation): bool
     {
         return $reservation->arrival()->exists();
     }
 
     /**
-     * Why the certificate cannot be generated or printed now, or null. The office prints when it wants, before or after
-     * the resident arrives; only a payment lock or missing details stop it. Releasing has its own rules (completion).
+     * Kung bakit hindi pa magagawa o mapi-print ang certificate, o null. Puwedeng mag-print ang office bago o
+     * pagkatapos dumating ang resident; payment lock o kulang na details lang ang pumipigil. May sariling rules ang
+     * release.
      */
     public function finalizeBlock(Reservation $reservation): ?string
     {
@@ -59,14 +61,14 @@ class GeneratedReservationDocuments
         return $this->paymentLock($reservation) ?? $this->detailsBlock($reservation) ?? $this->officialsBlock($reservation);
     }
 
-    /** A corrected copy of a released certificate (CertificateCorrections) can be printed for as long as it could be corrected. */
+    /** Puwedeng i-print ang naitamang kopya ng na-release na certificate habang puwede pa itong itama. */
     private function isCopyAfterRelease(Reservation $reservation): bool
     {
         return $reservation->status === ReservationStatus::Completed && $this->hasDocument($reservation)
             && $reservation->releasedWithin(CertificateCorrections::DAYS) && $reservation->hasCertificateReplacedAfterRelease();
     }
 
-    /** The two cases where the payment comes first: the resident's switch, and a certificate that prints payment data. */
+    /** Dalawang kaso na bayad muna: naka-on ang pay first ng resident, o may payment data ang certificate. */
     public function paymentLock(Reservation $reservation): ?string
     {
         $payments = app(ReservationPayments::class);
@@ -84,7 +86,7 @@ class GeneratedReservationDocuments
         return $lock !== null && $status === PaymentStatus::IntegrityIssue ? $payments->completionBlockReason($reservation) : $lock;
     }
 
-    /** Approved requests print early only when every required file and answer is there. Ready for Pickup already means complete. */
+    /** Maagang napi-print ang Approved kapag kumpleto lahat ng file at sagot. Kumpleto na kapag Ready for Pickup. */
     private function detailsBlock(Reservation $reservation): ?string
     {
         if ($reservation->status !== ReservationStatus::Approved || $this->hasDocument($reservation)) {
@@ -100,8 +102,8 @@ class GeneratedReservationDocuments
     }
 
     /**
-     * A certificate that prints an official's name cannot be finalized until Settings has that name.
-     * A finalized certificate keeps its saved file, so printing it again is never blocked by this.
+     * Hindi mafi-finalize ang certificate na may pangalan ng official hangga't wala ito sa Settings. Naka-save na ang
+     * file ng finalized, kaya hindi nito napipigilan ang pag-print ulit.
      */
     public function officialsBlock(Reservation $reservation): ?string
     {
@@ -118,23 +120,23 @@ class GeneratedReservationDocuments
         return $reservation->relationLoaded('document') ? $reservation->document !== null : $reservation->document()->exists();
     }
 
-    /** True when $block is the missing-officials message, so pages can link to the Settings card. */
+    /** True kapag ang $block ay ang message ng kulang na officials, para may link sa Settings. */
     public static function needsOfficials(?string $block): bool
     {
         return is_string($block) && str_starts_with($block, self::OFFICIALS_REQUIRED);
     }
 
     /**
-     * True when this request can produce a certificate: the same conditions behind "Preview & Finalize"
-     * (a saved document configuration snapshot and buildable historical preview data). Legacy requests
-     * whose source is missing cannot produce one and keep the old completion rule.
+     * True kapag kaya ng request na gumawa ng certificate: parehong conditions ng "Preview & Finalize" (may naka-save
+     * na setup at mabubuong preview data). Ang lumang request na walang source ay hindi makakagawa at lumang completion
+     * rule ang gamit.
      */
     public function requiresCertificate(Reservation $reservation): bool
     {
         return $this->hasSavedLayout($reservation) && app(ReservationDocumentPreview::class)->data($reservation) !== null;
     }
 
-    /** The request was submitted with a certificate layout. Others have no certificate to print here. */
+    /** Ipinasa ang request na may layout ng certificate. Walang certificate na ipi-print ang iba. */
     public function hasSavedLayout(Reservation $reservation): bool
     {
         $version = $reservation->document_template_snapshot['version'] ?? null;
@@ -142,24 +144,26 @@ class GeneratedReservationDocuments
         return is_int($version) && $version > 0;
     }
 
-    /** Completed waits for the finalized certificate when the request has one to produce. */
+    /** Hinihintay ng Completed ang finalized na certificate kapag may gagawin ang request. */
     public function completionBlock(Reservation $reservation): ?string
     {
         if (! $this->hasDocument($reservation)) {
             return $this->requiresCertificate($reservation) ? self::PRINT_REQUIRED : null;
         }
 
-        // After a correction the paper already printed is void, so the new copy must be printed before the release.
+        // Pagkatapos itama, void na ang na-print na papel, kaya kailangang i-print ang bago bago i-release.
         return $reservation->document->printed_at === null && $reservation->voidedDocuments()->exists() ? self::PRINT_NEW_COPY : null;
     }
 
-    /** Print additionally needs the finalized document. Viewing and downloading by an Admin are not gated. */
+    /**
+     * Kailangan din ng finalized na document para mag-print. Hindi hinaharangan ang pagtingin at pag-download ni admin.
+     */
     public function printBlock(Reservation $reservation): ?string
     {
         return $this->finalizeBlock($reservation) ?? ($this->hasDocument($reservation) ? null : self::UNAVAILABLE);
     }
 
-    /** Lightweight UI hint; bytes() remains authoritative on every private file request. */
+    /** Hint lang para sa UI; ang bytes() pa rin ang masusunod sa bawat private file request. */
     public function availability(Reservation $reservation): array
     {
         $reservation->loadMissing('document');
@@ -177,7 +181,7 @@ class GeneratedReservationDocuments
             'message' => $available ? null : ($document ? self::INVALID : self::UNAVAILABLE)];
     }
 
-    /** Saves exactly the PDF this admin reviewed on the preview page. */
+    /** Sine-save ang mismong PDF na na-review ni admin sa preview page. */
     public function generate(Reservation $reservation, User $admin, ?string $previewToken = null): ReservationDocument
     {
         return $this->store($reservation, $admin, fn (Reservation $record, User $admin, string $issueDate) => app(CanonicalDocumentPreview::class)
@@ -185,15 +189,18 @@ class GeneratedReservationDocuments
     }
 
     /**
-     * Prepares the certificate for printing without the preview step: the same renderer and saved layout, and the admin
-     * reviews it on the print page. A certificate that already exists is returned as it is.
+     * Inihahanda ang certificate para i-print nang walang preview step: parehong renderer at layout, at sa print page
+     * ito nire-review ni admin. Kapag mayroon na, iyon na ang ibinabalik.
      */
     public function ensure(Reservation $reservation, User $admin): ReservationDocument
     {
         return $reservation->document()->first() ?? $this->store($reservation, $admin, $this->layoutPdf(...));
     }
 
-    /** The new certificate after the old one became void, in the caller's transaction (CertificateCorrections checks the rest). */
+    /**
+     * Ang bagong certificate pagkatapos ma-void ang luma, sa transaction ng tumawag (ang CertificateCorrections ang
+     * nagche-check ng iba).
+     */
     public function reissue(Reservation $reservation, User $admin): ReservationDocument
     {
         if ($block = $this->paymentLock($reservation) ?? $this->officialsBlock($reservation->unsetRelation('document'))) {
@@ -259,6 +266,7 @@ class GeneratedReservationDocuments
         }
     }
 
+    /** Binabasa ang PDF ng certificate galing private storage, chine-check muna ang path at hash. */
     public function bytes(Reservation $reservation): string
     {
         $reservation->unsetRelation('document');

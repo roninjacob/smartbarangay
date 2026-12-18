@@ -25,7 +25,7 @@ use Tests\Support\CertificatePdf;
 use Tests\Support\RecordsCheckIn;
 use Tests\TestCase;
 
-/** Prompt 06C-2: the officials' names in Settings and the three office fields on certificates. */
+/** The officials' names in Settings and the three office fields on certificates. */
 class BarangayOfficialsTest extends TestCase
 {
     use RecordsCheckIn;
@@ -109,7 +109,7 @@ class BarangayOfficialsTest extends TestCase
     {
         $this->assertTrue(Schema::hasTable('barangay_settings'));
         $this->assertTrue(Schema::hasColumns('barangay_settings', ['id', 'key', 'value', 'created_at', 'updated_at']));
-        // Seven steps: the 06G audit log migration, the three 08D migrations, the 08D-4A one and the 08D-4B one run after this one.
+        // Seven steps: the audit log migration and the five newer migrations run after this one.
         Artisan::call('migrate:rollback', ['--database' => 'sqlite', '--step' => 7, '--force' => true]);
         $this->assertFalse(Schema::hasTable('barangay_settings'));
         Artisan::call('migrate', ['--database' => 'sqlite', '--force' => true]);
@@ -214,7 +214,7 @@ class BarangayOfficialsTest extends TestCase
 
     public function test_dejavu_serif_stays_the_default_certificate_font(): void
     {
-        // Liberation Serif could not be obtained offline in 06C-2, so the documented fallback applies.
+        // Liberation Serif could not be obtained offline, so the documented fallback applies.
         $this->assertSame('serif', CertificateTypography::key());
         $this->assertStringContainsString('DejaVuSerifCondensed.ttf', CertificateTypography::pdfFontPath());
     }

@@ -84,7 +84,7 @@ class ResidentReservationWizardTest extends TestCase
         $this->schedule(['date' => '2026-12-31', 'is_active' => false]);
         DB::enableQueryLog();
         DB::flushQueryLog();
-        // Prompt 05: the calendar opens on the current month (October, nothing open yet), so November is one tap away.
+        // The calendar opens on the current month (October, nothing open yet), so November is one tap away.
         $this->get('/resident/reservations/schedule')->assertOk()->assertSee('No open dates this month. Try next month.');
         DB::flushQueryLog();
         $this->get('/resident/reservations/schedule?month=2026-11')->assertOk()->assertSee('November 1, 2026')->assertDontSee('December 31, 2026');

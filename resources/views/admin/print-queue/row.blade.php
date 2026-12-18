@@ -1,4 +1,6 @@
-{{-- One request of the print list ($row: PrintQueuePresenter). Its Print button is there whenever nothing locks it. --}}
+{{--
+    Isang request sa print list ($row: PrintQueuePresenter). Nandiyan ang Print button kapag walang naka-lock.
+--}}
 <li class="pq-row u-spot ui-tile" data-print-row="{{ $row['id'] }}">
     <x-resident-avatar :user="$row['user']" :initials="true"/>
     <div class="pq-who">

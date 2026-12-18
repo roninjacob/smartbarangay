@@ -7,8 +7,8 @@ use App\Models\Reservation;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
- * My Requests (06D): filter chips with counts, then the current page split into active and past requests.
- * Built from the page and the per-status counts the controller loaded; no queries.
+ * My Requests: filter chips na may bilang, tapos hinati ang page sa active at past requests. Galing sa page at bilang
+ * bawat status na na-load ng controller; walang query.
  */
 final class ResidentRequestListPresenter
 {
@@ -60,7 +60,7 @@ final class ResidentRequestListPresenter
         return $this->view;
     }
 
-    /** The page's requests grouped as the list shows them: active ones first, then past ones. */
+    /** Requests ng page ayon sa listahan: active muna, tapos past. */
     public function sections(): array
     {
         $active = ReservationStatus::occupyingStatuses();

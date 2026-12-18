@@ -10,8 +10,8 @@ use App\Support\ServiceFee;
 use Illuminate\Support\Collection;
 
 /**
- * Words and links of the public landing page. Everything it says about a request follows the rules of the app, and
- * it names no office hours, phone number or email: the open days are the ones shown in the booking calendar.
+ * Mga salita at link ng public landing page. Sumusunod sa rules ng app ang lahat ng sinasabi tungkol sa request, at
+ * walang office hours, phone number o email: ang bukas na araw ay ang nasa booking calendar.
  */
 final class LandingPresenter
 {
@@ -46,7 +46,10 @@ final class LandingPresenter
         return $this->resident() ? 'View My Requests' : 'View Reservations';
     }
 
-    /** Where "Request a document" goes: the wizard for a verified resident, the list for an Admin, otherwise signing in. */
+    /**
+     * Saan pupunta ang "Request a document": wizard para sa verified na resident, listahan para kay admin, kung hindi
+     * ay sign in.
+     */
     public function startUrl(): string
     {
         return $this->verified() ? route($this->resident() ? 'resident.reservations.create' : 'admin.reservations.index') : $this->entryUrl();
@@ -57,13 +60,13 @@ final class LandingPresenter
         return $this->viewer && ! $this->resident() ? 'View reservations' : 'Request this';
     }
 
-    /** "Free", an amount, or null when the office has not recorded the fee. */
+    /** "Free", isang amount, o null kapag wala pang fee na naka-record. */
     public function fee(Service $service): ?string
     {
         return $service->fee_amount === null ? null : ((float) $service->fee_amount === 0.0 ? 'Free' : ServiceFee::format($service->fee_amount));
     }
 
-    /** Some cards span two columns, so the three-column grid of services has no gaps. */
+    /** May cards na dalawang column ang lapad, para walang butas ang three-column grid ng services. */
     public function isFeatured(int $index, int $count): bool
     {
         $featured = $count >= 3 ? (3 - $count % 3) % 3 : 0;
@@ -74,7 +77,7 @@ final class LandingPresenter
         return $index < $featured * 2 && $index % 2 === 0;
     }
 
-    /** The statuses the ticket in the hero goes through. */
+    /** Mga status na dinaraanan ng ticket sa hero. */
     public function previewStatuses(): Collection
     {
         return collect(array_slice(self::FLOW, 0, 4))->map(fn (ReservationStatus $status) => ['label' => $status->label(), 'tone' => $status->value]);

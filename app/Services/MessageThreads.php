@@ -14,12 +14,12 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Two-way messages about one request or one resident's residency. Any admin writes for the office; a resident
- * writes only about their own request or residency. Messages are kept as they were sent.
+ * Two-way messages tungkol sa isang request o sa residency ng resident. Kahit sinong admin ay sumusulat para sa office;
+ * ang resident ay sa sarili lang niyang request o residency. Hindi binabago ang messages.
  */
 class MessageThreads
 {
-    /** Per person and conversation. */
+    /** Bawat tao at bawat conversation. */
     public const MAX_MESSAGES = 10;
 
     public const WINDOW_MINUTES = 10;
@@ -29,6 +29,7 @@ class MessageThreads
     public function __construct(private readonly AccountEligibility $accounts, private readonly MessageNotifications $notifications,
         private readonly ResidentEmails $emails, private readonly ActivityRecorder $activity) {}
 
+    /** Sine-save ang message tungkol sa request (may lock, limit at notifications). */
     public function aboutReservation(User $sender, int $reservationId, string $body): Message
     {
         return DB::transaction(function () use ($sender, $reservationId, $body) {
@@ -43,6 +44,7 @@ class MessageThreads
         });
     }
 
+    /** Sine-save ang message tungkol sa residency. */
     public function aboutResidency(User $sender, int $residentId, string $body): Message
     {
         return DB::transaction(function () use ($sender, $residentId, $body) {
@@ -53,6 +55,7 @@ class MessageThreads
         });
     }
 
+    /** Message kapag kailangan munang maghintay bago mag-send ulit. */
     public static function waitMessage(int $seconds): string
     {
         $minutes = max(1, (int) ceil($seconds / 60));
@@ -61,7 +64,7 @@ class MessageThreads
             .', then send this one again. Your text is still in the box.';
     }
 
-    /** Marks everything up to the newest message as read by this viewer's side, with its notifications. */
+    /** Minamarkahang nabasa ng side ng tumitingin hanggang sa pinakabagong message, pati notifications. */
     public function markRead(?MessageThread $thread, User $viewer): void
     {
         if ($thread === null) {
@@ -74,7 +77,7 @@ class MessageThreads
         }
     }
 
-    /** "No reply needed": the office has seen the last message and leaves it without an answer. */
+    /** "No reply needed": nakita na ng office ang huling message at hindi na sasagutin. */
     public function markHandled(MessageThread $thread): void
     {
         $thread->update(['office_handled_id' => $thread->last_message_id, 'office_read_id' => $thread->last_message_id]);
@@ -97,7 +100,7 @@ class MessageThreads
         $thread->update(['last_message_id' => $message->id, 'last_from_office' => $office, 'last_message_at' => $message->sent_at,
             MessageThread::readColumn($sender->role) => $message->id, ...($office ? ['office_handled_id' => $message->id] : [])]);
         $this->notifications->clear($thread, $office);
-        // Who wrote in which conversation; never what was written.
+        // Sino ang nag-message sa aling conversation; hindi kailanman ang laman.
         $this->activity->record($reservation ? ActivityEvents::REQUEST_MESSAGE_SENT : ActivityEvents::RESIDENCY_MESSAGE_SENT,
             $sender->id, $reservation?->id ?? $resident->id);
         $this->notifications->sent($thread, $message);

@@ -1,4 +1,7 @@
-{{-- When a session of today stops taking bookings. Data: SameDayBookingPresenter; same-day-booking.js updates the preview. --}}
+{{--
+    Kailan humihinto sa pagtanggap ng booking ang session ngayong araw. Data: SameDayBookingPresenter;
+    ina-update ng same-day-booking.js ang preview.
+--}}
 <section id="same-day-booking" class="dashboard-panel sched-card is-wide" aria-labelledby="same-day-heading" data-same-day>
     <div class="sched-card-summary">
         <span class="sched-card-icon" aria-hidden="true"><x-app-icon name="history"/></span>

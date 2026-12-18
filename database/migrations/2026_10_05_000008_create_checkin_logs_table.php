@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Table checkin_logs: bawat scan o check-in ng QR ticket at ang resulta.
 return new class extends Migration
 {
     public function up(): void

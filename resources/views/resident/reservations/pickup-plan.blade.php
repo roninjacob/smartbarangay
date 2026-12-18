@@ -1,4 +1,7 @@
-{{-- "Will you come?" ($plan: PickupPlanPresenter). One question or one answer at a time; it never cancels the request. --}}
+{{--
+    "Will you come?" ($plan: PickupPlanPresenter). Isang tanong o sagot lang; hindi nito kina-cancel ang
+    request.
+--}}
 @if($plan->state())
 <section id="pickup-plan" class="ui-card u-spot rr-plan {{ $plan->tone() }}" aria-labelledby="pickup-plan-heading" data-pickup-plan="{{ $plan->state() }}" data-reveal>
     <span class="rr-plan-icon" aria-hidden="true"><x-app-icon :name="$plan->icon()"/></span>

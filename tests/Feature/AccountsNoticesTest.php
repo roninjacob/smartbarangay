@@ -156,7 +156,7 @@ class AccountsNoticesTest extends TestCase
         $this->assertSame('Maria Changed changed their profile and is waiting for residency review.',
             $this->admin->notifications()->where('type', AccountNotifications::ADMIN_RESIDENT_REVIEW)->sole()->data['message']);
 
-        // Pending now: no note. Prompt 08D: further edits tell the admins once more per review round, and never the resident.
+        // Pending now: no note. Further edits tell the admins once more per review round, and never the resident.
         $this->get(route('resident.profile.edit'))->assertOk()->assertDontSee('data-residency-reset-note', false);
         $this->put(route('resident.profile.update'), $this->identity(['last_name' => 'Again']))->assertSessionHasNoErrors();
         $this->put(route('resident.profile.update'), $this->identity(['last_name' => 'Third']))->assertSessionHasNoErrors();
@@ -170,7 +170,7 @@ class AccountsNoticesTest extends TestCase
         $this->signIn($resident)->put(route('resident.profile.update'), $this->identity(['contact_number' => '09181234567']))->assertSessionHasNoErrors();
         $this->assertSame(ResidencyStatus::Approved, $resident->fresh()->residency_status);
         $this->assertSame(0, $resident->notifications()->count());
-        // Prompt 03g: a contact number change sends admins one informational "contact updated" notice (no review, no number).
+        // A contact number change sends admins one informational "contact updated" notice (no review, no number).
         $this->assertSame(0, $this->admin->notifications()->where('type', '!=', AccountNotifications::ADMIN_CONTACT_UPDATED)->count());
         $this->assertSame(1, $this->admin->notifications()->where('type', AccountNotifications::ADMIN_CONTACT_UPDATED)->count());
     }

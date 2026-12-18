@@ -8,19 +8,20 @@ use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
+/** Data para sa preview ng certificate ng isang request. */
 class ReservationDocumentPreview
 {
     public const UNAVAILABLE = 'A historical document preview is unavailable for this request. The original PDF or saved layout snapshot may be missing.';
 
     public const CLOSED = 'This request is closed, so its document preview is no longer available. You may submit a new request if you still need the document.';
 
-    /** Why a resident cannot preview this request's document: it was rejected, cancelled, missed or closed by the office. */
+    /** Kung bakit hindi ma-preview ng resident ang document: na-reject, na-cancel, na-missed o isinara ng office. */
     public function residentBlock(Reservation $reservation): ?string
     {
         return in_array($reservation->status, [ReservationStatus::Rejected, ReservationStatus::Cancelled], true) ? self::CLOSED : null;
     }
 
-    /** $preparer is the user the preview or certificate is made for; an Admin's name fills "Prepared by". */
+    /** Ang $preparer ay ang user na pinaggagawan ng preview o certificate; pangalan ng admin ang nasa "Prepared by". */
     public function data(Reservation $reservation, ?string $issueDate = null, ?User $preparer = null): ?array
     {
         $reservation->loadMissing(['service', 'documentAnswers']);
@@ -79,7 +80,7 @@ class ReservationDocumentPreview
             ...($dates ? ['issue_date' => $issueDate, 'date_values' => $dates] : [])];
     }
 
-    /** System field names saved with this request's document answers. */
+    /** System field names na naka-save sa sagot ng request. */
     public function usedNames(Reservation $reservation): array
     {
         $reservation->loadMissing('documentAnswers');

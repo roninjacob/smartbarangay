@@ -2,11 +2,13 @@
 
 namespace App\Support;
 
+/** Pag-format at pag-check ng bayad ng service. */
 class ServiceFee
 {
-    // DECIMAL(10,2): plain non-negative pesos, at most eight whole digits.
+    // DECIMAL(10,2): positibong piso lang, hanggang walong buong digit.
     public const PATTERN = '/\A[0-9]{1,8}(?:\.[0-9]{1,2})?\z/';
 
+    /** "₱100.00" o "Free"; ang $unknown kapag walang value. */
     public static function format(?string $amount, string $unknown = 'Not recorded'): string
     {
         if ($amount === null) {

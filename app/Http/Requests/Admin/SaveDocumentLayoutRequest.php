@@ -8,6 +8,7 @@ use App\Support\CertificateTypography;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validation ng layout galing sa designer. */
 class SaveDocumentLayoutRequest extends FormRequest
 {
     public function authorize(): bool

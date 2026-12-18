@@ -1,4 +1,7 @@
-{{-- The shore of Calayo for the landing page: the barangay hall with its flag, two houses and the palm trees. Decorative. --}}
+{{--
+    Tabing-dagat ng Calayo para sa landing page: barangay hall na may watawat, dalawang bahay at mga puno ng
+    niyog. Pang-design lang.
+--}}
 <svg class="lp-shore" viewBox="0 0 460 190" aria-hidden="true" focusable="false">
     <path class="sand" d="M0 190c40-34 96-52 168-56 110-6 206 2 292 34v22Z"/>
     <path class="grass" d="M34 168c48-26 96-34 154-35 92-2 180 4 272 33v10c-96-26-176-30-268-29-62 1-110 6-158 21Z"/>

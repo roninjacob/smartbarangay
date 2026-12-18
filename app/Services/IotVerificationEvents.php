@@ -7,14 +7,10 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * One verification result per scanner, shared by the Admin modal and the scanner's LEDs/OLED.
- *
- * Lifecycle: opened (scan) -> pickup (an Admin viewing session is live) -> reviewing (modal open,
- * renewed by polling) -> released (acknowledged, recorded, superseded) or expired (lease lapsed
- * or absolute cap reached). Without a live Admin the scanner shows it as "standalone".
- *
- * Display state only. It never authorizes, extends evidence or performs a transaction. Callers
- * mutate it while holding the device row lock, so updates for one scanner are serialized.
+ * Isang verification result bawat scanner, shared ng modal ni admin at ng LEDs/OLED ng scanner. Takbo: opened (scan) ->
+ * pickup (may live na admin) -> reviewing (bukas ang modal) -> released (na-acknowledge, na-record o napalitan) o
+ * expired. Kapag walang live na admin, "standalone" ito sa scanner. Display lang: walang ibinibigay na permiso at
+ * walang ginagawang transaction. Naka-lock ang device row kapag binabago.
  */
 class IotVerificationEvents
 {
@@ -45,6 +41,7 @@ class IotVerificationEvents
         return $this->seconds('max_hold_seconds') + 120;
     }
 
+    /** Kasalukuyang event ng device. */
     public function current(string $device): ?array
     {
         $entry = Cache::get($this->key($device));
@@ -64,6 +61,7 @@ class IotVerificationEvents
             || ($entry['review_until_ms'] !== null && $now > $entry['review_until_ms']);
     }
 
+    /** True kapag may nagre-review pa ng event. */
     public function underReview(?array $entry): bool
     {
         $now = $this->nowMs();
@@ -72,7 +70,7 @@ class IotVerificationEvents
             && ! $this->expired($entry, $now);
     }
 
-    /** A scan created a new event. An active staff review is never overwritten by a later scan. */
+    /** May bagong event galing sa scan. Hindi pinapalitan ng susunod na scan ang nire-review pa. */
     public function opened(string $device, string $event, bool $valid, string $outcome): bool
     {
         if ($this->underReview($this->current($device))) {
@@ -85,7 +83,7 @@ class IotVerificationEvents
         return true;
     }
 
-    /** The Admin browser received this event: start its review lease. */
+    /** Natanggap ng browser ni admin ang event: sinisimulan ang review lease. */
     public function reviewing(string $device, string $event, string $session, ?array $result): void
     {
         $entry = $this->current($device);
@@ -104,7 +102,7 @@ class IotVerificationEvents
             $entry['opened_ms'] + $this->seconds('max_hold_seconds') * 1000);
     }
 
-    /** Modal still open: renew the lease for this exact event and session only. */
+    /** Bukas pa ang modal: nire-renew ang lease para sa event at session na ito lang. */
     public function renew(string $device, string $event, string $session): void
     {
         $entry = $this->current($device);
@@ -115,8 +113,8 @@ class IotVerificationEvents
     }
 
     /**
-     * Release one event. Duplicate, stale or foreign acknowledgments change nothing, so an old
-     * acknowledgment can never clear a newer result.
+     * Inilalabas ang isang event. Walang binabago ang duplicate, luma o ibang acknowledgment, kaya hindi mabubura ng
+     * luma ang mas bagong result.
      */
     public function acknowledge(string $device, string $event, string $session, string $how = 'acknowledged'): bool
     {
@@ -132,7 +130,7 @@ class IotVerificationEvents
         return true;
     }
 
-    /** A check-in was recorded for the reviewed event. Display-only; the check-in itself is already committed. */
+    /** May na-record na check-in para sa event. Display lang; naka-commit na ang check-in. */
     public function recorded(string $event, string $session): void
     {
         $device = Cache::get($this->eventKey($event));
@@ -145,7 +143,7 @@ class IotVerificationEvents
         }, 3);
     }
 
-    /** What the scanner should display for its latest result. Never includes personal data. */
+    /** Ano ang dapat ipakita ng scanner para sa huling result. Walang personal na data. */
     public function forDevice(string $device, bool $adminLive): ?array
     {
         $entry = $this->current($device);
@@ -167,7 +165,7 @@ class IotVerificationEvents
             'reason' => $reason, 'age_ms' => $ageMs];
     }
 
-    /** The result this Admin session is still reviewing, for a refreshed or reconnected page. */
+    /** Ang result na nire-review pa ng session ni admin, para sa page na ni-refresh o nag-reconnect. */
     public function activeFor(string $device, string $session): ?array
     {
         $entry = $this->current($device);

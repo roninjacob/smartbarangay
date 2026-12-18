@@ -33,13 +33,14 @@ use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
- * The Schedules page: calendar, office hours and closed days, and the day panel's actions. Each change
- * returns to the calendar day (calendar_date) or month (calendar_month) it was sent from.
+ * Schedules page: calendar, office hours, closed days at mga action ng day panel. Bumabalik ang bawat palit sa araw
+ * (calendar_date) o buwan (calendar_month) na pinanggalingan.
  */
 class ScheduleCalendarController extends Controller
 {
     public function __construct(private readonly ScheduleCalendarChanges $changes, private readonly OfficeHoursSessions $sessions) {}
 
+    /** Ipinapakita ang calendar at ang napiling araw. */
     public function index(ShowScheduleCalendarRequest $request, ScheduleCalendar $calendar, ScheduleAvailability $availability): View
     {
         $today = $availability->today();
@@ -82,6 +83,7 @@ class ScheduleCalendarController extends Controller
         ]);
     }
 
+    /** Sine-save ang office hours at ginagawa ang sessions. */
     public function saveOfficeHours(SaveOfficeHoursRequest $request): RedirectResponse
     {
         $counts = $this->sessions->save($request->user(), $request->officeHoursData());
@@ -91,7 +93,7 @@ class ScheduleCalendarController extends Controller
             .($counts['old_times'] > 0 ? ' '.$counts['old_times'].' booked '.($counts['old_times'] === 1 ? 'session stays on with its' : 'sessions stay on with their').' old times.' : ''));
     }
 
-    /** The part of the confirm dialog that lists booked days; no content when nothing booked is affected. */
+    /** Bahagi ng confirm dialog na naglilista ng booked na araw; walang laman kapag walang apektado. */
     public function officeHoursImpact(SaveOfficeHoursRequest $request): View|Response
     {
         $impact = new OfficeHoursImpactPresenter($this->sessions->impact($request->officeHoursData()));
@@ -99,6 +101,7 @@ class ScheduleCalendarController extends Controller
         return $impact->isEmpty() ? response()->noContent() : view('admin.schedules.partials.office-hours-impact', ['impact' => $impact]);
     }
 
+    /** Sine-save ang same-day booking rule. */
     public function saveSameDayBooking(SaveSameDayBookingRequest $request): RedirectResponse
     {
         $booking = $request->booking();
@@ -107,6 +110,7 @@ class ScheduleCalendarController extends Controller
         return $this->back($request)->withFragment('same-day-booking')->with('status', 'Saved. Booking for today closes '.lcfirst($booking->description()).'.');
     }
 
+    /** Pinapalitan ang capacity ng sessions ng isang araw. */
     public function updateDayCapacity(UpdateDayCapacityRequest $request, string $date): RedirectResponse
     {
         $changed = $this->changes->updateDayCapacity($request->user(), $request->day(), $request->capacities());
@@ -114,7 +118,7 @@ class ScheduleCalendarController extends Controller
         return $this->toDay($request->day())->with('status', $changed > 0 ? 'Capacity saved for this day.' : 'No capacity was changed.');
     }
 
-    /** "Turn on" and "Turn off" for one session; it returns to that session's day. */
+    /** "Turn on" at "Turn off" ng isang session; bumabalik sa araw ng session. */
     public function updateStatus(UpdateScheduleStatusRequest $request, Schedule $schedule): RedirectResponse
     {
         $active = $request->boolean('is_active');
@@ -124,6 +128,7 @@ class ScheduleCalendarController extends Controller
             ->with('status', $active ? 'Session turned on.' : 'Session turned off. Residents can no longer choose it.');
     }
 
+    /** Binubuksan ang araw na hindi office day. */
     public function openDay(OpenScheduleDayRequest $request, string $date): RedirectResponse
     {
         $created = $this->changes->openDaySessions($request->user(), $request->day(), $request->sessions());
@@ -131,6 +136,7 @@ class ScheduleCalendarController extends Controller
         return $this->toDay($request->day())->with('status', 'This day is open: '.$created.' '.($created === 1 ? 'session' : 'sessions').' added.');
     }
 
+    /** Isinasara ang mga araw at kina-cancel ang apektadong bookings. */
     public function storeClosure(SaveScheduleClosureRequest $request): RedirectResponse
     {
         $result = $this->changes->addClosure($request->user(), $request->closureData());
@@ -138,7 +144,10 @@ class ScheduleCalendarController extends Controller
         return $this->back($request)->with('status', 'Closed: '.$result['closure']->label().'.'.self::cancelledText($result));
     }
 
-    /** The part of the confirm dialog that lists the bookings a closure cancels; no content when nobody is booked. */
+    /**
+     * Bahagi ng confirm dialog na naglilista ng bookings na maka-cancel ng closure; walang laman kapag walang
+     * naka-book.
+     */
     public function closureImpact(SaveScheduleClosureRequest $request): View|Response
     {
         $data = $request->closureData();
@@ -146,6 +155,7 @@ class ScheduleCalendarController extends Controller
         return $this->closingImpact((new ScheduleClosure)->forceFill($data)->label(), $this->changes->closureImpact($data));
     }
 
+    /** Inaalis ang closure. */
     public function destroyClosure(Request $request, ScheduleClosure $closure): RedirectResponse
     {
         $this->changes->removeClosure($request->user(), $closure);
@@ -154,6 +164,7 @@ class ScheduleCalendarController extends Controller
         return $this->back($request)->with('status', 'Closure removed. Its dates are open again unless another closure covers them.');
     }
 
+    /** Nagdadagdag ng open day sa lingguhang closure. */
     public function storeOpenDay(SaveScheduleOpenDayRequest $request): RedirectResponse
     {
         $day = $this->changes->addOpenDay($request->user(), $request->openDayData());
@@ -163,6 +174,7 @@ class ScheduleCalendarController extends Controller
             .($created > 0 ? $created.' '.($created === 1 ? 'session was' : 'sessions were').' added from your office hours.' : 'Choose its sessions in the day panel.'));
     }
 
+    /** Inaalis ang open day. */
     public function destroyOpenDay(Request $request, ScheduleOpenDay $openDay): RedirectResponse
     {
         $result = $this->changes->removeOpenDay($request->user(), $openDay);
@@ -170,6 +182,7 @@ class ScheduleCalendarController extends Controller
         return $this->back($request)->with('status', 'Open day removed.'.self::cancelledText($result));
     }
 
+    /** Bahagi ng confirm dialog bago alisin ang open day. */
     public function openDayImpact(ScheduleOpenDay $openDay): View|Response
     {
         return $this->closingImpact($openDay->date->format('M j, Y').' again', $this->changes->openDayImpact($openDay));

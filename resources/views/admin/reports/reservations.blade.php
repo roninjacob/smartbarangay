@@ -1,8 +1,11 @@
+{{-- Reservation report. --}}
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- Reservation Report in the shared Reports layout (06F, mockup screen 3): header, filter bar, KPIs, charts whose
-     titles state the takeaway (each with View data), the request table. Data: ReportPagePresenter ($page) and
-     ReportChartPresenter ($charts) over ReservationReports. --}}
+{{--
+    Reservation Report sa shared Reports layout: header, filter bar, KPIs, charts na ang title ang takeaway
+    (may View data) at table ng requests. Data: ReportPagePresenter ($page) at ReportChartPresenter ($charts)
+    galing sa ReservationReports.
+--}}
 <div class="report-page" data-report="reservations">
     @include('admin.reports.partials.header')
     @include('admin.reports.partials.filter-bar', ['reportKind' => 'reservations'])

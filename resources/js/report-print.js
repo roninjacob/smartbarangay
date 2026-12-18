@@ -1,5 +1,6 @@
-// Reports print (06F): the Print button opens the browser print dialog. For the printout, every chart is drawn
-// in full and every "View data" table is opened; closed tables close again afterwards. Ctrl+P works the same.
+// Pag-print ng reports: binubuksan ng Print button ang print dialog ng browser. Sa printout, buo ang bawat
+// chart at bukas ang bawat "View data" table; isinasara ulit pagkatapos ang dating sarado. Pareho rin sa
+// Ctrl+P.
 const reportPage = document.querySelector('.report-page');
 
 if (reportPage) {

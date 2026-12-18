@@ -1,4 +1,7 @@
-{{-- The certificate of this request: print it now, or why not. A voided copy stays on record and is shown below. --}}
+{{--
+    Certificate ng request na ito: i-print na, o kung bakit hindi pa. Naka-record pa rin at nasa ibaba ang
+    na-void na kopya.
+--}}
 @if($reservation->status->canPrepareDocument() || $reservation->document?->mime_type === 'application/pdf' || $voidedDocument)
 <x-ui.card icon="document" title="Certificate" heading-id="certificate-heading" class="rq-card" data-reveal>
     @if($reservation->document?->mime_type === 'application/pdf')

@@ -4,12 +4,13 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Residency reviews: fields_to_fix at profile_snapshot; table residency_resubmissions.
 return new class extends Migration
 {
     public function up(): void
     {
         Schema::table('residency_reviews', function (Blueprint $table) {
-            // What the office asked to correct, and the profile as it was decided on (for "What changed").
+            // Ano ang pinapaayos ng office, at ang profile nung nagdesisyon (para sa "What changed").
             $table->json('fields_to_fix')->nullable();
             $table->json('profile_snapshot')->nullable();
         });

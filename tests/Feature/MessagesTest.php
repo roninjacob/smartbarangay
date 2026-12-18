@@ -19,7 +19,7 @@ use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\InteractionTestCase;
 
-/** Prompt 08D, step 3: messages between the office and a resident. */
+/** Messages between the office and a resident. */
 class MessagesTest extends InteractionTestCase
 {
     private function fromOffice(string $route, mixed $target, string $body = 'Please bring your ID.'): TestResponse

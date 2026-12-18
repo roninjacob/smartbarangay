@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Prompt 06A-2: navigation groups per role, current-page state, shared ui components and the logo files. */
+/** Navigation groups per role, current-page state, shared ui components and the logo files. */
 class UiFoundationTest extends TestCase
 {
     protected function setUp(): void
@@ -63,7 +63,7 @@ class UiFoundationTest extends TestCase
         ] as $routeName) {
             $this->assertStringContainsString('href="'.route($routeName).'"', $nav, $routeName);
         }
-        // Prompt 06C removed the Office hours entry; office hours stay reachable on the schedules page.
+        // There is no Office hours entry; office hours stay reachable on the schedules page.
         $this->assertStringNotContainsString('#office-hours', $nav);
         $this->assertStringNotContainsString('/resident', $nav);
     }
@@ -80,7 +80,7 @@ class UiFoundationTest extends TestCase
         foreach (['resident.home', 'resident.reservations.create', 'resident.reservations.index', 'resident.qr-tickets.index'] as $routeName) {
             $this->assertStringContainsString('href="'.route($routeName).'"', $nav, $routeName);
         }
-        // Prompt 06D: Request Status merged into My Requests; its old URL only redirects.
+        // Request Status merged into My Requests; its old URL only redirects.
         $this->assertStringNotContainsString('href="'.route('resident.request-status.index').'"', $nav);
         $this->assertSame(1, preg_match('#<nav class="resident-mobile-nav".*?</nav>#s', $html, $bottom));
         $this->assertStringNotContainsString('/admin', $bottom[0]);

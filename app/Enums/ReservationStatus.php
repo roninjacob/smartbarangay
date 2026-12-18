@@ -4,6 +4,7 @@ namespace App\Enums;
 
 use App\Support\PickupWording;
 
+/** Mga status ng request: Pending, Under Review, Approved, Ready for Pickup, Completed, Rejected at Cancelled. */
 enum ReservationStatus: string
 {
     case Pending = 'pending';
@@ -89,7 +90,7 @@ enum ReservationStatus: string
         return $this->canReceiveQrTicket() || $this === self::Completed;
     }
 
-    // A denial guard for future eligibility rules, not permission to generate a ticket for every other status.
+    // Pangharang lang para sa mga susunod na rules. Hindi ibig sabihin na puwedeng gawan ng ticket ang ibang status.
     public function blocksQrEligibility(): bool
     {
         return in_array($this, [self::Cancelled, self::Rejected], true);

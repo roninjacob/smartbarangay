@@ -1,4 +1,4 @@
-{{-- The office writes down another pickup day, for example after a phone call (PickupPlans::setDay). --}}
+{{-- Isinusulat ng office ang ibang pickup day, halimbawa pagkatapos tumawag (PickupPlans::setDay). --}}
 <details class="rq-fold" @if($errors->has('office_pickup_date') || $errors->has('pickup')) open @endif data-set-pickup-day>
     <summary><x-app-icon name="calendar"/><span>Set another pickup day</span></summary>
     <form method="POST" action="{{ route('admin.reservations.pickup-day.store', $reservation) }}">

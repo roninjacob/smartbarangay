@@ -1,7 +1,9 @@
 <?php
 
+// Settings ng certificate PDF.
 return [
-    // Typeface for the text SmartBarangay writes onto certificates (one of App\Support\CertificateTypography::TYPEFACES).
-    // "serif" is the formal default; "sans" is the typeface used before Prompt 06C.
+    // Typeface ng text na sinusulat ng SmartBarangay sa certificates (isa sa
+    // App\Support\CertificateTypography::TYPEFACES). "serif" ang formal na default; "sans" ang dating gamit bago ang
+    // formal na certificates.
     'typeface' => env('CERTIFICATE_TYPEFACE', 'serif'),
 ];

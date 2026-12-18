@@ -1,7 +1,10 @@
+{{-- Layout ng guided Service setup. --}}
 @extends('layouts.authenticated')
-{{-- Shell of the guided "Service setup" (06C): steps on top, the step's page, and the setup checklist beside it.
-     A step page fills "setup" (and optionally "setup-aside" under the checklist); "setup-wide" pages such as
-     the layout designer use the full width without the checklist. --}}
+{{--
+    Shell ng guided "Service setup": steps sa taas, page ng step, at setup checklist sa tabi. Pinupuno ng step
+    page ang "setup" (at "setup-aside" sa ilalim ng checklist kung kailangan); ang "setup-wide" pages gaya ng
+    layout designer ay buong lapad nang walang checklist.
+--}}
 @section('breadcrumbs')<li><a href="{{ route('admin.services.index') }}">Services &amp; documents</a></li>@endsection
 @section('dashboard')
 <div class="sv-setup">

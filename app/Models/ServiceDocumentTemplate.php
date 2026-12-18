@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** Ang official PDF ng service na in-upload ni admin, base ng certificate. */
 class ServiceDocumentTemplate extends Model
 {
     protected $fillable = ['original_filename', 'stored_path', 'mime_type', 'file_size', 'uploaded_by', 'uploaded_at'];

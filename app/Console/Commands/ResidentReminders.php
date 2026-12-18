@@ -6,13 +6,17 @@ use App\Services\ScheduledNotifications;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
-/** Scheduled daily at 18:00 Asia/Manila (routes/console.php). In-app notifications; the day-before reminder is also emailed when the resident allows it. */
+/**
+ * Tumatakbo araw-araw ng 18:00 (Manila time). In-app notifications; ini-email din ang reminder bago ang araw kung
+ * pumayag ang resident.
+ */
 class ResidentReminders extends Command
 {
     protected $signature = 'smartbarangay:resident-reminders';
 
     protected $description = 'Remind residents of tomorrow\'s appointment and of documents not collected';
 
+    /** Nagpapadala ng reminders para sa appointments bukas at sa mga request na may kulang. */
     public function handle(ScheduledNotifications $notifications): int
     {
         $created = $notifications->residentReminders(CarbonImmutable::now('Asia/Manila'));

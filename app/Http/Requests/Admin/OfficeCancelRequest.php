@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng cancel ng office (reason at confirmation). */
 class OfficeCancelRequest extends FormRequest
 {
     public function authorize(): bool

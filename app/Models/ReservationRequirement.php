@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
+/** Isang requirement ng request, kinopya mula sa service nung ipinasa. */
 class ReservationRequirement extends Model
 {
     protected $guarded = ['*'];

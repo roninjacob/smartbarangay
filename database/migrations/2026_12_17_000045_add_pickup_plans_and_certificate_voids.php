@@ -5,6 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+// Users: pay first; reservations: pickup plan; reservation_documents: print at void columns.
 return new class extends Migration
 {
     public function up(): void
@@ -29,12 +30,13 @@ return new class extends Migration
             $table->string('void_reason', 100)->nullable();
         });
 
-        // Until now a certificate was generated at the counter and printed right away, so its print day is its generation day.
+        // Dati, ginagawa sa counter ang certificate at pini-print agad, kaya ang print day ay ang generation day.
         DB::table('reservation_documents')->update(['printed_at' => DB::raw('generated_at')]);
 
-        // A voided certificate stays on record, so a request may have several, but only one that is not void.
+        // Naka-record pa rin ang void na certificate, kaya puwedeng marami ang isang request, pero isa lang ang hindi
+        // void.
         if (Schema::hasIndex('reservation_documents', ['reservation_id'], 'unique')) {
-            // The foreign key needs an index of its own before the unique one can go.
+            // Kailangan muna ng sariling index ang foreign key bago matanggal ang unique.
             Schema::table('reservation_documents', fn (Blueprint $table) => $table->index('reservation_id', 'reservation_documents_reservation_index'));
             Schema::table('reservation_documents', fn (Blueprint $table) => $table->dropUnique(['reservation_id']));
         } else {
@@ -47,7 +49,7 @@ return new class extends Migration
         });
     }
 
-    /** Only after a rollback that had to keep void copies: the newest certificate of a request is the one in use. */
+    /** Pagkatapos lang ng rollback na may void copies: ang pinakabagong certificate ng request ang gamit. */
     private function voidOlderCopies(): void
     {
         $newest = DB::table('reservation_documents')->groupBy('reservation_id')->selectRaw('MAX(id) AS id')->pluck('id');
@@ -60,7 +62,8 @@ return new class extends Migration
             $table->dropUnique('reservation_documents_one_valid_unique');
             $table->dropColumn('valid_reservation_id');
         });
-        // Certificates are never deleted: the old rule returns only where no request has a void copy besides its valid one.
+        // Hindi binubura ang certificates: babalik lang ang lumang rule kapag walang request na may void copy bukod sa
+        // valid.
         if (! DB::table('reservation_documents')->groupBy('reservation_id')->havingRaw('COUNT(*) > 1')->exists()) {
             Schema::table('reservation_documents', fn (Blueprint $table) => $table->unique('reservation_id'));
             Schema::table('reservation_documents', fn (Blueprint $table) => $table->dropIndex('reservation_documents_reservation_index'));

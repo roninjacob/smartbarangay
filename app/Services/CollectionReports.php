@@ -8,8 +8,10 @@ use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
+/** Query at data ng Collections report. */
 class CollectionReports
 {
+    /** Query: lahat ng bayad sa period, totals bawat service at ang "Needs checking". */
     public function data(array $filters, array $period): array
     {
         return DB::transaction(function () use ($filters, $period) {
@@ -74,7 +76,7 @@ class CollectionReports
                 $maximum = BigDecimal::max($maximum, $row['amount']);
             }
             foreach ($ranking as &$row) {
-                // Geometry only. Monetary calculations and labels remain exact decimals.
+                // Para lang sa laki ng bar. Eksaktong decimal pa rin ang pera at labels.
                 $row['width'] = (string) BigDecimal::of($row['amount'])->multipliedBy(100)->dividedBy($maximum, 4, RoundingMode::HALF_UP);
             }
             unset($row);

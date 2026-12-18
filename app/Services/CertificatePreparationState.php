@@ -8,11 +8,13 @@ use DOMXPath;
 use Illuminate\Support\Facades\Storage;
 use ZipArchive;
 
+/** Chine-check kung handa na ang certificate ng request. */
 class CertificatePreparationState
 {
+    /** True kapag may naka-save nang certificate ang request. */
     public function isPrepared(Reservation $reservation): bool
     {
-        // Historical preparation stays read-only. Viewing a PDF does not prove physical preparation.
+        // Read-only ang lumang preparation. Hindi patunay ng pisikal na paghahanda ang pagtingin sa PDF.
         $document = $reservation->document()->first();
         $disk = Storage::disk('local');
         if (! $document || ! $document->hasSafePath() || ! $disk->exists($document->stored_path)
@@ -22,8 +24,8 @@ class CertificatePreparationState
         if ($document->mime_type === 'application/pdf') {
             return is_string($document->content_hash) && hash_equals($document->content_hash, hash_file('sha256', $disk->path($document->stored_path)));
         }
-        // Compatibility only: a broken historical package must not suppress the Ready warning.
-        // This never enables upload, conversion, generation, preview or download of legacy files.
+        // Para lang sa compatibility: ang sirang lumang package ay hindi dapat magtago ng Ready warning. Hindi nito
+        // pinapagana ang upload, conversion, paggawa, preview o download ng lumang files.
         $zip = new ZipArchive;
         if ($zip->open($disk->path($document->stored_path), ZipArchive::CHECKCONS) !== true) {
             return false;

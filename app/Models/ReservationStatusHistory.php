@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** Isang pagpapalit ng status ng request, kasama sino, kailan at bakit. */
 class ReservationStatusHistory extends Model
 {
     protected $fillable = [
@@ -29,33 +30,36 @@ class ReservationStatusHistory extends Model
         ];
     }
 
-    /** Rows written by "Close without release" (only from Ready for Pickup; a resident's own reason can never match). */
+    /** Query: rows na gawa ng "Close without release" (galing lang sa Ready for Pickup). */
     public function scopeReleaseClosures(Builder $query): Builder
     {
         return $query->where('from_status', ReservationStatus::ReadyForPickup->value)->where('to_status', ReservationStatus::Cancelled->value)
             ->where('notes', ReservationFollowups::CLOSED_WITHOUT_RELEASE);
     }
 
-    /** Rows written by "Mark as missed". A resident's own reason never matches: they can cancel only a Pending request. */
+    /**
+     * Query: rows na gawa ng "Mark as missed". Hindi kasama ang cancel ng resident dahil Pending lang ang puwede niyang
+     * i-cancel.
+     */
     public function scopeMissed(Builder $query): Builder
     {
         return $query->where('from_status', ReservationStatus::ReadyForPickup->value)->where('to_status', ReservationStatus::Cancelled->value)
             ->where('notes', ReservationFollowups::MISSED);
     }
 
-    /** Rows written by "Reopen request": nothing else moves a request out of Cancelled or Rejected. */
+    /** Query: rows na gawa ng "Reopen request": ito lang ang naglalabas sa request mula Cancelled o Rejected. */
     public function scopeReopened(Builder $query): Builder
     {
         return $query->whereIn('from_status', [ReservationStatus::Cancelled->value, ReservationStatus::Rejected->value]);
     }
 
-    /** Rows written when a certificate was released to the resident. */
+    /** Query: rows nung ibinigay na ang certificate sa resident. */
     public function scopeReleased(Builder $query): Builder
     {
         return $query->where('to_status', ReservationStatus::Completed->value);
     }
 
-    /** Changes made in a period (from/until in UTC, end exclusive). */
+    /** Query: mga pagbabago sa isang period (from/until sa UTC, hindi kasama ang dulo). */
     public function scopeChangedIn(Builder $query, array $period): Builder
     {
         return $query->where('changed_at', '>=', $period['from'])->where('changed_at', '<', $period['until']);

@@ -7,9 +7,10 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
+/** Chine-check kung puwede pang kumilos ang account (active, verified, tamang role) habang naka-lock. */
 class AccountEligibility
 {
-    // Acquire the actor before business records, so revocation and writes serialize.
+    // Nila-lock muna ang user bago ang ibang records, para hindi sumabay ang pag-revoke at ang pag-save.
     public function lock(User|int $actor, UserRole $role): User
     {
         if (DB::transactionLevel() < 1) {

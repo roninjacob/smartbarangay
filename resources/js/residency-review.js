@@ -1,5 +1,5 @@
-// Residency decision form: the quick buttons choose a decision, and the field list shows only for corrections.
-// Without JavaScript the plain select and the whole list stay visible.
+// Form ng residency decision: pinipili ng quick buttons ang decision, at lumalabas lang ang field list kapag
+// pagpapaayos. Kapag walang JavaScript, kita ang plain select at buong listahan.
 const form = document.querySelector('[data-residency-form]');
 
 if (form) {

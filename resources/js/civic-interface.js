@@ -1,4 +1,4 @@
-// Presentation-only enhancements. Only the explicitly marked GET filter form is submitted.
+// Dagdag lang sa UI. Ang naka-markang GET filter form lang ang sinu-submit.
 const summary = document.querySelector('[data-validation-summary]');
 if (summary) summary.focus({ preventScroll: false });
 
@@ -7,7 +7,7 @@ worklistFilters?.querySelector('[data-worklist-status]')?.addEventListener('chan
     worklistFilters.requestSubmit();
 });
 
-// Keep wide comparison tables inside their own keyboard-scrollable region.
+// Nasa sariling scrollable na area (kaya ng keyboard) ang malapad na tables.
 document.querySelectorAll('.civic-ui .table-responsive').forEach((region) => {
     if (!region.hasAttribute('tabindex')) region.tabIndex = 0;
     if (!region.hasAttribute('role')) region.setAttribute('role', 'region');
@@ -17,7 +17,7 @@ document.querySelectorAll('.civic-ui .table-responsive').forEach((region) => {
     }
 });
 
-// Rejection has a separate public explanation; internal notes never become public.
+// May hiwalay na public na paliwanag ang rejection; hindi nagiging public ang internal notes.
 const statusInput = document.querySelector('[data-reservation-status]');
 const rejectionPanel = document.querySelector('[data-rejection-message]');
 if (statusInput && rejectionPanel) {

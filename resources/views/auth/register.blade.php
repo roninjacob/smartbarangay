@@ -1,3 +1,4 @@
+{{-- Register page (Resident lang). --}}
 @extends('layouts.auth')
 @section('title', 'Resident registration')
 @section('shell-class', 'auth-shell-register')

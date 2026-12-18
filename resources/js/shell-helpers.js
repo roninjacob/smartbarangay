@@ -1,12 +1,12 @@
-// Pure helpers for the authenticated shell and the motion utilities (unit-tested in tests/Js/shell-helpers.test.js).
+// Pure helpers para sa shell at motion utilities (may unit tests sa tests/Js/shell-helpers.test.js).
 
 export const RAIL_MIN = 992;
 export const FULL_MIN = 1200;
 export const REVEAL_STAGGER_LIMIT = 8;
 
-// The sidebar is an icon rail from 992px to 1199px unless the user chose otherwise; at 1200px and wider it
-// is full unless the user chose the rail. Below 992px it is an off-canvas drawer, never a rail.
-// layouts/app.blade.php repeats this rule inline so the first paint is already correct.
+// Icon rail ang sidebar mula 992px hanggang 1199px maliban kung iba ang pinili ng user; sa 1200px pataas,
+// full maliban kung rail ang pinili. Sa ilalim ng 992px, off-canvas drawer at hindi rail. Inuulit ito ng
+// layouts/app.blade.php inline para tama na sa unang paint.
 export function sidebarIsRail(width, preference) {
     if (width < RAIL_MIN) return false;
     if (preference === 'rail') return true;
@@ -18,7 +18,7 @@ export function nextSidebarPreference(isRail) {
     return isRail ? 'full' : 'rail';
 }
 
-// Position of an item in a staggered reveal; long lists stop growing the delay after a few items.
+// Puwesto ng item sa staggered reveal; humihinto ang pagtaas ng delay pagkatapos ng ilang items.
 export function revealIndex(index, limit = REVEAL_STAGGER_LIMIT) {
     if (!Number.isInteger(index) || index < 0) return 0;
     return Math.min(index, limit);

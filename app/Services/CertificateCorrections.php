@@ -14,13 +14,13 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * The office corrects the details a certificate prints, or replaces a certificate without changing them. The old one
- * becomes void and the new one is made in the same transaction, so there is never more than one valid certificate.
- * The status, payment, check-in and QR ticket stay as they are, and there is no new fee.
+ * Inaayos ng office ang details na nakaprint sa certificate, o pinapalitan ang certificate nang walang binago. Nagiging
+ * void ang luma at sa parehong transaction ginagawa ang bago, kaya isa lang lagi ang valid. Hindi nagbabago ang status,
+ * bayad, check-in at QR ticket, at walang bagong fee.
  */
 class CertificateCorrections
 {
-    /** A released certificate can be corrected this many days after its release. */
+    /** Puwedeng itama ang na-release na certificate hanggang ganitong bilang ng araw pagkatapos ng release. */
     public const DAYS = 30;
 
     public const CHANGED = 'This request was changed a moment ago. Check the details below and save again.';
@@ -30,7 +30,7 @@ class CertificateCorrections
     public function __construct(private readonly SavedDocumentFields $fields, private readonly GeneratedReservationDocuments $certificates,
         private readonly CertificatePrints $prints, private readonly ActivityRecorder $activity, private readonly ReservationNotifications $notifications) {}
 
-    /** Why the details cannot be corrected now, or null. */
+    /** Kung bakit hindi pa puwedeng itama ang details ngayon, o null. */
     public function block(Reservation $reservation): ?string
     {
         if (! in_array($reservation->status, [ReservationStatus::UnderReview, ReservationStatus::Approved, ReservationStatus::ReadyForPickup, ReservationStatus::Completed], true)) {
@@ -48,7 +48,7 @@ class CertificateCorrections
         return $this->certificates->requiresCertificate($reservation) ? null : 'This request has no saved certificate layout, so it is corrected by hand.';
     }
 
-    /** "Reprint without changes" needs a certificate to replace. */
+    /** Kailangan ng existing na certificate para sa "Reprint without changes". */
     public function reprintBlock(Reservation $reservation): ?string
     {
         return $this->block($reservation) ?? ($reservation->document()->exists() ? null : 'There is no printed certificate to replace yet.');
@@ -78,7 +78,7 @@ class CertificateCorrections
         });
     }
 
-    /** The same details on a new certificate: an official changed, or the file or the paper is damaged. */
+    /** Parehong details sa bagong certificate: nagpalit ng official, o sira ang file o papel. */
     public function reprint(User $admin, Reservation $reservation, string $reason): void
     {
         $this->locked($admin, $reservation, function (User $admin, Reservation $record) use ($reason): bool {
@@ -99,7 +99,9 @@ class CertificateCorrections
         $this->newPath = $this->certificates->reissue($record, $admin)->stored_path;
     }
 
-    /** The same lock order as generating a certificate. A new file is removed when the transaction does not finish. */
+    /**
+     * Parehong lock order gaya ng paggawa ng certificate. Binubura ang bagong file kapag hindi natapos ang transaction.
+     */
     private function locked(User $admin, Reservation $reservation, callable $work): bool
     {
         $this->newPath = null;

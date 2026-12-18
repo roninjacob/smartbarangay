@@ -1,2 +1,2 @@
-{{-- The sailboat of the New request voyage, the QR ticket and the landing page. Decorative. --}}
+{{-- Bangka ng New request, QR ticket at landing page. Pang-design lang. --}}
 <svg {{ $attributes->class(['sailboat']) }} aria-hidden="true" viewBox="0 0 64 60" focusable="false"><g class="boat"><path d="M32 4v40" class="mast"/><path d="M32 4h11l-3 3 3 3H32Z" class="flag"/><path d="M35 13 57 41H35Z" class="sail"/><path d="M29 17v24H11Z" class="jib"/><path d="M5 44h54l-9 13H14Z" class="hull"/><path d="M7.500 47.500h49" class="stripe"/></g></svg>

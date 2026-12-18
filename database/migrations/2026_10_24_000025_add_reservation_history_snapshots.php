@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Reservations: snapshot ng appointment at requirements; table reservation_requirements.
 return new class extends Migration
 {
     public function up(): void

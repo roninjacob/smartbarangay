@@ -9,13 +9,14 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
 
-/** Sends one sample of the branded email right away, to check delivery (inbox, spam folder, mail-tester.com). */
+/** Nagpapadala agad ng isang sample na email para ma-check kung dumarating (inbox, spam, mail-tester.com). */
 class SendTestEmail extends Command
 {
     protected $signature = 'smartbarangay:mail-test {email : Address that receives the sample}';
 
     protected $description = 'Send one sample SmartBarangay email and show the mailer and From address in use';
 
+    /** Pinapadala ang sample email at ipinapakita ang mailer at From address. */
     public function handle(): int
     {
         $email = (string) $this->argument('email');
@@ -33,7 +34,7 @@ class SendTestEmail extends Command
                 action: 'Open SmartBarangay', url: url('/'),
                 reason: 'You received this email because an administrator tested the email settings of SmartBarangay.')));
         } catch (Throwable $exception) {
-            // The mail server's own answer can repeat account details, so only the kind of error is shown.
+            // Puwedeng may account details ang sagot ng mail server, kaya klase lang ng error ang ipinapakita.
             $this->error('The email was not sent ('.class_basename($exception).'). Check the mail settings and the app password.');
 
             return self::FAILURE;

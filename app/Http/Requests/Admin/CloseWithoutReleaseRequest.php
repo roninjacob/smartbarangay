@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng "Close without release" (reason at confirmation). */
 class CloseWithoutReleaseRequest extends FormRequest
 {
     public function authorize(): bool

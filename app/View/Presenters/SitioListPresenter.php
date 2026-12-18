@@ -7,8 +7,9 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Settings > Sitios: one row per sitio (resident count and its bar, whether it can be deleted and why not, the rename note),
- * the list summary and which dialog to reopen after a failed save. Expects resident_profiles_count loaded.
+ * Settings > Sitios: isang row bawat sitio (bilang ng residents at bar, kung mabubura at bakit hindi, rename note),
+ * summary ng listahan at kung aling dialog ang bubuksan ulit pagkatapos ng bigong save. Kailangang naka-load ang
+ * resident_profiles_count.
  */
 final class SitioListPresenter
 {
@@ -38,7 +39,7 @@ final class SitioListPresenter
             .' · '.number_format($this->totals['active']).' active';
     }
 
-    /** "add" or "rename-{id}" when that dialog's save failed validation, so it opens again with the message. */
+    /** "add" o "rename-{id}" kapag bumagsak sa validation ang save ng dialog, para bumukas ulit na may message. */
     public function reopen(): ?string
     {
         return $this->failedForm;

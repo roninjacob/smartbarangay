@@ -13,14 +13,22 @@
     @if($fontPreload)<link rel="preload" href="{{ $fontPreload }}" as="font" type="font/woff2" crossorigin>@endif
     <title>@yield('title', 'SmartBarangay') · Barangay Calayo</title>
     @unless(auth()->user()?->is_active && auth()->user()?->hasVerifiedEmail())
-    {{-- Visitors without a saved account preference: apply the theme chosen in this browser before paint. --}}
+    {{--
+        Bisita na walang naka-save na account preference: ina-apply ang theme na pinili sa browser bago
+        mag-paint.
+    --}}
     <script>try{if(localStorage.getItem('smartbarangay-theme')==='dark')document.documentElement.setAttribute('data-bs-theme','dark');}catch(e){}</script>
     @endunless
-    {{-- Sidebar width before first paint: an icon rail from 992px to 1199px unless the user chose otherwise
-         (the same rule as sidebarIsRail() in resources/js/shell-helpers.js). --}}
+    {{--
+        Lapad ng sidebar bago ang unang paint: icon rail mula 992px hanggang 1199px maliban kung iba ang
+        pinili (parehong rule ng sidebarIsRail() sa resources/js/shell-helpers.js).
+    --}}
     <script>try{var w=innerWidth,p=localStorage.getItem('sb-sidebar');if(w>=992&&(p==='rail'||(p!=='full'&&w<1200)))document.documentElement.setAttribute('data-sidebar-rail','');}catch(e){}</script>
-    {{-- Motion runs only with JavaScript (motion.css): reveal items start hidden; if the motion script has not
-         started within 2.5s (it adds .motion-ready), everything is shown as it is. --}}
+    {{--
+        Tumatakbo lang ang motion kapag may JavaScript (motion.css): nakatago muna ang reveal items; kapag
+        hindi nagsimula ang motion script sa loob ng 2.5s (naglalagay ito ng .motion-ready), ipinapakita
+        lahat.
+    --}}
     <script>(function(r){r.classList.add('js');setTimeout(function(){if(!r.classList.contains('motion-ready'))r.classList.add('reveal-timeout');},2500);})(document.documentElement);</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

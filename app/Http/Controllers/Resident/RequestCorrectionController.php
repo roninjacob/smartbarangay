@@ -10,9 +10,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** The resident changes the answers and files of their own Pending request. */
+/** Binabago ng resident ang sagot at files ng sarili niyang Pending na request. */
 class RequestCorrectionController extends Controller
 {
+    /** Form para baguhin ang request. */
     public function edit(Request $request, int $reservation, ResidentCorrections $corrections, SavedDocumentFields $fields): View|RedirectResponse
     {
         $owned = $request->user()->reservations()->with(['service', 'requirementSnapshots', 'attachments', 'documentAnswers'])->findOrFail($reservation);
@@ -28,6 +29,7 @@ class RequestCorrectionController extends Controller
             'version' => $fields->version($owned), 'files' => $owned->attachments->keyBy('reservation_requirement_id')]);
     }
 
+    /** Sine-save ang binago at sinasabihan ang office. */
     public function update(Request $request, int $reservation, ResidentCorrections $corrections): RedirectResponse
     {
         $version = $request->validate(['version' => ['required', 'string', 'size:64']])['version'];

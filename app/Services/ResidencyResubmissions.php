@@ -13,12 +13,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The resident's answer to a residency decision. "Submit for review" (after corrections were requested) and
- * "Request review again" (after a rejection) both return the residency to Pending with a recorded reason.
- *
- * Spam limit: each decision can be answered once, because answering changes the status. A rejected resident also
- * waits 24 hours after the previous request: the office already said no, so a same-day repeat rarely adds anything.
- * Corrections have no extra wait, because there the office itself is waiting for the answer.
+ * Sagot ng resident sa residency decision. Ang "Submit for review" (pagkatapos ipaayos) at "Request review again"
+ * (pagkatapos ma-reject) ay parehong nagbabalik sa Pending na may reason. Pang-iwas sa spam: isang beses lang masasagot
+ * ang bawat decision dahil nagbabago ang status. Ang na-reject ay maghihintay din ng 24 oras mula sa huling request.
+ * Walang dagdag na hintay sa pagpapaayos dahil ang office mismo ang naghihintay.
  */
 class ResidencyResubmissions
 {
@@ -27,7 +25,7 @@ class ResidencyResubmissions
     public function __construct(private readonly ResidencyProfileChanges $changes, private readonly AccountNotifications $notifications,
         private readonly ActivityRecorder $activity) {}
 
-    /** Why "Request review again" has to wait, or null when it is available. */
+    /** Kung bakit kailangan pang maghintay ng "Request review again", o null kapag puwede na. */
     public function waitMessage(User $resident): ?string
     {
         if ($resident->residency_status !== ResidencyStatus::Rejected) {
@@ -39,6 +37,7 @@ class ResidencyResubmissions
             ? 'You can request another review after '.$available->timezone('Asia/Manila')->format('M j, Y, g:i A').'.' : null;
     }
 
+    /** Ipinapasa ulit ang residency habang naka-lock, may reason at notifications. */
     public function submit(User $user, ?string $note): ResidencyResubmission
     {
         return DB::transaction(function () use ($user, $note) {
@@ -72,7 +71,7 @@ class ResidencyResubmissions
         });
     }
 
-    /** The decision the resident is answering now, or whose answer the office is reading. */
+    /** Ang decision na sinasagot ngayon ng resident, o binabasa ng office ang sagot. */
     public function openReview(User $resident): ?ResidencyReview
     {
         return in_array($resident->residency_status, [ResidencyStatus::NeedsCorrection, ResidencyStatus::Rejected], true)

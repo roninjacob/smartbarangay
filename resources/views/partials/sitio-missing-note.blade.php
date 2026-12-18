@@ -1,4 +1,7 @@
-{{-- Non-blocking: shown to a resident without a chosen sitio once the office has set up the sitio list. Booking is not blocked. --}}
+{{--
+    Hindi nagba-block: para sa resident na wala pang sitio kapag may sitio list na ang office. Hindi
+    hinaharangan ang booking.
+--}}
 @if($needsSitio)
     <div class="pf-note is-info" role="note" data-sitio-missing-note>
         <span class="pf-note-icon" aria-hidden="true"><x-app-icon name="pin"/></span>

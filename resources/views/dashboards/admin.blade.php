@@ -1,7 +1,10 @@
+{{-- Dashboard ni admin. --}}
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- Screen 1 of docs/design/direction-d.html: greeting banner with the drawn illustration, attention items,
-     four stats, today's appointments by session, quick actions. Data: AdminDashboardPresenter. --}}
+{{--
+    Greeting banner na may drawing, attention items, apat na stats, appointments ngayon bawat session at quick
+    actions. Data: AdminDashboardPresenter.
+--}}
 <section class="dash-banner scene-sky" aria-labelledby="welcome-heading" data-ambient data-reveal>
     <div class="dash-banner-copy">
         <p class="rp-eyebrow"><x-app-icon name="dashboard"/>Daily work</p>

@@ -7,21 +7,21 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Durable desired state and command log for software scanner control (ON/OFF, restart).
-     * Additive only: no existing table or data changes.
+     * Table iot_device_commands: gustong state at log ng commands ng scanner (ON/OFF, restart). Dagdag lang: walang
+     * existing na table o data na binago.
      */
     public function up(): void
     {
         Schema::create('iot_device_commands', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('device_id')->constrained('iot_devices')->cascadeOnDelete();
-            // One monotonic sequence per device across command types; the highest revision wins.
+            // Isang tumataas na sequence bawat device; ang pinakamataas na revision ang masusunod.
             $table->unsignedInteger('revision');
             $table->string('type', 16);
             $table->boolean('enabled')->nullable();
             $table->string('status', 16);
             $table->foreignId('admin_id')->nullable()->constrained('users')->nullOnDelete();
-            // Boot identifier when a restart was acknowledged; a different boot later proves the restart.
+            // Boot id nung na-acknowledge ang restart; patunay ng restart ang ibang boot pagkatapos.
             $table->char('boot_id', 32)->nullable();
             $table->string('result', 48)->nullable();
             $table->dateTime('delivered_at', 3)->nullable();

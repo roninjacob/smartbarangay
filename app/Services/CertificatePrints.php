@@ -14,12 +14,13 @@ use LogicException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * Printing and voiding certificates. The office prints whenever it wants (GeneratedReservationDocuments says what may
- * stop it). Every print is recorded; a certificate that was never released becomes void when its request ends.
+ * Pag-print at pag-void ng certificates. Puwedeng mag-print ang office kahit kailan (ang GeneratedReservationDocuments
+ * ang nagsasabi kung ano ang pipigil). Nire-record ang bawat print; nagiging void ang hindi na-release na certificate
+ * kapag natapos ang request.
  */
 class CertificatePrints
 {
-    /** One combined PDF holds at most this many certificates and about this many bytes; the rest go in the next one. */
+    /** Hanggang ganito karaming certificate at mga ganitong bytes ang isang pinagsamang PDF; sa susunod na ang iba. */
     public const BATCH = 50;
 
     public const BATCH_BYTES = 40 * 1024 * 1024;
@@ -29,7 +30,7 @@ class CertificatePrints
     public function __construct(private readonly GeneratedReservationDocuments $certificates, private readonly CertificatePrintRenderer $renderer,
         private readonly PrintQueue $queue, private readonly ActivityRecorder $activity) {}
 
-    /** Prepares the certificate when there is none yet, records the print and returns the print page token. */
+    /** Ginagawa ang certificate kapag wala pa, nire-record ang print at ibinabalik ang token ng print page. */
     public function printOne(Reservation $reservation, User $admin): string
     {
         if ($block = $this->certificates->finalizeBlock($reservation)) {
@@ -43,7 +44,7 @@ class CertificatePrints
     }
 
     /**
-     * Prints everything on the day's main list in one PDF. A certificate that cannot be prepared is left on the list.
+     * Pini-print sa isang PDF lahat ng nasa main list ng araw. Naiiwan sa listahan ang hindi magawa.
      *
      * @return array{token: ?string, printed: int, problems: list<string>, left: int}
      */
@@ -78,7 +79,7 @@ class CertificatePrints
         return ['token' => $token, 'printed' => $ready->count(), 'problems' => $problems, 'left' => $rows->count() - $ready->count() - count($problems)];
     }
 
-    /** The first print sets the certificate's print time; every print is in the activity log. */
+    /** Ang unang print ang naglalagay ng print time; lahat ng print ay nasa activity log. */
     private function record(Reservation $reservation, User $admin): void
     {
         DB::transaction(function () use ($reservation, $admin): void {
@@ -93,7 +94,10 @@ class CertificatePrints
         $reservation->unsetRelation('document');
     }
 
-    /** The request ended without a release: its certificate stays on record as void. Runs in the caller's transaction. */
+    /**
+     * Natapos ang request nang hindi na-release: naka-record pa rin ang certificate bilang void. Tumatakbo sa
+     * transaction ng tumawag.
+     */
     public function void(Reservation $reservation, User $admin, string $reason): ?ReservationDocument
     {
         if (DB::transactionLevel() < 1) {

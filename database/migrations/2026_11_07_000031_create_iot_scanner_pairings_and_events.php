@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Tables iot_scanner_pairings at iot_scan_events (pag-pair ng scanner sa browser).
 return new class extends Migration
 {
     public function up(): void

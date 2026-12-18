@@ -1,4 +1,4 @@
-// Layout values use the foundation's top-left page coordinates; display pixels never get persisted.
+// Top-left page coordinates ang gamit ng layout values; hindi kailanman sine-save ang display pixels.
 export function clampPlacement(position, page) {
     const width = Math.max(1, Math.min(Number(position.width), page.width));
     const height = Math.max(1, Math.min(Number(position.height), page.height));

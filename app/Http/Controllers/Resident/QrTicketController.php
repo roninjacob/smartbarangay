@@ -9,8 +9,10 @@ use App\View\Presenters\ResidentTicketPresenter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
+/** QR tickets ng resident: listahan, isang ticket at ang QR image. */
 class QrTicketController extends Controller
 {
+    /** Listahan ng QR tickets ng resident. */
     public function index(Request $request): Response
     {
         $tickets = QrTicket::ownedBy($request->user())->with(['reservation.service', 'reservation.schedule'])
@@ -21,6 +23,7 @@ class QrTicketController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
+    /** Isang QR ticket (boarding pass). */
     public function show(Request $request, string $qrTicket): Response
     {
         $ticket = QrTicket::ownedBy($request->user())->whereKey($qrTicket)
@@ -32,9 +35,10 @@ class QrTicketController extends Controller
         ])->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
     }
 
+    /** QR image ng ticket, para sa may-ari lang. */
     public function image(Request $request, string $qrTicket, QrTicketRenderer $renderer): Response
     {
-        // Resolve ownership and lifecycle before invoking the renderer.
+        // Chine-check muna ang may-ari at status bago gawin ang QR image.
         $ticket = QrTicket::ownedBy($request->user())->whereKey($qrTicket)->with('reservation')->firstOrFail();
         abort_unless($ticket->reservation->status->canDisplayQrTicket(), 404);
 

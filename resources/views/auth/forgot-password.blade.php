@@ -1,3 +1,4 @@
+{{-- Forgot password page. --}}
 @extends('layouts.auth')
 @section('title', 'Forgot password')
 @section('brand-title', 'Reset your password with a link sent to your email.')

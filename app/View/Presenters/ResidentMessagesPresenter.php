@@ -7,7 +7,7 @@ use App\Support\ManilaDay;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 
-/** The resident Messages page: one row per own conversation. Runs no queries. */
+/** Messages page ng resident: isang row bawat sariling conversation. Walang query. */
 final class ResidentMessagesPresenter
 {
     public function __construct(private readonly LengthAwarePaginator $threads) {}

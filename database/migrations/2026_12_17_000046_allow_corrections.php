@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/** 08D-4B: a wrong payment can be voided, a wrong file replaced, and a request returned to the resident. Nothing is deleted. */
+/** Puwedeng i-void ang maling bayad, palitan ang maling file at ibalik ang request sa resident. Walang binubura. */
 return new class extends Migration
 {
     public function up(): void
@@ -21,11 +21,11 @@ return new class extends Migration
             $table->timestamp('voided_at')->nullable();
             $table->foreignId('voided_by')->nullable()->constrained('users')->restrictOnDelete();
             $table->string('void_reason', 500)->nullable();
-            // The foreign key needs an index of its own before the unique one can go.
+            // Kailangan muna ng sariling index ang foreign key bago matanggal ang unique.
             $table->index('reservation_id', 'reservation_payments_reservation_index');
         });
         Schema::table('reservation_payments', fn (Blueprint $table) => $table->dropUnique(['reservation_id']));
-        // A request may have several payments on record, but only one that is not void.
+        // Puwedeng marami ang bayad ng request sa record, pero isa lang ang hindi void.
         Schema::table('reservation_payments', function (Blueprint $table) {
             $table->unsignedBigInteger('valid_reservation_id')->nullable()
                 ->virtualAs('CASE WHEN voided_at IS NULL THEN reservation_id ELSE NULL END');
@@ -35,7 +35,8 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Without its mark a void payment would count as collected money again, and a replaced file would look current.
+        // Kung walang marka, mabibilang ulit bilang nakolekta ang void na bayad, at mukhang current ang napalitang
+        // file.
         if (DB::table('reservation_payments')->whereNotNull('voided_at')->exists() || DB::table('reservation_attachments')->whereNotNull('replaced_at')->exists()) {
             throw new RuntimeException('Void payments or replaced files are on record, so this migration cannot be rolled back. Nothing was changed.');
         }

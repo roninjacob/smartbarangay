@@ -1,9 +1,12 @@
-// Pure helpers for the Change password card (06H). They mirror Password::defaults() in AppServiceProvider
-// (8+ characters, a letter, a number); the server always decides.
+// Pure helpers para sa Change password card. Kapareho ng Password::defaults() sa AppServiceProvider (8+
+// characters, may letter at number); server pa rin ang masusunod.
 
 export const MIN_LENGTH = 8;
 
-/** Which rules the typed passwords meet. "different" and "match" stay false until there is something to compare. */
+/**
+ * Aling rules ang naabot ng tinype na passwords. False ang "different" at "match" hangga't walang
+ * maikukumpara.
+ */
 export function passwordChecks(password, { current = '', confirmation = '' } = {}) {
     const value = String(password ?? '');
     return {
@@ -15,7 +18,7 @@ export function passwordChecks(password, { current = '', confirmation = '' } = {
     };
 }
 
-/** A rough strength hint: '' (nothing typed), weak, fair, good or strong. Never a reason to reject. */
+/** Tantiyang strength: '' (walang tinype), weak, fair, good o strong. Hindi dahilan para tanggihan. */
 export function passwordStrength(password) {
     const value = String(password ?? '');
     if (value === '') return '';

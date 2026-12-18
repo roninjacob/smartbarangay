@@ -99,7 +99,7 @@ class ServiceFeesTest extends TestCase
         $resident = $this->user();
         $service = Service::create(['name' => 'Clearance', 'fee_amount' => $fee]);
         $this->actingAs($resident);
-        // Prompt 06D: the wizard shows a zero fee as "Free".
+        // The wizard shows a zero fee as "Free".
         $shown = $expected === '0.00' ? 'Free' : ServiceFee::format($expected);
         $this->get('/resident/reservations/create')->assertSee($shown);
         $token = $this->draft($service, $this->schedule());

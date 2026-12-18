@@ -1,4 +1,7 @@
-{{-- Shown inside the confirm dialog before a day with bookings is closed (impact-confirm.js). $impact: ClosedDayImpactPresenter. --}}
+{{--
+    Nasa loob ng confirm dialog bago isara ang araw na may bookings (impact-confirm.js). $impact:
+    ClosedDayImpactPresenter.
+--}}
 <div class="oh-impact" data-impact-title="{{ $impact->title() }}" data-impact-text="{{ $impact->text() }}" data-impact-action="{{ $impact->action() }}" data-impact-tone="danger">
     @if($impact->cancelled() !== [])
         <h3 class="oh-impact-heading is-danger"><x-app-icon name="x-circle"/>Will be cancelled<x-ui.badge tone="danger">{{ count($impact->cancelled()) }}</x-ui.badge></h3>

@@ -5,7 +5,9 @@ namespace App\Console\Commands\Concerns;
 use App\Enums\UserRole;
 use App\Models\User;
 
-/** Shared checks of the admin rescue commands: a real console, a person typing, and an existing admin account. */
+/**
+ * Shared na checks ng admin rescue commands: totoong console, may taong nagta-type, at may existing na admin account.
+ */
 trait FindsAdmin
 {
     private function consoleReady(): bool

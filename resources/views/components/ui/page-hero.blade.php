@@ -1,7 +1,9 @@
 @props(['title', 'headingId', 'eyebrow', 'icon' => 'document', 'text' => null, 'pill' => null, 'art' => null])
-{{-- Page banner: a small gold label, the page's message, one explaining line, an optional pill (date or range),
-     an "actions" slot and an optional drawing (a name of x-ui.illustration). The light follows the mouse
-     (spotlight.js). The page H1 lives in the topbar, so the title is an H2. --}}
+{{--
+    Page banner: maliit na gold label, message ng page, isang linyang paliwanag, optional na pill (petsa o
+    range), "actions" slot at optional na drawing (pangalan ng x-ui.illustration). Sumusunod sa mouse ang ilaw
+    (spotlight.js). Nasa topbar ang H1, kaya H2 ang title.
+--}}
 <header {{ $attributes->class(['rp-hero', 'scene-sky', 'has-art' => $art]) }} aria-labelledby="{{ $headingId }}" data-ambient data-reveal>
     <div class="rp-hero-text">
         <p class="rp-eyebrow"><x-app-icon :name="$icon"/>{{ $eyebrow }}</p>
@@ -12,7 +14,7 @@
     </div>
     @if($art)
         <x-ui.illustration :name="$art" class="rp-hero-art"/>
-        {{-- Phones have no room for the drawing; they keep its sun or moon. --}}
+        {{-- Walang lugar sa phone para sa drawing; araw o buwan lang ang naiiwan. --}}
         <x-ui.sky-light class="rp-hero-sky is-phone"/>
     @else
         <x-ui.sky-light class="rp-hero-sky"/>

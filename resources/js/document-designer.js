@@ -4,9 +4,10 @@ import { drawCertificateText, loadCertificateFont } from './certificate-canvas';
 import { mmToPoints, pointsToMm } from './certificate-text-layout';
 import { keepDraft, watchUnsaved } from './unsaved-guard';
 
-// Layout designer (Service setup, step 3). Positions are kept and saved in PDF points; the panel shows millimetres.
-// Text is drawn with the PDF's own font and fit rule (certificate-canvas.js), so the page shows what prints.
-const MARGIN = 36; // guide only: half an inch from each edge
+// Layout designer (Service setup, step 3). Sa PDF points sine-save ang positions; millimetres ang nasa panel.
+// Gamit ang sariling font at fit rule ng PDF sa pagguhit (certificate-canvas.js), kaya kung ano ang nasa page
+// ay iyon ang mapi-print.
+const MARGIN = 36; // guide lang: kalahating inch mula sa bawat gilid
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const root = document.querySelector('[data-document-designer]');
 if (root) initialize(root);
@@ -29,7 +30,7 @@ async function initialize(root) {
     const sampleOn = () => find('sample').checked;
     const textFor = (position) => { const field = fields.get(position.key); return field ? (sampleOn() ? field.sample || field.label : field.label) : ''; };
 
-    // What is on the page, without the ids that only this visit uses.
+    // Ano ang nasa page, wala ang ids na pang-visit na ito lang.
     const layout = () => positions.map(({ uid, ...position }) => position);
     const snapshot = () => JSON.stringify(layout());
     let savedLayout = snapshot();
@@ -113,7 +114,7 @@ async function initialize(root) {
         }
     }
 
-    // Snap the box's edges or centre to the page centre and the margin guides, within 6 screen pixels.
+    // Dumidikit ang gilid o gitna ng box sa gitna ng page at sa margin guides, sa loob ng 6 screen pixels.
     function snap(position, resize) {
         Object.values(guides).forEach((guide) => guide.classList.remove('is-on'));
         if (!find('snap').checked) return position;
@@ -264,7 +265,8 @@ async function initialize(root) {
     });
     find('sample').addEventListener('change', draw);
 
-    // Zoom: "Fit" fills the stage; 100% is the printed size (one point is 1/72 inch, CSS has 96 pixels per inch).
+    // Zoom: "Fit" ay puno ang stage; 100% ay ang printed size (1/72 inch ang isang point, 96 pixels bawat
+    // inch sa CSS).
     root.querySelectorAll('[data-designer-zoom]').forEach((button) => button.addEventListener('click', () => {
         const current = zoom === 'fit' ? pointScale * 72 / 96 : zoom;
         const action = button.dataset.designerZoom;
@@ -301,7 +303,7 @@ async function initialize(root) {
                 }
             });
             if (adjusted) {
-                // The page made this change, not the person.
+                // Ang page ang gumawa ng palit na ito, hindi ang tao.
                 if (untouched) savedLayout = snapshot();
                 message('Some placements were adjusted to fit this page. Review them before saving.');
             }
@@ -366,7 +368,8 @@ async function initialize(root) {
             settings.disabled = !selection();
         }
     });
-    // Same questions and draft as the other long admin forms. A draft for another PDF or field list no longer fits.
+    // Parehong tanong at draft gaya ng ibang mahabang admin forms. Hindi na kasya ang draft para sa ibang PDF
+    // o field list.
     watchUnsaved(part);
     const draft = keepDraft({
         ...part, name: 'document-layout', element: root,
@@ -377,7 +380,7 @@ async function initialize(root) {
             positions.splice(0, positions.length, ...kept.map((position) => ({ ...position, uid: crypto.randomUUID() })));
             select(null);
             changed();
-            if (pdf) render(); // otherwise the first render shows it
+            if (pdf) render(); // kung hindi, ipapakita ito ng unang render
         },
     });
 

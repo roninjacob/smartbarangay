@@ -1,6 +1,7 @@
 import { STRENGTH_LABELS, passwordChecks, passwordStrength } from './password-helpers';
 
-// Live rule list and strength hint on the Change password card. Nothing typed is stored or sent anywhere else.
+// Live na rule list at strength hint sa Change password card. Walang sine-save o pinapadala kahit saan ang
+// tinype.
 document.querySelectorAll('[data-password-change]').forEach((form) => {
     const current = form.querySelector('[name="current_password"]');
     const password = form.querySelector('[name="password"]');

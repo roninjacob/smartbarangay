@@ -1,5 +1,5 @@
 /* Base: page, type, links, focus, skip link and Bootstrap's form, table, alert, modal and dropdown primitives,
-   with the values of docs/design/direction-d.html. Tokens only.
+   with the values of the Warm Civic design. Tokens only.
    Two contexts: the signed-in app (body.sb-app, the mockup sizes) and the public and sign-in pages, whose
    protected stylesheets were tuned to the sizes kept in the :where(body:not(.sb-app)) rules below. */
 

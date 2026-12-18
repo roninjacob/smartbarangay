@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
-/** Prompt 06H: friendly error pages that need no database and no signed-in user. */
+/** Friendly error pages that need no database and no signed-in user. */
 class ErrorPagesTest extends TestCase
 {
     protected function setUp(): void
@@ -78,7 +78,7 @@ class ErrorPagesTest extends TestCase
             ->assertDontSee('Secret database detail')->assertDontSee('RuntimeException')->assertDontSee('Stack trace')
             ->assertDontSee(base_path(), false);
         $this->get('/__error/503')->assertStatus(503)->assertSee('being updated');
-        $this->get('/no-such-page-06h')->assertNotFound()->assertSee('We can’t find that page');
+        $this->get('/no-such-page')->assertNotFound()->assertSee('We can’t find that page');
     }
 
     public function test_signed_in_users_are_sent_to_their_dashboard(): void

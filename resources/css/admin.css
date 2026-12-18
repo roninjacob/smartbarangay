@@ -182,7 +182,7 @@
 
 /* Sitios: the add field keeps a readable width; the table stacks on phones, so it needs no minimum width. */
 
-/* ---------- Residency decision (08D): current status, what changed, quick decisions ---------- */
+/* ---------- Residency decision: current status, what changed, quick decisions ---------- */
 .ra-current { display: flex; flex: 1 1 100%; align-items: center; gap: 14px; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--b-fg, var(--ds-primary)) 38%, transparent); border-radius: var(--ds-radius); background: linear-gradient(100deg, var(--b-bg, var(--ds-tint)), color-mix(in srgb, var(--b-bg, var(--ds-tint)) 35%, transparent)); box-shadow: inset 4px 0 0 var(--b-fg, var(--ds-primary)); }
 .ra-current-icon { position: relative; display: grid; place-items: center; width: 46px; height: 46px; flex: 0 0 46px; border-radius: 50%; background: var(--b-fg, var(--ds-primary)); color: var(--ds-surface); box-shadow: 0 0 0 5px color-mix(in srgb, var(--b-fg, var(--ds-primary)) 20%, transparent); }
 .ra-current-icon .app-icon { width: 21px; height: 21px; }

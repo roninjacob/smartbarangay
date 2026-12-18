@@ -1,13 +1,13 @@
-// Pure helpers for the shared form behaviour (forms.js, 06H). DOM-free so node --test can check them.
+// Pure helpers para sa shared form behaviour (forms.js). Walang DOM para ma-test ng node --test.
 
-/** Forms that get the busy state: anything that changes data (POST, with or without a _method override). */
+/** Forms na may busy state: lahat ng nagbabago ng data (POST, may _method override man o wala). */
 export function isLockableForm({ method = 'get', target = '', optOut = false, handledElsewhere = false } = {}) {
     if (optOut || handledElsewhere) return false;
     if (String(target).toLowerCase() === '_blank') return false;
     return String(method).toLowerCase() === 'post';
 }
 
-/** The words on the button while the form is being sent. An explicit data-saving-label always wins. */
+/** Text ng button habang sinesend ang form. Laging masusunod ang data-saving-label kapag mayroon. */
 export function busyLabel(explicit, spoofedMethod = '') {
     if (explicit) return explicit;
     switch (String(spoofedMethod).toUpperCase()) {
@@ -21,7 +21,10 @@ export function busyLabel(explicit, spoofedMethod = '') {
     }
 }
 
-/** Only real page changes need the unsaved-changes question: not new tabs, downloads, same-page anchors or other links' modifiers. */
+/**
+ * Totoong pag-alis lang sa page ang tinatanong ng unsaved-changes: hindi bagong tab, download, anchor sa
+ * parehong page o link na may modifier.
+ */
 export function leavesPage({ href = '', currentHref = '', target = '', download = false, modified = false } = {}) {
     if (!href || download || modified || String(target).toLowerCase() === '_blank') return false;
     if (/^(mailto|tel|javascript):/i.test(href)) return false;
@@ -34,7 +37,7 @@ export function leavesPage({ href = '', currentHref = '', target = '', download 
     }
 }
 
-/** Long forms get an error summary at the top when more than one field is wrong. */
+/** May error summary sa taas ang mahahabang form kapag higit isang field ang mali. */
 export function needsErrorSummary(invalidCount, fieldCount, forced = false) {
     if (invalidCount === 0) return false;
     return forced || (invalidCount >= 2 && fieldCount >= 6);

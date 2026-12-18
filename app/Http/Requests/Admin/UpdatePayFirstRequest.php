@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng pay first (on/off at note). */
 class UpdatePayFirstRequest extends FormRequest
 {
     protected $errorBag = 'payFirst';

@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Table resident_profiles: personal details at address ng resident.
 return new class extends Migration
 {
     public function up(): void

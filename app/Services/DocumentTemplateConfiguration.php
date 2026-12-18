@@ -11,8 +11,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
+/** Pag-save ng certificate setup (fields at layout) na may version, para hindi magpatungan ang dalawang admin. */
 class DocumentTemplateConfiguration
 {
+    /** Ginagawa ang unang setup ng certificate ng service. */
     public function create(Service $service, array $data, int $admin): void
     {
         DB::transaction(function () use ($service, $data, $admin) {
@@ -35,6 +37,7 @@ class DocumentTemplateConfiguration
         });
     }
 
+    /** Pinapalitan ang setup. */
     public function reconfigure(Service $service, array $data): void
     {
         $this->mutate($service, (int) $data['version'], function ($template) use ($data) {
@@ -51,6 +54,7 @@ class DocumentTemplateConfiguration
         });
     }
 
+    /** Ina-apply ang palit habang naka-lock at chine-check ang version. */
     public function mutate(Service $service, int $version, Closure $change): void
     {
         DB::transaction(function () use ($service, $version, $change) {

@@ -1,6 +1,6 @@
-// Settings > Sitios. Add and Rename open small <dialog>s as modals; without JavaScript their links show the
-// dialog in the page through #target (setup.css). The search box filters the loaded rows as you type; pressing
-// Enter still runs the server search. Every save goes to the same routes and server rules.
+// Settings > Sitios. Ang Add at Rename ay maliit na <dialog> modals; kapag walang JavaScript, ipinapakita ng
+// links ang dialog sa page gamit ang #target (setup.css). Sina-salain ng search box ang naka-load na rows
+// habang nagta-type; server search pa rin kapag Enter. Parehong routes at server rules sa bawat save.
 const list = document.querySelector('[data-sitio-list]');
 
 if (list) {
@@ -32,7 +32,7 @@ if (list) {
 
     document.querySelectorAll('dialog.st-dialog').forEach((dialog) => {
         dialog.addEventListener('close', () => dialog.returnFocus?.focus());
-        // A click on the backdrop (outside the form) closes it, like Esc.
+        // Kapag kinlik ang backdrop (labas ng form), sasara ito gaya ng Esc.
         dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
     });
 

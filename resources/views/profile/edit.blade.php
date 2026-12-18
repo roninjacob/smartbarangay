@@ -1,7 +1,10 @@
+{{-- Profile page (Admin at Resident). --}}
 @extends('layouts.authenticated')
 @section('dashboard')
-{{-- Profile (Admin and Resident): header card, then cards that each save on their own (photo, personal information,
-     address, contact number, email, and for residents demographics). Data: ProfilePresenter ($profile). --}}
+{{--
+    Profile: header card, tapos cards na may kanya-kanyang save (photo, personal information, address, contact
+    number, email, at demographics para sa residents). Data: ProfilePresenter ($profile).
+--}}
 @php($header = $profile->header())
 @php($hasPicture = (bool) $user->ownedProfilePicturePath())
 <section class="pf-hero scene-sky" aria-labelledby="profile-name-heading" data-ambient data-reveal>

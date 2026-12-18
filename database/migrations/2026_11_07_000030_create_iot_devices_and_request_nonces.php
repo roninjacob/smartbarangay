@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Tables iot_devices at iot_request_nonces para sa authentication ng device.
 return new class extends Migration
 {
     public function up(): void

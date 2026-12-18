@@ -7,8 +7,10 @@ use App\View\Presenters\LandingPresenter;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/** Landing page (public). */
 class HomeController extends Controller
 {
+    /** Ipinapakita ang landing page kasama ang active na services. */
     public function __invoke(Request $request): View
     {
         return view('welcome', [

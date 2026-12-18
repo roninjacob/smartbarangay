@@ -7,8 +7,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/** Private download ng in-upload na files ng request. */
 class ReservationAttachmentController extends Controller
 {
+    /** Ibinibigay sa may-ari ang sarili niyang file. */
     public function resident(Request $request, string $reservation, string $attachment): StreamedResponse
     {
         $owned = $request->user()->reservations()->whereKey($reservation)->firstOrFail();
@@ -16,6 +18,7 @@ class ReservationAttachmentController extends Controller
         return $this->download($owned, $attachment);
     }
 
+    /** Ibinibigay kay admin ang file ng request. */
     public function admin(Reservation $reservation, string $attachment): StreamedResponse
     {
         return $this->download($reservation, $attachment);
@@ -24,7 +27,7 @@ class ReservationAttachmentController extends Controller
     private function download(Reservation $reservation, string $attachment): StreamedResponse
     {
         $file = $reservation->submittedFiles()->whereKey($attachment)->firstOrFail();
-        // Reject corrupt/legacy paths rather than ever serving another private file.
+        // Tinatanggihan ang sira o lumang path para hindi kailanman maibigay ang ibang private file.
         abort_unless(preg_match('#^reservation-attachments/'.preg_quote((string) $reservation->id, '#').'/[A-Za-z0-9]{40}\.(pdf|jpg|jpeg|png)$#D', $file->stored_path), 404);
         abort_unless(Storage::disk('local')->exists($file->stored_path), 404);
 

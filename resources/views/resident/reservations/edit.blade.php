@@ -1,7 +1,11 @@
+{{-- Correct my request page ng resident. --}}
 @extends('layouts.authenticated')
 @section('breadcrumbs')<li><a href="{{ route('resident.reservations.index') }}">My Requests</a></li><li><a href="{{ route('resident.reservations.show', $reservation) }}">Request #{{ $reservation->id }}</a></li>@endsection
 @section('dashboard')
-{{-- The resident corrects a Pending request ($form: DetailFormPresenter, null when the service has no questions). --}}
+{{--
+    Inaayos ng resident ang Pending na request ($form: DetailFormPresenter, null kapag walang tanong ang
+    service).
+--}}
 <a href="{{ route('resident.reservations.show', $reservation) }}" class="rv-back"><x-app-icon name="chevron-left"/>Back to request #{{ $reservation->id }}</a>
 @error('correction')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
 @error('details')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror

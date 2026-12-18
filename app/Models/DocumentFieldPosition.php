@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** Posisyon at laki ng isang field sa PDF ng certificate (galing sa designer). */
 class DocumentFieldPosition extends Model
 {
     protected $fillable = ['page_number', 'x_position', 'y_position', 'width', 'height', 'font_size', 'alignment', 'text_behavior'];

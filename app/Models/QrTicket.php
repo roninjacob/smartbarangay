@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** QR ticket ng isang Approved na request. Random UUID ang laman, walang personal na data. */
 class QrTicket extends Model
 {
     protected $hidden = ['ticket_code', 'qr_payload', 'used_at', 'used_by'];

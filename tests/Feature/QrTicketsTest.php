@@ -132,7 +132,7 @@ class QrTicketsTest extends TestCase
         $this->assertArrayNotHasKey('qr_payload', $first->toArray());
         $this->assertArrayNotHasKey('ticket_code', $first->toArray());
         $this->actingAs($resident)->get(route('resident.qr-tickets.show', $first))->assertOk()
-            ->assertDontSee($first->qr_payload, false)->assertDontSee($first->ticket_code, false)->assertSee('Your document is being prepared.'); // 08D-4A wording
+            ->assertDontSee($first->qr_payload, false)->assertDontSee($first->ticket_code, false)->assertSee('Your document is being prepared.');
         $this->get('/resident/qr-tickets')->assertDontSee($first->qr_payload, false);
         $image = $this->get(route('resident.qr-tickets.image', $first))->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
         $this->assertStringContainsString('<svg', $image->getContent());

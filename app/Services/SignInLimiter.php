@@ -4,23 +4,28 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\RateLimiter;
 
-/** Failed sign-ins per IP address for any email, on top of the existing limit per email and IP address. */
+/**
+ * Bilang ng bigong sign-in bawat IP address para sa kahit anong email, dagdag sa existing na limit bawat email at IP.
+ */
 class SignInLimiter
 {
-    /** Seconds until this address may try again, or null when it is not blocked. */
+    /** Ilang segundo bago makasubok ulit ang address, o null kapag hindi naka-block. */
     public function blockedFor(?string $ip): ?int
     {
         return RateLimiter::tooManyAttempts($this->key($ip), (int) config('accounts.login_ip_max_failures'))
             ? max(1, RateLimiter::availableIn($this->key($ip))) : null;
     }
 
-    /** A successful sign-in does not reset the count: one known account must not buy more guesses for others. */
+    /**
+     * Hindi nire-reset ng matagumpay na sign-in ang bilang: hindi dapat makakuha ng dagdag na subok para sa iba ang
+     * isang kilalang account.
+     */
     public function failed(?string $ip): void
     {
         RateLimiter::hit($this->key($ip), $this->window());
     }
 
-    /** True once per block, so a flood of blocked attempts adds one Activity log entry and not thousands. */
+    /** True isang beses bawat block, para isang Activity log entry lang ang sunod-sunod na naka-block na subok. */
     public function firstBlock(?string $ip, int $seconds): bool
     {
         return RateLimiter::hit($this->key($ip).':blocked', $seconds) === 1;

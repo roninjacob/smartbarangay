@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** What the admin's day panel says about one session now. "Off" is only a session that was turned off. */
+/** Ano ang sinasabi ng day panel ni admin tungkol sa isang session ngayon. "Off" ay session na pinatay lang. */
 enum SessionState: string
 {
     case Open = 'open';
@@ -12,7 +12,7 @@ enum SessionState: string
     case DayClosed = 'day_closed';
     case Off = 'off';
 
-    /** The badge on the session. */
+    /** Badge ng session. */
     public function label(): string
     {
         return match ($this) {
@@ -25,7 +25,7 @@ enum SessionState: string
         };
     }
 
-    /** The word in the day's summary line, for example "1 open · 1 in progress". */
+    /** Salita sa summary ng araw, halimbawa "1 open · 1 in progress". */
     public function countLabel(): string
     {
         return match ($this) {
@@ -35,7 +35,7 @@ enum SessionState: string
         };
     }
 
-    /** x-ui.badge tone. */
+    /** Tone ng x-ui.badge. */
     public function tone(): string
     {
         return match ($this) {

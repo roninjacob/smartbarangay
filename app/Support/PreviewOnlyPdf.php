@@ -6,8 +6,8 @@ use setasign\Fpdi\PdfParser\StreamReader;
 use setasign\Fpdi\Tfpdf\Fpdi;
 
 /**
- * Puts a see-through diagonal "PREVIEW ONLY — NOT VALID" mark over every page of a finished PDF. Used only on the
- * copy a resident opens. The final certificate is rendered by FinalCertificatePdf alone and never passes through here.
+ * Nilalagyan ng pahilis na "PREVIEW ONLY — NOT VALID" na tatak ang bawat page ng PDF. Para lang sa kopya na binubuksan
+ * ng resident. Ang totoong certificate ay gawa lang ng FinalCertificatePdf at hindi dumadaan dito.
  */
 class PreviewOnlyPdf extends Fpdi
 {
@@ -19,6 +19,7 @@ class PreviewOnlyPdf extends Fpdi
 
     private ?int $opacityObject = null;
 
+    /** Ibinabalik ang PDF bytes na may tatak na sa bawat page. */
     public static function mark(string $bytes): string
     {
         $pdf = new self('P', 'pt');
@@ -47,7 +48,7 @@ class PreviewOnlyPdf extends Fpdi
         return $this->Output('S');
     }
 
-    /** Three rows, so no part of the certificate can be cropped out without the mark. */
+    /** Tatlong hilera para walang parte ng certificate na maka-crop nang walang tatak. */
     private function stampPage(string $family, float $width, float $height): void
     {
         $this->SetFont($family, '', 10);

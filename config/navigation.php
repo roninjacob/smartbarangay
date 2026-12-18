@@ -1,12 +1,13 @@
 <?php
 
+// Menu ng sidebar ng admin at resident.
 return [
     'resident' => [
-        // The same destinations as the phone bottom bar (Home, My Requests, QR tickets, Account menu).
+        // Parehong destinations ng bottom bar sa phone (Home, My Requests, QR tickets, Account menu).
         'Overview' => [
             ['label' => 'Home', 'icon' => 'dashboard', 'route' => 'resident.home'],
             ['label' => 'Notifications', 'icon' => 'bell', 'route' => 'resident.notifications.index', 'active' => 'resident.notifications.*'],
-            // 'live' items get their number from the 30 second update (notification-live.js).
+            // Ang 'live' items ay kumukuha ng number sa update bawat 30 segundo (notification-live.js).
             ['label' => 'Messages', 'icon' => 'chat', 'route' => 'resident.messages.index', 'live' => 'messages'],
         ],
         'My services' => [
@@ -31,7 +32,7 @@ return [
             ['label' => 'Messages', 'icon' => 'chat', 'route' => 'admin.messages.index', 'active' => 'admin.messages.*', 'live' => 'messages'],
         ],
         'Settings' => [
-            // The document builder is opened per service, so Services is its entry point.
+            // Bawat service binubuksan ang document builder, kaya Services ang daan papunta rito.
             ['label' => 'Services & documents', 'icon' => 'services', 'route' => 'admin.services.index', 'active' => 'admin.services.*'],
             ['label' => 'Sitios', 'icon' => 'pin', 'route' => 'admin.sitios.index', 'active' => 'admin.sitios.*'],
         ],

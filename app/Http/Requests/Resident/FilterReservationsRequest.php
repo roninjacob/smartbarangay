@@ -6,6 +6,7 @@ use App\Enums\ReservationStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Validation ng filters ng My Requests. */
 class FilterReservationsRequest extends FormRequest
 {
     public function authorize(): bool

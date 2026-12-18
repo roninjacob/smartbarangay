@@ -195,7 +195,7 @@ class BookingSafetyTest extends TestCase
             'cancelled' => ['cancelled', 'Available only for an Approved or Ready for Pickup request.'],
             'check-in recorded' => ['checked_in', 'Check-in is already recorded.'],
             'payment recorded' => ['payment', 'A payment is recorded.'],
-            // 08D-4A: a printed certificate no longer blocks an office cancel; it becomes void (PrintBeforeArrivalTest).
+            // A printed certificate no longer blocks an office cancel; it becomes void (PrintBeforeArrivalTest).
             'pending cancellation request' => ['cancellation_request', 'The resident asked to cancel. Review that request instead.'],
         ];
     }
@@ -377,11 +377,11 @@ class BookingSafetyTest extends TestCase
     {
         $r = $this->reservation('ready_for_pickup', $this->schedule('2026-10-30'));
         $this->actingAs($this->resident)->get(route('resident.reservations.show', $r))->assertOk()
-            // 08D-4A: the office may print before the resident comes, so the text no longer promises printing on arrival.
+            // The office may print before the resident comes, so the text no longer promises printing on arrival.
             ->assertSee('Your request is ready. Come on your appointment day with your QR ticket and a valid ID.');
     }
 
-    // Office cancel reason visible to the resident (prompt 03a-2)
+    // Office cancel reason visible to the resident
 
     public function test_office_cancel_reason_is_shown_to_the_owner_only(): void
     {

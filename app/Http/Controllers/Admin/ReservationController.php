@@ -27,12 +27,14 @@ use App\View\Presenters\ReservationDetailPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
+/** Requests ni admin: listahan, details at pagpapalit ng status. */
 class ReservationController extends Controller
 {
     use ShowsMessages;
 
     public const COMPLETION_CHECKIN_REQUIRED = ReservationTransitions::CHECKIN_REQUIRED;
 
+    /** Request list na may filters at status tabs. */
     public function index(FilterReservationsRequest $request): View
     {
         $filters = $request->validated();
@@ -42,7 +44,7 @@ class ReservationController extends Controller
             ->adminFilters($filters)
             ->withStatus($filters['status'] ?? null)
             ->newestFirst()->paginate(10)->appends($filters);
-        // Only the Past appointment list offers "Mark as missed"; null means the action is available for that row.
+        // Sa Past appointment list lang may "Mark as missed"; null kapag available ang action sa row.
         $markMissed = ($filters['followup'] ?? null) === 'past_appointment'
             ? $reservations->getCollection()->mapWithKeys(fn (Reservation $row) => [$row->id => app(ReservationFollowups::class)->markMissedBlock($row)])->all()
             : [];
@@ -54,6 +56,7 @@ class ReservationController extends Controller
             'followups' => Reservation::FOLLOWUPS, 'markMissed' => $markMissed]);
     }
 
+    /** Details ng isang request kasama ang certificate, bayad at timeline. */
     public function show(Reservation $reservation, CertificatePreparationState $documents, GeneratedReservationDocuments $generated, ReservationFollowups $followups, ReservationPayments $payments, ReservationTransitions $transitions, ReopenRequests $reopenRequests, PickupPlans $plans, ResidentCorrections $returns, CertificateCorrections $corrections): View
     {
         $reservation->load(['user', 'service.serviceRequirements', 'service.documentTemplate', 'document.generator', 'document.printer', 'schedule', 'qrTicket.usedBy', 'attachments.requirementSnapshot', 'replacedAttachments.requirementSnapshot', 'voidedPayments.voider', 'requirementSnapshots', 'documentAnswers', 'payment.recorder', 'arrival.verifier']);
@@ -104,6 +107,7 @@ class ReservationController extends Controller
         ]);
     }
 
+    /** Pinapalitan ang status ng request. */
     public function updateStatus(UpdateReservationStatusRequest $request, Reservation $reservation, ReservationTransitions $transitions): RedirectResponse
     {
         $data = $request->validated();

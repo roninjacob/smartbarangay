@@ -1,15 +1,17 @@
-// Styled confirmation for destructive or final actions (x-ui.confirm-dialog). A form opts in with
-// data-confirm="Question"; data-confirm-detail, data-confirm-action and data-confirm-tone="primary" are optional.
-// data-confirm-from="#select" takes the texts from the chosen option instead (for example one per residency decision).
-// A hidden field with data-confirm-value gets that value only when the user confirms in the dialog.
-// The same form is submitted to the same server route after confirming; nothing is sent when the user goes back.
-// Without JavaScript (or without <dialog> support) the form submits as before, and the server rules still apply.
+// Magandang confirmation para sa delete o final na actions (x-ui.confirm-dialog). Mag-opt in ang form gamit
+// ang data-confirm="Question"; optional ang data-confirm-detail, data-confirm-action at
+// data-confirm-tone="primary". Kinukuha ng data-confirm-from="#select" ang text sa napiling option (halimbawa
+// isa bawat residency decision). Ang hidden field na may data-confirm-value ay nalalagyan lang ng value kapag
+// nag-confirm sa dialog. Pareho pa ring form at route ang sinu-submit pagkatapos mag-confirm; walang
+// pinapadala kapag bumalik. Kapag walang JavaScript (o walang <dialog>), normal na nagsu-submit ang form at
+// server rules pa rin ang sinusunod.
 const dialog = document.querySelector('[data-confirm-dialog]');
 let answer = null;
 
 /**
- * Ask in the same dialog from script (unsaved changes, office hours impact). Resolves true or false; without the
- * dialog it falls back to the browser's own confirm box. "content" is an element shown under the text.
+ * Pagtatanong sa parehong dialog galing sa script (unsaved changes, office hours impact). Ibinabalik ang true
+ * o false; kapag walang dialog, gamit ang confirm box ng browser. Ang "content" ay element na ipinapakita sa
+ * ilalim ng text.
  */
 export function askConfirm({ title: question, detail = '', action = 'Confirm', cancel = 'Go back', tone = 'danger', content = null } = {}) {
     if (!dialog || typeof dialog.showModal !== 'function' || dialog.open) {
@@ -45,7 +47,7 @@ if (dialog && typeof dialog.showModal === 'function') {
         const form = event.target;
         if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-confirm')) return;
         if (form.dataset.confirmed === '1') { delete form.dataset.confirmed; return; }
-        // Stop here so no other submit handler (busy states, guards) runs before the answer.
+        // Tumigil dito para walang ibang submit handler (busy states, guards) na tumakbo bago sumagot.
         event.preventDefault();
         event.stopPropagation();
         pending = { form, submitter: event.submitter ?? null };
@@ -67,7 +69,8 @@ if (dialog && typeof dialog.showModal === 'function') {
             return;
         }
         if (chosen && request) {
-            // A confirmation the server requires (for example confirm_mark_missed) is given here, in the dialog.
+            // Dito ibinibigay sa dialog ang confirmation na kailangan ng server (halimbawa
+            // confirm_mark_missed).
             request.form.querySelectorAll('[data-confirm-value]').forEach((field) => { field.value = field.dataset.confirmValue; });
             request.form.dataset.confirmed = '1';
             request.form.requestSubmit(request.submitter && request.form.contains(request.submitter) ? request.submitter : undefined);

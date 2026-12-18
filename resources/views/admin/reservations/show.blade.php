@@ -1,3 +1,4 @@
+{{-- Request details page ni admin: status, check-in, bayad, certificate at more actions. --}}
 @extends('layouts.authenticated')
 @section('breadcrumbs')<li><a href="{{ route('admin.reservations.index') }}">Requests</a></li>@endsection
 @section('dashboard')

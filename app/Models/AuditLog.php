@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
+/** Isang row ng Activity log (sino, ano, kailan, at ang luma at bagong values). */
 class AuditLog extends Model
 {
     public $timestamps = false;
@@ -31,7 +32,10 @@ class AuditLog extends Model
         return $this->belongsTo(User::class);
     }
 
-    /** Failed and blocked sign-ins in a period (from/until in UTC, end exclusive; null for all time), in one query. */
+    /**
+     * Query: bilang ng bigo at na-block na sign-in sa isang period (from/until sa UTC, hindi kasama ang dulo; null
+     * kapag lahat).
+     */
     public static function signInProblemCounts(?array $period): array
     {
         $counts = static::query()->whereIn('action', [ActivityEvents::LOGIN_FAILED, ActivityEvents::LOGIN_THROTTLED])
@@ -41,13 +45,13 @@ class AuditLog extends Model
         return ['failed' => (int) ($counts[ActivityEvents::LOGIN_FAILED] ?? 0), 'throttled' => (int) ($counts[ActivityEvents::LOGIN_THROTTLED] ?? 0)];
     }
 
-    /** Pickups that residents moved to another day in a period (from/until in UTC, end exclusive). */
+    /** Query: mga pickup na inilipat ng resident sa ibang araw sa isang period. */
     public function scopePickupDayChangesIn(Builder $query, array $period): Builder
     {
         return $query->where('action', ActivityEvents::PICKUP_DAY_CHANGED)->where('created_at', '>=', $period['from'])->where('created_at', '<', $period['until']);
     }
 
-    /** Identity / address changes a resident made, newest first. */
+    /** Query: mga binago ng resident sa pangalan o address, pinakabago muna. */
     public function scopeResidencyChangesFor(Builder $query, User $resident): Builder
     {
         return $query->where('action', ResidencyProfileChanges::ACTION)->where('target_id', $resident->id)->latest('id');

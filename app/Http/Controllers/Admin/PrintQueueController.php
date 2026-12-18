@@ -12,9 +12,10 @@ use App\View\Presenters\PrintQueuePresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
-/** "Print today": who comes on a day, what to print for them now and what can wait until they arrive. */
+/** "Print today": sino ang darating sa isang araw, ano ang ipi-print ngayon at ano ang puwedeng hintayin. */
 class PrintQueueController extends Controller
 {
+    /** Ipinapakita ang print list ng napiling araw. */
     public function index(PrintDayRequest $request, PrintQueue $queue): Response
     {
         return response()->view('admin.print-queue.index', [
@@ -24,7 +25,7 @@ class PrintQueueController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
-    /** One combined PDF for the day's main list, opened in the normal print view. */
+    /** Isang pinagsamang PDF para sa main list ng araw, binubuksan sa normal na print view. */
     public function print(PrintDayRequest $request, CertificatePrints $prints): RedirectResponse
     {
         $result = $prints->printAll($request->user(), $request->day());
@@ -36,6 +37,7 @@ class PrintQueueController extends Controller
             ->with('printProblems', $result['problems'])->with('printLeft', $result['left']);
     }
 
+    /** Ginagawang Ready for Pickup ang mga na-print na. */
     public function ready(MarkPrintedReadyRequest $request, ReservationTransitions $transitions): RedirectResponse
     {
         $count = $transitions->markReady($request->user(), $request->reservationIds());

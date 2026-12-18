@@ -75,7 +75,7 @@ return Application::configure(basePath: dirname(__DIR__))
         });
         $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'token']);
 
-        // 419 on a form (06H): go back to the same-site page the form came from and keep what was typed (never
+        // 419 on a form: go back to the same-site page the form came from and keep what was typed (never
         // passwords, tokens or files), with a friendly message. Anything else gets the errors/419 page.
         $exceptions->render(function (HttpException $exception, Request $request) {
             if ($exception->getStatusCode() !== 419 || ! $exception->getPrevious() instanceof TokenMismatchException

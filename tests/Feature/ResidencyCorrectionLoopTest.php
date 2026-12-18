@@ -10,7 +10,7 @@ use App\Support\ActivityEvents;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\InteractionTestCase;
 
-/** Prompt 08D, steps 1 and 2: corrections, resubmission and safe residency decisions. */
+/** Corrections, resubmission and safe residency decisions. */
 class ResidencyCorrectionLoopTest extends InteractionTestCase
 {
     private function saveProfile(array $values = []): TestResponse

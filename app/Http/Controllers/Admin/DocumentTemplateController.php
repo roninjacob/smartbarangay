@@ -14,8 +14,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+/** Setup ng certificate ng service (step 3 ng Service setup). */
 class DocumentTemplateController extends Controller
 {
+    /** Ipinapakita ang mga field at status ng certificate setup. */
     public function index(Service $service, CertificatePreview $pdf, ServiceSetupStatus $setup): View
     {
         $template = $service->dynamicDocumentTemplate()->with(['creator', 'fields.positions'])->first();
@@ -36,6 +38,7 @@ class DocumentTemplateController extends Controller
             'pdfAvailable' => $pdf->service($service)['kind'] === 'pdf', 'editRevision' => app(ConfigurationAudit::class)->revision($service)]);
     }
 
+    /** Ginagawa ang certificate setup ng service. */
     public function store(SaveDocumentTemplateRequest $request, Service $service, DocumentTemplateConfiguration $builder): RedirectResponse
     {
         $builder->create($service, $request->validated(), $request->user()->id);
@@ -43,6 +46,7 @@ class DocumentTemplateController extends Controller
         return to_route('admin.services.document-configuration.index', $service)->with('status', 'Document configuration created. The official PDF is unchanged.');
     }
 
+    /** Sine-save ang binagong setup. */
     public function update(SaveDocumentTemplateRequest $request, Service $service, DocumentTemplateConfiguration $builder): RedirectResponse
     {
         if ($request->boolean('reconfigure')) {
@@ -60,6 +64,7 @@ class DocumentTemplateController extends Controller
         return to_route('admin.services.document-configuration.index', $service)->with('status', 'Configuration status updated.');
     }
 
+    /** Data ng page shell (title at navigation). */
     public static function shellData(string $heading): array
     {
         return ['roleLabel' => 'Admin', 'navigation' => config('navigation.admin'), 'dashboardDate' => now('Asia/Manila'),

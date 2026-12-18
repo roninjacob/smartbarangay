@@ -9,8 +9,8 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Recomputes users.address for residents with a chosen sitio (for example after the duplicate-street rule).
- * Dry run by default. Never changes residency, reservation snapshots or certificates, and prints counts only.
+ * Inuulit ang pagbuo ng users.address para sa residents na may sitio. Dry run muna by default. Hindi ginagalaw ang
+ * residency, snapshots ng request at certificates, at bilang lang ang ipinapakita.
  */
 class RecomputeAddresses extends Command
 {
@@ -18,6 +18,7 @@ class RecomputeAddresses extends Command
 
     protected $description = 'Recompute the recorded address of residents who chose a sitio (dry run unless --execute)';
 
+    /** Binubuo ulit ang address ng bawat resident; sine-save lang kapag may --execute. */
     public function handle(): int
     {
         $execute = (bool) $this->option('execute');
@@ -38,7 +39,7 @@ class RecomputeAddresses extends Command
                     }
                     $changed++;
                     if ($execute) {
-                        // Only the address column; no timestamps, residency or snapshots.
+                        // Address column lang; walang timestamps, residency o snapshots.
                         $user->timestamps = false;
                         $user->forceFill(['address' => $address])->save();
                     }

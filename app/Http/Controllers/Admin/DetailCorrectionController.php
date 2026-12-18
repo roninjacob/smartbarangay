@@ -13,15 +13,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** "Correct details" and "Reprint without changes". */
+/** "Correct details" at "Reprint without changes" ng certificate. */
 class DetailCorrectionController extends Controller
 {
+    /** Form para itama ang details ng na-print na certificate. */
     public function edit(Request $request, Reservation $reservation, CertificateCorrections $corrections, SavedDocumentFields $fields): View|RedirectResponse
     {
         if ($block = $corrections->block($reservation)) {
             return to_route('admin.reservations.show', $reservation)->withErrors(['correction' => $block]);
         }
-        // "Use current profile" only fills in the form; the admin still checks and saves it.
+        // Pinupuno lang ng "Use current profile" ang form; si admin pa rin ang magche-check at magse-save.
         $fromProfile = $request->query('from') === 'profile';
 
         return view('admin.reservations.correct-details', ['roleLabel' => 'Admin', 'navigation' => config('navigation.admin'), 'dashboardDate' => now('Asia/Manila'),
@@ -31,6 +32,7 @@ class DetailCorrectionController extends Controller
             'replaces' => $reservation->document()->exists(), 'canReprint' => $corrections->reprintBlock($reservation) === null]);
     }
 
+    /** Sine-save ang tamang details, vino-void ang luma at gumagawa ng bagong certificate. */
     public function update(CorrectDetailsRequest $request, Reservation $reservation, CertificateCorrections $corrections): RedirectResponse
     {
         $replaced = $corrections->correct($request->user(), $reservation, $request->input('details'), $request->validated('version'), $request->validated('correction_reason'));
@@ -39,6 +41,7 @@ class DetailCorrectionController extends Controller
             : 'Details corrected. The certificate will use them.');
     }
 
+    /** Nagpi-print ulit nang walang binago (halimbawa nasira ang papel), may reason. */
     public function reprint(ReplaceCertificateRequest $request, Reservation $reservation, CertificateCorrections $corrections): RedirectResponse
     {
         $corrections->reprint($request->user(), $reservation, $request->validated('reprint_reason'));

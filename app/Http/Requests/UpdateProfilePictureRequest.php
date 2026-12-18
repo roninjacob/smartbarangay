@@ -8,6 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 
+/** Validation ng profile picture (image, laki at type). */
 class UpdateProfilePictureRequest extends FormRequest
 {
     public function authorize(): bool

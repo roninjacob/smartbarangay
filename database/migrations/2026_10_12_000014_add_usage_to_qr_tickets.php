@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// QR tickets: dagdag na used_at at used_by.
 return new class extends Migration
 {
     public function up(): void

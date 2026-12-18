@@ -1,3 +1,4 @@
+{{-- Privacy Notice page (public). --}}
 @extends('layouts.auth')
 @section('title', 'Privacy Notice')
 @section('shell-class', 'auth-shell-register')

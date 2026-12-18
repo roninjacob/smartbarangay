@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+/** Status ng bayad ng isang request (Not required, Unpaid, Paid). */
 enum PaymentStatus: string
 {
     case Paid = 'paid';

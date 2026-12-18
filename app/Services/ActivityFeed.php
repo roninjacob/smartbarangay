@@ -11,35 +11,35 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Read model for the Activity log: one UNION ALL over audit_logs and the request, status, QR, certificate,
- * check-in, payment and residency review tables. Every branch has the same columns, so the database sorts and
- * pages the whole timeline (newest first, ties broken by a fixed priority and the source row) and nothing is
- * loaded into PHP to merge. All dates are kept; filters only narrow. Nothing is written.
+ * Query ng Activity log: isang UNION ALL ng audit_logs at ng tables ng request, status, QR, certificate, check-in,
+ * bayad at residency review. Pare-pareho ang columns ng bawat branch kaya ang database na ang nag-sort at nag-page ng
+ * buong timeline (pinakabago muna), walang pinagsasama sa PHP. Hindi binubura ang kahit anong petsa; filters lang ang
+ * nagpapaliit. Walang sinusulat.
  */
 class ActivityFeed
 {
     public const PER_PAGE = 25;
 
-    /** Stored events whose target_id is a user account. */
+    /** Events na naka-save na ang target_id ay user account. */
     private const USER_TARGET_EVENTS = [...ActivityEvents::SECURITY, ActivityEvents::RESIDENCY_PROFILE_CHANGED,
         ActivityEvents::RESIDENCY_RESUBMITTED, ActivityEvents::RESIDENCY_MESSAGE_SENT, ActivityEvents::PAY_FIRST_CHANGED,
         'created_resident_account', 'updated_resident_account', 'deleted_resident_account'];
 
-    /** Stored events whose target_id is a request. */
+    /** Events na naka-save na ang target_id ay request. */
     private const REQUEST_TARGET_EVENTS = [ActivityEvents::CERTIFICATE_DOWNLOADED, ActivityEvents::CERTIFICATE_PRINTED,
         ActivityEvents::CERTIFICATE_VOIDED, ActivityEvents::PICKUP_DAY_CHANGED, ActivityEvents::REQUEST_MESSAGE_SENT, ActivityEvents::DETAILS_CORRECTED,
         ActivityEvents::CERTIFICATE_REPLACED, ActivityEvents::REQUEST_EDITED, ActivityEvents::PAYMENT_VOIDED];
 
     /**
-     * $filters: category, actor (user id), resident (user id), search. $period: from/until in UTC (end exclusive)
-     * or null for all time.
+     * $filters: category, actor (user id), resident (user id), search. $period: from/until sa UTC (hindi kasama ang
+     * dulo) o null para sa lahat.
      */
     public function paginate(array $filters, ?array $period, int $perPage = self::PER_PAGE): LengthAwarePaginator
     {
         return $this->query($filters, $period)->paginate($perPage)->withQueryString();
     }
 
-    /** The same rows in the same order, for the CSV export. */
+    /** Parehong rows at order, para sa CSV export. */
     public function query(array $filters, ?array $period): Builder
     {
         $union = null;
@@ -56,7 +56,8 @@ class ActivityFeed
             }
             $union = $union ? $union->unionAll($query) : $query;
         }
-        // Every branch was filtered out (for example "System" actions by one admin): an empty result, same columns.
+        // Lahat ng branch ay natanggal ng filter (halimbawa "System" actions ng isang admin): empty result, parehong
+        // columns.
         $union ??= $this->branches(null)[0][0]->whereRaw('1 = 0');
 
         $query = DB::query()->fromSub($union, 'activity')
@@ -67,7 +68,7 @@ class ActivityFeed
             ->whereNotNull('activity.occurred_at')
             ->select('activity.*', 'actor.name as actor_name', 'actor.role as actor_role', 'subject.id as subject_user_id',
                 'subject.role as subject_role', 'svc.name as service_name')
-            // A request keeps the resident name saved when it was submitted.
+            // Ginagamit ng request ang pangalan ng resident na naka-save nung ipinasa ito.
             ->selectRaw('COALESCE('.Reservation::snapshotResidentNameSql('r').', subject.name) AS subject_name');
         if (filled($filters['resident'] ?? null)) {
             $query->where('subject.id', (int) $filters['resident']);
@@ -93,7 +94,8 @@ class ActivityFeed
     /** @return list<array{0: Builder, 1: string, 2: ?string}> query, time column, actor column (null: system only) */
     private function branches(?string $category): array
     {
-        // "Close without release" is stored as Cancelled with a fixed note; the log names it and shows the admin's reason.
+        // Naka-save bilang Cancelled na may fixed note ang "Close without release"; pinapangalanan ito ng log at
+        // ipinapakita ang reason ni admin.
         $closure = "h.to_status = 'cancelled' AND h.from_status = 'ready_for_pickup' AND h.notes = '".ReservationFollowups::CLOSED_WITHOUT_RELEASE."'";
         $reopened = "h.from_status IN ('cancelled', 'rejected')";
         $userTargets = $this->list(self::USER_TARGET_EVENTS);
@@ -133,7 +135,7 @@ class ActivityFeed
         return $kept;
     }
 
-    /** Event names whose plain-English label contains the search words, so "failed sign-in" finds them. */
+    /** Mga event na may label na naglalaman ng hinahanap, para mahanap ng "failed sign-in". */
     private function eventsLabelled(string $search): array
     {
         $events = [...ActivityEvents::SECURITY, ActivityEvents::UNVERIFIED_CLEANUP, ActivityEvents::CSV_EXPORTED, ActivityEvents::CERTIFICATE_DOWNLOADED,

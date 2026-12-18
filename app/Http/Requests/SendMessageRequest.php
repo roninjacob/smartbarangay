@@ -5,7 +5,10 @@ namespace App\Http\Requests;
 use App\Models\Message;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** One message from a resident or an admin. Who may write where is decided by the route role and MessageThreads. */
+/**
+ * Isang message galing resident o admin. Ang role ng route at ang MessageThreads ang nagdedesisyon kung sino ang
+ * puwedeng mag-message saan.
+ */
 class SendMessageRequest extends FormRequest
 {
     public function authorize(): bool
@@ -24,7 +27,7 @@ class SendMessageRequest extends FormRequest
             'body.max' => 'A message can have at most '.number_format(Message::BODY_LENGTH).' characters.'];
     }
 
-    /** Browsers send line breaks as two characters; count them as one, like the counter on the page. */
+    /** Dalawang character ang line break galing browser; isa lang ang bilang, gaya ng counter sa page. */
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('body'))) {

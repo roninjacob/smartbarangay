@@ -9,18 +9,18 @@ use App\Support\PickupWording;
 use App\Support\ServiceFee;
 
 /**
- * Plain-language text shared by the Resident request pages (wizard, My Requests, request details, QR tickets).
- * Display only: it never decides what a resident may do; the controllers and services still do.
+ * Simpleng text na shared ng Resident request pages (wizard, My Requests, request details, QR tickets). Display lang:
+ * hindi ito nagdedesisyon kung ano ang puwede; ang controllers at services pa rin.
  */
 final class ResidentRequestCopy
 {
-    /** The normal flow, in order (the timeline and the progress bars). */
+    /** Normal na flow, ayon sa order (timeline at progress bars). */
     public const FLOW = [
         ReservationStatus::Pending, ReservationStatus::UnderReview, ReservationStatus::Approved,
         ReservationStatus::ReadyForPickup, ReservationStatus::Completed,
     ];
 
-    /** One short line: what happens next for a request in this status. */
+    /** Isang maikling linya: ano ang susunod para sa status na ito. */
     public static function nextStep(ReservationStatus $status): string
     {
         return match ($status) {
@@ -34,7 +34,7 @@ final class ResidentRequestCopy
         };
     }
 
-    /** The same line for one request; a returned one waits for the resident, not for the office. */
+    /** Parehong linya para sa isang request; ang ibinalik na request ay naghihintay sa resident, hindi sa office. */
     public static function nextStepFor(Reservation $reservation): string
     {
         return match (true) {
@@ -44,7 +44,7 @@ final class ResidentRequestCopy
         };
     }
 
-    /** What the status means for the resident. For a ready document it also says when to come. */
+    /** Ano ang ibig sabihin ng status para sa resident. Sa ready na document, sinasabi rin kung kailan pupunta. */
     public static function meaning(Reservation $reservation): string
     {
         if ($reservation->needsCorrection()) {
@@ -54,7 +54,7 @@ final class ResidentRequestCopy
         return $reservation->status === ReservationStatus::ReadyForPickup ? PickupWording::ready($reservation) : $reservation->status->residentMessage();
     }
 
-    /** "Morning · 8:00 AM – 12:00 PM", or just the times for a slot outside the office-hours sessions. */
+    /** "Morning · 8:00 AM – 12:00 PM", o oras lang para sa slot na wala sa office-hours sessions. */
     public static function session(Schedule $appointment): string
     {
         $session = $appointment->sessionName();
@@ -62,13 +62,13 @@ final class ResidentRequestCopy
         return ($session ? $session.' · ' : '').$appointment->timeRange();
     }
 
-    /** "Free" for a zero fee, otherwise the peso amount ("₱50.00"); the fallback when no fee is known. */
+    /** "Free" kapag zero ang fee, kung hindi ay peso amount ("₱50.00"); fallback kapag walang alam na fee. */
     public static function fee(?string $amount, string $unknown = 'Not recorded'): string
     {
         return $amount !== null && (float) $amount === 0.0 ? 'Free' : ServiceFee::format($amount, $unknown);
     }
 
-    /** Steps done in the normal flow (1–5), or null for Rejected and Cancelled. */
+    /** Ilang step na ang tapos sa normal na flow (1–5), o null para sa Rejected at Cancelled. */
     public static function progress(ReservationStatus $status): ?int
     {
         $index = array_search($status, self::FLOW, true);

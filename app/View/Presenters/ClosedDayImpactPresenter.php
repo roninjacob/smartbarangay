@@ -6,13 +6,15 @@ use App\Models\Reservation;
 use App\Services\ClosedDayBookings;
 use Illuminate\Support\Collection;
 
-/** The words of the confirm dialog before a day with bookings is closed, from ClosedDayBookings::plan(). It runs no queries. */
+/**
+ * Mga salita ng confirm dialog bago isara ang araw na may bookings, galing sa ClosedDayBookings::plan(). Walang query.
+ */
 final class ClosedDayImpactPresenter
 {
     /** @param  array{cancel: Collection, keep: Collection}  $plan  {@see ClosedDayBookings::plan()} */
     public function __construct(private readonly string $days, private readonly array $plan) {}
 
-    /** Nobody is booked, so the simple confirmation is enough. */
+    /** Walang naka-book, kaya simpleng confirmation lang. */
     public function isEmpty(): bool
     {
         return $this->plan['cancel']->isEmpty() && $this->plan['keep']->isEmpty();

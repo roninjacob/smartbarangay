@@ -1,5 +1,6 @@
-// Profile page: checks the chosen picture in the browser and previews it before upload (the server validates again),
-// and after a failed save moves focus to the first field with an error so it is seen in the right card.
+// Profile page: chine-check at pini-preview ang napiling picture bago i-upload (nagva-validate ulit ang
+// server), at pagkatapos ng bigong save, pinupunta ang focus sa unang field na may error para makita sa
+// tamang card.
 const PREVIEW_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 document.querySelectorAll('[data-profile-picture-form]').forEach((form) => {

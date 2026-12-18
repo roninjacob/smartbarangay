@@ -1,5 +1,7 @@
-{{-- Resident cancellation of a Pending request: the same route, field and rules as before; the shared confirm
-     dialog asks before sending (without JavaScript the form submits directly and the server rules apply). --}}
+{{--
+    Pag-cancel ng resident sa Pending na request: parehong route, field at rules; nagtatanong muna ang shared
+    confirm dialog bago i-send (kapag walang JavaScript, diretsong nagsu-submit at server rules pa rin).
+--}}
 @if($reservation->status->canBeCancelledByResident())
 <x-ui.card icon="ban" title="Cancel this request" heading-id="cancellation-heading" id="cancel-request" class="rr-cancel-card">
     <p class="app-note">You can cancel while your request is Pending. Cancellation stops processing and keeps your request history.</p>

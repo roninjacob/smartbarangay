@@ -20,7 +20,7 @@ class AuthenticationTest extends TestCase
     {
         parent::setUp();
 
-        // Follow Phase 1's isolated database approach, even if local .env uses MySQL.
+        // Use the isolated test database, even if local .env uses MySQL.
         config([
             'database.default' => 'sqlite',
             'database.connections.sqlite.database' => ':memory:',
@@ -43,7 +43,7 @@ class AuthenticationTest extends TestCase
 
     public function test_guest_root_shows_public_website_and_auth_pages_show_calayo_branding(): void
     {
-        $this->get('/')->assertOk()->assertSee('Request Barangay Calayo documents')->assertDontSee('Made simpler.');
+        $this->get('/')->assertOk()->assertSee('Request barangay documents online')->assertDontSee('Made simpler.');
         foreach (['/login', '/register'] as $path) {
             $this->get($path)->assertOk()->assertSee('SmartBarangay')
                 ->assertSee('Barangay Calayo')->assertSee('Nasugbu, Batangas')

@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Activity log filters, all in the query string. No period means all time. Used by the page and its CSV. */
+/** Filters ng Activity log, lahat nasa query string. Kapag walang period, lahat ng oras. Gamit ng page at ng CSV. */
 class FilterActivityLogRequest extends FormRequest
 {
     protected $redirectRoute = 'admin.activity-log.index';
@@ -49,7 +49,7 @@ class FilterActivityLogRequest extends FormRequest
             fn ($value) => $value !== null && $value !== '');
     }
 
-    /** Manila calendar days as UTC bounds (end exclusive), or null for all time. */
+    /** Mga araw sa Manila bilang UTC bounds (hindi kasama ang dulo), o null para sa lahat. */
     public function period(): ?array
     {
         $filters = $this->filters();

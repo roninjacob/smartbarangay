@@ -7,12 +7,12 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 
 /**
- * Residents list filters: the search stays in view, the other five filters sit in a collapsible panel. Each
- * active filter becomes a chip whose link is the same list without that filter.
+ * Filters ng residents list: nakikita lagi ang search, nasa collapsible panel ang limang iba. Bawat active filter ay
+ * chip na may link sa parehong listahan nang wala ang filter na iyon.
  */
 class ResidentListPresenter
 {
-    /** Filters inside the collapsible panel, in display order. */
+    /** Filters sa loob ng collapsible panel, ayon sa order. */
     public const PANEL_FILTERS = ['status', 'verification', 'residency', 'review', 'sitio'];
 
     public function __construct(private readonly array $filters, private readonly Collection $sitios) {}
@@ -39,7 +39,7 @@ class ResidentListPresenter
     }
 
     /**
-     * The four numbers above the list; each one opens the list it counts.
+     * Apat na numbers sa taas ng listahan; binubuksan ng bawat isa ang listahang binibilang nito.
      *
      * @param  User  $overview  the totals of User::residentOverview()
      * @return list<array{label: string, value: int, icon: string, tone: string, note: string, href: string}>

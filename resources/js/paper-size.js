@@ -1,3 +1,4 @@
+// Inaalam ang paper size (A4, Letter, Legal, Long) galing sa sukat ng PDF page.
 export function paperSize(width, height) {
     if (![width, height].every((n) => Number.isFinite(n) && n > 0)) throw new Error('Invalid PDF page dimensions');
     const w = width * 25.4 / 72;

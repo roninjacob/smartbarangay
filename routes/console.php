@@ -1,5 +1,6 @@
 <?php
 
+// Scheduled tasks (cron) ng app.
 use App\Services\CanonicalDocumentPreview;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -12,7 +13,8 @@ Artisan::command('inspire', function () {
 Schedule::command('smartbarangay:sync-office-hours')
     ->dailyAt('00:30')->timezone('Asia/Manila')->withoutOverlapping();
 
-// Real deletion (08C), as the Privacy Notice says. Run the command by hand without --execute to only count.
+// Totoong pagbura, gaya ng sinasabi ng Privacy Notice. Patakbuhin nang mano-mano nang walang --execute para bilangin
+// lang.
 Schedule::command('smartbarangay:cleanup-unverified-users --execute')
     ->dailyAt('02:00')->timezone('Asia/Manila')->withoutOverlapping();
 
@@ -38,8 +40,8 @@ Schedule::command('smartbarangay:prune-iot-nonces')->hourly()->withoutOverlappin
 Schedule::command('smartbarangay:prune-iot-scanner-state')->everyMinute()->withoutOverlapping()
     ->when(fn () => (bool) config('iot.enabled'));
 
-// Last on purpose: sends the waiting emails (ResidentEmails) for at most 50 seconds, then stops. No worker has to
-// keep running, which shared hosting does not allow.
+// Huli talaga ito: pinapadala ang naghihintay na emails (ResidentEmails) nang hanggang 50 segundo, tapos titigil.
+// Walang worker na kailangang laging tumatakbo, dahil bawal iyon sa shared hosting.
 Schedule::command('queue:work database --queue=emails --stop-when-empty --tries=3 --max-time=50')
     ->everyMinute()->withoutOverlapping(5);
 

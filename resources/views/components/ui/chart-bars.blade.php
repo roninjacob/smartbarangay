@@ -1,5 +1,5 @@
 @props(['chart', 'label'])
-{{-- Horizontal bar chart (mockup screen 3, "requests by service"): the leader is solid, the others a light tint. --}}
+{{-- Horizontal bar chart ("requests by service"): solid ang nangunguna, light tint ang iba. --}}
 <svg {{ $attributes->class('chart') }} viewBox="0 0 560 {{ $chart['height'] }}" role="img" aria-label="{{ $label }}: {{ $chart['summary'] }}">
     @foreach($chart['bars'] as $bar)
         <text x="178" y="{{ $bar['y'] + 19 }}" text-anchor="end" class="chart-name">{{ $bar['name'] }}</text>

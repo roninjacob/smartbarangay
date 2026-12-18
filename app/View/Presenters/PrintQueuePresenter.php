@@ -9,7 +9,7 @@ use App\Services\GeneratedReservationDocuments;
 use App\Support\PrintDay;
 use Illuminate\Support\Collection;
 
-/** Display data of the "Print today" page, from the lists PrintQueue prepared. No queries. */
+/** Display data ng "Print today" page, galing sa listahang inihanda ng PrintQueue. Walang query. */
 final class PrintQueuePresenter
 {
     public function __construct(private readonly PrintDay $day) {}
@@ -56,7 +56,7 @@ final class PrintQueuePresenter
         return $this->day->toPrint()->count();
     }
 
-    /** One click prints at most one batch; the next click continues with the rest. */
+    /** Isang batch lang bawat click; tinutuloy ng susunod na click ang iba. */
     public function printLabel(): string
     {
         $count = $this->printCount();
@@ -87,7 +87,7 @@ final class PrintQueuePresenter
     }
 
     /**
-     * Printed certificates whose request is still Approved.
+     * Na-print na certificates na Approved pa ang request.
      *
      * @return list<int>
      */

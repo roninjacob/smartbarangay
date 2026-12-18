@@ -2,8 +2,8 @@ import { leaveIfSignedOut } from './idle-timeout';
 import { closeToast, showToast, toastRegion } from './toast';
 import { badgeLabel, createPoller, matchesReservation, newItems, reservationIdFromPath, toastPlan, toastsToClose } from './notification-live-helpers';
 
-// Live notification updates for signed-in pages only: the bell partial (authenticated layout) carries
-// data-notification-live. Guest and public pages have no bell, so nothing polls there.
+// Live na notification updates para lang sa naka-sign in na pages: ang bell partial (authenticated layout)
+// ang may data-notification-live. Walang bell sa guest at public pages, kaya walang nagpo-poll doon.
 const root = document.querySelector('[data-notification-live]');
 
 const TOAST_GAP_MS = 700;
@@ -44,7 +44,7 @@ function showReservationBanner() {
     main.prepend(banner);
 }
 
-// Live toasts appear one at a time and never more than three are stacked: the oldest closes first.
+// Isa-isang lumalabas ang live toasts at hanggang tatlo lang: ang pinakaluma ang unang nagsasara.
 let toastQueue = Promise.resolve();
 function queueToast(toast) {
     toastQueue = toastQueue.then(() => new Promise((resolve) => {
@@ -74,7 +74,7 @@ function updateBell(count) {
     if (heading) heading.textContent = `${count} unread`;
 }
 
-/** The number on the Messages menu item, the same markup as components/app-navigation. */
+/** Number sa Messages menu item, parehong markup ng components/app-navigation. */
 function updateMessagesBadge({ count, label } = {}) {
     const link = document.querySelector('[data-nav-live="messages"]');
     if (!link || !Number.isInteger(count)) return;

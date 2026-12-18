@@ -109,7 +109,7 @@ class EndToEndWorkflowIntegrityTest extends TestCase
             'label' => 'Full name', 'field_type' => 'text', 'is_required' => true]);
         $field->positions()->create(['page_number' => 1, 'x_position' => 40, 'y_position' => 90,
             'width' => 230, 'height' => 30, 'font_size' => 12, 'alignment' => 'left', 'text_behavior' => 'wrap']);
-        $this->assertCount(29, DocumentField::SYSTEM_FIELDS); // 03c added resident_sitio; 06C-2 added the three office fields
+        $this->assertCount(29, DocumentField::SYSTEM_FIELDS); // includes resident_sitio and the three office fields
         $slot = $this->schedule();
         $this->asUser($resident);
         $this->post('/resident/reservations/service', ['service_id' => $service->id])->assertRedirect();
@@ -140,7 +140,7 @@ class EndToEndWorkflowIntegrityTest extends TestCase
         $this->asUser($admin);
         $service->update(['fee_amount' => '999.00']);
         $finalize = route('admin.reservations.generated.store', $record);
-        // 08D-4A: an Approved request can be finalized already. This office reviews it now and finalizes at the counter.
+        // An Approved request can be finalized already. This office reviews it now and finalizes at the counter.
         $early = $this->get(route('admin.reservations.document-preview.show', $record))->assertOk()
             ->assertSee('Finalize Certificate</button>', false)->viewData('artifact');
         $this->get(route('admin.reservations.document-preview.pdf', [$record, 'preview' => $early['token']]))->assertOk();

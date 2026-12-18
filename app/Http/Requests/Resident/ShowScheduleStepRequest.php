@@ -5,8 +5,8 @@ namespace App\Http\Requests\Resident;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * The schedule step's query: `month=YYYY-MM` and `date=YYYY-MM-DD`. A wrong value is ignored (no error page);
- * ResidentSchedulePicker keeps the month inside the bookable range and the date inside the month.
+ * Query ng schedule step: `month=YYYY-MM` at `date=YYYY-MM-DD`. Hindi pinapansin ang maling value (walang error page);
+ * ang ResidentSchedulePicker ang nagpapanatili ng buwan sa loob ng range at ng petsa sa loob ng buwan.
  */
 class ShowScheduleStepRequest extends FormRequest
 {

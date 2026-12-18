@@ -1,4 +1,7 @@
-{{-- Shown inside the confirm dialog before office hours are saved (impact-confirm.js). $impact: OfficeHoursImpactPresenter. --}}
+{{--
+    Nasa loob ng confirm dialog bago i-save ang office hours (impact-confirm.js). $impact:
+    OfficeHoursImpactPresenter.
+--}}
 <div class="oh-impact" data-impact-title="{{ $impact->title() }}" data-impact-text="{{ $impact->text() }}" data-impact-action="Save office hours" data-impact-tone="primary" data-locked-days="{{ $impact->lockedDays() }}">
     @if($impact->times() !== [])
         <ul class="oh-impact-times" aria-label="New times">

@@ -14,14 +14,15 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * One conversation as one side sees it. Residents see office messages as "Barangay Calayo Office"; only admins see
- * which admin wrote. The live update sends the same rows; message-thread.js continues the grouping. Runs no queries.
+ * Isang conversation ayon sa isang side. Nakikita ng residents ang office messages bilang "Barangay Calayo Office";
+ * admins lang ang nakakakita kung sinong admin ang sumulat. Parehong rows ang pinapadala ng live update; tinutuloy ng
+ * message-thread.js ang grouping. Walang query.
  */
 final class MessageThreadPresenter
 {
     public const OFFICE = 'Barangay Calayo Office';
 
-    /** Messages of one sender share a name and time when they are this close to the first of them. */
+    /** Iisang pangalan at oras ang messages ng isang sender kapag ganito kalapit sa una. */
     public const GROUP_MINUTES = 5;
 
     /** @param  Collection<int, Message>  $messages  oldest first, with their sender when an admin reads them */
@@ -74,7 +75,7 @@ final class MessageThreadPresenter
         return $this->isOffice() ? 'Write to '.$this->resident->name : 'Write your question or answer';
     }
 
-    /** The resident is waiting and no admin has answered; offers "No reply needed". */
+    /** Naghihintay ang resident at wala pang sumasagot na admin; may "No reply needed". */
     public function canMarkHandled(): bool
     {
         return $this->isOffice() && $this->thread !== null && $this->thread->last_message_id > 0 && $this->thread->isAwaitingReply();
@@ -85,7 +86,7 @@ final class MessageThreadPresenter
         return route('admin.messages.handled', $this->thread->id);
     }
 
-    /** Sending (POST) and live updates (GET) share one address. */
+    /** Iisang address ang pag-send (POST) at live updates (GET). */
     public function url(): string
     {
         return match (true) {
@@ -95,7 +96,7 @@ final class MessageThreadPresenter
         };
     }
 
-    /** Messages from the other side that this side had not read before opening the page. */
+    /** Messages galing sa kabilang side na hindi pa nababasa bago buksan ang page. */
     public function newCount(): int
     {
         return $this->messages->filter(fn (Message $message) => $this->isNew($message))->count();
@@ -127,8 +128,8 @@ final class MessageThreadPresenter
     }
 
     /**
-     * The rows as the page shows them: "day" starts a new day, "head" starts a group with its name and time, and
-     * "group" is when that group started.
+     * Rows ayon sa page: "day" ay bagong araw, "head" ay simula ng group na may pangalan at oras, "group" ay kailan
+     * nagsimula ang group.
      *
      * @return list<array<string, mixed>>
      */

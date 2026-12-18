@@ -13,17 +13,19 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * "Return for correction" and the resident's own changes. The request goes back to Pending with a message and keeps its
- * slot. While it is Pending the resident can change the answers and replace files; a replaced file stays on record.
+ * "Return for correction" at ang sariling palit ng resident. Bumabalik sa Pending ang request na may message at hawak
+ * pa rin ang slot. Habang Pending, puwedeng baguhin ng resident ang sagot at palitan ang files; naka-record pa rin ang
+ * napalitan na file.
  */
 class ResidentCorrections
 {
-    /** The status note of a returned request; the message to the resident is kept apart from it. */
+    /** Status note ng ibinalik na request; hiwalay ang message sa resident. */
     public const RETURNED = 'Returned for correction';
 
     public function __construct(private readonly SavedDocumentFields $fields, private readonly ReservationFileUploads $uploads,
         private readonly ActivityRecorder $activity, private readonly ReservationNotifications $notifications) {}
 
+    /** Kung bakit hindi maibabalik ang request para ayusin, o null. */
     public function returnBlock(Reservation $reservation): ?string
     {
         return match (true) {
@@ -35,6 +37,7 @@ class ResidentCorrections
         };
     }
 
+    /** Ibinabalik ang request sa Pending habang naka-lock, may message at notification. */
     public function returnToResident(User $admin, int $reservationId, string $message, string $expectedStatus): void
     {
         DB::transaction(function () use ($admin, $reservationId, $message, $expectedStatus): void {
@@ -51,7 +54,7 @@ class ResidentCorrections
         });
     }
 
-    /** Why the resident cannot change the request now, or null. */
+    /** Kung bakit hindi mababago ng resident ang request ngayon, o null. */
     public function editBlock(Reservation $reservation): ?string
     {
         return match (true) {
@@ -62,7 +65,7 @@ class ResidentCorrections
     }
 
     /**
-     * Saves the resident's changes. Their name, address and other personal details always come from their profile.
+     * Sine-save ang palit ng resident. Laging galing sa profile ang pangalan, address at iba pang personal na details.
      *
      * @return list<string> what changed
      */

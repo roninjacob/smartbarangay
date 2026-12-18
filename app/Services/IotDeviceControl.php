@@ -10,21 +10,19 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Software scanner control: enable/disable and restart.
- *
- * Desired state is the newest set_enabled command (durable, default enabled). Actual state is
- * what the scanner reports in its signed status heartbeat (telemetry control_revision and
- * scanner_enabled). Commands reach the scanner in the status response; nothing is executed on
- * the server's word alone. Every mutation holds the device row lock, which serializes Admin
- * requests, device heartbeats and reconciliation for one scanner.
+ * Software control ng scanner: enable/disable at restart. Ang gusto ay ang pinakabagong set_enabled command (default
+ * enabled). Ang totoo ay ang sinasabi ng scanner sa signed heartbeat. Sa status response nakakarating ang commands;
+ * walang ginagawa batay lang sa salita ng server. Naka-lock ang device row sa bawat palit, kaya hindi nagsasabay ang
+ * admin, heartbeat at reconciliation.
  */
 class IotDeviceControl
 {
     public const RESTART_DELIVERY_SECONDS = 60;
 
-    // After the scanner acknowledges a restart, a new boot must be seen within this time.
+    // Pagkatapos i-acknowledge ng scanner ang restart, dapat may bagong boot sa loob ng ganitong oras.
     public const RESTART_COMPLETION_SECONDS = 90;
 
+    /** Ang gustong state ng scanner (enabled at restart). */
     public function desired(string $device): array
     {
         $latest = IotDeviceCommand::where('device_id', $device)->where('type', IotDeviceCommand::SET_ENABLED)
@@ -50,7 +48,7 @@ class IotDeviceControl
         return $command;
     }
 
-    /** Request scanner ON or OFF. Asking for the state already desired creates nothing new. */
+    /** Hinihiling na i-ON o i-OFF ang scanner. Walang bagong command kapag pareho na ang gusto. */
     public function setEnabled(string $deviceId, User $admin, bool $enabled): IotDeviceCommand
     {
         return DB::transaction(function () use ($deviceId, $admin, $enabled) {
@@ -61,7 +59,7 @@ class IotDeviceControl
             if ($latest && $latest->enabled === $enabled) {
                 return $latest;
             }
-            // A newer desired state replaces any older one that was not applied yet.
+            // Pinapalitan ng mas bagong gusto ang lumang hindi pa na-apply.
             IotDeviceCommand::where('device_id', $device->id)->where('type', IotDeviceCommand::SET_ENABLED)
                 ->whereIn('status', [IotDeviceCommand::PENDING, IotDeviceCommand::DELIVERED])
                 ->update(['status' => IotDeviceCommand::SUPERSEDED, 'completed_at' => now('UTC')]);
@@ -70,7 +68,7 @@ class IotDeviceControl
         }, 3);
     }
 
-    /** Request one restart. While a restart is open, repeating the request returns it unchanged. */
+    /** Hinihiling ang isang restart. Habang may bukas na restart, iyon din ang ibinabalik. */
     public function restart(string $deviceId, User $admin): IotDeviceCommand
     {
         return DB::transaction(function () use ($deviceId, $admin) {
@@ -85,7 +83,7 @@ class IotDeviceControl
         }, 3);
     }
 
-    /** Close restarts that were never delivered, or never followed by a new boot. */
+    /** Isinasara ang restarts na hindi na-deliver o walang sumunod na bagong boot. */
     private function expire(string $device): void
     {
         IotDeviceCommand::where('device_id', $device)->where('type', IotDeviceCommand::RESTART)
@@ -97,8 +95,8 @@ class IotDeviceControl
     }
 
     /**
-     * Reconcile with a signed heartbeat and return what the scanner should apply. Called by the
-     * status endpoint while it holds the device lock. $previousBoot is the boot before this heartbeat.
+     * Tinutugma sa signed heartbeat at ibinabalik ang dapat i-apply ng scanner. Tinatawag ng status endpoint habang
+     * naka-lock ang device. Ang $previousBoot ay ang boot bago ang heartbeat na ito.
      */
     public function heartbeat(IotDevice $device, ?string $previousBoot, string $boot, array $telemetry): array
     {
@@ -123,7 +121,7 @@ class IotDeviceControl
                 ->whereIn('status', [IotDeviceCommand::PENDING, IotDeviceCommand::DELIVERED])->where('revision', (int) $telemetry['restart_revision'])
                 ->update(['status' => IotDeviceCommand::RESTARTING, 'acknowledged_at' => $now, 'boot_id' => $boot]);
         }
-        // A restart is complete only when a different boot reports in after the acknowledgment.
+        // Tapos lang ang restart kapag ibang boot na ang nag-report pagkatapos ng acknowledgment.
         IotDeviceCommand::where('device_id', $device->id)->where('type', IotDeviceCommand::RESTART)
             ->where('status', IotDeviceCommand::RESTARTING)->where('boot_id', '!=', $boot)->get()
             ->each(function (IotDeviceCommand $command) use ($now, $device, $telemetry) {
@@ -141,7 +139,7 @@ class IotDeviceControl
         return ['revision' => $desired['revision'], 'enabled' => $desired['enabled'], 'restart' => $restart?->revision];
     }
 
-    /** Dashboard view: desired versus acknowledged state, open commands and recent history. */
+    /** Para sa dashboard: gusto vs na-acknowledge na state, bukas na commands at recent history. */
     public function report(string $device, ?IotDeviceState $state): array
     {
         $this->expire($device);

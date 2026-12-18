@@ -14,9 +14,10 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+/** CRUD ng certificate fields ng isang service. */
 class DocumentFieldController extends Controller
 {
-    /** The field-type chooser: an icon and a plain example for each DocumentFieldType. */
+    /** Pagpipilian ng klase ng field: icon at simpleng halimbawa ng bawat DocumentFieldType. */
     private const TYPES = [
         'text' => ['label' => 'Text', 'icon' => 'text', 'example' => 'Words, like a purpose', 'sample' => 'Employment'],
         'number' => ['label' => 'Number', 'icon' => 'hash', 'example' => 'A number, like years in the barangay', 'sample' => '5'],
@@ -24,11 +25,13 @@ class DocumentFieldController extends Controller
         'dropdown' => ['label' => 'Dropdown', 'icon' => 'list', 'example' => 'One choice from a list you write', 'sample' => 'First choice'],
     ];
 
+    /** Form para magdagdag ng field. */
     public function create(Service $service): View
     {
         return $this->form($service, new DocumentField(['source' => 'custom', 'field_type' => DocumentFieldType::Text, 'sort_order' => 0]));
     }
 
+    /** Form para baguhin ang field. */
     public function edit(Service $service, string $documentField): View
     {
         $field = $service->dynamicDocumentTemplate()->firstOrFail()->fields()->with('positions')->findOrFail($documentField);
@@ -46,11 +49,13 @@ class DocumentFieldController extends Controller
                 ->map(fn (string $label, string $name) => ['name' => $name, 'label' => $label, 'type' => DocumentField::SYSTEM_FIELDS[$name]])->values()]);
     }
 
+    /** Sine-save ang bagong field. */
     public function store(SaveDocumentFieldRequest $request, Service $service, DocumentTemplateConfiguration $builder): RedirectResponse
     {
         return $this->save($request, $service, $builder);
     }
 
+    /** Sine-save ang binagong field. */
     public function update(SaveDocumentFieldRequest $request, Service $service, string $documentField, DocumentTemplateConfiguration $builder): RedirectResponse
     {
         return $this->save($request, $service, $builder, $documentField);
@@ -76,6 +81,7 @@ class DocumentFieldController extends Controller
         return to_route('admin.services.document-configuration.index', $service)->with('status', 'Document field configuration saved.');
     }
 
+    /** Binubura ang field. */
     public function destroy(Request $request, Service $service, string $documentField, DocumentTemplateConfiguration $builder): RedirectResponse
     {
         $data = $request->validate(['version' => ['required', 'integer', 'min:1', 'max:2147483647']]);

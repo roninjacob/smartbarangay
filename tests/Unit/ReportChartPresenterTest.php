@@ -5,7 +5,7 @@ namespace Tests\Unit;
 use App\View\Presenters\ReportChartPresenter;
 use Tests\TestCase;
 
-/** Prompt 06B-2: the report charts are drawn from the report services' data, with a title that states the takeaway. */
+/** The report charts are drawn from the report services' data, with a title that states the takeaway. */
 class ReportChartPresenterTest extends TestCase
 {
     private ReportChartPresenter $charts;

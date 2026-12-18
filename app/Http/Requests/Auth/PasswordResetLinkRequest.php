@@ -4,6 +4,7 @@ namespace App\Http\Requests\Auth;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng forgot password form. */
 class PasswordResetLinkRequest extends FormRequest
 {
     public function authorize(): bool

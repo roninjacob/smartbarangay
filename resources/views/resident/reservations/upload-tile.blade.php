@@ -1,4 +1,7 @@
-{{-- One requirement's file input. $sent is the file already sent for it, if any; choosing a new one replaces it. --}}
+{{--
+    File input ng isang requirement. Ang $sent ay ang file na naipasa na, kung mayroon; papalitan ito kapag
+    pumili ng bago.
+--}}
 <div @class(['rr-upload', 'is-invalid' => $errors->has('attachments.'.$requirement->id)]) data-upload-tile>
     <div class="rr-upload-label">
         <label class="form-label" for="requirement-file-{{ $requirement->id }}">{{ $requirement->name }}</label>

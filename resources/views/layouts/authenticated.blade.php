@@ -8,8 +8,10 @@
     $shellPicture = $shellUser->ownedProfilePicturePath() ? route($shellUser->role->value.'.profile.picture') : null;
     $shellIsAdmin = $shellUser->role === \App\Enums\UserRole::Admin;
 @endphp
-{{-- The app shell of docs/design/direction-d.html: a white sidebar (an off-canvas drawer below 992px) and a topbar
-     with the page title, the request search (Admin), the theme switch, the bell and the account menu. --}}
+{{--
+    App shell: puting sidebar (off-canvas drawer sa ilalim ng 992px) at topbar na may page title, request
+    search (Admin), theme switch, bell at account menu.
+--}}
 <div class="app-shell app-role-{{ $shellUser->role->value }}">
     <aside class="app-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="app-sidebar" aria-labelledby="app-sidebar-heading">
         <div class="app-sidebar-brand">
@@ -20,7 +22,9 @@
         <div class="app-sidebar-body" data-app-sidebar-scroll>
             <x-app-navigation :groups="$navigation" :role-label="$roleLabel"/>
         </div>
-        {{-- Restore the navigation scroll position before first paint so the sidebar never jumps between pages. --}}
+        {{--
+            Ibinabalik ang scroll position ng navigation bago ang unang paint para hindi tumalon ang sidebar.
+        --}}
         <script>try{var n=document.querySelector('[data-app-sidebar-scroll]'),s=sessionStorage.getItem('sb-nav-scroll');if(n&&s)n.scrollTop=+s;}catch(e){}</script>
         <x-account-menu :user="$shellUser" :role-label="$roleLabel" :picture="$shellPicture" placement="sidebar"/>
     </aside>
@@ -39,8 +43,11 @@
             </div>
             <div class="app-header-actions">
                 @if($shellIsAdmin)
-                    {{-- Smart search (06G): live grouped suggestions (global-search.js); without JavaScript the form
-                         opens the full results page. On phones the icon button opens it as a full-width sheet. --}}
+                    {{--
+                        Smart search: live na suggestions na naka-group (global-search.js); kapag walang
+                        JavaScript, binubuksan ng form ang full results page. Sa phone, full-width sheet ang
+                        binubuksan ng icon button.
+                    --}}
                     <button type="button" class="app-icon-button gs-open" data-gs-open aria-controls="app-search" aria-expanded="false" aria-label="Search"><x-app-icon name="search"/></button>
                     <div class="gs" id="app-search" data-global-search data-suggest-url="{{ route('admin.search.suggest') }}">
                         <form class="app-search" method="GET" action="{{ route('admin.search.index') }}" role="search">
@@ -80,8 +87,10 @@
         </main>
     </div>
 </div>
-{{-- Every flash message is a toast (success after a redirect, or the first validation problem). The text is
-     server-rendered, so it is there without JavaScript; toast.js slides it in and out. --}}
+{{--
+    Toast ang bawat flash message (success pagkatapos ng redirect, o ang unang validation problem). Galing sa
+    server ang text kaya nandiyan kahit walang JavaScript; toast.js ang nagpapasok at naglalabas.
+--}}
 <div class="ui-toasts" id="ui-toasts" aria-live="polite">
     @if(session('status'))<x-ui.toast title="Done" :message="session('status')"/>@endif
     @if(session('session_expired'))<x-ui.toast tone="error" title="Not sent yet" :message="session('session_expired')"/>@endif

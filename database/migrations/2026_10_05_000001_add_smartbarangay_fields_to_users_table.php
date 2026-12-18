@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+// Users: dagdag na role, contact_number, address at is_active.
 return new class extends Migration
 {
     public function up(): void

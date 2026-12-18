@@ -10,9 +10,10 @@ use App\Models\QrTicket;
 use App\Models\Reservation;
 use Illuminate\Support\Facades\Storage;
 
+/** Dito vine-verify ang QR ticket: hinahanap ang request at sinasabi kung puwedeng mag-check in o mag-release. */
 class QrTicketVerifier
 {
-    // Transaction outcomes. Verification never performs them; check-in stays a separate Admin action.
+    // Mga resulta ng transaction. Hindi ito ginagawa ng verification; hiwalay na action ni admin ang check-in.
     public const CHECK_IN_AUTHORIZED = 'check_in_authorized';
 
     public const CHECKED_IN = 'checked_in';
@@ -21,6 +22,7 @@ class QrTicketVerifier
 
     public const DENIED = 'denied';
 
+    /** Chine-check ang QR payload at ibinabalik ang resulta at details ng request. */
     public function verify(mixed $payload, ?\Closure $onVerified = null): array
     {
         $invalid = ['valid' => false, 'outcome' => self::DENIED, 'reason' => 'unknown', 'message' => 'Unknown or invalid QR ticket.'];
@@ -28,7 +30,8 @@ class QrTicketVerifier
             return $invalid;
         }
 
-        // The credential resolves its own reservation. Never accept a client-supplied owner or reservation ID.
+        // Ang laman ng QR ang naghahanap ng sariling reservation. Huwag tanggapin ang owner o reservation ID galing sa
+        // client.
         $ticket = QrTicket::with(['reservation.user', 'reservation.service', 'reservation.schedule'])
             ->where('qr_payload', substr($payload, 5))->first();
         $reservation = $ticket?->reservation;
@@ -37,7 +40,7 @@ class QrTicketVerifier
             || $reservation->user->role !== UserRole::Resident) {
             return $invalid;
         }
-        // Completed legacy tickets stay unusable even if their historical usage metadata is absent.
+        // Hindi na magagamit ang lumang Completed na ticket kahit walang naka-save na usage.
         if ($ticket->isUsed() || $reservation->status === ReservationStatus::Completed) {
             return ['valid' => false, 'outcome' => self::DENIED, 'reason' => 'completed',
                 'message' => 'This QR ticket has already completed its transaction.'];
@@ -46,7 +49,7 @@ class QrTicketVerifier
             return ['valid' => false, 'outcome' => self::DENIED, 'reason' => 'not_eligible',
                 'message' => 'This reservation is not eligible for QR verification.'];
         }
-        // The reason is for the Admin window only; the scanner still receives the same "denied" outcome.
+        // Para lang sa window ni admin ang reason; "denied" pa rin ang matatanggap ng scanner.
         if (! $reservation->user->is_active) {
             return ['valid' => false, 'outcome' => self::DENIED, 'reason' => 'account_deactivated',
                 'message' => 'Account deactivated — confirm with the office.'];
@@ -58,7 +61,7 @@ class QrTicketVerifier
 
         $onVerified?->__invoke($ticket);
 
-        // Describe the transaction the ticket permits right now; nothing here changes it.
+        // Sinasabi kung anong transaction ang pinapayagan ng ticket ngayon; walang binabago dito.
         $arrival = $reservation->checkinLogs()->where('verification_result', CheckinLog::ARRIVAL)->first();
         $outcome = $reservation->status !== ReservationStatus::ReadyForPickup ? self::NOT_READY
             : ($arrival ? self::CHECKED_IN : self::CHECK_IN_AUTHORIZED);
@@ -79,8 +82,8 @@ class QrTicketVerifier
     }
 
     /**
-     * Extra help for the admin window, only when there is something to show: the photo (admin-only route), a changed
-     * name and a rejected residency. The scanner device never receives it and its outcome stays the same.
+     * Dagdag na tulong sa window ni admin kapag mayroon: photo (admin-only route), nagbagong pangalan at na-reject na
+     * residency. Hindi ito natatanggap ng scanner at hindi nagbabago ang resulta.
      */
     private function identity(Reservation $reservation): array
     {

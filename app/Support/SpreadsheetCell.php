@@ -2,14 +2,17 @@
 
 namespace App\Support;
 
-/** CSV cells that a spreadsheet would run as a formula get a leading single quote, so they open as plain text. */
+/**
+ * Ang CSV cell na tatakbo bilang formula sa spreadsheet ay nilalagyan ng single quote sa unahan, para plain text lang.
+ */
 final class SpreadsheetCell
 {
+    /** Ibinabalik ang ligtas na value ng cell. */
     public static function text(?string $value): string
     {
         $value ??= '';
 
-        // Whitespace/control characters may conceal a spreadsheet formula starter.
+        // Puwedeng may nakatagong formula sa likod ng spaces o control characters.
         return preg_match('/\A[\s\p{Z}\p{C}]*[=+\-@\x{FF1D}\x{FF0B}\x{FF0D}\x{FF20}]/u', $value)
             || preg_match('/\A[\t\r\n]/', $value) ? "'".$value : $value;
     }

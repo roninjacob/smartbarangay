@@ -14,7 +14,7 @@ libraries, configuration, private settings and old build/recovery files.
 
 This consolidation changes organization and test portability only. It does not
 implement a Laravel device API, modify reservation/check-in/payment logic or change
-camera firmware behavior. No hardware upload, serial connection or Git checkpoint
+camera firmware behavior. No hardware upload, serial connection or Git commit
 is performed. Work is prepared locally for owner review.
 
 ## Portable versus local files
@@ -102,7 +102,7 @@ as its working directory. This does not secure the separate Apache port 80 route
 No private original backup or original Wi-Fi header is copied under htdocs by this
 task. An ignored file would still be readable over HTTP without web-root protection.
 
-## Local verification checkpoint
+## Local verification
 
 - 54 portable files were copied and hash-verified before documentation/test-path
   adaptation. Original source/environment/library identities still match exactly.
@@ -128,5 +128,5 @@ task. An ignored file would still be readable over HTTP without web-root protect
   server reconfiguration/restart or Git history/index mutation occurred.
 
 Owner action: review the prepared files and the pre-existing broad Apache web-root
-exposure before approving any Git checkpoint or later deployment. Open the new
+exposure before approving any Git commit or later deployment. Open the new
 firmware subfolder in PlatformIO; old IDE tabs still refer to the rollback copy.

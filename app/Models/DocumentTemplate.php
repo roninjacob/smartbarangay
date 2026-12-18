@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
+/** Setup ng certificate ng isang service: mga field at layout nito. */
 class DocumentTemplate extends Model
 {
     protected $fillable = ['is_active'];

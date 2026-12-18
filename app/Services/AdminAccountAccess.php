@@ -9,13 +9,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Admin account rescue from the server console only (smartbarangay:admin-password and smartbarangay:admin-status).
- * The website never manages admin accounts.
+ * Rescue ng admin account galing lang sa server console (smartbarangay:admin-password at smartbarangay:admin-status).
+ * Hindi kailanman sa website.
  */
 class AdminAccountAccess
 {
     public function __construct(private readonly ActivityRecorder $activity) {}
 
+    /** Pinapalitan ang password ng admin at tinatapos ang lahat ng session niya. */
     public function resetPassword(User $admin, string $password): void
     {
         DB::transaction(function () use ($admin, $password): void {
@@ -27,10 +28,11 @@ class AdminAccountAccess
         });
     }
 
+    /** Ina-activate o dine-deactivate ang admin; hindi puwedeng i-deactivate ang huling admin. */
     public function setActive(User $admin, bool $active): void
     {
         DB::transaction(function () use ($admin, $active): void {
-            // Locks every usable admin, so two deactivations at once cannot remove the last one.
+            // Naka-lock lahat ng usable na admin, para hindi sabay ma-deactivate at maubos ang huling admin.
             $usable = User::notifiableAdmins()->orderBy('id')->lockForUpdate()->get();
             $locked = User::admins()->lockForUpdate()->findOrFail($admin->id);
             if ($locked->is_active === $active) {
@@ -49,8 +51,8 @@ class AdminAccountAccess
     }
 
     /**
-     * With database sessions (the live setting) every browser is signed out at once. With any other driver the
-     * changed password hash or inactive account ends the session on its next request.
+     * Sa database sessions (live setting), sabay-sabay na nasa-sign out ang lahat ng browser. Sa ibang driver,
+     * matatapos ang session sa susunod na request dahil nagbago ang password hash o inactive na.
      */
     private function endSessions(User $admin): void
     {

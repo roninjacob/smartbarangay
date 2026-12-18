@@ -7,8 +7,10 @@ use App\Models\Reservation;
 use App\Models\ReservationPayment;
 use Brick\Math\BigDecimal;
 
+/** Summary ng mga bayad para sa dashboard ni admin. */
 class PaymentCollections
 {
+    /** Query: kabuuang nakolekta ngayong araw at buwan. */
     public function summary(): array
     {
         $local = now('Asia/Manila')->toImmutable();

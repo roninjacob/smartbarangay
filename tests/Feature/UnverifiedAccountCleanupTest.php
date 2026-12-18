@@ -247,7 +247,7 @@ class UnverifiedAccountCleanupTest extends TestCase
         $this->assertSame('0 2 * * *', $cleanup->expression);
         $this->assertSame('Asia/Manila', $cleanup->timezone);
         $this->assertTrue($cleanup->withoutOverlapping);
-        // Prompt 08C: the daily run really deletes, as the Privacy Notice says.
+        // The daily run really deletes, as the Privacy Notice says.
         $this->assertStringContainsString('--execute', $cleanup->command);
         $this->assertStringNotContainsString('--dry-run', $cleanup->command);
     }

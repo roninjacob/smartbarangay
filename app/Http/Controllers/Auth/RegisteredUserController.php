@@ -14,13 +14,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
+/** Registration ng resident (Resident lang ang puwedeng mag-register). */
 class RegisteredUserController extends Controller
 {
+    /** Ipinapakita ang register form. */
     public function create(): View
     {
         return view('auth.register');
     }
 
+    /** Ginagawa ang resident account, sina-sign in at pinapadala ang verification email. */
     public function store(RegisterRequest $request): RedirectResponse
     {
         $user = DB::transaction(function () use ($request) {
@@ -29,7 +32,7 @@ class RegisteredUserController extends Controller
             app(ResidentIdentity::class)->fill($user, $profile, $request->validated());
             $user->role = UserRole::Resident;
             $user->is_active = true;
-            // The request only validates when the Privacy Notice checkbox is accepted.
+            // Pumapasa lang ang request kapag naka-check ang Privacy Notice.
             $user->privacy_consented_at = now('UTC');
             $user->save();
             $profile->user_id = $user->id;

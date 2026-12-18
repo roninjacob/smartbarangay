@@ -1,4 +1,4 @@
-{{-- Prompt 04b: office hours, set once. Collapsed with a one-line summary once saved. --}}
+{{-- Office hours, isang beses sine-set. Naka-collapse na may isang linyang summary kapag naka-save na. --}}
 <section id="office-hours" class="dashboard-panel sched-card" aria-labelledby="office-hours-heading" data-office-hours>
     <div class="sched-card-summary">
         <span class="sched-card-icon" aria-hidden="true"><x-app-icon name="clock"/></span>

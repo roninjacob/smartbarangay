@@ -1,6 +1,8 @@
 @props(['user'])
-{{-- Offers work that was not saved before the page was closed or refreshed (unsaved-guard.js). The draft lives only in
-     this browser, for this account, for 24 hours. --}}
+{{--
+    Inaalok ang gawang hindi na-save bago isara o i-refresh ang page (unsaved-guard.js). Sa browser na ito
+    lang ang draft, para sa account na ito, sa loob ng 24 oras.
+--}}
 <template data-draft-banner data-draft-user="{{ $user }}">
     <section class="ui-draft">
         <span class="ui-draft-icon" aria-hidden="true"><x-app-icon name="history"/></span>

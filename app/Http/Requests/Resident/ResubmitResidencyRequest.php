@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Models\ResidencyResubmission;
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Validation ng pagpasa ulit ng residency. */
 class ResubmitResidencyRequest extends FormRequest
 {
     public function authorize(): bool

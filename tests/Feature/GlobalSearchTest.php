@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Prompt 06G: the admin top-bar smart search (suggestions JSON and the full results page). */
+/** The admin top-bar smart search (suggestions JSON and the full results page). */
 class GlobalSearchTest extends TestCase
 {
     private User $admin;

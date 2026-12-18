@@ -5,7 +5,9 @@ namespace App\Support;
 use App\Enums\ReservationStatus;
 use App\Models\Reservation;
 
-/** The one sentence that tells a resident when to come for a ready document, on the page, in the app and in emails. */
+/**
+ * Iisang pangungusap na nagsasabi sa resident kung kailan kukunin ang ready na document, sa page, sa app at sa email.
+ */
 final class PickupWording
 {
     public const READY = 'Your request is ready. Come on your appointment day with your QR ticket and a valid ID.';
@@ -14,7 +16,7 @@ final class PickupWording
 
     public const PAY_FIRST = 'Please pay at the barangay hall first; your document will be printed after payment.';
 
-    /** After the office reopened the request, without the full stop so that the request number can follow. */
+    /** Pagkatapos i-reopen ng office ang request; walang period para masundan ng request number. */
     public static function reopened(Reservation $reservation): string
     {
         return match (true) {
@@ -24,6 +26,7 @@ final class PickupWording
         };
     }
 
+    /** Pangungusap para sa Ready for Pickup na request. */
     public static function ready(Reservation $reservation): string
     {
         return match (true) {

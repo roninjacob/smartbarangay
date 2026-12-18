@@ -1,4 +1,7 @@
-{{-- Prompt 05: pick a day on the calendar, then a session. Statuses come from ScheduleAvailability via ResidentSchedulePicker. --}}
+{{--
+    Pumili ng araw sa calendar, tapos session. Galing sa ScheduleAvailability ang status sa pamamagitan ng
+    ResidentSchedulePicker.
+--}}
 @php
     $month = $picker['month'];
     $dayUrl = fn (string $key) => route('resident.reservations.schedule', ['month' => $month->format('Y-m'), 'date' => $key]).'#sessions';

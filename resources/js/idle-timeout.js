@@ -1,6 +1,6 @@
-// Idle sign-out (08C): warns shortly before the server ends an inactive session, in every open tab. The server owns
-// the rule (SignOutWhenIdle): this script asks it before warning and before leaving, so work in another tab or an
-// active IoT scanner simply moves the deadline.
+// Idle sign-out: nagwa-warning bago tapusin ng server ang session na walang activity, sa bawat bukas na tab.
+// Server ang may rule (SignOutWhenIdle): tinatanong muna ito bago mag-warning at bago umalis, kaya ang
+// ginagawa sa ibang tab o active na IoT scanner ay nagpapahaba ng deadline.
 import { idlePlan, sharedDeadline, signInUrl, timeLeft } from './idle-timeout-helpers';
 
 const dialog = document.querySelector('[data-idle-dialog]');
@@ -14,7 +14,9 @@ function leave(idle) {
     window.location.assign(signInUrl(dialog?.dataset.idleLogin ?? '/login', window.location.origin, idle));
 }
 
-/** For background requests of a signed-in page: when the session is gone, go to the sign-in page. */
+/**
+ * Para sa background requests ng naka-sign in na page: kapag wala na ang session, pupunta sa sign-in page.
+ */
 export function leaveIfSignedOut(response) {
     if (response.status !== 401 && response.status !== 419) return;
     response.clone().json().catch(() => null).then((body) => leave(body?.error === 'signed_out_idle'));
@@ -30,7 +32,7 @@ if (dialog && typeof dialog.showModal === 'function') {
     let timer;
     let asking = false;
 
-    const share = () => { try { window.localStorage.setItem(STORAGE_KEY, String(deadline)); } catch { /* storage is off: each tab asks the server itself */ } };
+    const share = () => { try { window.localStorage.setItem(STORAGE_KEY, String(deadline)); } catch { /* naka-off ang storage: bawat tab ay nagtatanong mismo sa server */ } };
     const schedule = (wait) => {
         window.clearTimeout(timer);
         timer = window.setTimeout(check, Math.max(250, wait));
@@ -44,7 +46,7 @@ if (dialog && typeof dialog.showModal === 'function') {
         stay.focus();
     };
 
-    // GET only asks; POST is the person's "Stay signed in". Returns false when the server could not be reached.
+    // Nagtatanong lang ang GET; ang POST ay ang "Stay signed in" ng tao. False kapag hindi maabot ang server.
     async function ask(method) {
         try {
             const response = await fetch(dialog.dataset.idleUrl, {
@@ -72,7 +74,7 @@ if (dialog && typeof dialog.showModal === 'function') {
     async function check() {
         if (ended || asking) return;
         let plan = idlePlan(Date.now(), deadline, warningMs);
-        // Entering the warning or the end: the server knows about other activity this page did not see.
+        // Papasok sa warning o sa dulo: alam ng server ang ibang activity na hindi nakita ng page na ito.
         if (plan.state === 'ended' || (plan.state === 'warn' && !dialog.open)) {
             asking = true;
             const answered = await ask('GET');
@@ -104,14 +106,14 @@ if (dialog && typeof dialog.showModal === 'function') {
     }
 
     stay.addEventListener('click', extend);
-    // Esc is a person answering: keep them signed in instead of only hiding the warning.
+    // Sagot ng tao ang Esc: panatilihin siyang naka-sign in imbes na itago lang ang warning.
     dialog.addEventListener('cancel', (event) => { event.preventDefault(); extend(); });
     window.addEventListener('storage', (event) => {
         if (event.key !== STORAGE_KEY) return;
         deadline = sharedDeadline(deadline, event.newValue, Date.now(), timeoutMs);
         check();
     });
-    // Timers sleep with the computer and in hidden tabs.
+    // Natutulog ang timers kasabay ng computer at sa nakatagong tabs.
     document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
     window.addEventListener('pageshow', async (event) => { if (event.persisted) { await ask('GET'); check(); } });
 

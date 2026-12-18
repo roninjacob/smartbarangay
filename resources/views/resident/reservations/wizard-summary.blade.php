@@ -1,5 +1,7 @@
-{{-- Desktop only: what was chosen so far, as the stub of the ticket the resident will get. In step 1 it follows the
-     chosen card (resident-requests.js); phones show the choice above the Continue button instead. --}}
+{{--
+    Desktop lang: ang napili hanggang ngayon, parang stub ng ticket na makukuha ng resident. Sa step 1,
+    sumusunod sa napiling card (resident-requests.js); sa phone, nasa taas ng Continue button ang napili.
+--}}
 <aside class="rr-stub" aria-labelledby="stub-heading" data-reveal>
     <header class="rr-stub-head"><x-brand-mark/><div><h2 id="stub-heading">Your request so far</h2><p>It fills in as you go.</p></div></header>
     <ol class="rr-stub-rows">

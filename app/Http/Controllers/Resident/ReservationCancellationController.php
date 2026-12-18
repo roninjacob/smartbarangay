@@ -13,13 +13,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+/** Pag-cancel ng resident sa sarili niyang Pending na request. */
 class ReservationCancellationController extends Controller
 {
+    /** Kina-cancel ang request kasama ang reason. */
     public function __invoke(CancelReservationRequest $request, string $reservation): RedirectResponse
     {
         DB::transaction(function () use ($request, $reservation) {
             app(AccountEligibility::class)->lock($request->user(), UserRole::Resident);
-            // Same reservation row lock as Admin processing; whichever action wins determines the next allowed action.
+            // Parehong row lock gaya ng processing ni admin; kung sino ang mauna, iyon ang masusunod.
             $owned = $request->user()->reservations()->whereKey($reservation)->lockForUpdate()->firstOrFail();
             if (! $owned->status->canBeCancelledByResident()) {
                 throw ValidationException::withMessages(['reason' => 'Only a Pending reservation can be cancelled. Review the current request status.']);

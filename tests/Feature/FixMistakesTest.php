@@ -33,7 +33,7 @@ use Smalot\PdfParser\Parser;
 use Tests\Support\PrintableRequests;
 use Tests\TestCase;
 
-/** Prompt 08D-4B: mistakes are corrected in a recorded way; nothing is deleted or undone silently. */
+/** Mistakes are corrected in a recorded way; nothing is deleted or undone silently. */
 class FixMistakesTest extends TestCase
 {
     use PrintableRequests;

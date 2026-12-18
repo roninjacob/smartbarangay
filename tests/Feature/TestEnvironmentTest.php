@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use Tests\TestCase;
 
 /**
- * Prompt 06B-3b: phpunit.xml must win over variables already set in the shell. With APP_ENV=local in the
+ * Phpunit.xml must win over variables already set in the shell. With APP_ENV=local in the
  * shell, the CSRF check stayed on and every POST in the suite answered 419 instead of its real result.
  */
 class TestEnvironmentTest extends TestCase

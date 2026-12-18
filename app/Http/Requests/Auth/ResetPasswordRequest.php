@@ -4,6 +4,7 @@ namespace App\Http\Requests\Auth;
 
 use Illuminate\Validation\Rules\Password;
 
+/** Validation ng reset password form. */
 class ResetPasswordRequest extends PasswordResetLinkRequest
 {
     public function rules(): array

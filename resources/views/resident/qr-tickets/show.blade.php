@@ -1,9 +1,12 @@
+{{-- Isang QR ticket ng resident. --}}
 @extends('layouts.authenticated')
 @section('breadcrumbs')<li><a href="{{ route('resident.qr-tickets.index') }}">QR tickets</a></li>@endsection
 @section('dashboard')
-{{-- One QR ticket (06D), a boarding pass for the barangay hall: the stub has a large code on white with its quiet zone
-     for the scanner, the body has the request, the appointment and what to bring. On a phone the stub comes first.
-     Data: ResidentTicketPresenter. --}}
+{{--
+    Isang QR ticket, parang boarding pass para sa barangay hall: nasa stub ang malaking code sa puti na may
+    quiet zone para sa scanner, nasa body ang request, appointment at dadalhin. Sa phone, stub muna. Data:
+    ResidentTicketPresenter.
+--}}
 @php($state = $presenter->state($ticket))
 @php($date = $reservation->appointment->date)
 <div class="rr-ticket-page">

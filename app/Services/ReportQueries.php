@@ -16,14 +16,15 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Shared populations and safe detail projections for report pages and CSV exports. Every recorded request,
- * payment, check-in and document in the period is included.
+ * Shared na queries at ligtas na columns para sa report pages at CSV exports. Kasama lahat ng naka-record na request,
+ * bayad, check-in at document sa period.
  */
 class ReportQueries
 {
-    /** Shown when a report's own totals do not add up; the report then shows no totals rather than wrong ones. */
+    /** Lumalabas kapag hindi nagtutugma ang sariling totals ng report; walang totals na ipapakita imbes na mali. */
     public const RECONCILIATION_FAILED = 'The report totals could not be double-checked, so none are shown. No records were changed. Contact the system administrator.';
 
+    /** Query: base ng report ayon sa klase at period. */
     public function build(string $kind, array $period): array
     {
         if ($kind === 'reservations') {
@@ -33,7 +34,7 @@ class ReportQueries
                 'time' => 'reservations.created_at', 'id' => 'reservations.id'];
         }
         if ($kind === 'collections') {
-            // A void payment was recorded by mistake, so it is in neither part.
+            // Na-record nang mali ang void na bayad, kaya hindi kasama sa kahit anong bahagi.
             $base = ReservationPayment::valid()->where('reservation_payments.paid_at', '>=', $period['from'])->where('reservation_payments.paid_at', '<', $period['until']);
             $valid = (clone $base)->consistent();
             $invalid = (clone $base)->whereNotIn('reservation_payments.id', ReservationPayment::consistent()->select('id'));
@@ -51,7 +52,7 @@ class ReportQueries
         if (! $documents) {
             $base->where('event.verification_result', CheckinLog::ARRIVAL);
         }
-        // Left joins keep records with a missing request visible as warnings.
+        // Dahil sa left join, nakikita pa rin bilang warning ang record na walang request.
         $base->leftJoin('reservations as r', 'r.id', '=', 'event.reservation_id')
             ->leftJoin('services as s', 's.id', '=', 'r.service_id')
             ->leftJoin('users as resident', 'resident.id', '=', 'r.user_id')
@@ -70,7 +71,7 @@ class ReportQueries
                 .' AND length(trim(event.template_filename)) > 0 AND length(trim(event.original_filename)) > 0';
 
         }
-        // CASE explicitly partitions FALSE and NULL metadata into the warning population.
+        // Hinihiwalay ng CASE ang FALSE at NULL metadata papunta sa warnings.
         $partition = "CASE WHEN $validity THEN 1 ELSE 0 END";
         $valid = (clone $base)->whereRaw("($partition) = 1");
         $invalid = (clone $base)->whereRaw("($partition) = 0");
@@ -78,6 +79,7 @@ class ReportQueries
         return compact('base', 'valid', 'invalid') + ['time' => 'event.'.$time, 'id' => 'event.id'];
     }
 
+    /** Query: bilang ng requests bawat status. */
     public function reservationCounts(Builder $base): array
     {
         $grouped = (clone $base)->select('status')->selectRaw('COUNT(*) AS total')->groupBy('status')->pluck('total', 'status');
@@ -93,8 +95,8 @@ class ReportQueries
     }
 
     /**
-     * What happened in the period, whenever the request was submitted. Each figure is counted on the day of the event, so
-     * a request that was missed, reopened and then released adds one to each of the three. One query for all of them.
+     * Ano ang nangyari sa period, kahit kailan ipinasa ang request. Binibilang ang bawat figure sa araw ng event, kaya
+     * ang request na na-missed, na-reopen at na-release ay may isa sa bawat isa. Iisang query para sa lahat.
      *
      * @return array<string, int>
      */
@@ -117,6 +119,7 @@ class ReportQueries
         return array_map('intval', (array) $query->first());
     }
 
+    /** Ligtas na columns para sa listahan ng report. */
     public function details(string $kind, Builder|QueryBuilder $query): Builder|QueryBuilder
     {
         if ($kind === 'reservations') {
@@ -133,11 +136,12 @@ class ReportQueries
 
         return (clone $query)->leftJoin('users as actor', 'actor.id', '=', 'event.'.$actor)
             ->select('event.id', 'event.reservation_id', 'event.'.$time.' as occurred_at',
-                // The name saved with the request, like every other place that shows it.
+                // Pangalan na naka-save sa request, gaya ng ibang lugar na nagpapakita nito.
                 DB::raw('COALESCE('.Reservation::snapshotResidentNameSql('r').', resident.name) AS resident_name'), 's.name as service_name', 'actor.name as actor_name')
             ->when($kind === 'documents', fn (QueryBuilder $documents) => $documents->addSelect('event.voided_at'));
     }
 
+    /** SQL ng total na pera. */
     public function sumExpression(): string
     {
         return DB::getDriverName() === 'sqlite'
@@ -145,6 +149,7 @@ class ReportQueries
             : 'COALESCE(SUM(reservation_payments.amount), 0)';
     }
 
+    /** Format ng pera na eksaktong decimal. */
     public function amount(mixed $value): string
     {
         $amount = BigDecimal::of((string) $value);

@@ -17,7 +17,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
-/** Explicit communication policy for requests: in-app notifications, plus an email for the outcomes a resident must not miss. Never called from model observers or read workflows. */
+/**
+ * Malinaw na policy ng notifications ng requests: in-app notifications, at email para sa mga resulta na hindi dapat
+ * makaligtaan ng resident. Hindi tinatawag mula sa model observers o sa pagbasa lang.
+ */
 class ReservationNotifications
 {
     public const TYPES = [
@@ -43,14 +46,15 @@ class ReservationNotifications
 
     public const ADMIN_CORRECTED = 'admin.request_corrected';
 
-    /** Resident notices about the progress of one request; a newer one replaces an older one that was never seen. */
+    /** Notices sa resident tungkol sa progreso ng isang request; pinapalitan ng mas bago ang hindi pa nakikita. */
     private const PROGRESS = ['resident.ready_for_pickup', self::RESIDENT_REOPENED, self::RESIDENT_RETURNED, 'resident.request_rejected', 'resident.request_cancelled', 'resident.cancellation_review'];
 
-    /** Notices about a visit that no longer happens once the request is finished. */
+    /** Notices tungkol sa pagbisita na hindi na mangyayari kapag tapos na ang request. */
     private const VISIT = [ScheduleChangeNotices::TYPE, PickupPlans::DAY_CLOSED_TYPE, PickupPlans::DAY_SET_TYPE, ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER];
 
     public function __construct(private readonly NotificationStore $store, private readonly ResidentEmails $emails) {}
 
+    /** Mga notification type na para sa role ng user. */
     public static function typesFor(User $user): array
     {
         return $user->role === UserRole::Admin
@@ -59,10 +63,11 @@ class ReservationNotifications
                 ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER, ScheduledNotifications::RESIDENT_PICKUP_REMINDER, ScheduleChangeNotices::TYPE];
     }
 
+    /** Gumagawa ng notifications (at email kung kailangan) para sa isang event ng request. */
     public function record(string $event, Reservation $reservation, ?Model $source = null): void
     {
         if (! isset(self::TYPES[$event])) {
-            return; // Unknown events are deliberately silent.
+            return; // Walang notification ang hindi kilalang events.
         }
         if (DB::transactionLevel() < 1) {
             throw new LogicException('Notifications must share the authoritative business transaction.');
@@ -80,10 +85,12 @@ class ReservationNotifications
         $service = $reservation->service->name;
         $resident = $reservation->submitted_name;
         $request = $service.' request #'.$reservation->id;
-        // Office "Mark as missed": identified only from the persisted history row (same type and key, different wording).
+        // "Mark as missed" ng office: nakikilala lang sa naka-save na history row (parehong type at key, ibang
+        // wording).
         $missed = $event === 'cancelled' && $source->notes === ReservationFollowups::MISSED
             && $source->from_status === ReservationStatus::ReadyForPickup && $reservation->attendanceReview()->exists();
-        // Office "Cancel by office": same identification style. An approved resident request is still pending while it cancels, so it never matches.
+        // "Cancel by office": parehong paraan ng pagkilala. Pending pa ang approved na request ng resident habang
+        // kina-cancel, kaya hindi ito tumutugma.
         $officeCancelled = $event === 'cancelled' && ! $missed && $source->notes === ReservationFollowups::OFFICE_CANCELLED
             && in_array($source->from_status, [ReservationStatus::Approved, ReservationStatus::ReadyForPickup], true)
             && is_string($source->resident_message) && ! $reservation->cancellationRequests()->pending()->exists();
@@ -109,13 +116,14 @@ class ReservationNotifications
         };
         [$type, $category, $title] = self::TYPES[$event];
         $context = ['reservation_id' => $reservation->id, 'service_label' => $service];
-        // The office ended or finished something the resident waits for: it opens once as a pop-up. Their own cancellation does not.
+        // May tinapos ang office na hinihintay ng resident: lalabas ito bilang pop-up nang isang beses. Hindi kasama
+        // ang sariling cancel ng resident.
         $ended = $closed || $missed || $officeCancelled || $event === 'rejected';
         $approvedCancellation = $event === 'cancelled' && ! $ended && $source->changed_by !== $reservation->user_id;
         $created = $this->store->put($reservation->user, $key, 'resident.'.$type, $category, $title, $message, $context,
             important: $ended || $approvedCancellation || $event === 'ready_for_pickup');
         if ($created) {
-            // A finished request also needs no question or notice about its visit.
+            // Hindi na kailangan ng tanong o notice tungkol sa pagbisita ang tapos na request.
             $finished = in_array($event, ['completed', 'rejected', 'cancelled'], true);
             $this->store->supersede($reservation->user, $finished ? [...self::PROGRESS, ...self::VISIT] : self::PROGRESS, $key, $reservation->id);
             match (true) {
@@ -141,8 +149,8 @@ class ReservationNotifications
     }
 
     /**
-     * The office closed the day of these appointments and cancelled them: one notice and one email for the resident, however
-     * many of their requests it ended. Admins get none; the closure is in the activity log.
+     * Isinara ng office ang araw at kina-cancel ang appointments: isang notice at isang email sa resident kahit ilan
+     * ang natapos. Walang notification ang admins; nasa activity log ang closure.
      *
      * @param  Collection<int, Reservation>  $reservations  cancelled requests of one resident, soonest first
      * @param  array<string, string>  $reasons  Y-m-d => why the office is closed
@@ -172,7 +180,7 @@ class ReservationNotifications
         return $created;
     }
 
-    /** The office undoes an ending. A document that was ready can be picked up; any other request continues where it was. */
+    /** Binawi ng office ang pagtapos. Makukuha na ang ready na document; ang iba ay itutuloy kung saan sila huminto. */
     public function reopened(Reservation $reservation, ReservationStatusHistory $history): void
     {
         if (DB::transactionLevel() < 1 || $history->reservation_id !== $reservation->id || $history->to_status !== $reservation->status) {
@@ -188,7 +196,7 @@ class ReservationNotifications
         }
     }
 
-    /** The request waits for the resident: one pop-up and one email with the office's message. */
+    /** Naghihintay ang request sa resident: isang pop-up at isang email na may message ng office. */
     public function returnedForCorrection(Reservation $reservation, ReservationStatusHistory $history): void
     {
         if (DB::transactionLevel() < 1 || $history->reservation_id !== $reservation->id || ! $reservation->needsCorrection()) {
@@ -204,7 +212,7 @@ class ReservationNotifications
         }
     }
 
-    /** The resident saved a correction or a change while the request is Pending. */
+    /** Nag-save ang resident ng pagtatama o palit habang Pending ang request. */
     public function correctedByResident(Reservation $reservation, AuditLog $log): void
     {
         $this->store->supersede($reservation->user, [self::RESIDENT_RETURNED], reservationId: $reservation->id);
@@ -214,7 +222,8 @@ class ReservationNotifications
     }
 
     /**
-     * The office corrected the saved details or replaced a released certificate. Only the names of the fields are told.
+     * Inayos ng office ang naka-save na details o pinalitan ang na-release na certificate. Pangalan lang ng fields ang
+     * sinasabi.
      *
      * @param  list<string>  $fields
      */
@@ -231,7 +240,10 @@ class ReservationNotifications
         }
     }
 
-    /** The payment was recorded by mistake. The resident had a notice of it, so they are told that it no longer counts. */
+    /**
+     * Nai-record nang mali ang bayad. May notice ang resident tungkol dito, kaya sinasabihan siyang hindi na ito
+     * bilang.
+     */
     public function paymentVoided(Reservation $reservation, ReservationPayment $payment): void
     {
         $this->store->put($reservation->user, 'payment-voided:'.$payment->id, self::RESIDENT_PAYMENT_VOIDED, 'payment', 'Payment Record Corrected',
@@ -244,7 +256,7 @@ class ReservationNotifications
         return ['reservation_id' => $reservation->id, 'service_label' => $reservation->service->name];
     }
 
-    /** The office recorded the arrival. Confirms to the resident that the visit has started. */
+    /** Nai-record ng office ang pagdating. Kinukumpirma sa resident na nagsimula na ang pagbisita. */
     public function checkedIn(Reservation $reservation, CheckinLog $arrival): void
     {
         if (DB::transactionLevel() < 1 || $arrival->reservation_id !== $reservation->id) {
@@ -256,6 +268,7 @@ class ReservationNotifications
             ['reservation_id' => $reservation->id, 'service_label' => $reservation->service->name]);
     }
 
+    /** Notification sa resident tungkol sa decision sa cancellation request niya. */
     public function cancellationReview(Reservation $reservation, ReservationCancellationRequest $request): void
     {
         if (DB::transactionLevel() < 1 || $request->reservation_id !== $reservation->id) {
@@ -268,7 +281,7 @@ class ReservationNotifications
                 'A Resident requested cancellation of request #'.$reservation->id.'. Review its current preparation, payment and arrival details.', $context));
         }
         if ($request->status === ReservationFollowups::REQUEST_WITHDRAWN) {
-            // The resident did this and sees it on the page; the office stops waiting for a decision.
+            // Ang resident ang gumawa nito at nakikita niya sa page; hindi na naghihintay ng decision ang office.
             $this->store->eachAdmin(fn (User $admin) => $this->store->put($admin, $key, 'admin.cancellation_requested', 'operational_update', 'Cancellation Withdrawn',
                 'The Resident withdrew the cancellation of request #'.$reservation->id.'. It continues as before.', $context));
 

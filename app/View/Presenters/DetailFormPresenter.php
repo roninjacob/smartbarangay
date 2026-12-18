@@ -5,7 +5,9 @@ namespace App\View\Presenters;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
-/** The fields of "Correct details" (office) and "Correct my request" (resident). Built from SavedDocumentFields; no queries. */
+/**
+ * Fields ng "Correct details" (office) at "Correct my request" (resident). Galing sa SavedDocumentFields; walang query.
+ */
 final readonly class DetailFormPresenter
 {
     /**
@@ -14,19 +16,19 @@ final readonly class DetailFormPresenter
      */
     public function __construct(private Collection $fields, private array $suggested = []) {}
 
-    /** Every field as an input. @return list<array<string, mixed>> */
+    /** Bawat field bilang input. @return list<array<string, mixed>> */
     public function rows(): array
     {
         return $this->fields->map(fn (array $field) => $this->row($field))->values()->all();
     }
 
-    /** The answers the resident typed. */
+    /** Mga sagot na tinype ng resident. */
     public function answers(): array
     {
         return $this->fields->where('system', false)->map(fn (array $field) => $this->row($field))->values()->all();
     }
 
-    /** The details that follow the resident's profile, with what is saved now when that differs. */
+    /** Details na sumusunod sa profile ng resident, kasama ang naka-save ngayon kapag magkaiba. */
     public function profile(): array
     {
         return $this->fields->where('system', true)->map(fn (array $field) => $this->row($field))->values()->all();

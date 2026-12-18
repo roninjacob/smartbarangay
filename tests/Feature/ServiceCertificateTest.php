@@ -119,7 +119,7 @@ class ServiceCertificateTest extends TestCase
         $before = $this->records();
         $this->get(route('admin.reservations.show', $reservation))->assertSee('Generation is unavailable')
             ->assertDontSee('href="'.route('admin.reservations.document.print', $reservation).'"', false);
-        // 08D-4A: no longer refused for the missing check-in; there is simply no certificate to print.
+        // No longer refused for the missing check-in; there is simply no certificate to print.
         $this->get(route('admin.reservations.document.print', $reservation))->assertSessionHasErrors('document');
         $this->assertSame($before, $this->records());
         $this->assertSame('Resident evidence', Storage::disk('local')->get($path));
@@ -148,7 +148,7 @@ class ServiceCertificateTest extends TestCase
 
     public function test_ready_for_pickup_needs_no_reason_with_or_without_a_certificate(): void
     {
-        // 08D-4A: the office prints before or after it marks the request Ready for Pickup, so no reason is asked.
+        // The office prints before or after it marks the request Ready for Pickup, so no reason is asked.
         $reservation = $this->reservation($this->service());
         $this->get(route('admin.reservations.document.print', $reservation))->assertSessionHasErrors('document');
         $this->get(route('admin.reservations.show', $reservation))->assertDontSee('Certificate is finalized after check-in.')
@@ -197,7 +197,7 @@ class ServiceCertificateTest extends TestCase
         $before = $this->records();
         $this->get(route('admin.reservations.show', $reservation))->assertSee('Print Certificate')->assertSee('Preview Generated Document');
         $this->assertPrint(route('admin.reservations.document.print', $reservation), $bytes);
-        // 08D-4A: the first print is recorded on the certificate. Nothing else may change.
+        // The first print is recorded on the certificate. Nothing else may change.
         $this->assertNotNull($reservation->document()->sole()->printed_at);
         DB::table('reservation_documents')->update(['printed_at' => null, 'printed_by' => null, 'updated_at' => $reservation->document()->sole()->created_at]);
         $this->assertSame($before, $this->records());

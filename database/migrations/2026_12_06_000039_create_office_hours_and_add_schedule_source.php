@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Prompt 04b (additive only): weekly office hours (a morning and an afternoon session per weekday) and a
- * `source` marker on schedules. Existing schedules keep source = null (made by hand).
+ * Table office_hours (morning at afternoon session bawat araw) at `source` column sa schedules. Ang existing na
+ * schedules ay source = null (gawang-kamay).
  */
 return new class extends Migration
 {

@@ -10,6 +10,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
+/** Validation ng certificate field. */
 class SaveDocumentFieldRequest extends FormRequest
 {
     public function authorize(): bool

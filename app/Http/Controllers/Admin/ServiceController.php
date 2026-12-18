@@ -18,8 +18,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Throwable;
 
+/** Services ni admin: listahan, add, edit at on/off. */
 class ServiceController extends Controller
 {
+    /** Listahan ng services kasama ang setup status. */
     public function index(Request $request, ServiceSetupStatus $setup): View
     {
         $filters = $request->validate(['setup' => ['nullable', 'in:fee_missing'], 'search' => ['nullable', 'string', 'max:255']]);
@@ -39,11 +41,13 @@ class ServiceController extends Controller
         ]);
     }
 
+    /** Form para sa bagong service. */
     public function create(): View
     {
         return view('admin.services.form', [...$this->shellData('New service'), 'service' => new Service, 'setup' => ServiceSetupPresenter::forNew()]);
     }
 
+    /** Sine-save ang bagong service. */
     public function store(SaveServiceRequest $request, ServiceDocumentTemplates $templates): RedirectResponse
     {
         $newPaths = [];
@@ -66,12 +70,14 @@ class ServiceController extends Controller
         return $this->next($request, $service, 'Service created successfully.');
     }
 
+    /** Form para baguhin ang service. */
     public function edit(Service $service, ServiceSetupStatus $setup): View
     {
         return view('admin.services.form', [...$this->shellData($service->name), 'service' => $service,
             'setup' => $setup->setup($service, 1), 'editRevision' => app(ConfigurationAudit::class)->revision($service)]);
     }
 
+    /** Sine-save ang binagong service. */
     public function update(SaveServiceRequest $request, Service $service, ServiceDocumentTemplates $templates): RedirectResponse
     {
         $newPaths = [];
@@ -100,6 +106,7 @@ class ServiceController extends Controller
         return $this->next($request, $service, 'Service updated successfully.');
     }
 
+    /** Ino-on o ino-off ang service. */
     public function updateStatus(UpdateServiceStatusRequest $request, Service $service): RedirectResponse
     {
         DB::transaction(function () use ($request, $service) {
@@ -118,7 +125,7 @@ class ServiceController extends Controller
             : to_route('admin.services.index')->with('status', $message);
     }
 
-    /** Without "next" the form returns to the list as before; the guided setup sends the next step's name. */
+    /** Kapag walang "next", bumabalik sa listahan; ang guided setup ang nagpapadala ng pangalan ng susunod na step. */
     private function next(SaveServiceRequest $request, Service $service, string $message): RedirectResponse
     {
         $redirect = match ($request->input('next')) {

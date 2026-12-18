@@ -1,3 +1,4 @@
+// Ipinapakita ang PDF preview gamit ang pdf.js.
 import { paperSize, paperSummary } from './paper-size';
 
 const frames = document.querySelectorAll('[data-pdf-preview]');
@@ -16,7 +17,7 @@ if (frames.length) {
             try {
                 const url = new URL(frame.dataset.previewUrl, window.location.href);
                 if (url.origin !== window.location.origin) throw new Error('Invalid preview origin');
-                // Display pixels only: no PDF scripts, embedded links or external viewers.
+                // Display pixels lang: walang PDF scripts, embedded links o external viewers.
                 const document = await pdfjs.getDocument({ url: url.href, isEvalSupported: false, enableXfa: false, useSystemFonts: true }).promise;
                 const render = async () => {
                     if (busy) return;

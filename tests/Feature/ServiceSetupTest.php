@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\Support\CertificatePdf;
 use Tests\TestCase;
 
-/** Prompt 06C: services list readiness, the guided "Service setup", Sitios dialogs and the navigation change. */
+/** Services list readiness, the guided "Service setup", Sitios dialogs and the navigation change. */
 class ServiceSetupTest extends TestCase
 {
     private User $admin;
@@ -217,7 +217,7 @@ class ServiceSetupTest extends TestCase
             ->assertSee('<h1>Sitios</h1>', false)->assertSeeInOrder(['Sitio Ibaba', '0 residents', 'Inactive', 'Sitio Ilaya', '1 resident', 'Active'])
             ->assertSee('data-confirm="Delete Sitio Ibaba?"', false)->assertDontSee('Delete sitio Sitio Ilaya')
             ->assertSee('Used by 1 resident — deactivate instead')->assertSee('data-confirm="Deactivate Sitio Ilaya?"', false)
-            // 06C-2: Add and Rename are small dialogs; Rename shows its address note before "Save name".
+            // Add and Rename are small dialogs; Rename shows its address note before "Save name".
             ->assertSee('<dialog class="st-dialog" id="sitio-add"', false)->assertSee('id="sitio-rename-'.$used->id.'"', false)
             ->assertSee('href="#sitio-add" data-dialog-open="sitio-add"', false)->assertDontSee('A sitio that residents use cannot be deleted.');
         foreach (['confirm_status', 'confirm_delete'] as $field) {

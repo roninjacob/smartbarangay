@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Prompt 03e: plain report wording, clean addresses and the Sitios page; 06F-2: reports include every record. */
+/** Plain report wording, clean addresses and the Sitios page; reports include every record. */
 class ReportsSitiosAddressTest extends TestCase
 {
     private User $admin;
@@ -68,7 +68,7 @@ class ReportsSitiosAddressTest extends TestCase
         return Reservation::create(['user_id' => $resident->id, 'service_id' => $service->id, 'schedule_id' => $schedule->id, 'status' => 'pending'])->refresh();
     }
 
-    // 1. Reports always include every record (06F-2: the exclusions manifest was removed)
+    // 1. Reports always include every record (there is no exclusions list)
 
     private const OLD_UNAVAILABLE = 'Reservation reports are unavailable until the reviewed reporting configuration is verified. Contact the system administrator.';
 
@@ -273,7 +273,7 @@ class ReportsSitiosAddressTest extends TestCase
         $unused = $this->sitio('Ilaya', 2);
         $this->residentWithSitio($used, 'Coastal Road', 'x');
         $this->actingAs($this->admin)->get(route('admin.sitios.index'))->assertOk()
-            // 06C-2: shorter page subtitle; the old footer note is now the disabled Delete button's hint.
+            // Shorter page subtitle; the old footer note is now the disabled Delete button's hint.
             ->assertSee('The sitios residents choose for their address.')
             ->assertSee('This updates the address of 1 resident. Existing requests and certificates keep their original address.')
             ->assertSee('Residents already in this sitio keep it. It is no longer offered to new residents.')

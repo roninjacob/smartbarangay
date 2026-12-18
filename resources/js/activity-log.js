@@ -1,5 +1,6 @@
-// Activity log loading state: while a filter, chip or page link loads the next page, the list dims and shows a
-// spinner (CSS, still for reduced motion) and is marked busy for screen readers. The page itself is server-rendered.
+// Loading state ng Activity log: habang naglo-load ang susunod na page galing sa filter, chip o page link,
+// lumalabo ang listahan at may spinner (CSS, hindi gumagalaw kapag reduced motion), at naka-busy para sa
+// screen readers. Server pa rin ang gumagawa ng page.
 const page = document.querySelector('[data-activity-log]');
 const results = page?.querySelector('[data-activity-results]');
 
@@ -16,7 +17,7 @@ if (page && results) {
         const link = event.target.closest('a[data-activity-filter], .report-pagination a');
         if (link && !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey) showLoading();
     });
-    // Coming back with the browser's Back button restores the page from cache without a new load.
+    // Kapag bumalik gamit ang Back button, galing sa cache ang page at walang bagong load.
     window.addEventListener('pageshow', () => {
         results.classList.remove('is-loading');
         results.removeAttribute('aria-busy');

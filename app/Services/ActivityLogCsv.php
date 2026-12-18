@@ -9,14 +9,14 @@ use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * The Activity log as CSV: exactly the page's filters and order, streamed 500 rows at a time inside one read
- * transaction, UTF-8 with a BOM so Excel opens it correctly, Manila time, formula-safe cells.
+ * CSV ng Activity log: parehong filters at order ng page, 500 rows bawat batch sa loob ng isang read transaction, UTF-8
+ * na may BOM para maayos sa Excel, Manila time, ligtas sa formula ang cells.
  */
 class ActivityLogCsv
 {
     public const HEADERS = ['When (Asia/Manila)', 'Category', 'Event', 'By', 'Role', 'Target', 'Summary', 'Details', 'IP address', 'Device', 'Note'];
 
-    /** $finished receives the number of rows written, after the last one. */
+    /** Natatanggap ng $finished ang bilang ng rows na naisulat, pagkatapos ng huli. */
     public function download(Builder $query, string $filename, callable $finished): StreamedResponse
     {
         return response()->streamDownload(function () use ($query, $finished) {

@@ -1,4 +1,4 @@
-{{-- Which optional emails a resident wants. Essential ones are always sent (ResidentEmails). --}}
+{{-- Aling optional emails ang gusto ng resident. Laging pinapadala ang essential (ResidentEmails). --}}
 <x-ui.card class="pf-section is-email-preferences" id="email-preferences" icon="mail" title="Email preferences" heading-id="email-preferences-heading" subtitle="Every update also stays in your notifications.">
     <form method="POST" action="{{ route('resident.profile.email-preferences.update') }}">
         @csrf @method('PUT')

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
+/** Hiling ng resident na i-cancel ang request na lampas na sa Pending. */
 class ReservationCancellationRequest extends Model
 {
     public $timestamps = false;

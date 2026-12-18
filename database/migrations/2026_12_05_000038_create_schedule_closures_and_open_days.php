@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Prompt 03 (additive only): office closures (date ranges and weekly days) and open days that
- * override a weekly closure. Existing schedules and reservations are not changed.
+ * Tables schedule_closures (date ranges at lingguhang araw) at schedule_open_days (bukas na araw kahit may lingguhang
+ * closure). Dagdag lang: walang binago sa schedules at reservations.
  */
 return new class extends Migration
 {

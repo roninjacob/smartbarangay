@@ -1,4 +1,7 @@
-{{-- Change password (06H). Passwords are never refilled after an error; errors use the passwordChange bag. --}}
+{{--
+    Change password. Hindi ibinabalik ang passwords pagkatapos ng error; passwordChange bag ang gamit ng
+    errors.
+--}}
 @php($passwordErrors = $errors->passwordChange)
 <x-ui.card class="pf-section is-password" icon="lock" title="Change password" heading-id="password-heading" subtitle="You stay signed in here. Other phones and computers are signed out.">
     <form method="POST" action="{{ route($profileRoutePrefix.'.password.update') }}" class="pf-password" data-password-change>

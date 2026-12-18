@@ -9,7 +9,7 @@ use Smalot\PdfParser\Parser;
 use Tests\Support\CertificatePdf;
 use Tests\TestCase;
 
-/** Prompt 06C: the designer and the final PDF share one layout and font source, so they cannot drift. */
+/** The designer and the final PDF share one layout and font source, so they cannot drift. */
 class CertificateTypographyTest extends TestCase
 {
     public function test_the_php_layout_matches_the_shared_fixture_the_javascript_layout_also_uses(): void

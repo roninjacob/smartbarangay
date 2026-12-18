@@ -1,4 +1,4 @@
-{{-- How often this resident missed a pickup (information only) and the "Pay first before printing" switch. --}}
+{{-- Ilang beses hindi nakakuha ang resident (info lang) at ang "Pay first before printing" switch. --}}
 <x-ui.card id="pay-first" icon="bag" title="Pickups and printing" heading-id="pickups-heading" class="rq-card" data-reveal>
     <p class="ra-missed"><span @class(['ra-missed-count', 'is-some' => $missedPickups > 0])>{{ $missedPickups }}</span><span><b>Missed pickups: {{ $missedPickups }}</b><small>For your information only.</small></span></p>
     <form method="POST" action="{{ route('admin.users.pay-first', $resident) }}">

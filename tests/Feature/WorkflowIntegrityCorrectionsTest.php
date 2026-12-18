@@ -189,7 +189,7 @@ class WorkflowIntegrityCorrectionsTest extends TestCase
 
     public function test_out_of_range_slot_page_has_recovery_without_false_empty_claim(): void
     {
-        // Prompt 05 removed slot pagination: an old `slots_page` link still opens the calendar on the chosen day,
+        // There is no slot pagination: an old `slots_page` link still opens the calendar on the chosen day,
         // and a day without sessions says so instead of claiming nothing is open.
         $this->confirm();
         $this->get('/resident/reservations/schedule?slots_page=999&date=2026-11-01')->assertOk()

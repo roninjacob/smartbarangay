@@ -1,5 +1,8 @@
-{{-- One notification on the notifications page (data from NotificationFeedPresenter::item): category icon, category,
-     relative time, title with the unread dot, message, then "Open …" and, while unread, "Mark as read". --}}
+{{--
+    Isang notification sa notifications page (galing sa NotificationFeedPresenter::item): category icon,
+    category, relative time, title na may unread dot, message, tapos "Open …" at, habang unread, "Mark as
+    read".
+--}}
 <article @class(['nf-item', 'is-unread' => $item['unread'], 'cat-'.($item['category']?->value ?? 'other')]) @if($item['category']) data-notification-category="{{ $item['category']->value }}" @endif>
     <span class="nf-icon" aria-hidden="true"><x-app-icon :name="$item['icon']"/></span>
     <div class="nf-body">

@@ -76,7 +76,7 @@ class ResidentReservationViewingTest extends TestCase
 
     public function test_empty_state_links_to_creation_and_dashboard_links_to_list(): void
     {
-        // Prompt 06D: My Requests empty state.
+        // My Requests empty state.
         $this->actingAs($this->user())->get('/resident/reservations')->assertOk()->assertSee('No requests yet')
             ->assertSee('New request')->assertSee(route('resident.reservations.create'), false);
         $this->get('/resident/home')->assertOk()->assertSee(route('resident.reservations.index'), false);
@@ -101,9 +101,9 @@ class ResidentReservationViewingTest extends TestCase
             ->assertDontSee('Foreign newest record');
         $queries = array_filter(DB::getQueryLog(), fn ($query) => str_starts_with(strtolower($query['query']), 'select'));
         $this->assertCount(3, array_filter($queries, fn ($query) => str_contains($query['query'], '"notifications"')));
-        // Prompt 04b: session labels read the office-hours times once per request (4 -> 5).
-        // Prompt 06D: one grouped count per status feeds the My Requests filter chips (5 -> 6).
-        // Prompt 08D: the important updates pop-up, the My Requests badge and unread messages per request (6 -> 8).
+        // Session labels read the office-hours times once per request (4 -> 5).
+        // One grouped count per status feeds the My Requests filter chips (5 -> 6).
+        // The important updates pop-up, the My Requests badge and unread messages per request (6 -> 8).
         $this->assertLessThanOrEqual(8, count($queries) - 3);
         DB::disableQueryLog();
         $this->get('/resident/reservations?page=2')->assertOk()->assertSee('Showing 11–11 of 11 requests')

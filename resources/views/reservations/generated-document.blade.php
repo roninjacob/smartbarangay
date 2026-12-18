@@ -1,3 +1,4 @@
+{{-- Page ng final na certificate ng request. --}}
 @extends('layouts.authenticated')
 @section('dashboard')
 <a class="rv-back" href="{{ $backUrl }}"><x-app-icon name="chevron-left"/>Back to reservation details</a>

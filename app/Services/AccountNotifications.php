@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
- * Account and residency notifications, stored by NotificationStore inside the business transaction. Residency
- * decisions and account status changes also go out by email (ResidentEmails, after the transaction commits).
+ * Notifications tungkol sa account at residency, sine-save ng NotificationStore sa loob ng parehong transaction. Ang
+ * residency decisions at pagpalit ng account status ay ini-email din (ResidentEmails, pagkatapos ng commit).
  */
 class AccountNotifications
 {
@@ -41,13 +41,13 @@ class AccountNotifications
         'pending' => 'Your residency is back in review.',
     ];
 
-    /** Titles say the decision itself, so it is clear before the notification is opened. */
+    /** Ang title mismo ang nagsasabi ng decision, para alam na bago pa buksan. */
     private const DECISION_TITLES = ['approved' => 'Residency Approved', 'needs_correction' => 'Please Correct Your Profile',
         'rejected' => 'Residency Not Approved', 'pending' => 'Residency Back in Review'];
 
     public function __construct(private readonly NotificationStore $store, private readonly ResidentEmails $emails) {}
 
-    /** A resident finished email verification and is waiting for the first residency review. */
+    /** Tapos na ang email verification ng resident at naghihintay ng unang residency review. */
     public function newResidentWaiting(User $resident): void
     {
         $this->guard($resident);
@@ -58,7 +58,7 @@ class AccountNotifications
             'New Resident Account', $resident->name.' created an account and is waiting for residency review.');
     }
 
-    /** An admin saved a residency decision (UserController::reviewResidency). */
+    /** Nag-save si admin ng residency decision (UserController::reviewResidency). */
     public function residencyDecision(User $resident, ResidencyReview $review): void
     {
         $this->guard($resident);
@@ -75,7 +75,10 @@ class AccountNotifications
         }
     }
 
-    /** ResidencyProfileChanges moved an Approved resident back to Pending after an identity edit. */
+    /**
+     * Ibinalik ng ResidencyProfileChanges sa Pending ang Approved na resident pagkatapos magpalit ng pangalan o
+     * address.
+     */
     public function profileReset(User $resident): void
     {
         $this->guard($resident);
@@ -87,8 +90,8 @@ class AccountNotifications
     }
 
     /**
-     * A resident who already waits for a decision changed their name, birthdate or address. One notice per review
-     * round, however often they save, because the open review always shows the latest values.
+     * Nagpalit ng pangalan, birthdate o address ang resident na naghihintay na ng decision. Isang notice lang bawat
+     * review round kahit ilang beses mag-save, dahil laging pinakabagong values ang nasa review.
      */
     public function pendingProfileEdited(User $resident): void
     {
@@ -100,7 +103,7 @@ class AccountNotifications
             $resident->name.' updated their profile while waiting for your review. Check the latest details before you decide.', category: 'operational_update');
     }
 
-    /** "Submit for review" after corrections, or "Request review again" after a rejection. */
+    /** "Submit for review" pagkatapos mag-ayos, o "Request review again" pagkatapos ma-reject. */
     public function residencyResubmitted(User $resident, ResidencyResubmission $resubmission): void
     {
         $this->guard($resident);
@@ -110,14 +113,17 @@ class AccountNotifications
             $resident->name.($again ? ' asks the office to review their rejected residency again.' : ' corrected their profile and submitted it for review.'));
     }
 
-    /** An admin deactivated a resident account. Email only: the resident cannot sign in to see an in-app notice. */
+    /**
+     * Dine-deactivate ni admin ang resident account. Email lang, dahil hindi na makakapag-sign in ang resident para
+     * makita ang notice.
+     */
     public function deactivated(User $resident): void
     {
         $this->guard($resident);
         $this->emails->accountStatus($resident, false);
     }
 
-    /** An admin reactivated a resident account. */
+    /** In-activate ulit ni admin ang resident account. */
     public function reactivated(User $resident): void
     {
         $this->guard($resident);
@@ -126,7 +132,7 @@ class AccountNotifications
         $this->emails->accountStatus($resident, true);
     }
 
-    /** A resident changed their contact number. Informational: no approval, and the number itself is not included. */
+    /** Nagpalit ng contact number ang resident. Pang-info lang: walang approval at hindi kasama ang number. */
     public function contactUpdated(User $resident): void
     {
         $this->guard($resident);
@@ -134,7 +140,7 @@ class AccountNotifications
             $resident->name.' updated their contact number.', self::ADMIN_CONTACT_UPDATED, 'operational_update');
     }
 
-    /** A resident uploaded a new profile photo. Informational: no approval, and no file path is included. */
+    /** Nag-upload ng bagong profile photo ang resident. Pang-info lang: walang approval at walang file path. */
     public function photoUpdated(User $resident): void
     {
         $this->guard($resident);

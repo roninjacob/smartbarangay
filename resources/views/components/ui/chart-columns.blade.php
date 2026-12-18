@@ -1,6 +1,8 @@
 @props(['chart', 'label'])
-{{-- Column chart (mockup screen 3, "requests per month"): the busiest column is solid, the others a light tint.
-     The columns grow in when the chart scrolls into view (app-shell.js adds .drawn). Axis titles name both axes. --}}
+{{--
+    Column chart ("requests per month"): solid ang pinakamataas, light tint ang iba. Lumalaki ang columns
+    kapag nakita na ang chart (app-shell.js ang naglalagay ng .drawn). May pangalan ang dalawang axis.
+--}}
 <svg {{ $attributes->class('chart') }} viewBox="0 0 560 280" role="img" aria-label="{{ $label }}: {{ $chart['summary'] }}">
     <text class="chart-axis" x="44" y="12">{{ $chart['axis']['y'] }}</text>
     <text class="chart-axis" x="296" y="274" text-anchor="middle">{{ $chart['axis']['x'] }}</text>

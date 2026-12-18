@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Prompt 03c (additive only): the admin-managed sitio list, the resident's chosen sitio and the stored
- * privacy consent time. No existing data is deleted or rewritten; typed addresses stay as they are.
+ * Table sitios, sitio_id sa resident_profiles at privacy consent time sa users. Dagdag lang: walang binura o binagong
+ * data; naiiwan ang tinype na addresses.
  */
 return new class extends Migration
 {

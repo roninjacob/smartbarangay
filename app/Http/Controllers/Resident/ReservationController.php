@@ -31,10 +31,12 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
 
+/** New request wizard ng resident: service, requirements, schedule, confirm at submit. */
 class ReservationController extends Controller
 {
     private const SESSION_KEY = 'reservation_wizard';
 
+    /** Step 1: pagpili ng service. */
     public function create(Request $request): View
     {
         $draft = $request->session()->get(self::SESSION_KEY, []);
@@ -44,11 +46,12 @@ class ReservationController extends Controller
         }
 
         return $this->page(1, ['services' => Service::active()->withCount('serviceRequirements')->with('serviceRequirements')->byName()->get(), 'draft' => $draft,
-            // One occupying request per service: service id => that request's id.
+            // Isang active na request bawat service: service id => id ng request na iyon.
             'activeRequests' => $request->user()->reservations()->occupyingSlot()->inSubmissionOrder()->get(['id', 'service_id'])
                 ->unique('service_id')->pluck('id', 'service_id')->all()]);
     }
 
+    /** Sine-save sa draft ang napiling service. */
     public function selectService(ReservationWizardRequest $request): RedirectResponse
     {
         $this->blockActiveRequest($request, (int) $request->validated('service_id'));
@@ -62,7 +65,7 @@ class ReservationController extends Controller
         return to_route('resident.reservations.requirements');
     }
 
-    /** A new request from a cancelled one: same service, answers filled in, a new schedule. It creates only a draft. */
+    /** Bagong request galing sa na-cancel: parehong service, may sagot na, bagong schedule. Draft lang ang ginagawa. */
     public function bookAgain(Request $request, string $reservation, BookAgainDraft $bookAgain, NotificationStore $notices): RedirectResponse
     {
         $cancelled = $request->user()->reservations()->whereKey($reservation)->with(['documentAnswers', 'requirementSnapshots'])->firstOrFail();
@@ -82,6 +85,7 @@ class ReservationController extends Controller
         return to_route(($draft['requirements_reviewed'] ?? false) ? 'resident.reservations.schedule' : 'resident.reservations.requirements');
     }
 
+    /** Step 2: requirements at mga sagot sa certificate fields. */
     public function requirements(Request $request): View
     {
         $draft = $this->draft($request);
@@ -100,6 +104,7 @@ class ReservationController extends Controller
             'missingProfileFields' => $information->missingRequiredProfileFields($template, $profile)]);
     }
 
+    /** Vina-validate at sine-save sa draft ang requirements. */
     public function reviewRequirements(ReservationWizardRequest $request): RedirectResponse
     {
         $draft = $this->draft($request);
@@ -129,6 +134,7 @@ class ReservationController extends Controller
         return to_route('resident.reservations.schedule');
     }
 
+    /** Step 3: calendar at sessions. */
     public function schedule(ShowScheduleStepRequest $request, ResidentSchedulePicker $picker): View
     {
         $draft = $this->draft($request, true);
@@ -136,12 +142,13 @@ class ReservationController extends Controller
         $service = $this->service($request, $draft);
         $this->documentInformation($request, $draft, $service);
         $chosen = isset($draft['schedule_id']) ? Schedule::find($draft['schedule_id'], ['id', 'date']) : null;
-        // Month: the query, else the chosen slot's month, else the month of a choice that just failed.
+        // Buwan: galing sa query, o buwan ng napiling slot, o buwan ng choice na kapapalya lang.
         $month = $picker->month([$request->month(), $chosen?->date->format('Y-m'), $draft['calendar_month'] ?? null]);
 
         return $this->page(3, ['service' => $service, 'draft' => $draft, 'picker' => $picker->build($month, $request->day(), $chosen)]);
     }
 
+    /** Sine-save sa draft ang napiling session. */
     public function selectSchedule(ReservationWizardRequest $request): RedirectResponse
     {
         $draft = $this->draft($request, true);
@@ -160,6 +167,7 @@ class ReservationController extends Controller
         return to_route('resident.reservations.confirm');
     }
 
+    /** Step 4: review bago i-submit. */
     public function confirm(Request $request): View
     {
         $draft = $this->draft($request, true);
@@ -174,6 +182,7 @@ class ReservationController extends Controller
         ]);
     }
 
+    /** Ipinapasa ang request: lock, check ng duplicate at capacity, save ng files, tapos notifications. */
     public function store(ReservationWizardRequest $request, ReservationFileUploads $uploads): RedirectResponse
     {
         $draft = $this->draft($request, true);
@@ -189,7 +198,7 @@ class ReservationController extends Controller
             DB::transaction(function () use ($request, $draft, $uploads, &$storedPaths) {
                 $resident = app(AccountEligibility::class)->lock($request->user(), UserRole::Resident);
                 abort_unless($resident->canSubmitReservations(), 403, ResidencyStatus::BLOCKED_MESSAGE);
-                // Serialize final checks against Admin edits to these same records.
+                // Naka-lock para hindi sumabay sa edits ni admin sa parehong records ang huling checks.
                 $service = Service::lockForUpdate()->find($draft['service_id']);
                 $schedule = Schedule::lockForUpdate()->find($draft['schedule_id']);
                 if (! $service?->is_active) {
@@ -200,13 +209,14 @@ class ReservationController extends Controller
                     $this->restartAt('schedule', 'The selected schedule is no longer available. Please choose another schedule.', $schedule);
                 }
                 $this->requireUpcomingSchedule($schedule, lock: true);
-                // Locking read of closures: a closure saved at the same moment is either seen here or waits for this booking.
+                // Naka-lock ang read ng closures: ang closure na sabay na sine-save ay makikita dito o maghihintay sa
+                // booking na ito.
                 if ($problem = app(ScheduleAvailability::class)->bookingProblem($schedule, lock: true)) {
                     $request->session()->forget([self::SESSION_KEY.'.schedule_id', self::SESSION_KEY.'.confirmation_token']);
                     $this->restartAt('schedule', $problem, $schedule);
                 }
                 $template = $this->documentInformation($request, $draft, $service);
-                // Parent locks serialize separate sessions; a locking read sees the latest committed reservation.
+                // Dahil sa lock ng user, hindi sabay ang sessions; pinakabagong reservation ang nakikita ng read.
                 $duplicate = $request->user()->reservations()->occupyingSlot()
                     ->forService($service->id)->forSchedule($schedule->id)
                     ->lockForUpdate()->first(['id']);
@@ -215,7 +225,7 @@ class ReservationController extends Controller
                         'reservation' => 'You already have an active reservation for this service and schedule.',
                     ]);
                 }
-                // One occupying request per service on any schedule; the resident row lock above serializes submissions.
+                // Isang active na request bawat service; dahil sa lock ng resident, hindi sabay ang pagpasa.
                 if ($active = $this->activeRequestId($request, $service->id, true)) {
                     throw ValidationException::withMessages(['reservation' => self::activeRequestMessage($active)]);
                 }
@@ -255,7 +265,7 @@ class ReservationController extends Controller
             $uploads->cleanup($storedPaths);
             throw $exception;
         }
-        // Routes lock the session; subsequent submissions cannot consume this draft again.
+        // Naka-lock ang session sa routes; hindi na magagamit ulit ang draft na ito.
         $request->session()->forget(self::SESSION_KEY);
 
         return to_route('resident.home')->with('status', 'Reservation submitted successfully. Your request is Pending.');
@@ -356,6 +366,7 @@ class ReservationController extends Controller
         return $schedule;
     }
 
+    /** Message kapag may active na request na sa parehong service. */
     public static function activeRequestMessage(int $reservationId): string
     {
         return 'You already have an active request for this service (request #'.$reservationId.'). You can submit another one after it is completed, rejected or cancelled.';
@@ -375,7 +386,7 @@ class ReservationController extends Controller
         }
     }
 
-    /** A stale slot choice brings the resident back to the calendar month of that slot. */
+    /** Kapag hindi na puwede ang napiling slot, ibinabalik ang resident sa buwan ng slot sa calendar. */
     private function restartAt(string $step, string $message, ?Schedule $schedule = null): never
     {
         if ($step === 'schedule' && $schedule !== null) {
@@ -384,7 +395,7 @@ class ReservationController extends Controller
         throw new HttpResponseException(to_route('resident.reservations.'.$step)->withErrors(['reservation' => $message]));
     }
 
-    /** The session still takes bookings: it is on a later day, or its closing time today has not passed. */
+    /** Tumatanggap pa ng booking ang session: sa susunod na araw, o hindi pa lumalampas ang closing time ngayon. */
     private function requireUpcomingSchedule(Schedule $schedule, bool $lock = false): void
     {
         if (! app(ScheduleAvailability::class)->acceptsBooking($schedule, lock: $lock)) {
@@ -395,7 +406,7 @@ class ReservationController extends Controller
         }
     }
 
-    /** Closed dates and dates beyond the booking window cannot be chosen. */
+    /** Hindi puwedeng piliin ang saradong petsa at lampas sa booking window. */
     private function requireBookableDate(Schedule $schedule): void
     {
         if ($problem = app(ScheduleAvailability::class)->bookingProblem($schedule)) {

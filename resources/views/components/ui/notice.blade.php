@@ -1,6 +1,8 @@
-{{-- Attention item (mockup .attn-item): round icon tile and count, title, one line of reason, an outlined
-     "Open list" button. Severity (urgent, action, info, success) is written out for screen readers and shown by
-     the icon tile, never by colour alone. --}}
+{{--
+    Attention item: bilog na icon tile at bilang, title, isang linyang reason, at "Open list" button.
+    Nakasulat para sa screen readers ang severity (urgent, action, info, success) at ipinapakita ng icon tile,
+    hindi kulay lang.
+--}}
 @props(['severity' => 'info', 'icon' => 'status', 'title', 'count' => null, 'reason' => null, 'href' => null, 'action' => null, 'headingLevel' => 3])
 @php($severityLabel = ['urgent' => 'Urgent', 'action' => 'Action needed', 'info' => 'For your information', 'success' => 'Done'][$severity] ?? 'Notice')
 <article {{ $attributes->class(['sb-notice', 'u-spot', 'is-'.$severity]) }} data-notice="{{ $severity }}">

@@ -1,3 +1,4 @@
+{{-- Page kapag invalid o expired ang reset link. --}}
 @extends('layouts.auth-action', ['icon' => 'warning'])
 @section('title', 'Password reset link unavailable')
 @section('heading', 'Request a fresh link')

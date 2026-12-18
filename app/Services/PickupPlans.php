@@ -15,19 +15,20 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * "Will you come?" The resident confirms the appointment or says they can't make it, and may then name one other day.
- * All of it is a note that helps the office plan its printing: nothing here cancels a request or touches a session.
+ * "Will you come?" Kinukumpirma ng resident ang appointment o sinasabing hindi siya makakapunta, tapos puwedeng pumili
+ * ng ibang araw. Note lang lahat ng ito para makapagplano ang office ng printing: walang kina-cancel na request at
+ * walang ginagalaw na session.
  */
 class PickupPlans
 {
     public const ADMIN_TYPE = 'admin.pickup_plan';
 
-    /** The office set the day, for example after a phone call. */
+    /** Ang office ang nag-set ng araw, halimbawa pagkatapos tumawag. */
     public const DAY_SET_TYPE = 'resident.pickup_day_set';
 
     public const DAY_CLOSED_TYPE = 'resident.pickup_day_closed';
 
-    /** The other day can be at most this many days after the day the resident cannot come. */
+    /** Hanggang ganito karaming araw lang pagkatapos ng araw na hindi makakapunta ang ibang araw. */
     public const DAYS = 14;
 
     public const CLOSED = 'This can no longer be changed here. Please message the office.';
@@ -35,7 +36,7 @@ class PickupPlans
     public function __construct(private readonly ScheduleAvailability $availability, private readonly NotificationStore $store,
         private readonly ResidentEmails $emails, private readonly ActivityRecorder $activity) {}
 
-    /** Answers are open until booking for the session closes. */
+    /** Puwedeng sumagot hanggang magsara ang booking ng session. */
     public function answersUntil(Reservation $reservation): CarbonImmutable
     {
         $appointment = $reservation->appointment;
@@ -43,14 +44,17 @@ class PickupPlans
         return BarangaySetting::sameDayBooking()->closesAt($appointment->date->toDateString(), $appointment->start_time, $appointment->end_time);
     }
 
-    /** The resident may still say whether they will come. A booking made within 24 hours counts as confirmed, so it is not asked. */
+    /**
+     * Puwede pang sumagot ang resident. Confirmed na ang booking na ginawa sa loob ng 24 oras, kaya hindi na
+     * tinatanong.
+     */
     public function canAnswer(Reservation $reservation): bool
     {
         return $this->isExpected($reservation) && ! $reservation->hasOtherPickupDay() && ! $reservation->isRecentBooking()
             && $this->answersUntil($reservation)->gt($this->availability->now());
     }
 
-    /** Another day can be chosen once; again only when the office closed the chosen day. */
+    /** Isang beses lang puwedeng pumili ng ibang araw; ulit lang kapag isinara ng office ang napiling araw. */
     public function canChooseDay(Reservation $reservation): bool
     {
         return match ($reservation->pickup_response) {
@@ -60,7 +64,9 @@ class PickupPlans
         };
     }
 
-    /** Days the office is open after the day the resident cannot come. @return list<CarbonImmutable> */
+    /**
+     * Mga araw na bukas ang office pagkatapos ng araw na hindi makakapunta ang resident. @return list<CarbonImmutable>
+     */
     public function days(Reservation $reservation, bool $lock = false): array
     {
         $today = $this->availability->today();
@@ -74,6 +80,7 @@ class PickupPlans
             ->map(fn (string $date) => CarbonImmutable::parse($date, 'Asia/Manila'))->values()->all();
     }
 
+    /** Sine-save ang sagot ng resident kung darating siya. */
     public function answer(User $resident, int $reservationId, bool $coming): void
     {
         DB::transaction(function () use ($resident, $reservationId, $coming): void {
@@ -94,6 +101,7 @@ class PickupPlans
         });
     }
 
+    /** Sine-save ang ibang araw na pinili ng resident. */
     public function chooseDay(User $resident, int $reservationId, string $date): void
     {
         DB::transaction(function () use ($resident, $reservationId, $date): void {
@@ -113,13 +121,17 @@ class PickupPlans
         });
     }
 
-    /** Why the office cannot set the pickup day, or null. */
+    /** Kung bakit hindi ma-set ng office ang pickup day, o null. */
     public function officeBlock(Reservation $reservation): ?string
     {
         return $this->isExpected($reservation) ? null : 'A pickup day can be set only while the request is Approved or Ready for Pickup, before check-in.';
     }
 
-    /** Open days the office may set: from today until two weeks after the appointment. @return list<CarbonImmutable> */
+    /**
+     * Mga bukas na araw na puwedeng i-set ng office: mula ngayon hanggang dalawang linggo pagkatapos ng appointment.
+     *
+     * @return list<CarbonImmutable>
+     */
     public function officeDays(Reservation $reservation, bool $lock = false): array
     {
         $now = $this->availability->now();
@@ -134,7 +146,7 @@ class PickupPlans
             ->map(fn (string $date) => CarbonImmutable::parse($date, 'Asia/Manila'))->values()->all();
     }
 
-    /** The office sets the pickup day and the resident is told. */
+    /** Sine-set ng office ang pickup day at sinasabihan ang resident. */
     public function setDay(User $admin, int $reservationId, string $date): void
     {
         DB::transaction(function () use ($admin, $reservationId, $date): void {
@@ -153,7 +165,7 @@ class PickupPlans
         });
     }
 
-    /** Checks and saves the office's day inside the caller's transaction; the caller tells the resident. */
+    /** Chine-check at sine-save ang araw ng office sa transaction ng tumawag; ang tumawag ang magsasabi sa resident. */
     public function moveTo(Reservation $reservation, User $admin, string $date): void
     {
         if (! collect($this->officeDays($reservation, lock: true))->contains(fn (CarbonImmutable $day) => $day->toDateString() === $date)) {
@@ -165,7 +177,7 @@ class PickupPlans
     private function save(Reservation $reservation, User $actor, string $date): void
     {
         $before = $reservation->expected_date;
-        // Back on the booked day there is no other day any more, and the resident is expected then.
+        // Kapag ibinalik sa booked na araw, wala nang ibang araw at doon na inaasahan ang resident.
         $booked = $date === $reservation->appointment->date->toDateString();
         $reservation->forceFill(['pickup_date' => $booked ? null : $date, 'pickup_response' => $booked ? PickupResponse::Confirmed : PickupResponse::CannotAttend,
             'pickup_responded_at' => now('UTC'), 'pickup_changed_at' => now('UTC')])->save();
@@ -174,7 +186,7 @@ class PickupPlans
             ['pickup_day' => $before->toDateString()], ['pickup_day' => $date]);
     }
 
-    /** The office closed a day that residents had chosen for their pickup: they are told and may choose again. */
+    /** Isinara ng office ang araw na pinili ng residents para kumuha: sinasabihan sila at puwedeng pumili ulit. */
     public function closeChosenDays(): void
     {
         $affected = Reservation::otherPickupDayFrom($this->availability->today())->with(['user', 'service', 'schedule'])->orderBy('id')->lockForUpdate()->get();
@@ -194,7 +206,7 @@ class PickupPlans
         }
     }
 
-    /** Waiting for the visit: approved or ready, and the resident is not at the office yet. */
+    /** Hinihintay ang pagbisita: approved o ready, at wala pa sa office ang resident. */
     private function isExpected(Reservation $reservation): bool
     {
         return in_array($reservation->status, [ReservationStatus::Approved, ReservationStatus::ReadyForPickup], true)
@@ -208,7 +220,7 @@ class PickupPlans
         return $resident->reservations()->lockForUpdate()->findOrFail($reservationId);
     }
 
-    /** The question is answered, so its pop-up does not open again. */
+    /** Nasagot na ang tanong, kaya hindi na lalabas ulit ang pop-up. */
     private function seen(Reservation $reservation): void
     {
         $this->store->supersede($reservation->user, [ScheduledNotifications::RESIDENT_APPOINTMENT_REMINDER, self::DAY_CLOSED_TYPE, self::DAY_SET_TYPE], reservationId: $reservation->id);

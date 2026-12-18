@@ -10,9 +10,8 @@ use App\Support\PickupWording;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
- * Request details for the Resident (06D, one page for the former "My Reservations" and "Request Status"
- * details): the one next action, the status timeline, appointment, fee and payment. Built from the loaded
- * reservation and its resident-visible history page; no queries.
+ * Request details para sa Resident: iisang next action, status timeline, appointment, fee at bayad. Galing sa na-load
+ * na reservation at history na nakikita ng resident; walang query.
  */
 final class ResidentRequestPresenter
 {
@@ -34,13 +33,13 @@ final class ResidentRequestPresenter
         return $this->reservation->status;
     }
 
-    /** "What this means". For a ready document it also says when to come. */
+    /** "What this means". Sa ready na document, sinasabi rin kung kailan pupunta. */
     public function meaning(): string
     {
         return ResidentRequestCopy::meaning($this->reservation);
     }
 
-    /** The office asked this resident to pay before it prints. Said only while a payment is still to be made. */
+    /** Pinapabayad muna ng office ang resident bago mag-print. Sinasabi lang habang may babayaran pa. */
     public function payFirstNote(): ?string
     {
         return $this->paymentStatus === PaymentStatus::Unpaid && $this->reservation->user->pay_first_before_printing
@@ -53,8 +52,8 @@ final class ResidentRequestPresenter
     }
 
     /**
-     * The single main action of the header, only where the resident may do it today:
-     * open the QR ticket, cancel a Pending request, book a cancelled one again, or start over after a rejected one.
+     * Iisang main action ng header, kung saan lang puwede ngayon ang resident: buksan ang QR ticket, i-cancel ang
+     * Pending, mag-book again ng na-cancel, o magsimula ulit pagkatapos ma-reject.
      */
     public function nextAction(): ?array
     {
@@ -79,14 +78,14 @@ final class ResidentRequestPresenter
         return null;
     }
 
-    /** A closed request (rejected, cancelled, missed) has no document preview; the server refuses it too. */
+    /** Walang document preview ang saradong request (rejected, cancelled, missed); tinatanggihan din ito ng server. */
     public function canPreviewDocument(): bool
     {
         return $this->reservation->document_template_snapshot
             && ! in_array($this->reservation->status, [ReservationStatus::Rejected, ReservationStatus::Cancelled], true);
     }
 
-    /** Steps done in the normal flow, for the header progress bar; null when the request left the flow. */
+    /** Ilang step na ang tapos sa normal na flow, para sa progress bar; null kapag umalis na sa flow. */
     public function progress(): ?int
     {
         return ResidentRequestCopy::progress($this->reservation->status);
@@ -107,7 +106,7 @@ final class ResidentRequestPresenter
         return ResidentRequestCopy::fee($this->reservation->fee_snapshot);
     }
 
-    /** Badge tone of the payment status (green paid, gold to pay, red problem, grey otherwise). */
+    /** Kulay ng badge ng payment status (green paid, gold babayaran, red problema, grey iba pa). */
     public function paymentTone(): string
     {
         return match ($this->paymentStatus) {
@@ -119,8 +118,8 @@ final class ResidentRequestPresenter
     }
 
     /**
-     * Timeline rows, oldest first (mockup .tl): the submission (first page only), each recorded change with the
-     * resident-facing messages, then the steps still to come (last page only, while the request is in the flow).
+     * Timeline rows, pinakaluma muna: ang submission (unang page lang), bawat naka-record na palit kasama ang messages
+     * para sa resident, tapos ang susunod na steps (huling page lang, habang nasa flow).
      *
      * @return list<array{state: string, step?: bool, title: string, status: ?ReservationStatus, from: ?ReservationStatus, time: mixed, messages: list<string>, hint: ?string}>
      */
@@ -143,7 +142,7 @@ final class ResidentRequestPresenter
         }
         $done = $this->progress();
         $rows[array_key_last($rows)]['state'] = 'current';
-        // Only a request still in the normal flow has a "current step" (as the old status stepper).
+        // Request na nasa normal na flow lang ang may "current step".
         $rows[array_key_last($rows)]['step'] = $done !== null;
         if ($done !== null) {
             foreach (array_slice(ResidentRequestCopy::FLOW, $done) as $status) {
@@ -165,8 +164,8 @@ final class ResidentRequestPresenter
     }
 
     /**
-     * "Message from the office" is kept for rejections, returned requests and office cancellations, as on the request page before;
-     * other office notes (missed appointment, a decided cancellation request) read as a plain note.
+     * "Message from the office" para sa rejections, ibinalik na requests at office cancellations; ang ibang office
+     * notes (missed, decided cancellation request) ay simpleng note.
      */
     private function messageLabel(ReservationStatusHistory $history): string
     {

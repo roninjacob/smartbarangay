@@ -1,5 +1,6 @@
 <?php
 
+// IoT API (/api/iot/v1) para sa ESP32-CAM scanner, naka-sign bawat request.
 use App\Http\Controllers\Api\IotProbeController;
 use App\Http\Controllers\Api\IotScannerController;
 use App\Http\Middleware\AuthenticateIotDevice;
@@ -14,7 +15,7 @@ Route::middleware(['throttle:iot-ip', AuthenticateIotDevice::class, 'throttle:io
     Route::post('/iot/v1/scans', [IotScannerController::class, 'scan'])->name('iot.v1.scans');
 });
 
-// Preview/control have separate budgets: uploads cannot exhaust the scan allowance.
+// Hiwalay ang limit ng preview at control: hindi mauubos ng uploads ang limit ng scans.
 foreach (['status', 'preview'] as $action) {
     Route::post('/iot/v1/'.$action, [IotScannerController::class, $action])
         ->middleware(['throttle:iot-'.$action.'-ip', AuthenticateIotDevice::class, 'throttle:iot-'.$action.'-device'])

@@ -26,3 +26,8 @@ Thumbs.db
 *.zip
 *.code-workspace
 __pycache__/
+
+# Local editor files (not part of the project)
+/AGENTS.md
+/CLAUDE.md
+/.claude/

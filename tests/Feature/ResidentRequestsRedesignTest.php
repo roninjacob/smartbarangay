@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Prompt 06D: resident wizard, My Requests, request details, QR tickets and navigation. */
+/** Resident wizard, My Requests, request details, QR tickets and navigation. */
 class ResidentRequestsRedesignTest extends TestCase
 {
     private User $resident;

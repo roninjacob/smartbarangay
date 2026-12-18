@@ -1,8 +1,11 @@
+{{-- Settings page (Admin at Resident). --}}
 @extends('layouts.authenticated')
 
 @section('dashboard')
-{{-- Settings (Admin and Resident): Appearance with a live preview, About SmartBarangay, and for Admin the Barangay
-     officials card and System controls. Each card saves on its own; the result shows as a toast. --}}
+{{--
+    Settings: Appearance na may live preview, About SmartBarangay, at para kay Admin ang Barangay officials
+    card at System controls. Kanya-kanyang save ang bawat card; toast ang resulta.
+--}}
 <x-ui.page-hero heading-id="settings-heading" eyebrow="Settings" icon="gear" title="Day or night, your choice" text="Your appearance preference follows your account when you sign in again." art="greeting"/>
 <div class="sg-layout">
     <x-ui.card class="sg-card sg-appearance" icon="moon" title="Appearance" heading-id="appearance-heading" subtitle="Choose a light or dark interface. Document previews and printed certificates keep their original appearance.">

@@ -21,11 +21,12 @@ use App\View\Presenters\ResidentRequestPresenter;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** My Requests (06D): one list and one details page for every request of the signed-in Resident. */
+/** My Requests: isang listahan at isang details page para sa bawat request ng resident. */
 class ReservationViewController extends Controller
 {
     use ShowsMessages;
 
+    /** Listahan ng requests na may filter chips. */
     public function index(FilterReservationsRequest $request): View
     {
         $filters = $request->validated();
@@ -43,13 +44,14 @@ class ReservationViewController extends Controller
         ]);
     }
 
+    /** Details ng isang request. */
     public function show(Request $request, string $reservation, NotificationStore $notices, PickupPlans $plans, ResidentCorrections $corrections): View
     {
-        // Scope the lookup before loading related information. Foreign and missing IDs both return 404.
+        // Sa sariling requests lang hinahanap bago i-load ang iba. 404 kapag hindi kanya o wala.
         $ownedReservation = $request->user()->reservations()->whereKey($reservation)->firstOrFail();
         $ownedReservation->load(['service.serviceRequirements', 'schedule', 'attachments.requirementSnapshot', 'replacedAttachments.requirementSnapshot', 'requirementSnapshots', 'documentAnswers', 'document.generator', 'payment', 'qrTicket', 'arrival', 'user']);
         $histories = $ownedReservation->residentVisibleHistories($request->user())->paginate(10);
-        // This page shows everything these notices say, so they do not open again as a pop-up.
+        // Nandito na lahat ng sinasabi ng notices na ito, kaya hindi na lalabas ulit bilang pop-up.
         $notices->acknowledge($request->user()->noticesAbout($ownedReservation->id));
         $paymentStatus = app(ReservationPayments::class)->status($ownedReservation);
 
@@ -75,7 +77,9 @@ class ReservationViewController extends Controller
             $canChooseDay ? $plans->days($reservation) : [], $plans->answersUntil($reservation), $request->string('coming')->value() ?: null);
     }
 
-    /** Office message for a returned or rejected request, and for Cancelled only when the office cancelled or closed it. */
+    /**
+     * Message ng office para sa ibinalik o na-reject na request, at sa Cancelled kapag office ang nag-cancel o nagsara.
+     */
     private function officeMessage(Reservation $reservation): ?string
     {
         if (! in_array($reservation->status, [ReservationStatus::Rejected, ReservationStatus::Cancelled], true)) {

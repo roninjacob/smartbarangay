@@ -7,7 +7,7 @@ use App\Support\ManilaDay;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 
-/** The admin Messages page: filter chips and one row per conversation. Runs no queries. */
+/** Messages page ni admin: filter chips at isang row bawat conversation. Walang query. */
 final class MessageInboxPresenter
 {
     /** @param  array<string, int>  $counts  per MessageThread::FILTERS key */

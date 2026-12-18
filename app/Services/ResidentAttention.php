@@ -12,15 +12,15 @@ use Carbon\CarbonImmutable;
 use Illuminate\Notifications\DatabaseNotification;
 
 /**
- * The resident Home "Needs your attention" list, most urgent first. Most items follow the current state, so they
- * stay until the matter is resolved; the rest (an ended request, a cancellation decision) stay until the resident
- * acknowledges them in the pop-up, in the notification or by opening the request.
+ * Listahan ng "Needs your attention" sa Home ng resident, pinaka-urgent muna. Karamihan ay sumusunod sa kasalukuyang
+ * state kaya nandiyan hangga't hindi naaayos; ang iba (natapos na request, decision sa cancel) ay hanggang
+ * i-acknowledge ng resident.
  */
 class ResidentAttention
 {
     public const SITIO_TEXT = 'Choose your sitio in your profile so your address is complete.';
 
-    /** Important notices without a state of their own to follow. */
+    /** Important notices na walang sariling state na sinusundan. */
     private const UNTIL_ACKNOWLEDGED = ['resident.request_rejected', 'resident.request_cancelled', 'resident.cancellation_review', PickupPlans::DAY_CLOSED_TYPE];
 
     public function __construct(private readonly ScheduleAvailability $availability, private readonly ScheduleChangeNotices $scheduleNotices) {}
@@ -62,7 +62,7 @@ class ResidentAttention
         ]);
     }
 
-    /** Booked days that were closed and sessions that were turned off. */
+    /** Query: booked na araw na isinara at sessions na pinatay. */
     private function scheduleChanges(User $resident, CarbonImmutable $now): array
     {
         $today = $now->startOfDay();
@@ -75,7 +75,7 @@ class ResidentAttention
                 route('resident.reservations.show', $reservation), 'Open request', 'calendar', showCount: false))->values()->all();
     }
 
-    /** Requests the office returned. They stay here until they are corrected. */
+    /** Query: requests na ibinalik ng office. Nandito hangga't hindi naaayos. */
     private function corrections(User $resident): array
     {
         return $resident->reservations()->waitingForCorrection()->with('service:id,name')->oldestFirst()->get()

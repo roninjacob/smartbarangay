@@ -1,4 +1,4 @@
-{{-- A drawing of a QR code for the landing page. It is not a real ticket and cannot be scanned. --}}
+{{-- Drawing ng QR code para sa landing page. Hindi ito totoong ticket at hindi ma-scan. --}}
 <svg class="lp-qr" viewBox="0 0 25 25" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
     <path fill="#FFFFFF" d="M0 0h25v25H0z"/>
     <path fill="#0F1B2D" fill-rule="evenodd" d="M2 2h7v7H2zm1 1v5h5V3zM16 2h7v7h-7zm1 1v5h5V3zM2 16h7v7H2zm1 1v5h5v-5zM4 4h3v3H4zM18 4h3v3h-3zM4 18h3v3H4z"/>

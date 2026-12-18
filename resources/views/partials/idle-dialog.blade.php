@@ -1,5 +1,7 @@
-{{-- Idle sign-out warning (08C). idle-timeout.js opens it shortly before the server ends the session; the server
-     decides (SignOutWhenIdle) and works without this dialog. Data: view composer in AppServiceProvider. --}}
+{{--
+    Idle sign-out warning. Binubuksan ito ng idle-timeout.js bago tapusin ng server ang session; server ang
+    nagdedesisyon (SignOutWhenIdle) kahit wala ang dialog. Data: view composer sa AppServiceProvider.
+--}}
 <dialog class="ui-confirm" id="idle-dialog" aria-labelledby="idle-title" aria-describedby="idle-text"
         data-idle-dialog data-idle-url="{{ route('session.activity') }}" data-idle-login="{{ route('login') }}"
         data-idle-seconds="{{ $idleSecondsLeft }}" data-idle-warning="{{ $idleWarningSeconds }}">

@@ -30,7 +30,7 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Prompt 04b: office hours, the sessions they create, the day panel actions and the labels residents see. */
+/** Office hours, the sessions they create, the day panel actions and the labels residents see. */
 class OfficeHoursTest extends TestCase
 {
     private User $admin;
@@ -634,13 +634,13 @@ class OfficeHoursTest extends TestCase
 
         $this->actingAs($this->resident)->post(route('resident.reservations.service'), ['service_id' => $this->service->id]);
         $this->post(route('resident.reservations.requirements'), ['requirement_signature' => $this->requirementSignature()]);
-        // Prompt 05: session cards show the session name and its time on separate lines.
+        // Session cards show the session name and its time on separate lines.
         $this->get(route('resident.reservations.schedule', ['date' => '2026-12-11']))->assertOk()
             ->assertSeeInOrder(['Morning', '8:00 AM – 12:00 PM', 'Afternoon', '1:00 PM – 5:00 PM']);
         $this->get(route('resident.reservations.schedule', ['date' => '2026-12-12']))->assertOk()
             ->assertSee('9:30 AM – 10:30 AM')->assertDontSee('<span class="rv-option-title">Morning', false);
         $this->post(route('resident.reservations.schedule.select'), ['schedule_id' => $morning->id])->assertRedirect(route('resident.reservations.confirm'));
-        // Prompt 06D: resident pages show the session as "Morning · 8:00 AM – 12:00 PM".
+        // Resident pages show the session as "Morning · 8:00 AM – 12:00 PM".
         $this->get(route('resident.reservations.confirm'))->assertOk()->assertSee('Morning · 8:00 AM – 12:00 PM');
         $this->post(route('resident.reservations.store'), ['confirmation_token' => session('reservation_wizard.confirmation_token')])->assertRedirect();
         $reservation = Reservation::sole();
@@ -661,7 +661,7 @@ class OfficeHoursTest extends TestCase
         $odd = $this->booking($this->slot('2026-12-11', '09:30:00', '10:30:00', 5, Schedule::SOURCE_OFFICE_HOURS), ReservationStatus::Approved);
 
         app(ScheduledNotifications::class)->residentReminders(CarbonImmutable::now('Asia/Manila'));
-        // 08D-4A: the reminder of a booking made 24 hours or more before also asks whether the resident will come.
+        // The reminder of a booking made 24 hours or more before also asks whether the resident will come.
         // The 9:30 AM one was booked less than 24 hours before, so it counts as confirmed and is not asked.
         $this->assertSame('Reminder: your Clearance appointment is tomorrow, December 11, 2026, Afternoon, 1:00 PM – 5:00 PM. Your document is still being prepared. You will be notified when it is ready for pickup. Will you come?',
             $session->user->notifications()->sole()->data['message']);

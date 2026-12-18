@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-/** A disk-backed OS temporary file, automatically unlinked when its handle closes. */
+/** Temporary file sa disk na kusang nabubura kapag isinara ang handle. */
 class ReportCsvFile
 {
     private mixed $handle;
@@ -15,11 +15,13 @@ class ReportCsvFile
         }
     }
 
+    /** File handle ng temporary file. */
     public function handle(): mixed
     {
         return $this->handle;
     }
 
+    /** Isinasara at binubura ang file. */
     public function close(): void
     {
         if (is_resource($this->handle)) {
@@ -27,6 +29,7 @@ class ReportCsvFile
         }
     }
 
+    /** Siguradong isinasara ang file. */
     public function __destruct()
     {
         $this->close();

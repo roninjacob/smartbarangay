@@ -1,5 +1,7 @@
-{{-- App brand (mockup .logo-full): the Bahay Check mark drawn inline from tokens (it follows light and dark) and
-     the wordmark, "Smart" in the primary blue and "Barangay" in the gold signature (x-wordmark). --}}
+{{--
+    Brand ng app: ang Bahay Check mark na iginuguhit gamit ang tokens (sumusunod sa light at dark) at ang
+    wordmark, "Smart" sa blue at "Barangay" sa gold (x-wordmark).
+--}}
 <a class="brand-lockup" href="{{ route(auth()->user()->role->value.'.home') }}" aria-label="SmartBarangay, Barangay Calayo, Nasugbu: dashboard">
     <svg class="brand-icon" viewBox="0 0 64 64" width="38" height="38" aria-hidden="true" focusable="false">
         <rect width="64" height="64" rx="16" style="fill:var(--ds-logo-tile)"/>
