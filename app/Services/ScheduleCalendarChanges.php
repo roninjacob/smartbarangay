@@ -18,9 +18,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Admin changes to the appointment calendar: closures, open days, a day's capacity, opening a non-office
- * day, one session on or off, and the same-day closing time. Each change runs in one transaction with the admin row lock and a
- * ConfigurationAudit entry. Closing a date cancels its bookings (ClosedDayBookings) and never deletes slots.
+ * Palit ni admin sa appointment calendar: closures, open days, capacity ng araw, pagbukas ng hindi office day,
+ * pag-on/off ng isang session, at same-day closing time. Bawat palit ay isang transaction na may lock ng admin at
+ * ConfigurationAudit entry. Kina-cancel ng pagsara ang bookings (ClosedDayBookings) at hindi kailanman binubura ang
+ * slots.
  */
 class ScheduleCalendarChanges
 {
@@ -44,13 +45,13 @@ class ScheduleCalendarChanges
         });
     }
 
-    /** The bookings a new closure would cancel and the ones it would leave for the admin. Changes nothing. */
+    /** Bookings na ma-cancel ng bagong closure at ang maiiwan kay admin. Walang binabago. */
     public function closureImpact(array $data): array
     {
         return $this->closedDays->plan($this->availability->bookingsAffectedBy((new ScheduleClosure)->forceFill($data)));
     }
 
-    /** The same for an open day that is removed while a weekly closure covers its date. */
+    /** Pareho para sa open day na tatanggalin habang sakop ng lingguhang closure. */
     public function openDayImpact(ScheduleOpenDay $openDay): array
     {
         $date = $this->availability->day($openDay->date);
@@ -60,6 +61,7 @@ class ScheduleCalendarChanges
         return $this->closedDays->plan($closesAgain ? $this->availability->bookingsOn($date, $date) : new Collection);
     }
 
+    /** Tinatanggal ang closure at nire-record sa audit. */
     public function removeClosure(User $admin, ScheduleClosure $closure): void
     {
         DB::transaction(function () use ($admin, $closure): void {
@@ -71,6 +73,7 @@ class ScheduleCalendarChanges
         });
     }
 
+    /** Nagdadagdag ng open day at nire-record sa audit. */
     public function addOpenDay(User $admin, array $data): ScheduleOpenDay
     {
         try {
@@ -88,7 +91,8 @@ class ScheduleCalendarChanges
     }
 
     /**
-     * Removing an open day can close the date again, so its bookings are cancelled like with a new closure.
+     * Kapag tinanggal ang open day, puwedeng magsara ulit ang petsa, kaya kina-cancel ang bookings gaya ng bagong
+     * closure.
      *
      * @return array{cancelled: list<int>, kept: list<int>, notified: int}
      */
@@ -108,7 +112,10 @@ class ScheduleCalendarChanges
         });
     }
 
-    /** When booking for today closes. Without a saved row the default is in effect, so the log still shows old and new. */
+    /**
+     * Kailan nagsasara ang booking ngayong araw. Kapag walang naka-save na row, default ang gamit, kaya may luma at
+     * bago pa rin sa log.
+     */
     public function updateSameDayBooking(User $admin, SameDayBooking $booking): void
     {
         DB::transaction(function () use ($admin, $booking): void {
@@ -124,7 +131,7 @@ class ScheduleCalendarChanges
         });
     }
 
-    /** Audit details: who was cancelled and who the office still has to handle. Only when somebody was booked. */
+    /** Detalye ng audit: sino ang na-cancel at sino pa ang hahawakan ng office. Kapag may naka-book lang. */
     private static function cancelledValues(array $result): array
     {
         return array_filter(['bookings_cancelled' => count($result['cancelled']), 'cancelled_requests' => $result['cancelled'],
@@ -132,8 +139,8 @@ class ScheduleCalendarChanges
     }
 
     /**
-     * Cancels the bookings whose date is really closed now (an open day can override a weekly closure). Residents who only
-     * chose that day for their pickup are asked to choose another one.
+     * Kina-cancel ang bookings na talagang sarado na ang petsa (puwedeng mangibabaw ang open day sa lingguhang
+     * closure). Ang mga pumili lang ng araw para kumuha ay pinapapili ng iba.
      *
      * @return array{cancelled: list<int>, kept: list<int>, notified: int}
      */
@@ -146,7 +153,9 @@ class ScheduleCalendarChanges
         return $this->closedDays->cancel($admin, $bookings->filter(fn (Reservation $booking) => isset($reasons[$booking->schedule->date->toDateString()])), $reasons);
     }
 
-    /** Turns one session on or off. A session people booked stays on; booked residents are counted under the lock. */
+    /**
+     * Ino-on o ino-off ang isang session. Naiiwang bukas ang may booking; binibilang ang naka-book habang naka-lock.
+     */
     public function setSessionActive(User $admin, Schedule $schedule, bool $active): void
     {
         DB::transaction(function () use ($admin, $schedule, $active): void {
@@ -165,7 +174,7 @@ class ScheduleCalendarChanges
     }
 
     /**
-     * Sets each session's capacity on one date. A capacity can never go below the session's active bookings.
+     * Sine-set ang capacity ng bawat session sa isang petsa. Hindi kailanman bababa sa active na bookings.
      *
      * @param  array<int, int>  $capacities  schedule id => capacity
      */
@@ -201,8 +210,8 @@ class ScheduleCalendarChanges
     }
 
     /**
-     * Opens a day that is not an office day: creates the chosen sessions (office-hours times and capacity) as
-     * slots made by hand, so the daily office-hours run leaves the date alone.
+     * Binubuksan ang araw na hindi office day: ginagawa ang napiling sessions (oras at capacity ng office hours) bilang
+     * gawang-kamay na slots, para hindi galawin ng daily office-hours run.
      *
      * @param  list<string>  $sessions  morning and/or afternoon
      */
@@ -246,8 +255,8 @@ class ScheduleCalendarChanges
     }
 
     /**
-     * Locks the slots residents could book in the range, so a booking that is checking these dates finishes first
-     * (or sees this change). Dates outside the booking window cannot be booked, so they need no lock.
+     * Nila-lock ang slots na puwedeng i-book sa range, para matapos muna ang booking na nagche-check ng mga petsang ito
+     * (o makita nito ang palit). Hindi na kailangan ng lock sa labas ng booking window.
      */
     private function lockBookableSlots(CarbonImmutable $from, ?CarbonImmutable $to): void
     {

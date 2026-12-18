@@ -7,8 +7,10 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
+/** Paggawa, pag-rotate at pag-revoke ng credentials ng IoT device (sinusulat sa private folder sa labas ng project). */
 class IotDeviceProvisioning
 {
+    /** Gumagawa ng bagong credentials ng device at sinusulat sa private config file. */
     public function issue(string $id, string $name, string $output, bool $rotate = false): void
     {
         $parent = realpath(dirname($output));
@@ -59,6 +61,7 @@ class IotDeviceProvisioning
         fclose($file);
     }
 
+    /** Binabawi ang credentials ng device. */
     public function revoke(string $id): void
     {
         DB::transaction(function () use ($id) {
@@ -97,7 +100,7 @@ class IotDeviceProvisioning
 
             return;
         }
-        // Check the directory before creating a file, avoiding a readable-empty-file race.
+        // Chine-check muna ang folder bago gumawa ng file, para walang race sa empty na file.
         $script = '$ErrorActionPreference = "Stop"; '
             .'$allowed = @([Security.Principal.WindowsIdentity]::GetCurrent().User.Value, "S-1-5-18"); '
             .'$acl = [IO.Directory]::GetAccessControl(\''.str_replace("'", "''", $path).'\'); '

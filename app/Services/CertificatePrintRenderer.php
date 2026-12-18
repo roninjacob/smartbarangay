@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
+/** Gumagawa ng print token at ng PDF na ipi-print ng print page. */
 class CertificatePrintRenderer
 {
     public const ERROR = 'The official certificate PDF is unavailable. Review or upload it in Edit Service.';
@@ -25,6 +26,7 @@ class CertificatePrintRenderer
 
     private ?array $sourceSnapshot = null;
 
+    /** Print token para sa certificate ng isang request. */
     public function generatedTicket(Reservation $reservation, User $admin): string
     {
         abort_if(app(GeneratedReservationDocuments::class)->printBlock($reservation) !== null, 403);
@@ -49,8 +51,8 @@ class CertificatePrintRenderer
     }
 
     /**
-     * One ticket for several finished certificates. Only their ids and hashes are kept; the files are read again when
-     * the PDF is opened.
+     * Isang ticket para sa ilang tapos na certificate. Ids at hashes lang ang naka-save; binabasa ulit ang files kapag
+     * binuksan ang PDF.
      *
      * @param  Collection<int, ReservationDocument>  $documents
      */
@@ -67,6 +69,7 @@ class CertificatePrintRenderer
         return $token;
     }
 
+    /** Print token para sa sample ng service. */
     public function service(Service $service): string
     {
         $template = $service->documentTemplate()->first();
@@ -93,9 +96,11 @@ class CertificatePrintRenderer
         return $bytes;
     }
 
+    /** Sine-save ang PDF sa cache at ibinibigay ang token. */
     public function ticket(string $pdf, User $admin, Service $service, ?int $reservationId = null): string
     {
-        // Retain the old argument only to reject callers attempting reservation/master issuance.
+        // Tinatanggap pa ang lumang argument para lang tanggihan ang tumatawag na gumagawa ng reservation/master
+        // ticket.
         abort_if($reservationId !== null, 410, self::OBSOLETE);
         $token = Str::random(40);
         $source = $service->documentTemplate()->firstOrFail();
@@ -119,6 +124,7 @@ class CertificatePrintRenderer
         return $token;
     }
 
+    /** Kinukuha ang PDF at details gamit ang token, chine-check ulit ang may-ari at rules. */
     public function artifact(string $token, User $admin, bool $withPdf = true): array
     {
         $artifact = Cache::get('certificate-print:'.$token);
@@ -128,7 +134,7 @@ class CertificatePrintRenderer
         }
         if (isset($artifact['generated_id'])) {
             $reservation = Reservation::find($artifact['reservation_id']);
-            // The print page re-checks the gate: a token issued earlier cannot outlive the print rules.
+            // Chine-check ulit ng print page ang rules: hindi puwedeng lumampas sa rules ang lumang token.
             abort_unless($reservation && $reservation->service_id === $artifact['service_id']
                 && app(GeneratedReservationDocuments::class)->printBlock($reservation) === null
                 && $reservation->document?->id === $artifact['generated_id'], 404);
@@ -138,7 +144,7 @@ class CertificatePrintRenderer
 
             return $artifact;
         }
-        // Old cached master tokens must never be retargeted to a reservation's new certificate.
+        // Hindi puwedeng ilipat sa bagong certificate ng request ang lumang master tokens.
         abort_if(($artifact['reservation_id'] ?? null) !== null, 410, self::OBSOLETE);
         $source = Service::find($artifact['service_id'])?->documentTemplate;
         $disk = Storage::disk('local');
@@ -151,7 +157,7 @@ class CertificatePrintRenderer
         return $artifact;
     }
 
-    /** A certificate that was voided or locked after the ticket was made is left out. */
+    /** Hindi kasama ang certificate na na-void o na-lock pagkatapos gawin ang ticket. */
     private function batch(array $entries): string
     {
         $certificates = app(GeneratedReservationDocuments::class);

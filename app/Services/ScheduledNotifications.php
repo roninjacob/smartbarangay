@@ -10,8 +10,8 @@ use App\Support\AttentionItem;
 use Carbon\CarbonImmutable;
 
 /**
- * Notifications created by the two daily commands. Each has a unique event_key per recipient, so a re-run
- * never adds a second copy. Only the appointment-tomorrow reminder is also emailed; queries are chunked.
+ * Notifications na gawa ng dalawang daily commands. May unique event_key bawat tatanggap, kaya hindi nadodoble kapag
+ * inulit. Ang reminder lang para bukas ang ini-email din; naka-chunk ang queries.
  */
 class ScheduledNotifications
 {
@@ -21,7 +21,7 @@ class ScheduledNotifications
 
     public const RESIDENT_PICKUP_REMINDER = 'resident.pickup_reminder';
 
-    /** Days after the document became Ready for Pickup. */
+    /** Mga araw pagkatapos maging Ready for Pickup ang document. */
     public const PICKUP_REMINDER_DAYS = [3, 7];
 
     public function __construct(
@@ -33,7 +33,7 @@ class ScheduledNotifications
         private readonly PickupPlans $plans,
     ) {}
 
-    /** Summary wording per attention item, in display order (appointments first). */
+    /** Wording ng summary bawat attention item, ayon sa order (appointments muna). */
     private const SUMMARY_PARTS = [
         'today' => ['appointment', 'appointments'],
         'print' => ['certificate to print', 'certificates to print'],
@@ -54,7 +54,10 @@ class ScheduledNotifications
         'setup_sitio' => 'no active sitio',
     ];
 
-    /** One summary per notifiable admin per Philippine day, only when an urgent or action item exists. Returns how many were created. */
+    /**
+     * Isang summary bawat admin bawat araw (Manila), kapag may urgent o action item lang. Ibinabalik kung ilan ang
+     * nagawa.
+     */
     public function adminDailySummary(AdminAttention $attention, CarbonImmutable $now): int
     {
         $items = $attention->items(fresh: true);
@@ -79,7 +82,7 @@ class ScheduledNotifications
         foreach (self::SUMMARY_PARTS as $key => $wording) {
             $count = $counts[$key] ?? 0;
             if ($count > 0) {
-                // A plain string is a yes/no setup issue; a pair is "1 thing" / "2 things".
+                // Kapag string, yes/no na setup issue; kapag pair, "1 thing" / "2 things".
                 $parts[] = is_string($wording) ? $wording : $count.' '.($count === 1 ? $wording[0] : $wording[1]);
             }
         }
@@ -88,7 +91,8 @@ class ScheduledNotifications
     }
 
     /**
-     * Appointment-tomorrow reminders (once per reservation, also for another pickup day) and document-not-collected reminders (day 3 and day 7).
+     * Reminders para sa appointment bukas (isang beses bawat request, pati ibang pickup day) at sa hindi pa nakukuhang
+     * document (day 3 at day 7).
      *
      * @return array{tomorrow: int, uncollected: int}
      */
@@ -98,8 +102,9 @@ class ScheduledNotifications
     }
 
     /**
-     * A closed date or a turned-off session gets the schedule-change notice instead of "your appointment is tomorrow". A
-     * resident who has not said whether they will come is asked, in the pop-up and the email; one who can't come is left alone.
+     * Kapag sarado ang petsa o naka-off ang session, schedule-change notice ang ipinapadala imbes na "your appointment
+     * is tomorrow". Tinatanong ang resident na hindi pa sumasagot kung darating siya; hindi na ginagalaw ang nagsabing
+     * hindi makakapunta.
      */
     private function appointmentReminders(CarbonImmutable $tomorrow): int
     {
@@ -136,7 +141,10 @@ class ScheduledNotifications
         return $created;
     }
 
-    /** The day before another pickup day, chosen by the resident or set by the office. A closed day was already announced (PickupPlans::closeChosenDays). */
+    /**
+     * Isang araw bago ang ibang pickup day na pinili ng resident o sine-set ng office. Naianunsyo na ang saradong araw
+     * (PickupPlans::closeChosenDays).
+     */
     private function pickupDayReminders(CarbonImmutable $tomorrow): int
     {
         $created = 0;
@@ -159,8 +167,8 @@ class ScheduledNotifications
     }
 
     /**
-     * Counted in Philippine days from the day the document became Ready, and only once the appointment day has passed.
-     * A late or repeated run sends at most the newest reminder that is due, never two at once.
+     * Binibilang sa Manila days mula nang maging Ready ang document, at pagkatapos lang ng araw ng appointment. Kapag
+     * late o naulit ang run, pinakabagong reminder lang ang ipinapadala, hindi dalawa.
      */
     private function pickupReminders(CarbonImmutable $now): int
     {

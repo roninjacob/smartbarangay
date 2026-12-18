@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
+/** Ligtas na pag-report ng errors ng IoT API (walang secrets, may limit). */
 class IotErrorReporting
 {
     private const ENDPOINTS = [
@@ -23,9 +24,10 @@ class IotErrorReporting
         'admin/iot-scanner/frame', 'admin/iot-dashboard/data',
     ];
 
+    /** Nire-report ang error nang isang beses bawat minuto bawat endpoint. */
     public function report(Throwable $exception, Request $request): void
     {
-        // This boundary must not throw or report its own failures recursively.
+        // Hindi dapat mag-throw o mag-report ng sariling error dito.
         try {
             if ($exception instanceof AuthenticationException || $exception instanceof ValidationException) {
                 return;
@@ -48,8 +50,8 @@ class IotErrorReporting
                 default => 'unexpected_failure',
             };
 
-            // FileStore::add uses an exclusive file lock. No DB dependency during an outage.
-            // Fixed keys only: at most one record per endpoint/category per 60 seconds.
+            // May exclusive file lock ang FileStore::add. Walang database habang may outage. Fixed keys lang: hanggang
+            // isang record bawat endpoint/category bawat 60 segundo.
             if (! Cache::store('file')->add('iot-error-report:'.$endpoint.':'.$category, true, 60)) {
                 return;
             }
@@ -60,7 +62,7 @@ class IotErrorReporting
                 'correlation_id' => (string) Str::uuid(),
             ]);
         } catch (Throwable) {
-            // A cache/log outage must preserve the original generic HTTP response.
+            // Kapag sira ang cache o log, dapat ang orihinal na generic na HTTP response pa rin.
         }
     }
 }

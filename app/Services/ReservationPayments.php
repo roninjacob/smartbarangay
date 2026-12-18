@@ -14,11 +14,12 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+/** Pag-record, pag-void at status ng bayad ng requests (sa office lang nagbabayad). */
 class ReservationPayments
 {
     public const CHECKIN_REQUIRED = 'Check in the resident first. Payment is recorded after arrival.';
 
-    /** Payment eligibility only; transitions must check this on a fresh, locked reservation. */
+    /** Para lang sa payment eligibility; dapat i-check ito ng transitions sa bago at naka-lock na reservation. */
     public function completionBlockReason(Reservation $reservation): ?string
     {
         return match ($this->status($reservation)) {
@@ -28,6 +29,7 @@ class ReservationPayments
         };
     }
 
+    /** Status ng bayad ng request (Not required, Unpaid, Paid). */
     public function status(Reservation $reservation): PaymentStatus
     {
         $reservation->loadMissing('payment');
@@ -45,7 +47,7 @@ class ReservationPayments
         return $fee === '0.00' ? PaymentStatus::NoPaymentRequired : PaymentStatus::Unpaid;
     }
 
-    /** Why a recorded payment cannot be voided, or null. Voiding fixes a wrong record; it is not a refund. */
+    /** Kung bakit hindi ma-void ang bayad, o null. Pagtatama ng maling record ang void, hindi refund. */
     public function voidBlock(Reservation $reservation): ?string
     {
         return match (true) {
@@ -56,8 +58,9 @@ class ReservationPayments
     }
 
     /**
-     * The payment was recorded by mistake (wrong request, or no money was received). Its record is kept and marked void, so
-     * it is in no total, and the correct payment can be recorded. $paymentId is the payment the admin was looking at.
+     * Nai-record nang mali ang bayad (maling request o walang natanggap na pera). Naka-save pa rin at may markang void,
+     * kaya wala sa kahit anong total, at puwedeng i-record ang tama. Ang $paymentId ay ang bayad na tinitingnan ni
+     * admin.
      */
     public function void(User $admin, int $reservationId, int $paymentId, string $reason): void
     {
@@ -78,6 +81,7 @@ class ReservationPayments
         });
     }
 
+    /** Nire-record ang bayad galing sa fee snapshot habang naka-lock ang request. */
     public function record(Reservation $reservation, User $admin): ReservationPayment
     {
         abort_unless($admin->role === UserRole::Admin && $admin->is_active && $admin->hasVerifiedEmail(), 403);

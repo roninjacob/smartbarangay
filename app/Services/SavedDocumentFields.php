@@ -11,9 +11,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The details saved with one request that may be corrected: the resident's information and the answers its certificate
- * uses. They are checked with the rules saved with the request, so a later change of the layout never matters here.
- * Dates, officials and the age are filled in by the system.
+ * Details na naka-save sa isang request na puwedeng itama: info ng resident at mga sagot na gamit ng certificate.
+ * Chine-check gamit ang rules na naka-save sa request, kaya hindi apektado ng susunod na palit ng layout. System ang
+ * naglalagay ng petsa, officials at edad.
  */
 class SavedDocumentFields
 {
@@ -31,7 +31,7 @@ class SavedDocumentFields
         $reservation->loadMissing('documentAnswers');
         $saved = $reservation->resident_snapshot ?? [];
         $fields = collect();
-        // The full name is the name of the request everywhere, also when the certificate prints only its parts.
+        // Buong pangalan ang pangalan ng request saanman, kahit mga parte lang ang naka-print sa certificate.
         $fields[self::NAME] = $this->field(self::NAME, self::NAME, 'Full Name', 'text', true, true, $saved[self::NAME] ?? null);
         foreach ($reservation->documentAnswers->sortBy([['field_snapshot.sort_order', 'asc'], ['id', 'asc']]) as $answer) {
             $field = $answer->field_snapshot;
@@ -41,7 +41,7 @@ class SavedDocumentFields
                 $fields['answer_'.$answer->id] = $this->field('answer_'.$answer->id, $name, (string) ($field['label'] ?? 'Answer'), (string) ($field['type'] ?? 'text'),
                     $required, false, $answer->answer, $field['validation_rules'] ?? [], $field['options'] ?? []);
             } elseif ($name === self::AGE || $name === self::BIRTHDATE) {
-                // The age always follows the date of birth, so it is never typed.
+                // Laging sumusunod ang edad sa birthdate, kaya hindi ito tina-type.
                 $fields[self::BIRTHDATE] = $this->field(self::BIRTHDATE, self::BIRTHDATE, 'Date of Birth', 'date',
                     $required || ($fields[self::BIRTHDATE]['required'] ?? false), true, $saved[self::BIRTHDATE] ?? null);
             } elseif (str_starts_with($name, 'resident_')) {
@@ -53,7 +53,10 @@ class SavedDocumentFields
         return $fields;
     }
 
-    /** What the resident's profile says now, for the fields that come from the profile. @return array<string, ?string> */
+    /**
+     * Ano ang sinasabi ng profile ng resident ngayon, para sa fields na galing sa profile. @return array<string,
+     * ?string>
+     */
     public function profileValues(Reservation $reservation, User $resident): array
     {
         $profile = $this->information->profile($resident);
@@ -62,7 +65,7 @@ class SavedDocumentFields
     }
 
     /**
-     * Checks the typed values with the saved rules. Unknown fields are refused.
+     * Chine-check ang tinype na values gamit ang naka-save na rules. Tinatanggihan ang hindi kilalang fields.
      *
      * @return array<string, ?string>
      */
@@ -89,7 +92,7 @@ class SavedDocumentFields
     }
 
     /**
-     * Saves the values that are different, inside the caller's transaction.
+     * Sine-save ang mga nagbago, sa transaction ng tumawag.
      *
      * @param  array<string, ?string>  $values
      * @return array{old: array<string, ?string>, new: array<string, ?string>} by field label; empty when nothing changed
@@ -119,7 +122,9 @@ class SavedDocumentFields
             'new' => $changed->mapWithKeys(fn (array $field, string $key) => [$field['label'] => $values[$key]])->all()];
     }
 
-    /** Changes whenever the saved details, files, certificate or status do, so an older form cannot overwrite a newer one. */
+    /**
+     * Nagbabago kapag nagbago ang details, files, certificate o status, para hindi mapatungan ng lumang form ang bago.
+     */
     public function version(Reservation $reservation): string
     {
         return hash('sha256', json_encode([$reservation->status->value, $reservation->resident_snapshot,

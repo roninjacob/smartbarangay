@@ -20,8 +20,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 
+/** Nire-record sa Activity log ang bawat palit ng settings (services, sitios, officials at iba pa). */
 class ConfigurationAudit
 {
+    /** Hash ng kasalukuyang values, para malaman kung may ibang nakapagbago. */
     public function revision(Model $target): string
     {
         $state = [$target::class, $target->getKey(), $this->values($target), $target->getRawOriginal('updated_at')];
@@ -32,6 +34,7 @@ class ConfigurationAudit
         return hash_hmac('sha256', json_encode($state, JSON_THROW_ON_ERROR), config('app.key'));
     }
 
+    /** Tinatanggihan ang save kapag may ibang nakapagbago na habang bukas ang form. */
     public function requireRevision(Model $target, mixed $revision): void
     {
         if (! is_string($revision) || ! hash_equals($this->revision($target), $revision)) {
@@ -39,6 +42,7 @@ class ConfigurationAudit
         }
     }
 
+    /** Values ng record na isasama sa audit. */
     public function values(Model $target): array
     {
         $fields = match ($target::class) {
@@ -82,6 +86,7 @@ class ConfigurationAudit
         return $values;
     }
 
+    /** Nagsusulat ng audit entry na may luma at bagong values. */
     public function record(User $actor, Model $target, string $operation, array $old, array $new): void
     {
         if (DB::transactionLevel() === 0 || ! in_array($operation, ['created', 'updated', 'deleted'], true)) {

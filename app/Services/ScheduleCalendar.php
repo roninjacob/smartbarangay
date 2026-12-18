@@ -14,13 +14,13 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
- * Admin-only calendar data (Philippine dates): per-day totals, the bookings on one day and the bookings that
- * need action. Statuses come from ScheduleAvailability, so the admin and resident views always agree.
- * Resident names stay here, never in ScheduleAvailability's resident-facing output.
+ * Data ng calendar ni admin (Manila dates): totals bawat araw, bookings sa isang araw at bookings na kailangang
+ * aksyunan. Galing sa ScheduleAvailability ang status, kaya laging tugma ang view ni admin at resident. Dito lang ang
+ * pangalan ng residents, hindi sa output ng ScheduleAvailability.
  */
 class ScheduleCalendar
 {
-    /** The calendar shows months at most this far from the current month. */
+    /** Hanggang ganito kalayo sa kasalukuyang buwan lang ang ipinapakita ng calendar. */
     public const MAX_MONTHS_AWAY = 24;
 
     public const REASON_CLOSED = 'Closed day — handle manually';
@@ -29,14 +29,15 @@ class ScheduleCalendar
 
     public function __construct(private readonly ScheduleAvailability $availability) {}
 
+    /** True kapag nasa loob ng pinapayagang range ang buwan. */
     public function withinRange(CarbonImmutable $month, CarbonImmutable $today): bool
     {
         return abs((int) round($today->startOfMonth()->diffInMonths($month->startOfMonth()))) <= self::MAX_MONTHS_AWAY;
     }
 
     /**
-     * Monday-first weeks for the month. Cells outside the month carry only their date. Three queries
-     * (closures, open days, slots with grouped occupancy counts), whatever the number of slots and bookings.
+     * Query: Monday-first na mga linggo ng buwan. Petsa lang ang laman ng cells sa labas ng buwan. Tatlong query
+     * (closures, open days, slots na may bilang) kahit ilan ang slots at bookings.
      *
      * @return array{days: array<string, array>, weeks: list<list<array{date: CarbonImmutable, day: ?array}>>}
      */
@@ -66,8 +67,8 @@ class ScheduleCalendar
     }
 
     /**
-     * Every slot on the date with its requests: occupying ones are "booked", the rest (Completed, Cancelled,
-     * Rejected) are "other". Four queries: slots, requests, residents, services.
+     * Query: lahat ng slot sa petsa kasama ang requests: "booked" ang may hawak ng slot, "other" ang Completed,
+     * Cancelled at Rejected. Apat na query: slots, requests, residents, services.
      *
      * @param  SameDayBooking  $booking  when booking for today closes
      * @param  bool  $closed  a closure covers the date
@@ -107,7 +108,7 @@ class ScheduleCalendar
     }
 
     /**
-     * Active requests from today onward whose date is closed or whose slot is inactive, soonest first.
+     * Query: active na requests mula ngayon na sarado ang petsa o inactive ang slot, pinakamalapit muna.
      *
      * @return Collection<int, array{reservation: Reservation, reason: string}>
      */
@@ -127,6 +128,7 @@ class ScheduleCalendar
             ->values();
     }
 
+    /** Ilang booking ang kailangang aksyunan. */
     public function needsActionCount(?CarbonInterface $now = null): int
     {
         $scope = $this->actionScope($now);
@@ -135,8 +137,8 @@ class ScheduleCalendar
     }
 
     /**
-     * Today and the closed dates up to the last date with an active booking; null when nothing is booked from
-     * today on (one query in that case).
+     * Ngayon at ang saradong petsa hanggang sa huling petsang may active na booking; null kapag walang booked mula
+     * ngayon (isang query lang).
      *
      * @return array{0: CarbonImmutable, 1: array<string, string>}|null
      */
@@ -152,8 +154,8 @@ class ScheduleCalendar
     }
 
     /**
-     * Times of booked office-hours sessions that stayed when the office hours changed. Asks for the office hours
-     * only when the day has a booked session.
+     * Oras ng booked na office-hours sessions na naiwan nang nagbago ang office hours. Hinahanap lang kapag may booked
+     * na session ang araw.
      *
      * @return list<string>
      */
@@ -164,7 +166,10 @@ class ScheduleCalendar
             ->map(fn (Schedule $slot) => $slot->timeRange())->values()->all();
     }
 
-    /** One day's totals. Places and booked count active slots; "need action" counts bookings that cannot go ahead as booked. */
+    /**
+     * Totals ng isang araw. Active slots lang ang bilang ng places at booked; "need action" ang bookings na hindi
+     * matutuloy.
+     */
     private function summary(CarbonImmutable $date, Collection $slots, ?ScheduleClosure $closure, CarbonImmutable $now, CarbonImmutable $today, CarbonImmutable $lastBookable, SameDayBooking $booking): array
     {
         $active = $slots->where('is_active', true)->values();
@@ -174,7 +179,7 @@ class ScheduleCalendar
 
         return [
             'date' => $date, 'key' => $date->toDateString(), 'status' => $status,
-            // Today is not a past day yet; only its sessions stopped taking bookings.
+            // Hindi pa past ang araw na ito; ang sessions lang ang huminto sa pagtanggap.
             'label' => $status === AvailabilityStatus::Past && $date->equalTo($today) ? 'Booking closed' : $status->label(),
             'reason' => $closure?->reason, 'closure' => $closure,
             'slots' => $active->count(), 'inactiveSlots' => $slots->count() - $active->count(),

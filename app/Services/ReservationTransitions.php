@@ -9,7 +9,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** The admin's normal status changes (ReservationStatus::allowedTransitions), each with its history row and notification. */
+/** Dito ginagawa ang normal na pagpapalit ng status ni admin, kasama ang history at notification ng bawat palit. */
 class ReservationTransitions
 {
     public const CHECKIN_REQUIRED = 'Record check-in before marking this request Completed.';
@@ -17,7 +17,7 @@ class ReservationTransitions
     public function __construct(private readonly GeneratedReservationDocuments $certificates, private readonly ReservationPayments $payments,
         private readonly ReservationFollowups $followups, private readonly ReservationNotifications $notifications, private readonly QrTicketIssuer $tickets) {}
 
-    /** Why a Ready for Pickup request cannot be released yet, or null. */
+    /** Sinasabi kung bakit hindi pa mare-release ang Ready for Pickup na request; null kapag puwede na. */
     public function releaseBlock(Reservation $reservation): ?string
     {
         return $this->payments->completionBlockReason($reservation)
@@ -25,6 +25,10 @@ class ReservationTransitions
             ?? $this->certificates->completionBlock($reservation);
     }
 
+    /**
+     * Pinapalitan ang status ng isang request. Naka-lock ang row at sabay sa iisang transaction ang history at
+     * notification.
+     */
     public function apply(User $admin, int $reservationId, ReservationStatus $next, string $expectedStatus, ?string $notes = null, ?string $residentMessage = null): void
     {
         DB::transaction(function () use ($admin, $reservationId, $next, $expectedStatus, $notes, $residentMessage) {
@@ -48,7 +52,8 @@ class ReservationTransitions
             if ($next === ReservationStatus::Completed) {
                 $ticket = $locked->qrTicket()->lockForUpdate()->first();
                 if ($ticket && ! $ticket->isUsed()) {
-                    // Server-controlled audit fields. The reservation lock also serializes completion replays.
+                    // Server ang naglalagay ng audit fields. Dahil naka-lock ang reservation, hindi madodoble ang
+                    // pag-complete.
                     $ticket->forceFill(['used_at' => $changedAt, 'used_by' => $admin->id])->save();
                 }
             }
@@ -68,7 +73,7 @@ class ReservationTransitions
     }
 
     /**
-     * Marks printed certificates of one day Ready for Pickup. Requests that are not Approved any more are left alone.
+     * Ginagawang Ready for Pickup ang mga na-print na certificate ng isang araw. Nilalaktawan ang hindi na Approved.
      *
      * @param  list<int>  $reservationIds
      * @return int how many changed

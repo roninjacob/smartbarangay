@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
+/** Sinusubaybayan ang palit sa pangalan, birthdate at address ng resident para sa residency review. */
 class ResidencyProfileChanges
 {
     public const ACTION = 'residency_profile_changed';
@@ -23,8 +24,8 @@ class ResidencyProfileChanges
         'birthdate' => 'Birthdate', 'house_unit_number' => 'House / Unit', 'address_street' => 'Street', 'address_zone_purok' => 'Zone / Purok', 'sitio_id' => 'Sitio'];
 
     /**
-     * Why a Pending resident is waiting: never approved ("new"), or changed since the last approval, with each
-     * changed field's value at approval and its current value (from the profile change audit).
+     * Kung bakit naghihintay ang Pending na resident: hindi pa na-approve ("new"), o may nagbago mula sa huling
+     * approval, kasama ang dati at kasalukuyang value ng bawat field (galing sa audit).
      *
      * @return array{changed: bool, fields: array<string, array{0: ?string, 1: ?string}>}
      */
@@ -39,7 +40,7 @@ class ResidencyProfileChanges
     }
 
     /**
-     * What the office judges in a residency review, stored with each correction request and rejection.
+     * Ang tinitingnan ng office sa residency review, naka-save kasama ng bawat pagpapaayos at rejection.
      *
      * @return array<string, ?string>
      */
@@ -53,8 +54,8 @@ class ResidencyProfileChanges
     }
 
     /**
-     * Every profile value that differs from the one the office decided on. Reviews from before snapshots existed
-     * use the profile change audit, which does not include the contact number.
+     * Lahat ng profile value na iba sa pinagdesisyunan ng office. Ang lumang reviews na walang snapshot ay gumagamit ng
+     * audit, na walang contact number.
      *
      * @return array<string, array{0: ?string, 1: ?string}>
      */
@@ -74,7 +75,7 @@ class ResidencyProfileChanges
                 $changes[$field] = [$label, [$old[$field] ?? null, $new[$field] ?? null]];
             }
         }
-        // The full name and the recorded address are built from their parts, which are listed already.
+        // Binubuo ang buong pangalan at address galing sa mga parte nito, na nakalista na.
         if (filled($old['first_name'] ?? null) && filled($new['first_name'])) {
             unset($changes['name']);
         }
@@ -106,8 +107,8 @@ class ResidencyProfileChanges
     }
 
     /**
-     * Called with the parent User locked, after filling fields and before saving either model.
-     * Returns true when an Approved residency was moved back to Pending.
+     * Tinatawag habang naka-lock ang User, pagkatapos punan ang fields at bago mag-save. True kapag naibalik sa Pending
+     * ang Approved na residency.
      */
     public function record(User $user, Model $profile): bool
     {
@@ -138,8 +139,8 @@ class ResidencyProfileChanges
         if ($before === []) {
             return false;
         }
-        // Not material for residency: the derived address of a structured profile (its parts are compared
-        // instead) and choosing a sitio for the first time. Both are still written to the audit below.
+        // Hindi mahalaga sa residency: ang derived na address (ang mga parte ang kinukumpara) at ang unang pagpili ng
+        // sitio. Parehong sinusulat pa rin sa audit sa ibaba.
         $material = array_diff(array_keys($before), array_filter([
             $profile instanceof ResidentProfile ? 'address' : null,
             array_key_exists('sitio_id', $before) && $before['sitio_id'] === null ? 'sitio_id' : null,
@@ -165,7 +166,7 @@ class ResidencyProfileChanges
             $user->residency_reviewed_by = null;
             $user->residency_reviewed_at = null;
         }
-        // Material edits also invalidate an Admin's open form while review is pending.
+        // Dahil sa mahalagang palit, hindi na rin valid ang bukas na form ni admin habang pending ang review.
         $user->residency_revision++;
         app(ActivityRecorder::class)->record(self::ACTION, $user->id, $user->id,
             ['residency_status' => $oldStatus->value, 'residency_revision' => $oldRevision, 'fields' => $before],

@@ -7,9 +7,10 @@ use Illuminate\Validation\ValidationException;
 use setasign\Fpdi\Tfpdf\Fpdi;
 use Throwable;
 
+/** Chine-check ang layout ng certificate fields laban sa laki ng PDF pages. */
 class DocumentLayout
 {
-    // Stored coordinates have three decimal places. Integer arithmetic permits exact edge contact.
+    // Tatlong decimal ang naka-save na coordinates. Integer ang computation para eksakto ang pagdikit sa gilid.
     public function validate(string $path, array $positions, string $key = 'layout'): void
     {
         $pdf = new Fpdi('P', 'pt');

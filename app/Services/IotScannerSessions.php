@@ -13,10 +13,12 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
+/** Pagpa-pair ng scanner sa browser session ni admin at pagpasa ng scans. */
 class IotScannerSessions
 {
     public const BINDING_KEY = 'iot_scanner_binding';
 
+    /** Chine-check na handa ang browser session. */
     public function browserReady(): void
     {
         abort_unless(config('iot.enabled') && config('session.driver') === 'database', 503);
@@ -27,6 +29,7 @@ class IotScannerSessions
         return hash('sha256', $request->session()->getId());
     }
 
+    /** True kapag buhay pa ang pairing. */
     public function live(IotScannerPairing $pairing, IotDevice $device): bool
     {
         if ($device->revoked_at || $device->credential_version !== $pairing->credential_version
@@ -47,6 +50,7 @@ class IotScannerSessions
             && $session->last_activity >= now()->subMinutes(config('session.lifetime'))->timestamp;
     }
 
+    /** True kapag sa session na ito ang pairing. */
     public function owns(IotScannerPairing $pairing, Request $request): bool
     {
         $binding = $request->session()->get(self::BINDING_KEY);
@@ -55,6 +59,7 @@ class IotScannerSessions
             && is_string($binding) && hash_equals($pairing->binding_hash, hash('sha256', $binding));
     }
 
+    /** Mga device na puwedeng i-pair. */
     public function devices(Request $request): array
     {
         $this->browserReady();
@@ -67,6 +72,7 @@ class IotScannerSessions
         })->all();
     }
 
+    /** Gumagawa ng pairing code para sa session. */
     public function challenge(Request $request, string $deviceId): array
     {
         $this->browserReady();
@@ -83,7 +89,7 @@ class IotScannerSessions
             $admin = app(AccountEligibility::class)->lock($request->user(), UserRole::Admin);
             $current = IotScannerPairing::lockForUpdate()->find($deviceId);
             abort_if($current && $this->live($current, $device) && ! $this->owns($current, $request), 409);
-            // A new challenge atomically replaces this session's old lease and pending events.
+            // Pinapalitan agad ng bagong challenge ang lumang lease at pending events ng session.
             IotScannerPairing::where('session_hash', $this->sessionHash($request))->delete();
             $current?->delete();
             $pairing = new IotScannerPairing;
@@ -112,6 +118,7 @@ class IotScannerSessions
         return [$device, $pairing];
     }
 
+    /** Pinapa-pair ang device gamit ang code. */
     public function pair(Request $request, array $body): array
     {
         return DB::transaction(function () use ($request, $body) {
@@ -124,6 +131,7 @@ class IotScannerSessions
         }, 3);
     }
 
+    /** Tumatanggap ng scan at isine-save para sa page. */
     public function scan(Request $request, array $body): array
     {
         return DB::transaction(function () use ($request, $body) {
@@ -148,6 +156,7 @@ class IotScannerSessions
         }, 3);
     }
 
+    /** Ibinibigay sa page ang bagong scan. */
     public function poll(Request $request): array
     {
         $automatic = IotScannerPairing::where('session_hash', $this->sessionHash($request))->first();
@@ -157,7 +166,7 @@ class IotScannerSessions
         $this->browserReady();
 
         return DB::transaction(function () use ($request) {
-            // Device -> account -> pairing is the same lock order as challenge/device requests.
+            // Device -> account -> pairing ang lock order, pareho ng challenge at device requests.
             $candidate = IotScannerPairing::where('session_hash', $this->sessionHash($request))->first();
             $device = $candidate ? IotDevice::lockForUpdate()->find($candidate->device_id) : null;
             app(AccountEligibility::class)->lock($request->user(), UserRole::Admin);
@@ -178,7 +187,7 @@ class IotScannerSessions
                     ->where('captured_at_ms', '<=', (int) now()->getTimestampMs())
                     ->orderBy('captured_at_ms')->orderBy('id')->lockForUpdate()->first();
                 if ($event) {
-                    // CAS remains authoritative even on SQLite, whose FOR UPDATE is a no-op.
+                    // Ang CAS pa rin ang masusunod kahit sa SQLite, kung saan walang epekto ang FOR UPDATE.
                     $claimed = IotScanEvent::whereKey($event->id)->whereNull('consumed_at')->update(['consumed_at' => now('UTC'), 'payload' => null]);
                     if ($claimed === 1) {
                         $request->session()->forget(CheckInReservations::SESSION_KEY);
@@ -200,6 +209,7 @@ class IotScannerSessions
         }, 3);
     }
 
+    /** Inaalis ang pairing. */
     public function disconnect(Request $request): void
     {
         $this->browserReady();

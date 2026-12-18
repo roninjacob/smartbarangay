@@ -9,10 +9,12 @@ use App\Models\Reservation;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
+/** Values ng system fields ng certificate (pangalan, edad, address, petsa, officials). */
 class DocumentSystemFields
 {
     public const ISSUE_POLICY = 'finalization_v1';
 
+    /** Iba't ibang format ng petsa para sa certificate. */
     public function dates(string $date): array
     {
         $day = CarbonImmutable::createFromFormat('!Y-m-d', $date, 'Asia/Manila');
@@ -26,7 +28,7 @@ class DocumentSystemFields
             'document_month_abbreviated' => $day->format('M'), 'document_year' => $day->year];
     }
 
-    /** Leap-day birthdays reach the next age on March 1 in a non-leap year. */
+    /** Ang birthday sa Feb 29 ay nadadagdagan ng edad sa March 1 kapag hindi leap year. */
     public function age(?string $birthdate, string $reference): ?int
     {
         if ($birthdate === null) {
@@ -45,11 +47,13 @@ class DocumentSystemFields
         }
     }
 
+    /** True kapag may field na gumagamit ng issue date. */
     public function usesIssueDate(Reservation $reservation): bool
     {
         return ($reservation->resident_snapshot['_document_issue_policy'] ?? null) === self::ISSUE_POLICY;
     }
 
+    /** Sample values para sa designer. */
     public function samples(): array
     {
         $date = now('Asia/Manila')->toDateString();
@@ -67,8 +71,8 @@ class DocumentSystemFields
     }
 
     /**
-     * Values for the office fields at preview and finalization: the officials saved in Settings and the Admin
-     * preparing the certificate (blank for a Resident's own preview). Only the fields the request uses are returned.
+     * Values ng office fields sa preview at finalization: officials na naka-save sa Settings at ang admin na naghahanda
+     * (blangko sa sariling preview ng resident). Yung ginagamit lang ng request ang ibinabalik.
      */
     public function office(array $usedNames, ?User $preparer): array
     {
@@ -82,7 +86,7 @@ class DocumentSystemFields
         return array_intersect_key($values, array_flip($used));
     }
 
-    /** Labels of the officials' names a request prints but Settings has not set yet. */
+    /** Labels ng officials na kailangan ng request pero wala pang naka-set sa Settings. */
     public function missingOfficials(array $usedNames): array
     {
         if (array_intersect(array_keys(BarangaySetting::OFFICIALS), $usedNames) === []) {

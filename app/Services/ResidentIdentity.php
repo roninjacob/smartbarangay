@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ResidentProfile;
 use App\Models\User;
 
+/** Pangalan at address ng resident: pagbuo at pag-save. */
 class ResidentIdentity
 {
     public const NAME_FIELDS = ['first_name', 'middle_name', 'last_name', 'suffix'];
@@ -13,14 +14,15 @@ class ResidentIdentity
 
     public const LOCALITY = 'Barangay Calayo, Nasugbu, Batangas';
 
+    /** Buong pangalan galing sa first, middle, last at suffix. */
     public static function name(array $values): string
     {
         return implode(' ', array_filter(array_map(fn ($key) => preg_replace('/\s+/u', ' ', trim($values[$key] ?? '')), self::NAME_FIELDS), fn ($value) => $value !== ''));
     }
 
     /**
-     * House / unit, street / landmark, sitio name (or the legacy typed zone / purok), then the fixed locality.
-     * A street that only repeats the chosen sitio ("Sito. Hulo" with sitio "Hulo") is left out.
+     * House/unit, street/landmark, sitio (o lumang zone/purok), tapos ang fixed na lugar. Hindi isinasama ang street na
+     * inuulit lang ang sitio ("Sito. Hulo" na sitio "Hulo").
      */
     public static function address(ResidentProfile $profile): string
     {
@@ -31,7 +33,10 @@ class ResidentIdentity
             fn ($value) => is_string($value) && trim($value) !== ''));
     }
 
-    /** True when the street, without a leading "Sitio" / "Sito" / "Purok" and ignoring case, spaces and punctuation, is the sitio name. */
+    /**
+     * True kapag ang street, tanggal ang "Sitio"/"Sito"/"Purok" at hindi pinapansin ang capital, spaces at bantas, ay
+     * ang pangalan ng sitio.
+     */
     public static function streetDuplicatesSitio(?string $street, ?string $sitio): bool
     {
         $key = fn (?string $value) => preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower(
@@ -41,7 +46,7 @@ class ResidentIdentity
         return $streetKey !== '' && $streetKey === $key($sitio);
     }
 
-    /** Fill only validated identity fields. Call inside the locked profile transaction. */
+    /** Validated na identity fields lang ang pinupuno. Tawagin sa loob ng naka-lock na profile transaction. */
     public function fill(User $user, ResidentProfile $profile, array $values): void
     {
         $user->forceFill(array_replace(array_fill_keys(self::NAME_FIELDS, null), array_intersect_key($values, array_flip(self::NAME_FIELDS))));

@@ -10,9 +10,11 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use League\Flysystem\FilesystemException;
 
+/** Pag-upload at pagpalit ng official PDF ng service (private storage). */
 class ServiceDocumentTemplates
 {
-    // Caller holds the service lock and transaction. Return the previous path for cleanup after commit.
+    // Hawak ng tumatawag ang lock ng service at ang transaction. Ibinabalik ang lumang path para mabura pagkatapos ng
+    // commit.
     public function replace(Service $service, UploadedFile $file, int $adminId, array &$newPaths): ?string
     {
         $extension = strtolower($file->getClientOriginalExtension());
@@ -51,9 +53,10 @@ class ServiceDocumentTemplates
         return $previous;
     }
 
+    /** Binubura ang lumang PDF files pagkatapos ng commit. */
     public function cleanup(array $paths): void
     {
-        // Never delete unrelated private files, including when metadata is corrupt.
+        // Huwag burahin ang ibang private files, kahit sira ang metadata.
         foreach ($paths as $path) {
             if (preg_match('#^service-document-templates/[0-9]+/[A-Za-z0-9]{40}\.(docx|pdf)$#D', $path)) {
                 Storage::disk('local')->delete($path);

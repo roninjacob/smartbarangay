@@ -15,12 +15,14 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as SupportCollection;
 
 /**
- * One source of truth for booking availability (Philippine dates and times): closures, open days,
- * the booking window and remaining places. Remaining places use ReservationStatus::occupyingStatuses().
+ * Iisang source kung puwedeng mag-book (Manila dates at oras): closures, open days, booking window at natitirang slots.
+ * Ang bakante ay gumagamit ng ReservationStatus::occupyingStatuses().
  */
 class ScheduleAvailability
 {
-    /** "Few left": remaining places are at most this many, or at most this share of the capacity, whichever is larger. */
+    /**
+     * "Few left": kapag ang bakante ay hanggang ganito, o hanggang ganitong bahagi ng capacity, alinman ang mas malaki.
+     */
     public const FEW_LEFT_MINIMUM = 2;
 
     public const FEW_LEFT_SHARE = 0.2;
@@ -29,31 +31,34 @@ class ScheduleAvailability
 
     public const NOT_OPEN_MESSAGE = 'That date is not open for booking yet.';
 
+    /** True kapag kaunti na lang ang bakante. */
     public static function isFewLeft(int $remaining, int $capacity): bool
     {
         return $remaining > 0 && $remaining <= max(self::FEW_LEFT_MINIMUM, $capacity * self::FEW_LEFT_SHARE);
     }
 
+    /** Oras ngayon sa Manila. */
     public function now(?CarbonInterface $now = null): CarbonImmutable
     {
         return CarbonImmutable::instance($now ?? now())->setTimezone('Asia/Manila');
     }
 
+    /** Petsa ngayon sa Manila. */
     public function today(?CarbonInterface $now = null): CarbonImmutable
     {
         return $this->now($now)->startOfDay();
     }
 
-    /** The last Philippine date residents can book (config scheduling.max_days_ahead days after today). */
+    /** Huling petsa na puwedeng i-book ng residents (scheduling.max_days_ahead na araw mula ngayon). */
     public function lastBookableDate(?CarbonInterface $now = null): CarbonImmutable
     {
         return $this->today($now)->addDays(max(0, (int) config('scheduling.max_days_ahead', 60)));
     }
 
     /**
-     * Closed dates in the range (inclusive) with the reason shown for each. A date is closed when a date-range
-     * closure covers it, or a weekly closure covers it and it is not an open day. Two queries, whatever the range.
-     * A locking read (inside a transaction) sees the latest committed closures on MySQL/MariaDB.
+     * Query: saradong petsa sa range kasama ang reason. Sarado kapag sakop ng date-range closure, o ng lingguhang
+     * closure at hindi open day. Dalawang query lang kahit gaano kahaba. Kapag naka-lock sa transaction, pinakabagong
+     * closures ang nakikita sa MySQL/MariaDB.
      *
      * @return array<string, string> Y-m-d => reason
      */
@@ -63,7 +68,7 @@ class ScheduleAvailability
     }
 
     /**
-     * The closure that closes each closed date in the range (date-range closures win over weekly ones).
+     * Query: closure na nagsasara sa bawat saradong petsa (mas nananaig ang date-range kaysa lingguhan).
      *
      * @return array<string, ScheduleClosure> Y-m-d => closure
      */
@@ -95,19 +100,25 @@ class ScheduleAvailability
         return $closed;
     }
 
-    /** Closed Y-m-d dates inside the booking window, for leaving those slots out of the wizard list. */
+    /** Saradong petsa sa booking window, para hindi isama ang slots nila sa wizard. */
     public function closedDatesInWindow(?CarbonInterface $now = null): array
     {
         return array_keys($this->closedDates($this->today($now), $this->lastBookableDate($now)));
     }
 
-    /** Whether the session still takes bookings now (SameDayBooking). The submit transaction uses $lock to read the latest setting. */
+    /**
+     * Kung tumatanggap pa ng booking ang session ngayon (SameDayBooking). Gumagamit ng $lock ang submit para mabasa ang
+     * pinakabagong setting.
+     */
     public function acceptsBooking(Schedule $schedule, ?CarbonInterface $now = null, bool $lock = false): bool
     {
         return $schedule->takesBookingsAt(BarangaySetting::sameDayBooking($lock), $this->now($now));
     }
 
-    /** Why this slot's date cannot be booked now, or null. The closing time and the places are checked by the caller. */
+    /**
+     * Kung bakit hindi ma-book ang petsa ng slot ngayon, o null. Ang tumatawag ang nagche-check ng closing time at
+     * bakante.
+     */
     public function bookingProblem(Schedule $schedule, ?CarbonInterface $now = null, bool $lock = false): ?string
     {
         $date = $this->day($schedule->date);
@@ -119,9 +130,9 @@ class ScheduleAvailability
     }
 
     /**
-     * Resident-safe availability for every date in the range: status, remaining places and slot times only.
-     * One query for slots with grouped occupancy counts, plus the two closure queries; one more when today has slots
-     * and the caller did not pass the same-day rule.
+     * Query: availability ng bawat petsa sa range na ligtas para sa resident: status, bakante at oras lang. Isang query
+     * para sa slots na may bilang, plus dalawang closure queries; isa pa kapag may slots ngayon at walang same-day rule
+     * na ipinasa.
      *
      * @return array<string, array{date: string, status: string, label: string, reason: ?string, remaining: int, slots: list<array{id: int, start_time: string, end_time: string, remaining: int, status: string, label: string}>}>
      */
@@ -155,7 +166,7 @@ class ScheduleAvailability
         return $days;
     }
 
-    /** One calendar month, Philippine dates. */
+    /** Isang buwan sa calendar, Manila dates. */
     public function month(int $year, int $month, ?CarbonInterface $now = null, ?SameDayBooking $booking = null): array
     {
         $first = CarbonImmutable::create($year, $month, 1, 0, 0, 0, 'Asia/Manila');
@@ -164,7 +175,7 @@ class ScheduleAvailability
     }
 
     /**
-     * The same-day rule, read only when one of these slots is today; it changes nothing on any other date.
+     * Same-day rule, binabasa lang kapag may slot ngayong araw; walang binabago sa ibang petsa.
      *
      * @param  SupportCollection<string, mixed>  $slotsByDate  keyed by Y-m-d
      */
@@ -174,7 +185,7 @@ class ScheduleAvailability
     }
 
     /**
-     * A slot that no longer takes bookings (it started, or its same-day closing time passed) is Past.
+     * Past ang slot na hindi na tumatanggap ng booking (nagsimula na, o lampas na ang closing time ngayon).
      *
      * @return array{id: int, start_time: string, end_time: string, remaining: int, status: string, label: string}
      */
@@ -192,7 +203,7 @@ class ScheduleAvailability
             'remaining' => $status === AvailabilityStatus::Past ? 0 : $remaining, 'status' => $status->value, 'label' => $status->label()];
     }
 
-    /** Active (occupying) requests with an appointment slot in the range, for the admin to review before or after closing. */
+    /** Query: active na requests na may slot sa range, para ma-review ni admin bago o pagkatapos isara. */
     public function bookingsOn(CarbonInterface $from, ?CarbonInterface $to = null): Collection
     {
         return Reservation::occupyingSlot()->onScheduleDates($this->day($from), $to ? $this->day($to) : null)
@@ -200,7 +211,7 @@ class ScheduleAvailability
             ->sortBy(fn (Reservation $reservation) => $reservation->schedule->date->toDateString().' '.$reservation->schedule->start_time)->values();
     }
 
-    /** Active requests on today's or later dates that this closure covers. */
+    /** Query: active na requests ngayon o susunod na araw na sakop ng closure na ito. */
     public function bookingsAffectedBy(ScheduleClosure $closure, ?CarbonInterface $now = null): Collection
     {
         $from = $closure->start_date->toDateString() > $this->today($now)->toDateString() ? $closure->start_date : $this->today($now);
@@ -210,7 +221,7 @@ class ScheduleAvailability
     }
 
     /**
-     * A date's status, in this order: Past, Closed, Not open yet, then from its active slots (see slot()).
+     * Status ng petsa ayon sa order: Past, Closed, Not open yet, tapos galing sa active slots (tingnan ang slot()).
      *
      * @param  list<array{remaining: int, status: string}>  $slots
      * @param  list<int>  $capacities  same order as $slots
@@ -226,7 +237,8 @@ class ScheduleAvailability
     }
 
     /**
-     * The date's status from its slots that still take bookings: Full when none has a place left, "Few left" by the same rule on the day's totals.
+     * Status ng petsa galing sa slots na tumatanggap pa: Full kapag wala nang bakante, "Few left" sa parehong rule
+     * gamit ang totals ng araw.
      *
      * @param  list<array{remaining: int, status: string}>  $slots
      * @param  list<int>  $capacities  same order as $slots
@@ -247,7 +259,7 @@ class ScheduleAvailability
         };
     }
 
-    /** A Philippine calendar date; the Y-m-d of the value is kept as it is. */
+    /** Petsa sa Manila calendar; hindi binabago ang Y-m-d. */
     public function day(CarbonInterface $value): CarbonImmutable
     {
         return CarbonImmutable::parse($value->toDateString(), 'Asia/Manila');

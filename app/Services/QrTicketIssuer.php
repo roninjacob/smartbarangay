@@ -7,12 +7,14 @@ use App\Models\Reservation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
+/** Gumagawa ng QR ticket kapag Approved ang request (isa lang bawat request). */
 class QrTicketIssuer
 {
+    /** Ginagawa ang ticket kung wala pa; null kapag hindi pa puwede. */
     public function issue(Reservation $reservation): ?QrTicket
     {
-        // All issuers serialize on the reservation row, including approval and backfill.
-        // Nested transactions remain part of the Admin approval/history transaction.
+        // Naka-lock sa reservation row ang lahat ng gumagawa ng ticket, kasama ang approval at backfill. Kasama ang
+        // nested transactions sa transaction ng approval at history ni admin.
         return DB::transaction(function () use ($reservation) {
             $locked = Reservation::lockForUpdate()->findOrFail($reservation->id);
             if (! $locked->status->canReceiveQrTicket()) {
@@ -24,7 +26,7 @@ class QrTicketIssuer
                 return $existing;
             }
 
-            // UUID v4 uses cryptographically secure random bytes and fits the Phase 1 schema.
+            // Ang UUID v4 ay galing sa secure na random bytes at kasya sa schema ng ticket.
             $credential = (string) Str::uuid();
 
             return $locked->qrTicket()->create([

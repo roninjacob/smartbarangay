@@ -9,15 +9,15 @@ use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
 /**
- * "Book again": a New request draft with the same service and the answers of a cancelled request. When nothing changed
- * since then the resident only picks a new schedule; otherwise they review the filled-in answers first. The draft goes
- * through the same checks as any other request. Files are never copied: no service allows it, so they are attached again.
+ * "Book again": draft ng New request na may parehong service at sagot ng na-cancel na request. Kapag walang nagbago,
+ * pipili na lang ng bagong schedule ang resident; kung may nagbago, ire-review muna niya ang mga sagot. Dumadaan pa rin
+ * sa parehong checks. Hindi kinokopya ang files, kaya ia-attach ulit.
  */
 class BookAgainDraft
 {
     public function __construct(private readonly ReservationDocumentInformation $information, private readonly RequirementChecklist $checklist) {}
 
-    /** The reviewed parts are present only when the resident can go straight to the schedule (requirements_reviewed). */
+    /** Nandito lang ang na-review na parts kapag puwede nang dumiretso sa schedule (requirements_reviewed). */
     public function build(User $resident, Reservation $cancelled, Service $service, ?DocumentTemplate $template): array
     {
         $profile = $this->information->profile($resident);
@@ -39,7 +39,7 @@ class BookAgainDraft
     }
 
     /**
-     * The old answers under today's questions: the same question, or one with the same name in a newer document setup.
+     * Lumang sagot sa mga tanong ngayon: parehong tanong, o tanong na may parehong pangalan sa mas bagong setup.
      *
      * @return array<int, string>
      */
@@ -54,7 +54,10 @@ class BookAgainDraft
             ->filter(fn (?string $answer) => $answer !== null)->all();
     }
 
-    /** The checklist the resident reviewed for the old request; old requests without saved requirements are reviewed again. */
+    /**
+     * Checklist na na-review ng resident sa lumang request; ire-review ulit ang lumang request na walang naka-save na
+     * requirements.
+     */
     private function oldSignature(Reservation $cancelled): string
     {
         return $cancelled->requirements_snapshotted_at === null ? '' : $this->checklist->signature($cancelled->service_id,

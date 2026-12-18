@@ -7,8 +7,10 @@ use App\Support\CertificateTypography;
 use Illuminate\Validation\ValidationException;
 use setasign\Fpdi\Tfpdf\Fpdi;
 
+/** Dito ginagawa ang final na PDF ng certificate: sinusulat ang bawat field sa official PDF gamit ang layout. */
 class FinalCertificatePdf
 {
+    /** Ibinabalik ang PDF bytes na may nakasulat na values. */
     public function render(string $path, array $placements): string
     {
         app(DocumentLayout::class)->validate($path, $placements, 'document');
@@ -24,7 +26,7 @@ class FinalCertificatePdf
     {
         $pdf->SetAutoPageBreak(false);
         $pdf->SetMargins(0, 0, 0);
-        // Typeface, line height and the shrink rule come from CertificateTypography, like the designer's.
+        // Galing sa CertificateTypography ang typeface, line height at shrink rule, gaya ng sa designer.
         $typeface = CertificateTypography::typeface();
         $pdf->AddFont($typeface['pdf_family'], '', $typeface['file'], true);
         $measure = function (string $text, float $size) use ($pdf, $typeface): float {
@@ -58,7 +60,7 @@ class FinalCertificatePdf
                 $pdf->SetFont($typeface['pdf_family'], '', $fit['size']);
                 foreach ($fit['lines'] as $index => $line) {
                     $offset = CertificateTextLayout::offset($pdf->GetStringWidth($line), $width, $position['alignment']);
-                    // Text() uses a baseline. The full line height stays within the saved top-left box.
+                    // Baseline ang gamit ng Text(). Nasa loob ng naka-save na box ang buong taas ng linya.
                     $pdf->Text($x + $offset, CertificateTextLayout::baseline($y, $fit['size'], $index), $line);
                 }
             }

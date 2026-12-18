@@ -8,14 +8,17 @@ use App\Models\IotScannerPairing;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
+/** Data ng IoT dashboard: listahan ng devices at report ng bawat isa. */
 class IotMonitoring
 {
+    /** Listahan ng devices at ang huling status nila. */
     public function devices(): array
     {
         return IotDevice::orderBy('name')->orderBy('id')->get(['id', 'name', 'revoked_at'])
             ->map(fn ($device) => ['id' => $device->id, 'name' => $device->name, 'revoked' => $device->revoked_at !== null])->all();
     }
 
+    /** Detalye at history ng isang device. */
     public function report(string $id, int $page): array
     {
         return DB::transaction(function () use ($id, $page) {

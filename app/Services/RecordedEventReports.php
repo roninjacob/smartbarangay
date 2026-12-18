@@ -5,8 +5,10 @@ namespace App\Services;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
+/** Query at data ng check-ins at documents reports. */
 class RecordedEventReports
 {
+    /** Query: mga naka-record na event sa period, totals at chart data. */
     public function data(string $kind, array $filters, array $period): array
     {
         if (! in_array($kind, ['checkins', 'documents'], true)) {
@@ -20,7 +22,7 @@ class RecordedEventReports
             $valid = $parts['valid'];
             $time = $kind === 'documents' ? 'generated_at' : 'verified_at';
             $issues = (clone $parts['invalid'])->count();
-            // A void certificate is listed and marked, but it is not in the totals and charts.
+            // Nakalista at may marka ang void na certificate, pero hindi kasama sa totals at charts.
             $current = $kind === 'documents' ? (clone $valid)->whereNull('event.voided_at') : clone $valid;
             $voided = $kind === 'documents' ? (clone $valid)->whereNotNull('event.voided_at')->count() : 0;
             $count = (clone $current)->count();
@@ -62,7 +64,7 @@ class RecordedEventReports
                 $row['width'] = round($row['count'] * 100 / $maximum, 4);
             }
             unset($row);
-            // Explicit projection: never load QR credentials, paths, snapshots, notes or passwords.
+            // Explicit na columns: hindi kailanman kinukuha ang QR credentials, paths, snapshots, notes o passwords.
             $events = $queries->details($kind, $valid)
                 ->orderByDesc('event.'.$time)->orderByDesc('event.id')->paginate(15)->appends($filters);
             foreach ([$series, $services, $ranking] as $rows) {

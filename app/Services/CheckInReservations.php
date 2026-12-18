@@ -12,16 +12,19 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+/** Pag-record ng check-in (pagdating ng resident) gamit ang QR ticket. */
 class CheckInReservations
 {
     public const SESSION_KEY = 'qr_checkin_evidence';
 
+    /** Ginagawa ang patunay ng verified na scan para sa check-in form. */
     public function evidence(QrTicket $ticket, User $admin): array
     {
         return ['admin_id' => $admin->id, 'reservation_id' => $ticket->reservation_id, 'ticket_id' => $ticket->id,
             'credential_hash' => hash('sha256', $ticket->encodedPayload()), 'expires' => now()->addMinutes(5)->timestamp];
     }
 
+    /** Chine-check kung valid ang patunay ng scan para sa request at admin na ito. */
     public function hasEvidence(mixed $evidence, User $admin, Reservation $reservation): bool
     {
         return is_array($evidence) && ($evidence['admin_id'] ?? null) === $admin->id
@@ -29,6 +32,7 @@ class CheckInReservations
             && is_int($evidence['expires'] ?? null) && $evidence['expires'] > now()->timestamp;
     }
 
+    /** Nire-record ang check-in habang naka-lock ang request, isang beses lang. */
     public function record(Reservation $reservation, User $admin, mixed $evidence): CheckinLog
     {
         abort_unless($admin->role === UserRole::Admin && $admin->is_active && $admin->hasVerifiedEmail(), 403);

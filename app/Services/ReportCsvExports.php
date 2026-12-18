@@ -9,10 +9,12 @@ use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
+/** CSV export ng reports, naka-stream para hindi maubos ang memory. */
 class ReportCsvExports
 {
     public function __construct(private ReportQueries $queries) {}
 
+    /** Gumagawa at nagda-download ng CSV ng report. */
     public function download(string $kind, array $filters, array $period): StreamedResponse
     {
         $started = hrtime(true);
@@ -44,7 +46,7 @@ class ReportCsvExports
                 $amount = BigDecimal::zero();
                 $lastTime = null;
                 $lastId = null;
-                // Compound keyset preserves UI order, including equal timestamps, without OFFSET.
+                // Compound keyset para pareho ang order sa UI, kahit pareho ang timestamps, nang walang OFFSET.
                 do {
                     $batch = (clone $details);
                     if ($lastTime !== null) {
@@ -127,7 +129,7 @@ class ReportCsvExports
 
     private function writeRow(ReportCsvFile $file, array $cells, int $started): void
     {
-        // Encode only one row in memory, then handle partial disk writes explicitly.
+        // Isang row lang ang nasa memory, at chine-check ang kulang na pagsulat sa disk.
         $row = fopen('php://memory', 'w+b');
         try {
             if (fputcsv($row, $cells, ',', '"', '', "\r\n") === false || ! rewind($row)) {

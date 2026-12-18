@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Str;
 
-/** In-app notifications about messages: one per message and recipient, read together with their conversation. */
+/** In-app notifications tungkol sa messages: isa bawat message at bawat tatanggap, nababasa kasama ng conversation. */
 class MessageNotifications
 {
     public const RESIDENT_OFFICE_MESSAGE = 'resident.office_message';
@@ -17,11 +17,12 @@ class MessageNotifications
 
     public const TYPES = [self::RESIDENT_OFFICE_MESSAGE, self::ADMIN_RESIDENT_MESSAGE];
 
-    /** Characters of the message shown in the notification. */
+    /** Ilang characters ng message ang ipinapakita sa notification. */
     private const EXCERPT = 140;
 
     public function __construct(private readonly NotificationStore $store) {}
 
+    /** Nagpapadala ng notification sa kabilang side para sa bagong message. */
     public function sent(MessageThread $thread, Message $message): void
     {
         $about = $thread->reservation ? $thread->reservation->service->name.' request #'.$thread->reservation_id : 'residency';
@@ -39,7 +40,10 @@ class MessageNotifications
             'New Message from a Resident', $thread->resident->name.', '.$about.': '.$excerpt, $context));
     }
 
-    /** Opening a conversation also clears its notifications: for the resident, or for every admin (the office is one side). */
+    /**
+     * Kapag binuksan ang conversation, nililinis din ang notifications nito: para sa resident, o para sa lahat ng admin
+     * (iisang side ang office).
+     */
     public function clear(MessageThread $thread, bool $office): void
     {
         $notifications = DatabaseNotification::where('notifiable_type', $thread->resident->getMorphClass())

@@ -9,8 +9,10 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+/** Ang official PDF na source ng certificate ng request (naka-snapshot nung ipinasa). */
 class ReservationDocumentSource
 {
+    /** Kasalukuyang PDF ng service. */
     public function current(Service $service): array
     {
         $service->unsetRelation('documentTemplate');
@@ -28,6 +30,7 @@ class ReservationDocumentSource
             'size' => strlen($bytes), 'hash' => hash('sha256', $bytes), 'mime' => 'application/pdf'];
     }
 
+    /** Kinokopya ang PDF para sa request para hindi maapektuhan ng susunod na palit. */
     public function preserve(Reservation $reservation, array &$paths): array
     {
         $source = $this->current($reservation->service);
@@ -43,6 +46,7 @@ class ReservationDocumentSource
         return $source;
     }
 
+    /** PDF na naka-save sa request. */
     public function historical(Reservation $reservation): array
     {
         $snapshot = $reservation->document_template_snapshot;
@@ -66,8 +70,8 @@ class ReservationDocumentSource
 
             return $source;
         }
-        // Compatibility only when the original reference still proves the current file is the same source.
-        // A replaced/removed source is never substituted and historical records are never rewritten.
+        // Para lang sa compatibility kapag napapatunayan pa ng orihinal na reference na pareho ang file. Hindi
+        // pinapalitan ang na-replace o nabura na source at hindi binabago ang lumang records.
         $source = $this->current($reservation->service);
         $configuration = $reservation->service->dynamicDocumentTemplate;
         if (! hash_equals($snapshot['source_revision'], $source['revision']) || ! $configuration

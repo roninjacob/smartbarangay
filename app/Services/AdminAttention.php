@@ -16,9 +16,9 @@ use Carbon\CarbonImmutable;
 use Closure;
 
 /**
- * The admin "Needs your attention" list: one source for the dashboard panel, the sign-in popup,
- * the nav badges and the daily summary. Every count is one COUNT/EXISTS query built from model scopes.
- * Counts are kept for the current request, so the layout and the page never count twice.
+ * Listahan ng "Needs your attention" ni admin: iisang source para sa dashboard panel, sign-in popup, nav badges at
+ * daily summary. Isang COUNT/EXISTS query bawat bilang gamit ang model scopes. Naka-save ang bilang sa kasalukuyang
+ * request para hindi dalawang beses magbilang.
  */
 class AdminAttention
 {
@@ -38,7 +38,7 @@ class AdminAttention
         $review = $this->count('requests_review');
         $corrected = $review > 0 ? $this->count('requests_corrected') : 0;
         $setup = $this->count('setup_schedule');
-        // Only looked up when nothing is open, so a normal page load costs no extra query.
+        // Hinahanap lang kapag walang bukas, kaya walang dagdag na query sa normal na page load.
         $noHours = $setup > 0 && $this->count('office_hours_saved') === 0;
 
         return AttentionItem::visible([
@@ -82,24 +82,25 @@ class AdminAttention
         ]);
     }
 
-    /** Requests waiting for review (Reservations nav badge). */
+    /** Requests na naghihintay ng review (badge ng Reservations). */
     public function requestsToReview(): int
     {
         return $this->count('requests_review');
     }
 
-    /** Residents waiting for residency review (Residents & Users nav badge). */
+    /** Residents na naghihintay ng residency review (badge ng Residents & Users). */
     public function residentsToReview(): int
     {
         return $this->count('residents_review');
     }
 
-    /** Conversations that are unread or waiting for an office reply (Messages nav badge). */
+    /** Conversations na unread o naghihintay ng sagot ng office (badge ng Messages). */
     public function messagesToAnswer(): int
     {
         return $this->count('messages');
     }
 
+    /** Text ng attention item ng residents (bago at nagbago ang profile). */
     public static function residentReason(int $new, int $changed): string
     {
         return implode(' · ', array_filter([
@@ -108,14 +109,15 @@ class AdminAttention
         ])) ?: 'Waiting for your residency review.';
     }
 
-    /** A bookable slot in the next 7 days. Slots on closed dates cannot be booked, so they do not count as open. */
+    /** Query: may slot na puwedeng i-book sa susunod na 7 araw. Hindi kasama ang slots sa saradong petsa. */
     private function hasOpenSlot(CarbonImmutable $now): bool
     {
         $until = $now->addDays(7);
         $closed = array_keys(app(ScheduleAvailability::class)->closedDates($now, $until));
         $open = fn (SameDayBooking $booking, CarbonImmutable $from): bool => Schedule::openForBooking($booking, $from, $until)->excludingDates($closed)->exists();
 
-        // From the end of today only later days count, and they do not need the same-day setting.
+        // Mula sa dulo ng araw na ito, susunod na araw na lang ang binibilang at hindi na kailangan ng same-day
+        // setting.
         return $open(new SameDayBooking, $now->endOfDay()) || $open(BarangaySetting::sameDayBooking(), $now);
     }
 

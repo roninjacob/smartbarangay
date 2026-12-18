@@ -18,10 +18,10 @@ use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
 
 /**
- * The emails residents get besides their in-app notification. Each one is put in the database queue after the
- * business transaction commits and the scheduler sends it within about a minute, so a slow or failing mail server
- * never delays or breaks an office action. Essential emails are always sent; reminders and office-message emails
- * respect the resident's preferences and the daily cap.
+ * Emails sa residents bukod sa in-app notification. Nilalagay sa database queue pagkatapos ng commit at ipinapadala ng
+ * scheduler sa loob ng mga isang minuto, kaya hindi naaantala ang office action kapag mabagal ang mail server. Laging
+ * pinapadala ang essential emails; ang reminders at office messages ay sumusunod sa preferences at daily cap ng
+ * resident.
  */
 class ResidentEmails
 {
@@ -29,12 +29,13 @@ class ResidentEmails
 
     private const REMINDER_REASON = 'You received this reminder because you booked an appointment with Barangay Calayo.';
 
-    /** At most one office-message email per conversation in this many minutes. */
+    /** Hanggang isang office-message email lang bawat conversation sa loob ng ganitong minutes. */
     public const MESSAGE_COLLAPSE_MINUTES = 15;
 
-    /** At most this many optional emails (reminders and office messages) per resident in 24 hours. */
+    /** Hanggang ganito karaming optional emails (reminders at office messages) bawat resident sa 24 oras. */
     public const OPTIONAL_DAILY_CAP = 5;
 
+    /** Email ng residency decision. */
     public function residencyDecision(User $resident, ResidencyReview $review): void
     {
         $profile = route('resident.profile.edit').'#residency';
@@ -57,7 +58,7 @@ class ResidentEmails
         }
     }
 
-    /** Essential: after a deactivation the resident cannot sign in, so this email is the only notice. */
+    /** Essential: pagkatapos ma-deactivate, hindi na makakapag-sign in ang resident kaya ito lang ang notice. */
     public function accountStatus(User $resident, bool $active): void
     {
         $this->send($resident, $active
@@ -68,6 +69,7 @@ class ResidentEmails
                 closing: ['You cannot sign in while the account is deactivated. Your existing requests and records are kept.']));
     }
 
+    /** Email na ready na ang document. */
     public function readyForPickup(Reservation $reservation): void
     {
         $this->send($reservation->user, new EmailContent('Your '.$reservation->service->name.' is ready for pickup', $this->hello($reservation->user),
@@ -76,7 +78,10 @@ class ResidentEmails
             closing: ['Any fee is paid at the barangay hall.']));
     }
 
-    /** With $ask the email also asks whether the resident will come; both buttons open the question on the request page. */
+    /**
+     * Kapag $ask, tinatanong din ng email kung darating ang resident; parehong button ay bumubukas sa tanong sa request
+     * page.
+     */
     public function appointmentTomorrow(Reservation $reservation, bool $ready, bool $ask = false): void
     {
         $answer = fn (string $answer) => route('resident.reservations.show', ['reservation' => $reservation->id, 'coming' => $answer]).'#pickup-plan';
@@ -89,7 +94,7 @@ class ResidentEmails
             secondAction: $ask ? 'I can\'t make it' : null, secondUrl: $ask ? $answer('no') : null));
     }
 
-    /** The day before the other day the resident chose. */
+    /** Isang araw bago ang ibang araw na pinili ng resident. */
     public function pickupDayTomorrow(Reservation $reservation, bool $ready): void
     {
         $this->send($reservation->user, new EmailContent('Reminder: your pickup day is tomorrow', $this->hello($reservation->user),
@@ -98,6 +103,7 @@ class ResidentEmails
             $this->facts($reservation), action: 'Open my request', url: $this->requestUrl($reservation), reason: self::REMINDER_REASON, optional: true));
     }
 
+    /** Email na isinara ang araw na pinili para kumuha. */
     public function pickupDayClosed(Reservation $reservation): void
     {
         $this->send($reservation->user, new EmailContent('Please choose another pickup day', $this->hello($reservation->user),
@@ -105,6 +111,7 @@ class ResidentEmails
             ['Document' => $reservation->service->name, 'Request' => '#'.$reservation->id], action: 'Choose another day', url: $this->requestUrl($reservation).'#pickup-plan'));
     }
 
+    /** Email na binuksan ulit ang request. */
     public function reopened(Reservation $reservation): void
     {
         $this->send($reservation->user, new EmailContent('Your '.$reservation->service->name.' request was reopened', $this->hello($reservation->user),
@@ -112,7 +119,7 @@ class ResidentEmails
             ['Document' => $reservation->service->name, 'Request' => '#'.$reservation->id], action: 'Open my request', url: $this->requestUrl($reservation)));
     }
 
-    /** The day before-reminder follows later; this one tells the resident which day the office wrote down. */
+    /** Susunod pa ang reminder bago ang araw; ito ay nagsasabi kung anong araw ang isinulat ng office. */
     public function pickupDaySet(Reservation $reservation): void
     {
         $this->send($reservation->user, new EmailContent('Your pickup day is '.$reservation->expected_date->format('F j, Y'), $this->hello($reservation->user),
@@ -121,6 +128,7 @@ class ResidentEmails
             closing: ['If this day is wrong, please message the office.']));
     }
 
+    /** Email na ibinalik ang request para ayusin. */
     public function returnedForCorrection(Reservation $reservation, string $message): void
     {
         $this->send($reservation->user, new EmailContent('Please correct your '.$reservation->service->name.' request', $this->hello($reservation->user),
@@ -129,7 +137,7 @@ class ResidentEmails
             action: 'Correct my request', url: route('resident.reservations.edit', $reservation->id)));
     }
 
-    /** The corrected values themselves are never in the email. */
+    /** Hindi kailanman nasa email ang mismong naitamang values. */
     public function detailsCorrected(Reservation $reservation, string $message, bool $released): void
     {
         $this->send($reservation->user, new EmailContent($released ? 'A new copy of your '.$reservation->service->name.' is ready' : 'Your '.$reservation->service->name.' request was corrected',
@@ -137,6 +145,7 @@ class ResidentEmails
             action: 'Open my request', url: $this->requestUrl($reservation), closing: ['If something is still wrong, please message the office.']));
     }
 
+    /** Email na naibigay na ang document. */
     public function completed(Reservation $reservation): void
     {
         $this->send($reservation->user, new EmailContent('Receipt: your '.$reservation->service->name.' was released', $this->hello($reservation->user),
@@ -146,7 +155,7 @@ class ResidentEmails
             closing: ["If this wasn't you, contact the barangay office right away."]));
     }
 
-    /** Rejected, cancelled by the office, closed without release or cancelled as a missed appointment. */
+    /** Rejected, kina-cancel ng office, isinara nang hindi na-release, o kina-cancel dahil hindi dumating. */
     public function requestEnded(Reservation $reservation, string $outcome, ?string $reason): void
     {
         $this->send($reservation->user, new EmailContent('Your '.$reservation->service->name.' request was '.$outcome, $this->hello($reservation->user),
@@ -156,7 +165,7 @@ class ResidentEmails
     }
 
     /**
-     * Essential: the office closed the day and cancelled these requests of one resident.
+     * Essential: isinara ng office ang araw at kina-cancel ang mga request ng isang resident.
      *
      * @param  Collection<int, Reservation>  $reservations
      */
@@ -171,7 +180,7 @@ class ResidentEmails
             closing: ['Your answers are kept, so you only choose a new schedule and attach your files again. Questions? Please ask the barangay office.']));
     }
 
-    /** Only for a request that stays open on a closed day, or whose session is off. */
+    /** Para lang sa request na nananatiling bukas sa saradong araw, o naka-off ang session. */
     public function scheduleChanged(Reservation $reservation, bool $closed): void
     {
         $this->send($reservation->user, new EmailContent('Your barangay appointment needs a change', $this->hello($reservation->user),
@@ -180,7 +189,7 @@ class ResidentEmails
             $this->facts($reservation), action: 'Open my request', url: $this->requestUrl($reservation)));
     }
 
-    /** The email never repeats the message itself; it only says where to read it. */
+    /** Hindi inuulit ng email ang message; sinasabi lang kung saan ito babasahin. */
     public function officeMessage(MessageThread $thread): void
     {
         $about = $thread->reservation ? 'your '.$thread->reservation->service->name.' request #'.$thread->reservation_id : 'your residency';
@@ -193,7 +202,7 @@ class ResidentEmails
 
     private function send(User $resident, EmailContent $content, string $preference = 'email_reminders', ?callable $collapse = null): void
     {
-        // Callers may hold a partly selected user (id and name only), so the address and choices are read again.
+        // Puwedeng kulang ang user na hawak ng tumatawag (id at name lang), kaya binabasa ulit ang address at choices.
         $resident = $resident->fresh();
         if (! $resident?->hasVerifiedEmail() || ($content->optional && ! ($resident->is_active && $resident->{$preference}))) {
             return;
@@ -207,7 +216,7 @@ class ResidentEmails
                 }
                 Mail::to($address)->queue((new BrandedEmail($content))->onConnection('database')->onQueue(self::QUEUE));
             } catch (Throwable $exception) {
-                // The action is already saved and shown in the app. Log no address and no message text.
+                // Naka-save na at nakikita na sa app ang action. Walang address o message text sa log.
                 Log::error('A resident email could not be queued.', ['user_id' => $resident->id, 'exception' => $exception::class]);
             }
         });

@@ -15,11 +15,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Office hours (set once) and the sessions they create: one Schedule row (source office_hours) per open
- * session from today through the last bookable date. Dates with a slot made by hand and sessions that already
- * started are skipped, and nothing is added on a closed date. A session with active bookings always stays on with
- * its times ("Special hours on this day"), even when the office no longer offers it. Sessions with any request are
- * never removed. Closing a day never touches sessions or bookings.
+ * Office hours (isang beses sine-set) at ang sessions na ginagawa nito: isang Schedule row (source office_hours) bawat
+ * bukas na session mula ngayon hanggang huling petsang puwedeng i-book. Nilalaktawan ang petsang may gawang-kamay na
+ * slot at sessions na nagsimula na, at walang dinadagdag sa saradong petsa. Ang session na may active na bookings ay
+ * laging naiiwang bukas sa oras nito ("Special hours on this day"). Hindi binubura ang session na may kahit anong
+ * request. Ang pagsara ng araw ay hindi gumagalaw sa sessions o bookings.
  */
 class OfficeHoursSessions
 {
@@ -29,7 +29,8 @@ class OfficeHoursSessions
         private readonly ScheduleAvailability $availability, private readonly ConfigurationAudit $audit) {}
 
     /**
-     * Saves the weekly office hours (one audit entry per changed row), then updates future sessions to match.
+     * Sine-save ang lingguhang office hours (isang audit entry bawat nagbagong row), tapos ina-update ang susunod na
+     * sessions.
      *
      * @param  list<array{weekday: int, session: string, start_time: string, end_time: string, capacity: int}>  $rows
      * @return array{created: int, updated: int, removed: int, kept: int, turned_off: int, old_times: int, locked_days: int, open: int}
@@ -70,9 +71,8 @@ class OfficeHoursSessions
     }
 
     /**
-     * Days that would keep their sessions when these office hours are saved. Changes nothing; it follows the same
-     * rules as sync(): requests keep the times they were booked for, and a booked session stays on even when the
-     * office no longer offers it.
+     * Mga araw na maiiwan ang sessions kapag sine-save ang office hours na ito. Walang binabago; parehong rules ng
+     * sync().
      *
      * @param  list<array{weekday: int, session: string, start_time: string, end_time: string, capacity: int}>  $rows
      * @return array{times: list<array{name: string, old: ?string, new: ?string}>, locked: list<array>}
@@ -94,7 +94,7 @@ class OfficeHoursSessions
         $locked = [];
         $byDay = $wanted->keyBy(fn (array $row) => $row['weekday'].'-'.$row['session']);
         foreach ($this->managedDays($now) as $key => ['sessions' => $sessions, 'closed' => $closed]) {
-            // Nobody visits on a closed day, so it is not part of the question.
+            // Walang bumibisita sa saradong araw, kaya hindi kasama sa tanong.
             if ($closed) {
                 continue;
             }
@@ -116,8 +116,8 @@ class OfficeHoursSessions
     }
 
     /**
-     * Creates the missing sessions for the rolling window (the daily command, and after a day is reopened).
-     * Existing sessions are left as they are (a turned-off one stays off), so the run is idempotent.
+     * Ginagawa ang kulang na sessions sa rolling window (daily command, at pagkatapos buksan ulit ang araw). Hindi
+     * ginagalaw ang existing (nananatiling off ang pinatay), kaya ligtas ulitin.
      *
      * @return array{created: int, updated: int, removed: int, kept: int, turned_off: int, old_times: int, locked_days: int}
      */
@@ -136,7 +136,7 @@ class OfficeHoursSessions
         }));
     }
 
-    /** Active sessions residents can still book in the window, leaving out closed dates. */
+    /** Query: active na sessions na puwede pang i-book ng residents sa window, maliban sa saradong petsa. */
     public function openSessionCount(?CarbonInterface $now = null): int
     {
         $now = $this->availability->now($now);
@@ -147,7 +147,7 @@ class OfficeHoursSessions
     }
 
     /**
-     * The office hours for the form: saved values, or the suggested defaults when nothing is saved yet.
+     * Office hours para sa form: naka-save na values, o suggested defaults kapag wala pa.
      *
      * @return array{saved: bool, times: array<string, array{0: string, 1: string}>, capacity: int, days: array<int, array{open: bool, morning: bool, afternoon: bool, capacity: ?int}>}
      */
@@ -159,7 +159,7 @@ class OfficeHoursSessions
                 'days' => collect(OfficeHour::WEEK)->map(fn ($name, $day) => ['open' => in_array($day, OfficeHour::DEFAULT_WEEKDAYS, true),
                     'morning' => true, 'afternoon' => true, 'capacity' => null])->all()];
         }
-        // The most used number; on a tie the smaller one (the sort is stable).
+        // Pinakamadalas na number; kapag tabla, ang mas maliit.
         $capacity = (int) $hours->countBy('capacity')->sortKeys()->sortDesc()->keys()->first();
         $times = [];
         foreach (OfficeHour::SESSIONS as $session => $label) {
@@ -179,7 +179,7 @@ class OfficeHoursSessions
     }
 
     /**
-     * The saved sessions the office offers on at least one day, with the shared times and the length in minutes.
+     * Naka-save na sessions na inaalok sa kahit isang araw, kasama ang oras at haba sa minutes.
      *
      * @param  ?array  $settings  settings(), when it is already loaded
      * @return list<array{name: string, start: string, end: string, time: string, length: int}>
@@ -199,7 +199,7 @@ class OfficeHoursSessions
         return $sessions;
     }
 
-    /** One line, for example "Mon–Fri · Morning 8:00–12:00 · Afternoon 1:00–5:00 · 20 per session". */
+    /** Isang linya, halimbawa "Monâ€“Fri Â· Morning 8:00â€“12:00 Â· Afternoon 1:00â€“5:00 Â· 20 per session". */
     public function summary(array $settings): string
     {
         $open = array_keys(array_filter($settings['days'], fn (array $day) => $day['open']));
@@ -229,10 +229,10 @@ class OfficeHoursSessions
     }
 
     /**
-     * Shared by save() and fill(). Call inside a transaction. On a date with a slot made by hand nothing is created
-     * or changed, and on a closed date nothing is created. With $reconcile, future sessions without any request are
-     * updated or removed to match, on closed dates too, so a reopened day has the right hours. Booked ones keep their
-     * times, stay on and their capacity never drops below active bookings.
+     * Ginagamit ng save() at fill(). Tawagin sa loob ng transaction. Walang ginagawa o binabago sa petsang may
+     * gawang-kamay na slot, at walang ginagawa sa saradong petsa. Kapag $reconcile, ina-update o binubura ang susunod
+     * na sessions na walang request, pati sa saradong petsa, para tama ang oras kapag binuksan ulit. Ang may booking ay
+     * naiiwan sa oras nito, bukas, at hindi bababa ang capacity sa active na bookings.
      *
      * @param  array<string, bool>  $added  "weekday-session" of the sessions the office did not offer before this save
      * @return array{created: int, updated: int, removed: int, kept: int, turned_off: int, old_times: int, locked_days: int}
@@ -265,8 +265,8 @@ class OfficeHoursSessions
     }
 
     /**
-     * The days office hours manage, from today through the last bookable date: days with a slot made by hand are
-     * left out. Sessions are keyed by morning/afternoon and have the statuses of their requests loaded.
+     * Mga araw na hawak ng office hours mula ngayon hanggang huling petsang puwedeng i-book; hindi kasama ang may
+     * gawang-kamay na slot. Naka-key ang sessions sa morning/afternoon at naka-load ang status ng requests nila.
      *
      * @return array<string, array{sessions: Collection<string, Schedule>, closed: bool}>
      */
@@ -314,10 +314,10 @@ class OfficeHoursSessions
             }
             $counts['kept']++;
             if ($booked > 0 && $slot->is_active) {
-                // Residents are coming, so the session stays on as it is.
+                // May darating na residents, kaya naiiwan ang session.
                 $counts['old_times']++;
             } elseif ($slot->is_active) {
-                // Only finished or cancelled requests: the row stays for the records, but nobody can book it.
+                // Tapos o cancelled lang ang requests: naiiwan ang row para sa records pero hindi na mabu-book.
                 $slot->forceFill(['is_active' => false])->save();
                 $counts['turned_off']++;
             }
@@ -330,7 +330,7 @@ class OfficeHoursSessions
         }
         if (! $slot->hasTimes($hour->start_time, $hour->end_time)) {
             if ($hasRequests) {
-                // Residents already booked these times, so they stay.
+                // May naka-book na sa oras na ito, kaya naiiwan.
                 $counts['kept']++;
                 $counts['old_times']++;
             } else {
@@ -343,7 +343,10 @@ class OfficeHoursSessions
         }
     }
 
-    /** One summary audit entry per admin-triggered run (audit_logs needs an admin; the daily command only reports its counts). */
+    /**
+     * Isang summary audit entry bawat run na pinindot ni admin (kailangan ng admin ang audit_logs; bilang lang ang
+     * ipinapakita ng daily command).
+     */
     private function recordRun(User $admin, array $new, array $old = []): void
     {
         app(ActivityRecorder::class)->record(self::AUDIT_ACTION, $admin->id, 0, $old, $new);

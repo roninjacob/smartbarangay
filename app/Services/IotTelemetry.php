@@ -7,6 +7,7 @@ use App\Models\IotDeviceState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
+/** Telemetry ng scanner (memory, Wi-Fi, scans) para sa dashboard. */
 class IotTelemetry
 {
     public const CATEGORIES = [
@@ -24,11 +25,12 @@ class IotTelemetry
         'uptime_ms', 'heap', 'largest', 'psram', 'attempts', 'decodes', 'capture_fail',
         'avg_us', 'p95_us', 'capture_us', 'convert_us', 'gray_us', 'detect_us', 'decode_us',
         'preview_copy_us', 'preview_sent', 'http_ms', 'alloc_fail', 'reset',
-        // Scanner firmware 16.6+: control state, memory floor, Wi-Fi channel and feedback link.
+        // Scanner firmware 16.6+: control state, memory floor, Wi-Fi channel at feedback link.
         'min_heap', 'channel', 'scanner_enabled', 'control_revision', 'restart_revision', 'feedback_age_ms',
         'half_us', 'full_us', 'scan_rate_x10',
     ];
 
+    /** Vina-validate ang telemetry galing sa device. */
     public function validate(mixed $telemetry): array
     {
         if ($telemetry instanceof \stdClass) {
@@ -53,6 +55,7 @@ class IotTelemetry
         return $telemetry;
     }
 
+    /** Sine-save ang telemetry ng heartbeat. */
     public function heartbeat(IotDeviceState $state, array $body): void
     {
         $previous = $state->telemetry ?? [];
@@ -77,6 +80,7 @@ class IotTelemetry
         $state->offline_reported_at = null;
     }
 
+    /** Binibilang ang scan (valid o hindi). */
     public function scan(IotDeviceState $state, bool $valid): void
     {
         $state->counts_since ??= now('UTC');
@@ -89,7 +93,7 @@ class IotTelemetry
         $this->event($state->device_id, $valid ? 'scan_valid' : 'scan_invalid');
     }
 
-    /** Device activity entry (control actions, restarts). Callers hold the device lock. */
+    /** Entry sa activity ng device (control actions, restarts). Hawak ng tumatawag ang device lock. */
     public function record(string $id, string $kind, array $details = []): void
     {
         $this->event($id, $kind, $details);
@@ -99,13 +103,14 @@ class IotTelemetry
     {
         DB::table('iot_device_diagnostics')->insert(['device_id' => $id, 'kind' => $kind,
             'details' => json_encode($details, JSON_THROW_ON_ERROR), 'recorded_at' => now('UTC')]);
-        // All callers hold the device lock. Bounds apply immediately, independently of cron.
+        // Hawak ng lahat ng tumatawag ang device lock. Agad na naa-apply ang limits kahit walang cron.
         $cutoff = DB::table('iot_device_diagnostics')->where('device_id', $id)->orderByDesc('id')->offset(499)->value('id');
         if ($cutoff) {
             DB::table('iot_device_diagnostics')->where('device_id', $id)->where('id', '<', $cutoff)->delete();
         }
     }
 
+    /** Binubura ang lumang diagnostics. */
     public function prune(): void
     {
         DB::table('iot_device_diagnostics')->where('recorded_at', '<=', now('UTC')->subDays(7))->delete();

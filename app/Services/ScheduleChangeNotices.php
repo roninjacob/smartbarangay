@@ -8,9 +8,9 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Closing a day cancels its bookings (ClosedDayBookings). This is for the few that stay open on a closed day, and for old
- * bookings whose session is off: one in-app notification and one email per request (unique event_key) and the notice on
- * the request page. Bookings themselves are never changed here.
+ * Kina-cancel ng pagsara ng araw ang bookings (ClosedDayBookings). Ito ay para sa iilang naiiwang bukas sa saradong
+ * araw at sa lumang bookings na naka-off ang session: isang in-app notification at isang email bawat request (unique
+ * event_key) at ang notice sa request page. Walang binabagong booking dito.
  */
 class ScheduleChangeNotices
 {
@@ -18,7 +18,7 @@ class ScheduleChangeNotices
 
     public function __construct(private readonly ScheduleAvailability $availability, private readonly NotificationStore $store, private readonly ResidentEmails $emails) {}
 
-    /** The notice for this request now, or null when its appointment can still go ahead or it is closed or past. */
+    /** Notice para sa request ngayon, o null kapag tuloy pa ang appointment o sarado/tapos na. */
     public function notice(Reservation $reservation, ?CarbonInterface $now = null): ?string
     {
         $schedule = $reservation->schedule;
@@ -36,14 +36,16 @@ class ScheduleChangeNotices
         return $schedule->is_active ? null : $this->message($reservation, false);
     }
 
-    /** The visit is still ahead: the session has not ended, and the resident is not there already or coming on another day. */
+    /**
+     * Paparating pa ang pagbisita: hindi pa tapos ang session, at wala pa ang resident o sa ibang araw siya darating.
+     */
     public function applies(Reservation $reservation, ?CarbonInterface $now = null): bool
     {
         return ! $reservation->hasOtherPickupDay() && ! $reservation->schedule->endedBy($this->availability->now($now)) && $reservation->arrival === null;
     }
 
     /**
-     * Notifies the owner of each request once, however often the date is changed.
+     * Isang beses lang sinasabihan ang may-ari ng bawat request, kahit ilang beses binago ang petsa.
      *
      * @param  iterable<Reservation>  $reservations  affected requests with their schedule and service
      * @return int residents who received a new notification

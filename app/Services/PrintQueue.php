@@ -9,20 +9,21 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /**
- * Who the office should print for on one day. A suggestion only: the main list is for residents who will surely come, the
- * rest is printed when they arrive, and the admin may print any request that is not locked.
+ * Para kanino magpi-print ang office sa isang araw. Suggestion lang: ang main list ay para sa siguradong darating, ang
+ * iba ay ipi-print pagdating nila, at puwedeng mag-print si admin ng kahit anong request na hindi naka-lock.
  */
 class PrintQueue
 {
     public function __construct(private readonly GeneratedReservationDocuments $certificates) {}
 
+    /** Query: lahat ng inaasahan sa araw, hinati sa ipi-print, na-print na at maghihintay. */
     public function day(CarbonInterface $day): PrintDay
     {
         return new PrintDay(CarbonImmutable::parse($day->toDateString(), 'Asia/Manila'),
             Reservation::forPrintDay($day)->get()->map(fn (Reservation $reservation) => $this->row($reservation)));
     }
 
-    /** How many certificates wait to be printed for the day. */
+    /** Ilang certificate ang naghihintay ma-print sa araw na ito. */
     public function waiting(CarbonInterface $day): int
     {
         return $this->day($day)->main()->count();
@@ -40,7 +41,7 @@ class PrintQueue
         return $this->entry($reservation, $why === null ? PrintDay::MAIN : PrintDay::OTHERS, $block, $why);
     }
 
-    /** Why this one is better printed when the resident arrives, or null for the main list. */
+    /** Kung bakit mas mabuting i-print ito pagdating ng resident, o null para sa main list. */
     private function waitsBecause(Reservation $reservation, ?string $block): ?string
     {
         return match (true) {

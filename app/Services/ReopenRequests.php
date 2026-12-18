@@ -12,9 +12,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Undoes a request the office ended by mistake or too early. A missed or closed pickup becomes Ready for Pickup again and
- * needs no slot. A rejected request goes back to Under Review, and one the office cancelled to its earlier status; both
- * need their own session, which must not be over, closed or full. What the resident cancelled stays cancelled.
+ * Binubuksan ulit ang request na tinapos ng office nang mali o masyadong maaga. Ang missed o isinarang pickup ay
+ * babalik sa Ready for Pickup at hindi kailangan ng slot. Ang na-reject ay babalik sa Under Review, at ang kina-cancel
+ * ng office ay babalik sa dating status; parehong kailangan ng sariling session na hindi pa tapos, sarado o puno. Ang
+ * kina-cancel ng resident ay mananatiling cancelled.
  */
 class ReopenRequests
 {
@@ -25,7 +26,7 @@ class ReopenRequests
     public function __construct(private readonly ScheduleAvailability $availability, private readonly PickupPlans $plans,
         private readonly ReservationNotifications $notifications) {}
 
-    /** The status the request would return to, or null when the office did not end it within the last days. */
+    /** Status na babalikan ng request, o null kapag hindi ito tinapos ng office sa mga huling araw. */
     public function target(Reservation $reservation): ?ReservationStatus
     {
         $closure = $reservation->officeClosure();
@@ -39,7 +40,7 @@ class ReopenRequests
         };
     }
 
-    /** Why it cannot be reopened now, or null. */
+    /** Kung bakit hindi ito mabubuksan ulit ngayon, o null. */
     public function block(Reservation $reservation, ?Schedule $lockedSchedule = null): ?string
     {
         if ($this->target($reservation) === null) {
@@ -55,7 +56,9 @@ class ReopenRequests
         return $this->skipsSlot($reservation->officeClosure()) ? null : $this->sessionBlock($reservation, $lockedSchedule);
     }
 
-    /** The old session is over for these, so the office may set another pickup day with the reopening. */
+    /**
+     * Tapos na ang lumang session ng mga ito, kaya puwedeng mag-set ang office ng ibang pickup day kasabay ng reopen.
+     */
     public function canSetPickupDay(Reservation $reservation): bool
     {
         $closure = $reservation->officeClosure();
@@ -63,13 +66,15 @@ class ReopenRequests
         return $closure !== null && $this->skipsSlot($closure) && ! $reservation->arrival()->exists();
     }
 
+    /** Binubuksan ulit ang request habang naka-lock, may reason, history at notification. */
     public function reopen(User $admin, int $reservationId, string $reason, ?string $pickupDay = null): ReservationStatus
     {
         $found = Reservation::findOrFail($reservationId, ['id', 'user_id', 'schedule_id']);
 
         return DB::transaction(function () use ($admin, $found, $reservationId, $reason, $pickupDay): ReservationStatus {
             $admin = app(AccountEligibility::class)->lock($admin, UserRole::Admin);
-            // The same order as a new booking (resident, schedule, request), so two of them never both take the last place.
+            // Parehong order ng bagong booking (resident, schedule, request), para hindi sabay makuha ng dalawa ang
+            // huling slot.
             User::whereKey($found->user_id)->lockForUpdate()->first(['id']);
             $schedule = Schedule::lockForUpdate()->find($found->schedule_id);
             $reservation = Reservation::lockForUpdate()->findOrFail($reservationId);

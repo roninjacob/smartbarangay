@@ -13,8 +13,10 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
+/** Mga sagot at profile data na kailangan ng certificate ng request. */
 class ReservationDocumentInformation
 {
+    /** Certificate setup ng service, o null kapag wala. */
     public function configuration(Service $service): ?DocumentTemplate
     {
         $template = $service->dynamicDocumentTemplate()->with(['fields' => fn ($fields) => $fields->orderBy('sort_order')->orderBy('id')->with('positions')])->first();
@@ -38,6 +40,7 @@ class ReservationDocumentInformation
         return $template;
     }
 
+    /** Hash ng setup para malaman kung nagbago. */
     public function signature(?DocumentTemplate $template): string
     {
         if (! $template) {
@@ -48,9 +51,10 @@ class ReservationDocumentInformation
             $template->fields->sortBy([['sort_order', 'asc'], ['id', 'asc']])->values()->map(fn ($field) => [...$this->fieldSnapshot($field), 'positions' => $field->positions()->get()->map(fn ($position) => $position->only(['page_number', 'x_position', 'y_position', 'width', 'height', 'font_size', 'alignment', 'text_behavior']))->all()])->all()]));
     }
 
+    /** Values galing sa profile ng resident. */
     public function profile(User $resident): array
     {
-        // Query afresh: the final submission already holds the same parent User lock as profile writes.
+        // Bagong query: hawak na ng final submission ang parehong user lock ng profile writes.
         $demographics = $resident->profile()->first();
         $date = now('Asia/Manila')->toDateString();
         $birthdate = $demographics?->birthdate?->toDateString();
@@ -70,11 +74,13 @@ class ReservationDocumentInformation
             'resident_civil_status' => $demographics?->civil_status,
             'resident_occupation' => $demographics?->occupation,
             'resident_address_street' => $demographics?->address_street,
-            // Stored as text in the request snapshot, so a later sitio rename never changes old requests.
+            // Naka-save bilang text sa snapshot ng request, kaya hindi nagbabago ang lumang requests kapag ni-rename
+            // ang sitio.
             'resident_address_zone_purok' => $demographics?->sitioLabel(),
             'resident_sitio' => $demographics?->sitioLabel()];
     }
 
+    /** Mga kailangang profile field na wala pang laman. */
     public function missingRequiredProfileFields(?DocumentTemplate $template, array $profile): array
     {
         return ($template?->fields ?? collect())->filter(fn ($field) => $field->source === 'system'
@@ -83,6 +89,7 @@ class ReservationDocumentInformation
             ->pluck('label')->unique()->values()->all();
     }
 
+    /** Vina-validate ang mga sagot ng resident. */
     public function validate(?DocumentTemplate $template, mixed $input, array $profile): array
     {
         $fields = $template?->fields ?? collect();
@@ -99,7 +106,7 @@ class ReservationDocumentInformation
         $rules = [];
         $labels = [];
         foreach ($fields as $field) {
-            // Office fields (officials, prepared by) are filled at preview and finalization, not by the resident.
+            // Pinupuno ang office fields (officials, prepared by) sa preview at finalization, hindi ng resident.
             if ($field->source === 'system' && in_array($field->field_name, DocumentField::OFFICE_FIELDS, true)) {
                 continue;
             }
@@ -124,10 +131,11 @@ class ReservationDocumentInformation
         }
         $validated = Validator::make(['document_answers' => $answers], $rules, [], $labels)->validate();
 
-        // Store only known custom inputs in the draft; system values are always recomputed server-side.
+        // Kilalang custom inputs lang ang sine-save sa draft; laging sa server kinukuwenta ang system values.
         return $custom->mapWithKeys(fn ($field) => [$field->id => $validated['document_answers'][$field->id] ?? null])->all();
     }
 
+    /** Sine-save ang mga sagot at snapshot sa request. */
     public function store(Reservation $reservation, ?DocumentTemplate $template, array $answers, array $profile, array &$storedPaths = []): void
     {
         if ($template && ! $template->matchesCurrentPdf()) {

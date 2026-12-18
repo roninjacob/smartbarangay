@@ -7,13 +7,13 @@ use App\View\Presenters\ServiceSetupPresenter;
 use Illuminate\Validation\ValidationException;
 
 /**
- * What a service's setup has, read from its saved data: a fee, requirements and a certificate the resident's
- * details fill in automatically. It reports only; activating a service keeps its existing rules (none of these
- * items blocks it), so the pages show a warning instead.
+ * Ano na ang meron sa setup ng service, galing sa naka-save na data: fee, requirements at certificate na kusang
+ * pinupuno ng details ng resident. Report lang ito; hindi hinaharangan ang pag-activate ng service, kaya warning lang
+ * ang ipinapakita ng pages.
  */
 class ServiceSetupStatus
 {
-    /** The guided setup for one step of an existing service, with what it needs loaded. */
+    /** Guided setup para sa isang step ng service, naka-load na ang kailangan. */
     public function setup(Service $service, int $step): ServiceSetupPresenter
     {
         $service->loadMissing(['documentTemplate', 'dynamicDocumentTemplate.fields'])->loadCount('serviceRequirements');
@@ -22,9 +22,8 @@ class ServiceSetupStatus
     }
 
     /**
-     * Expects the service with documentTemplate, dynamicDocumentTemplate and service_requirements_count loaded.
-     *
-     * `officials` lists the officials' names the certificate prints that Settings has not set yet (a warning only).
+     * Kailangang naka-load ang documentTemplate, dynamicDocumentTemplate at service_requirements_count. Ang `officials`
+     * ay listahan ng officials na nakaprint sa certificate pero wala pa sa Settings (warning lang).
      *
      * @return array{fee: bool, requirements: int, pdf: bool, document: 'ready'|'inactive'|'missing'|'attention', officials: list<string>, workflow: string}
      */
@@ -44,7 +43,7 @@ class ServiceSetupStatus
             'document' => $document,
             'officials' => app(DocumentSystemFields::class)
                 ->missingOfficials($service->dynamicDocumentTemplate?->fields->pluck('field_name')->all() ?? []),
-            // The existing wording for how certificates are prepared.
+            // Existing na wording kung paano hinahanda ang certificates.
             'workflow' => match (true) {
                 $document === 'attention' => 'Setup needs attention',
                 $service->fee_amount === null => 'Fee setup required',

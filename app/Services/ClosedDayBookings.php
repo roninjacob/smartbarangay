@@ -11,13 +11,13 @@ use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
- * What happens to the bookings of a day the office closes: every active one is cancelled by the office and each resident
- * is told once. A request with a payment or check-in, or whose session is already over, stays as it is for the admin to
- * handle. A resident who picks the document up on another day is not affected. A printed certificate becomes void.
+ * Ano ang nangyayari sa bookings kapag isinara ng office ang araw: kina-cancel ng office ang bawat active at
+ * sinasabihan ang bawat resident nang isang beses. Naiiwan para kay admin ang request na may bayad o check-in, o tapos
+ * na ang session. Hindi apektado ang kukuha sa ibang araw. Nagiging void ang na-print na certificate.
  */
 class ClosedDayBookings
 {
-    /** The shortest reason residents get when their appointment is cancelled. */
+    /** Pinakamaikling reason na matatanggap ng residents kapag na-cancel ang appointment. */
     public const MIN_REASON = 10;
 
     public function __construct(
@@ -25,7 +25,7 @@ class ClosedDayBookings
         private readonly ReservationNotifications $notifications, private readonly ScheduleChangeNotices $notices) {}
 
     /**
-     * The bookings that will be cancelled and the ones that stay, each with the reason it stays. Changes nothing.
+     * Ang bookings na ma-cancel at ang mga maiiwan, kasama ang dahilan. Walang binabago.
      *
      * @param  Collection<int, Reservation>  $bookings
      * @return array{cancel: SupportCollection<int, Reservation>, keep: SupportCollection<int, array{reservation: Reservation, why: string}>}
@@ -36,8 +36,8 @@ class ClosedDayBookings
     }
 
     /**
-     * Cancels the bookings inside the caller's transaction. The caller holds the locks of their sessions; the requests and
-     * their payments and check-ins are read again with a lock, so one recorded a moment ago is respected.
+     * Kina-cancel ang bookings sa loob ng transaction ng tumawag. Hawak ng tumawag ang lock ng sessions; binabasa ulit
+     * nang naka-lock ang requests, bayad at check-ins para masunod ang kaka-record lang.
      *
      * @param  Collection<int, Reservation>  $bookings
      * @param  array<string, string>  $reasons  Y-m-d => why the office is closed
@@ -62,7 +62,7 @@ class ClosedDayBookings
         foreach ($cancel->groupBy('user_id') as $requests) {
             $notified += (int) $this->notifications->closedDay($requests->values(), $reasons);
         }
-        // Their appointment stays, but the office is closed, so they are told that the office will contact them.
+        // Nananatili ang appointment nila pero sarado ang office, kaya sinasabihan silang kokontakin sila ng office.
         $this->notices->notify($keep->pluck('reservation')->filter(fn (Reservation $reservation) => $this->notices->applies($reservation)), true);
 
         return ['cancelled' => $cancel->pluck('id')->all(), 'kept' => $keep->pluck('reservation.id')->all(), 'notified' => $notified];

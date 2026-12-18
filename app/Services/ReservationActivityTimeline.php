@@ -12,7 +12,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-/** One request's history on its detail page. Read model only: nothing is written. The Activity log uses ActivityFeed. */
+/** History ng isang request sa details page. Read-only. Ang Activity log ay nasa ActivityFeed. */
 class ReservationActivityTimeline
 {
     public const TYPES = [
@@ -23,7 +23,7 @@ class ReservationActivityTimeline
         'details_corrected' => 'Details Corrected', 'request_edited' => 'Changed by the Resident',
     ];
 
-    /** Entries read from the activity log, where the actor and the reason are kept. */
+    /** Entries galing sa activity log, kung saan naka-save ang actor at reason. */
     private const LOGGED = ['pickup_day' => ActivityEvents::PICKUP_DAY_CHANGED, 'payment_voided' => ActivityEvents::PAYMENT_VOIDED,
         'details_corrected' => ActivityEvents::DETAILS_CORRECTED, 'request_edited' => ActivityEvents::REQUEST_EDITED];
 
@@ -35,6 +35,7 @@ class ReservationActivityTimeline
         'details_corrected' => 'audit_logs', 'request_edited' => 'audit_logs',
     ];
 
+    /** Query: lahat ng nangyari sa isang request, pinakabago muna. */
     public function forReservation(int $reservationId): Collection
     {
         return $this->ordered($this->query($reservationId), 'asc')->get()->map($this->normalize(...));
@@ -42,7 +43,7 @@ class ReservationActivityTimeline
 
     private function query(int $reservationId): Builder
     {
-        // Every branch has the same explicit, safe projection; credentials and file paths never enter the read model.
+        // Pare-pareho at ligtas ang columns ng bawat branch; walang credentials o file paths.
         $completionMatches = "h.to_status = 'completed' AND q.used_at = h.changed_at AND q.used_by = h.changed_by";
         $branches = [
             'submitted' => DB::table('reservations as s')->selectRaw("s.id AS source_id, s.id AS reservation_id, s.created_at AS occurred_at, s.user_id AS actor_id, 'submitted' AS event_type, 10 AS priority, NULL AS from_status, NULL AS to_status, NULL AS note, NULL AS amount, '' AS qr_usage"),

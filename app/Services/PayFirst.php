@@ -7,11 +7,15 @@ use App\Models\User;
 use App\Support\ActivityEvents;
 use Illuminate\Support\Facades\DB;
 
-/** "Pay first before printing": the office's choice for one resident. It never blocks a request, only the early print. */
+/**
+ * "Pay first before printing": choice ng office para sa isang resident. Hindi nito hinaharangan ang request, ang
+ * maagang print lang.
+ */
 class PayFirst
 {
     public function __construct(private readonly ActivityRecorder $activity) {}
 
+    /** Ino-on o ino-off ang pay first ng resident at nire-record sa activity log. */
     public function change(User $admin, int $residentId, bool $on, string $note): void
     {
         DB::transaction(function () use ($admin, $residentId, $on, $note): void {

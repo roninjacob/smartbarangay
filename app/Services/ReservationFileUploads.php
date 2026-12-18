@@ -14,8 +14,10 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+/** Validation at pag-save ng in-upload na files (private storage, generated na filenames). */
 class ReservationFileUploads
 {
+    /** Vina-validate ang files (type, laki) para sa bawat requirement. */
     public function validate(Request $request, Collection $requirements): array
     {
         $input = $request->all();
@@ -53,7 +55,7 @@ class ReservationFileUploads
     }
 
     /**
-     * Files for the requirements saved with a request, keyed by their id. One that already has a file may stay as it is.
+     * Files para sa requirements na naka-save sa request, naka-key sa id. Puwedeng hindi palitan ang may file na.
      *
      * @param  list<int>  $alreadySent  requirement ids
      */
@@ -63,7 +65,7 @@ class ReservationFileUploads
             'is_required' => $requirement->is_required && ! in_array($requirement->id, $alreadySent, true)]));
     }
 
-    /** The resident replaces files. The earlier ones stay on record, private, and are marked as replaced. */
+    /** Pinapalitan ng resident ang files. Naka-record pa rin ang mga dati, private, at may markang napalitan. */
     public function replace(Reservation $reservation, Collection $requirements, array $files, array &$storedPaths): void
     {
         foreach ($files as $requirementId => $file) {
@@ -72,6 +74,7 @@ class ReservationFileUploads
         }
     }
 
+    /** Sine-save ang files sa private storage. */
     public function store(Reservation $reservation, array $files, array &$storedPaths): void
     {
         $snapshots = $reservation->requirementSnapshots()->get()->keyBy('service_requirement_id');
@@ -87,7 +90,7 @@ class ReservationFileUploads
     private function save(Reservation $reservation, ReservationRequirement $snapshot, UploadedFile $file, array &$storedPaths, int $inputId): void
     {
         $path = 'reservation-attachments/'.$reservation->id.'/'.Str::random(40).'.'.$file->extension();
-        // Track the generated path before writing so a partial write is also cleaned up.
+        // Sine-save muna ang path bago magsulat para malinis din kapag kalahati lang ang naisulat.
         $storedPaths[] = $path;
         $saved = Storage::disk('local')->putFileAs(dirname($path), $file, basename($path));
         if (! $saved) {
@@ -102,6 +105,7 @@ class ReservationFileUploads
         ]);
     }
 
+    /** Binubura ang files kapag hindi natuloy ang transaction. */
     public function cleanup(array $paths): void
     {
         if ($paths !== []) {

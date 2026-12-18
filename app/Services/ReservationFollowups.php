@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 
+/** Follow-up actions ng request: cancellation request, missed, office cancel at close without release. */
 class ReservationFollowups
 {
     public const MISSED = 'Missed appointment';
@@ -21,15 +22,16 @@ class ReservationFollowups
 
     public const CLOSED_WITHOUT_RELEASE = 'Closed without release';
 
-    /** The status notes of requests the office ended itself. */
+    /** Status notes ng requests na ang office mismo ang tumapos. */
     public const OFFICE_ENDINGS = [self::MISSED, self::OFFICE_CANCELLED, self::CLOSED_WITHOUT_RELEASE];
 
-    /** A cancellation request that ended because its reservation did, without an office decision. */
+    /** Cancellation request na natapos dahil natapos ang reservation, walang decision ng office. */
     public const REQUEST_CLOSED = 'closed';
 
-    /** The resident took the cancellation request back before the office decided. */
+    /** Binawi ng resident ang cancellation request bago nagdesisyon ang office. */
     public const REQUEST_WITHDRAWN = 'withdrawn';
 
+    /** Kung bakit hindi puwedeng humingi ng cancel ang resident, o null. */
     public function cancellationBlock(Reservation $reservation): ?string
     {
         if (! in_array($reservation->status, [ReservationStatus::UnderReview, ReservationStatus::Approved, ReservationStatus::ReadyForPickup], true)) {
@@ -45,6 +47,7 @@ class ReservationFollowups
         return null;
     }
 
+    /** Sine-save ang cancellation request ng resident habang naka-lock ang request. */
     public function requestCancellation(User $resident, int $reservationId, string $reason): ReservationCancellationRequest
     {
         return DB::transaction(function () use ($resident, $reservationId, $reason) {
@@ -66,7 +69,7 @@ class ReservationFollowups
         });
     }
 
-    /** "I still need this document": the request continues as if the resident had not asked to cancel. */
+    /** "I still need this document": tuloy ang request na parang hindi humingi ng cancel ang resident. */
     public function withdrawCancellation(User $resident, int $reservationId): void
     {
         DB::transaction(function () use ($resident, $reservationId) {
@@ -82,6 +85,7 @@ class ReservationFollowups
         });
     }
 
+    /** Ina-approve o tinatanggihan ni admin ang cancellation request. */
     public function reviewCancellation(User $admin, int $reservationId, int $requestId, string $decision, string $message, string $expectedStatus): void
     {
         DB::transaction(function () use ($admin, $reservationId, $requestId, $decision, $message, $expectedStatus) {
@@ -114,6 +118,7 @@ class ReservationFollowups
         });
     }
 
+    /** Kung bakit hindi pa puwedeng i-record ang hindi pagdating, o null. */
     public function attendanceBlock(Reservation $reservation): ?string
     {
         $end = $reservation->visit_ends_at;
@@ -136,6 +141,7 @@ class ReservationFollowups
         return null;
     }
 
+    /** Nire-record ang review ng hindi pagdating. */
     public function recordMissed(User $admin, int $reservationId, string $notes): ReservationAttendanceReview
     {
         return DB::transaction(function () use ($admin, $reservationId, $notes) {
@@ -149,7 +155,10 @@ class ReservationFollowups
         });
     }
 
-    /** Why "Mark as missed" is unavailable, or null when the admin may record the missed visit and cancel. */
+    /**
+     * Kung bakit hindi puwede ang "Mark as missed", o null kapag puwedeng i-record ni admin ang hindi pagdating at
+     * i-cancel.
+     */
     public function markMissedBlock(Reservation $reservation): ?string
     {
         if ($reservation->status !== ReservationStatus::ReadyForPickup) {
@@ -175,7 +184,7 @@ class ReservationFollowups
         return null;
     }
 
-    /** Records the missed appointment (once) and cancels the request in one transaction. */
+    /** Nire-record ang hindi pagdating (isang beses) at kina-cancel ang request sa iisang transaction. */
     public function markMissed(User $admin, int $reservationId, string $expectedStatus): void
     {
         DB::transaction(function () use ($admin, $reservationId, $expectedStatus) {
@@ -195,7 +204,7 @@ class ReservationFollowups
         });
     }
 
-    /** Why "Cancel by office" is unavailable, or null when the admin may cancel this request. */
+    /** Kung bakit hindi puwede ang "Cancel by office", o null kapag puwedeng i-cancel ni admin. */
     public function officeCancelBlock(Reservation $reservation): ?string
     {
         if (! in_array($reservation->status, [ReservationStatus::Approved, ReservationStatus::ReadyForPickup], true)) {
@@ -214,7 +223,7 @@ class ReservationFollowups
         return null;
     }
 
-    /** Admin-initiated cancellation with a reason shown to the resident. */
+    /** Cancel na galing kay admin, may reason na makikita ng resident. */
     public function officeCancel(User $admin, int $reservationId, string $reason, string $expectedStatus): void
     {
         DB::transaction(function () use ($admin, $reservationId, $reason, $expectedStatus) {
@@ -230,7 +239,9 @@ class ReservationFollowups
         });
     }
 
-    /** Why "Close without release" is unavailable, or null for an abandoned request that is already paid or checked in. */
+    /**
+     * Kung bakit hindi puwede ang "Close without release", o null para sa iniwang request na may bayad o check-in na.
+     */
     public function closeWithoutReleaseBlock(Reservation $reservation): ?string
     {
         if ($reservation->status !== ReservationStatus::ReadyForPickup) {
@@ -244,8 +255,8 @@ class ReservationFollowups
     }
 
     /**
-     * Ends an abandoned request that is paid or checked in. The payment and arrival stay exactly as recorded; the
-     * Cancelled status frees the slot and denies the QR ticket, and a certificate that was not released becomes void.
+     * Tinatapos ang iniwang request na may bayad o check-in. Hindi nagbabago ang bayad at pagdating; ang Cancelled na
+     * status ang nagpapalaya sa slot at nagba-block sa QR ticket, at nagiging void ang hindi na-release na certificate.
      */
     public function closeWithoutRelease(User $admin, int $reservationId, string $reason, string $expectedStatus): void
     {
@@ -264,8 +275,8 @@ class ReservationFollowups
     }
 
     /**
-     * Ends the resident's open cancellation request together with the reservation, inside the caller's transaction, so
-     * neither side keeps waiting for a decision that can no longer be made.
+     * Tinatapos din ang bukas na cancellation request kasabay ng reservation, sa transaction ng tumawag, para walang
+     * naghihintay sa decision na hindi na mangyayari.
      */
     public function closePendingCancellation(Reservation $reservation, User $actor, string $because): void
     {
@@ -278,8 +289,8 @@ class ReservationFollowups
     }
 
     /**
-     * "Close this day" cancels the booking with the office's reason. ClosedDayBookings locks the request, checks its records
-     * and tells the resident once for all their cancelled bookings.
+     * Kina-cancel ng "Close this day" ang booking gamit ang reason ng office. Ang ClosedDayBookings ang nagla-lock,
+     * nagche-check at nagsasabi sa resident nang isang beses.
      */
     public function cancelForClosedDay(User $admin, Reservation $reservation, string $reason): void
     {
@@ -287,7 +298,7 @@ class ReservationFollowups
         $this->recordCancellation($admin, $reservation, self::OFFICE_CANCELLED, $reason);
     }
 
-    // Shared cancellation step: status, history and the existing "cancelled" notification, inside the caller's locked transaction.
+    // Shared na cancel step: status, history at "cancelled" notification, sa naka-lock na transaction ng tumawag.
     private function cancel(User $admin, Reservation $reservation, string $notes, string $residentMessage): void
     {
         $history = $this->recordCancellation($admin, $reservation, $notes, $residentMessage);

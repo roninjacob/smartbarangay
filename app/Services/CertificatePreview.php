@@ -7,8 +7,10 @@ use App\Models\Service;
 use App\Rules\OfficialDocumentTemplate;
 use Illuminate\Support\Facades\Storage;
 
+/** Data para sa preview ng certificate (sample ng service o ng isang request). */
 class CertificatePreview
 {
+    /** Sample values ng certificate ng service para sa designer at review. */
     public function service(Service $service): array
     {
         $template = $service->documentTemplate;
@@ -23,6 +25,7 @@ class CertificatePreview
         return ['kind' => 'pdf', 'url' => route('admin.services.template.preview', $service)];
     }
 
+    /** Values ng certificate ng isang request. */
     public function reservation(Reservation $reservation): array
     {
         return $this->service($reservation->service);

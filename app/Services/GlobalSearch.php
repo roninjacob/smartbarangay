@@ -8,8 +8,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * Admin top-bar search: requests, residents, and pages or actions. Each group selects only the columns it shows
- * and eager-loads its names, so a suggestion list costs three small queries. Nothing is recorded.
+ * Top-bar search ni admin: requests, residents, at pages o actions. Columns na ipinapakita lang ang kinukuha at
+ * eager-loaded ang names, kaya tatlong maliit na query lang. Walang nire-record.
  */
 class GlobalSearch
 {
@@ -17,7 +17,7 @@ class GlobalSearch
 
     public const MIN_LENGTH = 2;
 
-    /** Pages and actions an admin can open, with the words that find them. */
+    /** Mga page at action na mabubuksan ni admin, kasama ang mga salitang nakakahanap sa kanila. */
     private const PAGES = [
         ['label' => 'Dashboard', 'route' => 'admin.home', 'icon' => 'dashboard', 'words' => 'home overview today'],
         ['label' => 'Requests', 'route' => 'admin.reservations.index', 'icon' => 'document', 'words' => 'reservations list queue'],
@@ -38,7 +38,7 @@ class GlobalSearch
         ['label' => 'My profile', 'route' => 'admin.profile.edit', 'icon' => 'account', 'words' => 'account password picture'],
     ];
 
-    /** The three groups for live suggestions, at most five items each. */
+    /** Tatlong grupo para sa live suggestions, hanggang lima bawat isa. */
     public function suggestions(string $term): array
     {
         return [
@@ -48,7 +48,7 @@ class GlobalSearch
         ];
     }
 
-    /** The full results page: requests and residents paginated separately, every matching page. */
+    /** Full results page: hiwalay ang paging ng requests at residents, lahat ng tugmang page. */
     public function results(string $term, int $perPage = 10): array
     {
         return [
@@ -58,6 +58,7 @@ class GlobalSearch
         ];
     }
 
+    /** Query: requests na tugma sa search. */
     public function requests(string $term): Builder
     {
         return Reservation::query()->matchingSearch($term)
@@ -66,6 +67,7 @@ class GlobalSearch
             ->newestFirst();
     }
 
+    /** Query: residents na tugma sa search. */
     public function residents(string $term): Builder
     {
         return User::query()->residents()->matchingSearch($term)
@@ -73,7 +75,7 @@ class GlobalSearch
             ->withSitioName()->orderBy('users.name')->orderBy('users.id');
     }
 
-    /** Pages whose name or keywords contain every typed word. */
+    /** Pages na ang pangalan o keywords ay may lahat ng tinype na salita. */
     public function pages(string $term): array
     {
         $words = array_filter(explode(' ', mb_strtolower($term)));
@@ -90,7 +92,7 @@ class GlobalSearch
         }));
     }
 
-    /** A few pages to offer when the box is empty. */
+    /** Ilang page na iaalok kapag walang laman ang search box. */
     public function quickLinks(): Collection
     {
         return collect(self::PAGES)->whereIn('route', ['admin.reservations.index', 'admin.users.index', 'admin.schedules.calendar', 'admin.activity-log.index'])->values();

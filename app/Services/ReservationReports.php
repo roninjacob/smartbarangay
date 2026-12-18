@@ -5,8 +5,10 @@ namespace App\Services;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
+/** Query at data ng Reservation report. */
 class ReservationReports
 {
+    /** Kinukuwenta ang period (from/until) galing sa filters. */
     public function period(array $filters): array
     {
         $today = CarbonImmutable::now('Asia/Manila')->startOfDay();
@@ -30,15 +32,16 @@ class ReservationReports
         return CarbonImmutable::createFromFormat('!Y-m-d', $date, 'Asia/Manila');
     }
 
+    /** Query: bilang ng requests ayon sa status, service at petsa, pati chart data. */
     public function data(array $filters, array $period): array
     {
-        // A consistent read snapshot keeps validation, counts and pagination in agreement.
+        // Iisang read snapshot para tugma ang validation, bilang at paging.
         return DB::transaction(function () use ($filters, $period) {
             $queries = app(ReportQueries::class);
             $base = $queries->build('reservations', $period)['base'];
             $counts = $queries->reservationCounts($base);
             $days = (int) $period['start']->diffInDays($period['end']) + 1;
-            // Bound chart size for long ranges without truncating the reporting population.
+            // Nililimitahan ang laki ng chart sa mahabang range nang hindi binabawasan ang data ng report.
             $bucket = $days === 1 ? 'hour' : ($days <= 93 ? 'day' : ($days <= 731 ? 'month' : 'year'));
             $format = ['hour' => 'Y-m-d H:00', 'day' => 'Y-m-d', 'month' => 'Y-m', 'year' => 'Y'][$bucket];
             $sqlFormat = ['hour' => '%Y-%m-%d %H:00', 'day' => '%Y-%m-%d', 'month' => '%Y-%m', 'year' => '%Y'][$bucket];
