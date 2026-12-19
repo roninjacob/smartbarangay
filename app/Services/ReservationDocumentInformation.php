@@ -123,7 +123,9 @@ class ReservationDocumentInformation
             if ($field->source === 'system') {
                 $answers[$field->id] = $profile[$field->field_name] ?? null;
             } elseif (is_string($answers[$field->id] ?? null)) {
-                $answers[$field->id] = trim($answers[$field->id]);
+                $answers[$field->id] = $field->field_type === DocumentFieldType::Text
+                    ? \Illuminate\Support\Str::squish($answers[$field->id])
+                    : trim($answers[$field->id]);
                 if ($answers[$field->id] === '') {
                     $answers[$field->id] = null;
                 }

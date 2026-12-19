@@ -71,7 +71,7 @@ class ResidentProfileTest extends TestCase
         $this->put('/resident/profile', $this->fields())->assertRedirect(route('resident.profile.edit'))->assertSessionHasNoErrors();
         $user->refresh();
         $this->assertSame('Updated Resident', $user->name);
-        $this->assertSame('0917 123 4567', $user->contact_number);
+        $this->assertSame('09171234567', $user->contact_number);
         $this->assertSame('Barangay Calayo, Nasugbu, Batangas', $user->address);
         foreach (['role', 'is_active', 'email', 'email_verified_at', 'password', 'remember_token'] as $field) {
             $this->assertSame($original[$field], $user->getAttributes()[$field]);

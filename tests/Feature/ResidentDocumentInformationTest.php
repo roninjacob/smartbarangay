@@ -102,6 +102,14 @@ class ResidentDocumentInformationTest extends TestCase
         return $reservation;
     }
 
+    public function test_text_answers_clean_pasted_spaces_without_changing_case_or_dropdown_values(): void
+    {
+        [$resident, , $template] = $this->fixture();
+        $information = app(ReservationDocumentInformation::class);
+        $answers = $information->validate($template->fresh('fields'), $this->answers($template, ['purpose' => "  DSWD\t  Assistance  "]), $information->profile($resident));
+        $this->assertSame($this->answers($template, ['purpose' => 'DSWD Assistance']), $answers);
+    }
+
     public function test_book_again_keeps_the_answers_and_asks_only_for_a_new_schedule(): void
     {
         [, $service, $template, $schedule] = $this->fixture();

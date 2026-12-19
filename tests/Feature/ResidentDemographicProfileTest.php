@@ -59,6 +59,13 @@ class ResidentDemographicProfileTest extends TestCase
         return $this->actingAs($this->resident)->put(route('resident.profile.demographics.update'), $this->payload($changes));
     }
 
+    public function test_pasted_emergency_details_are_normalized(): void
+    {
+        $this->save(['emergency_contact_name' => ' Ana   Cruz ', 'emergency_contact_number' => '+63 917 123 4567'])->assertSessionHasNoErrors();
+        $this->assertSame('Ana Cruz', $this->resident->fresh()->profile->emergency_contact_name);
+        $this->assertSame('09171234567', $this->resident->fresh()->profile->emergency_contact_number);
+    }
+
     private function approveCurrentProfile(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin, 'is_active' => true]);

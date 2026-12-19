@@ -37,7 +37,7 @@
         </nav>
     </header>
     @if($errors->any())
-        <div class="alert alert-danger" role="alert" tabindex="-1" data-validation-summary><strong>Please check your request.</strong><ul class="mb-0 mt-1">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+        <div class="alert alert-danger" role="alert" tabindex="-1" data-validation-summary><strong>Please check your request.</strong><ul class="mb-0 mt-1">@foreach($errors->getMessages() as $key => $messages)@foreach($messages as $error)<li data-error-for="{{ $key }}">{{ $error }}</li>@endforeach @endforeach</ul></div>
     @endif
     @if($note = $wizard->bookAgainNote())<p class="rc-info is-card" data-book-again-note><span class="app-avatar" aria-hidden="true"><x-app-icon name="refresh"/></span><span><b>Booking again.</b> {{ $note }}</span></p>@endif
     <div @class(['rr-wiz-body', 'has-aside' => $wizard->showsSummary()])>

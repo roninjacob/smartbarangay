@@ -22,7 +22,7 @@
     @endif
 </section>
 
-<form method="POST" action="{{ route('resident.reservations.requirements.review') }}" autocomplete="off" data-unsaved="Document details">
+<form method="POST" action="{{ route('resident.reservations.requirements.review') }}" autocomplete="off" data-document-inputs data-unsaved="Document details">
     @csrf
     <input type="hidden" name="requirement_signature" value="{{ $requirementSignature }}">
     @include('resident.reservations.document-form')

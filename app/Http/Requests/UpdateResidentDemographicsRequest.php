@@ -23,7 +23,10 @@ class UpdateResidentDemographicsRequest extends FormRequest
         $values = [];
         foreach (['birthdate', ...array_keys(ResidentProfile::TEXT_LENGTHS)] as $field) {
             if (is_string($this->input($field))) {
-                $value = trim($this->input($field));
+                $value = \Illuminate\Support\Str::squish($this->input($field));
+                if ($field === 'emergency_contact_number' && $value !== $this->user()?->profile()->value('emergency_contact_number')) {
+                    $value = PhilippineContactNumber::normalize($value);
+                }
                 $values[$field] = $value === '' ? null : $value;
             }
         }

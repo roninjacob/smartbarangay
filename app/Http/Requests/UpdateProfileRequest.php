@@ -57,7 +57,7 @@ class UpdateProfileRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(ResidentIdentityRules::normalize($this->all()));
+        $this->merge(ResidentIdentityRules::normalize($this->all(), $this->user()?->contact_number));
     }
 
     public function after(): array
