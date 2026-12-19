@@ -34,6 +34,7 @@ use Tests\TestCase;
 /** The office prints before the resident arrives, asks who will come, and can give a missed request another chance. */
 class PrintBeforeArrivalTest extends TestCase
 {
+    use \Tests\Support\ReviewsClosures;
     use PrintableRequests;
 
     protected function setUp(): void
@@ -116,6 +117,35 @@ class PrintBeforeArrivalTest extends TestCase
             $this->printNow($reservation)->assertSessionHasNoErrors();
             $this->assertNotNull($reservation->fresh()->document->printed_at);
         }
+    }
+
+    public function test_ready_requires_print_or_payment_first_and_preserves_manual_release_rules(): void
+    {
+        $record = $this->booking($this->service(fee: '50.00'), 'approved');
+        $ready = fn () => $this->signedIn($this->admin)->patch(route('admin.reservations.status', $record),
+            ['status' => 'ready_for_pickup', 'expected_status' => 'approved', 'confirm_ready' => '1']);
+        $this->signedIn($this->admin)->get(route('admin.reservations.show', $record))
+            ->assertOk()->assertSee('Check certificate')->assertDontSee('data-ready-modal', false);
+        $ready()->assertSessionHasErrors(['status' => GeneratedReservationDocuments::PRINT_REQUIRED]);
+        $this->assertSame(ReservationStatus::Approved, $record->fresh()->status);
+        $record->user->forceFill(['pay_first_before_printing' => true])->save();
+        $ready()->assertSessionHasNoErrors();
+        $this->assertSame(ReservationStatus::ReadyForPickup, $record->fresh()->status);
+        $this->assertStringContainsString('ready for payment', \App\Support\PickupWording::ready($record->fresh()));
+        $this->checkIn($record);
+        $this->pay($record)->assertSessionHasNoErrors();
+        $this->complete($record)->assertSessionHasErrors('status');
+        $this->printNow($record)->assertSessionHasNoErrors();
+        $this->complete($record)->assertSessionHasNoErrors();
+    }
+
+    public function test_missing_preserved_source_cannot_fall_back_to_manual_release(): void
+    {
+        $record = $this->booking($this->service());
+        $this->checkIn($record);
+        Storage::disk('local')->delete($record->document_template_snapshot['source']['path']);
+        $this->complete($record)->assertSessionHasErrors('status');
+        $this->assertSame(ReservationStatus::ReadyForPickup, $record->fresh()->status);
     }
 
     public function test_only_real_payment_fields_count_as_payment_data(): void
@@ -303,7 +333,7 @@ class PrintBeforeArrivalTest extends TestCase
         foreach (['2026-12-14', '2026-12-15', '2026-12-24', '2026-12-26'] as $date) {
             $this->slot($date);
         }
-        $this->signedIn($this->admin)->post(route('admin.schedules.closures.store'), ['type' => 'dates', 'start_date' => '2026-12-15', 'reason' => 'Town fiesta'])->assertSessionHasNoErrors();
+        $this->signedIn($this->admin)->saveReviewedClosure(['type' => 'dates', 'start_date' => '2026-12-15', 'reason' => 'Town fiesta'])->assertSessionHasNoErrors();
 
         $this->answer($reservation, 0)->assertSessionHasNoErrors();
         $this->assertSame('ready_for_pickup', $reservation->fresh()->status->value);
@@ -355,7 +385,7 @@ class PrintBeforeArrivalTest extends TestCase
         $this->slot('2026-12-16');
         $this->answer($reservation, 0);
         $this->chooseDay($reservation, '2026-12-14')->assertSessionHasNoErrors();
-        $this->signedIn($this->admin)->post(route('admin.schedules.closures.store'), ['type' => 'dates', 'start_date' => '2026-12-14', 'reason' => 'Typhoon signal no. 3 in Nasugbu'])->assertSessionHasNoErrors();
+        $this->signedIn($this->admin)->saveReviewedClosure(['type' => 'dates', 'start_date' => '2026-12-14', 'reason' => 'Typhoon signal no. 3 in Nasugbu'])->assertSessionHasNoErrors();
 
         $this->assertSame([PickupResponse::DayClosed, 'ready_for_pickup'], [$reservation->fresh()->pickup_response, $reservation->fresh()->status->value]);
         $this->assertSame(1, $reservation->user->notifications()->where('type', PickupPlans::DAY_CLOSED_TYPE)->count());
@@ -423,7 +453,7 @@ class PrintBeforeArrivalTest extends TestCase
         $this->postJson('/admin/qr-verification', ['payload' => $payload])->assertJsonPath('valid', true);
         $notice = $reservation->user->notifications()->where('type', ReservationNotifications::RESIDENT_REOPENED)->sole();
         $this->assertTrue((bool) $notice->important);
-        $this->assertStringContainsString('Your request was reopened. You can pick it up.', $notice->data['message']);
+        $this->assertStringContainsString('Your request was reopened. The office will prepare a new copy.', $notice->data['message']);
         $this->assertSame($slots, DB::table('schedules')->count());
         $this->signedIn($this->admin)->get(route('admin.activity-log.index'))->assertSee('Request reopened');
         // The conversation works again.
@@ -436,6 +466,19 @@ class PrintBeforeArrivalTest extends TestCase
         $this->assertSame([1, 2], [$reservation->voidedDocuments()->count(), ReservationDocument::count()]);
         $this->complete($reservation)->assertSessionHasNoErrors();
         $this->reopen($reservation)->assertSessionHasErrors('followup');
+    }
+
+    public function test_reopen_cannot_invite_a_resident_when_the_original_source_is_missing(): void
+    {
+        $record = $this->booking($this->service());
+        $this->printNow($record)->assertSessionHasNoErrors();
+        $this->travelTo(CarbonImmutable::parse('2026-12-12 09:00:00', 'Asia/Manila'));
+        $this->markMissed($record)->assertSessionHasNoErrors();
+        Storage::disk('local')->delete($record->document_template_snapshot['source']['path']);
+        $this->reopen($record)->assertSessionHasErrors('followup');
+        $this->assertSame(ReservationStatus::Cancelled, $record->fresh()->status);
+        $this->assertSame(1, $record->voidedDocuments()->count());
+        $this->assertFalse($record->user->notifications()->where('type', ReservationNotifications::RESIDENT_REOPENED)->exists());
     }
 
     public function test_reopen_is_for_missed_requests_within_thirty_days(): void
@@ -466,7 +509,7 @@ class PrintBeforeArrivalTest extends TestCase
         $reservation = $this->booking($this->service(), 'approved', '2026-12-14');
         $this->printNow($reservation)->assertSessionHasNoErrors();
         match ($end) {
-            'closed day' => $this->post(route('admin.schedules.closures.store'), ['type' => 'dates', 'start_date' => '2026-12-14', 'reason' => 'Typhoon signal no. 3 in Nasugbu'])->assertSessionHasNoErrors(),
+            'closed day' => $this->saveReviewedClosure(['type' => 'dates', 'start_date' => '2026-12-14', 'reason' => 'Typhoon signal no. 3 in Nasugbu'])->assertSessionHasNoErrors(),
             'closed without release' => $this->closeWithoutRelease($reservation),
             'cancelled as asked' => $this->cancelAsAsked($reservation),
             'cancelled by office' => app(ReservationFollowups::class)->officeCancel($this->admin, $reservation->id, 'A submitted requirement could not be verified.', 'approved'),

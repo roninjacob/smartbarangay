@@ -7,6 +7,7 @@ use App\Models\Reservation;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
+use App\Services\CheckInReservations;
 use App\Services\QrTicketIssuer;
 use App\Services\ReservationFollowups;
 use Carbon\Carbon;
@@ -122,9 +123,18 @@ class OperationalWorkflowMariaDbTest extends TestCase
         $this->assertSame(1, $record->user->notifications()->where('event_key', 'status:'.$history->id)->count());
     }
 
+    private function checkIn(Reservation $record): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin, 'is_active' => true])->refresh();
+        app(QrTicketIssuer::class)->issue($record);
+        $checkins = app(CheckInReservations::class);
+        $checkins->record($record, $admin, $checkins->evidence($record->qrTicket, $admin));
+    }
+
     public function test_concurrent_payments_create_one_immutable_historical_payment(): void
     {
         $record = $this->reservation('ready_for_pickup');
+        $this->checkIn($record);
         [$results, $admins] = $this->race($record, [['operation' => 'payment'], ['operation' => 'payment']]);
         $winner = $this->oneWinner($results);
         $payment = $record->payment()->sole();
@@ -162,7 +172,7 @@ class OperationalWorkflowMariaDbTest extends TestCase
     public function test_completion_racing_payment_never_completes_an_unpaid_request(): void
     {
         $record = $this->reservation('ready_for_pickup');
-        app(QrTicketIssuer::class)->issue($record);
+        $this->checkIn($record);
         [$results, $admins] = $this->race($record, [['operation' => 'payment'],
             ['operation' => 'status', 'next' => 'completed', 'expected' => 'ready_for_pickup']]);
         $this->assertSame('accepted', $results[0]['outcome']);

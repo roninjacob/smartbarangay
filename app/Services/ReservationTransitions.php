@@ -12,10 +12,25 @@ use Illuminate\Validation\ValidationException;
 /** Dito ginagawa ang normal na pagpapalit ng status ni admin, kasama ang history at notification ng bawat palit. */
 class ReservationTransitions
 {
+    public const CANCELLATION_PENDING = 'Review the pending cancellation request first.';
+
     public const CHECKIN_REQUIRED = 'Record check-in before marking this request Completed.';
 
     public function __construct(private readonly GeneratedReservationDocuments $certificates, private readonly ReservationPayments $payments,
         private readonly ReservationFollowups $followups, private readonly ReservationNotifications $notifications, private readonly QrTicketIssuer $tickets) {}
+
+    /** Shared by the processing card and the locked transition. */
+    public function progressBlock(Reservation $reservation): ?string
+    {
+        if (! in_array($reservation->status, [ReservationStatus::UnderReview, ReservationStatus::Approved], true)) {
+            return null;
+        }
+        if ($reservation->cancellationRequests()->pending()->exists()) {
+            return self::CANCELLATION_PENDING;
+        }
+
+        return $reservation->status === ReservationStatus::Approved ? $this->certificates->readyBlock($reservation) : null;
+    }
 
     /** Sinasabi kung bakit hindi pa mare-release ang Ready for Pickup na request; null kapag puwede na. */
     public function releaseBlock(Reservation $reservation): ?string
@@ -39,6 +54,13 @@ class ReservationTransitions
             }
             if (! in_array($next, $locked->status->allowedTransitions(), true)) {
                 $this->reject('This status transition is not allowed.');
+            }
+            if ($next === ReservationStatus::UnderReview && $locked->needsCorrection() && blank($notes)) {
+                $this->reject('Explain in the office notes why review can continue before the resident responds.');
+            }
+            if (in_array($next, [ReservationStatus::Approved, ReservationStatus::ReadyForPickup], true)
+                && ($reason = $this->progressBlock($locked))) {
+                $this->reject($reason);
             }
             if ($next === ReservationStatus::Completed && ($reason = $this->releaseBlock($locked))) {
                 $this->reject($reason);

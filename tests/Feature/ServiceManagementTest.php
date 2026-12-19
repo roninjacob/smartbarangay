@@ -79,14 +79,14 @@ class ServiceManagementTest extends TestCase
         $this->assertDatabaseCount('services', 1);
     }
 
-    public function test_admin_sees_empty_catalog_and_can_create_active_service_with_safe_fields(): void
+    public function test_admin_sees_empty_catalog_and_can_create_draft_service_with_safe_fields(): void
     {
         $this->actingAs($this->user())->get('/admin/services')->assertOk()->assertSee('No services yet')
             ->assertSee('Barangay Calayo')->assertSee('aria-current="page"', false);
         $this->get('/admin/services/create')->assertOk()->assertSee('name="_token"', false)->assertSee('Service / Document Name');
         $this->post('/admin/services', ['fee_amount' => '0.00', 'name' => '  Barangay Clearance  ', 'description' => '  Proof of clearance.  ', 'is_active' => false, 'id' => 900])
             ->assertRedirect(route('admin.services.index'))->assertSessionHas('status');
-        $this->assertDatabaseHas('services', ['name' => 'Barangay Clearance', 'description' => 'Proof of clearance.', 'is_active' => true]);
+        $this->assertDatabaseHas('services', ['name' => 'Barangay Clearance', 'description' => 'Proof of clearance.', 'is_active' => false]);
         $this->assertDatabaseMissing('services', ['id' => 900]);
     }
 
@@ -122,12 +122,12 @@ class ServiceManagementTest extends TestCase
 
     public function test_deactivation_and_reactivation_preserve_related_reservation_and_are_idempotent(): void
     {
-        $service = Service::create(['name' => 'Clearance']);
+        $service = Service::create(['name' => 'Clearance', 'fee_amount' => '0.00']);
         $schedule = Schedule::create(['date' => '2026-10-12', 'start_time' => '09:00:00', 'end_time' => '10:00:00', 'capacity' => 5]);
         $reservation = Reservation::create(['user_id' => $this->user(UserRole::Resident)->id, 'service_id' => $service->id, 'schedule_id' => $schedule->id]);
         $this->actingAs($this->user());
         foreach ([false, false, true] as $active) {
-            $this->patch('/admin/services/'.$service->id.'/status', ['is_active' => $active, 'name' => 'Ignored'])
+            $this->patch('/admin/services/'.$service->id.'/status', ['is_active' => $active, 'confirm_setup' => 1, 'name' => 'Ignored'])
                 ->assertRedirect(route('admin.services.index'));
             $this->assertSame($active, $service->fresh()->is_active);
             $this->assertSame('Clearance', $reservation->fresh()->service->name);

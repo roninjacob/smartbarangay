@@ -139,7 +139,7 @@ class ScheduleCalendarController extends Controller
     /** Isinasara ang mga araw at kina-cancel ang apektadong bookings. */
     public function storeClosure(SaveScheduleClosureRequest $request): RedirectResponse
     {
-        $result = $this->changes->addClosure($request->user(), $request->closureData());
+        $result = $this->changes->addClosure($request->user(), $request->closureData(), (string) $request->string('impact_revision'));
 
         return $this->back($request)->with('status', 'Closed: '.$result['closure']->label().'.'.self::cancelledText($result));
     }
@@ -177,7 +177,7 @@ class ScheduleCalendarController extends Controller
     /** Inaalis ang open day. */
     public function destroyOpenDay(Request $request, ScheduleOpenDay $openDay): RedirectResponse
     {
-        $result = $this->changes->removeOpenDay($request->user(), $openDay);
+        $result = $this->changes->removeOpenDay($request->user(), $openDay, (string) $request->string('impact_revision'));
 
         return $this->back($request)->with('status', 'Open day removed.'.self::cancelledText($result));
     }
@@ -192,7 +192,7 @@ class ScheduleCalendarController extends Controller
     {
         $impact = new ClosedDayImpactPresenter($days, $plan);
 
-        return $impact->isEmpty() ? response()->noContent() : view('admin.schedules.partials.closed-day-impact', ['impact' => $impact]);
+        return $impact->isEmpty() ? response()->noContent() : view('admin.schedules.partials.closed-day-impact', ['impact' => $impact, 'revision' => \App\Services\ClosedDayBookings::revision($plan)]);
     }
 
     /** @param  array{cancelled: list<int>, kept: list<int>}  $result */

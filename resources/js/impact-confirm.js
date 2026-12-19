@@ -5,26 +5,30 @@ import { askConfirm } from './confirm-dialog';
 // ang server kapag sinend ang form. Kapag walang ililista, simpleng tanong muna kung may data-impact-confirm;
 // kung wala, sinesend agad.
 
-/** Listahang ico-confirm, 'invalid' kapag tinanggihan ng server ang values, o null kapag walang ililista. */
+/** Only 204 means no impact. Never proceed on a failed preview. */
 async function impactOf(form) {
     try {
         const response = await fetch(form.dataset.impact, {
-            method: 'POST', body: new FormData(form), credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+            method: 'POST', body: new FormData(form), credentials: 'same-origin', redirect: 'manual', signal: globalThis.AbortSignal?.timeout?.(15000),
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         });
-        if (response.type === 'opaqueredirect') return 'invalid';
-        if (response.status !== 200) return null;
+        if (response.status === 204) return null;
+        if (response.status === 422) {
+            const { errors } = await response.json();
+            return { invalid: true, message: Object.values(errors).flat().join(' ') };
+        }
+        if (response.status !== 200) return 'failed';
         const holder = document.createElement('template');
         holder.innerHTML = await response.text(); // sariling Blade partial namin, naka-escape na sa server
 
-        return holder.content.querySelector('[data-impact-title]');
+        return holder.content.querySelector('[data-impact-title]') ?? 'failed';
     } catch {
-        return null;
+        return 'failed';
     }
 }
 
 /** True kapag puwede nang i-send ang form. */
 function confirmed(form, impact) {
-    if (impact === 'invalid') return true; // sinesend gaya ng dati, para makita sa page ang aayusin
     if (impact !== null) {
         const { impactTitle, impactText, impactAction, impactTone } = impact.dataset;
 
@@ -45,14 +49,32 @@ document.querySelectorAll('form[data-impact]').forEach((form) => {
         checking = true;
         const button = event.submitter;
         button?.setAttribute('aria-busy', 'true');
+        form.querySelector('[name="impact_revision"]')?.remove();
+        form.querySelector('[data-impact-error]')?.remove();
+        const values = () => JSON.stringify([...new FormData(form)]);
+        const before = values();
         const impact = await impactOf(form);
         button?.removeAttribute('aria-busy');
-        agreed = await confirmed(form, impact);
+        const failed = impact === 'failed' || impact?.invalid;
+        const ok = !failed && await confirmed(form, impact);
         checking = false;
-        if (agreed) form.requestSubmit(button ?? undefined);
-        else button?.focus();
+        if (failed || values() !== before) {
+            const error = document.createElement('p');
+            error.dataset.impactError = '';
+            error.className = 'alert alert-warning';
+            error.setAttribute('role', 'alert');
+            error.textContent = impact?.message || 'Could not confirm the affected appointments. Check your changes and try again.';
+            form.prepend(error);
+            return;
+        }
+        agreed = ok;
+        if (agreed && impact?.dataset?.impactRevision) {
+            form.append(Object.assign(document.createElement('input'), {
+                type: 'hidden', name: 'impact_revision', value: impact.dataset.impactRevision,
+            }));
+        }
+        if (agreed) {
+            try { form.requestSubmit(button ?? undefined); } finally { agreed = false; }
+        } else button?.focus();
     });
-    // Chine-check ulit kapag nagbago ang sagot o bumalik ang page.
-    ['input', 'change'].forEach((type) => form.addEventListener(type, () => { agreed = false; }));
-    window.addEventListener('pageshow', () => { agreed = false; });
 });

@@ -264,6 +264,18 @@ class FixMistakesTest extends TestCase
         return $this->signedIn($reservation->user->fresh())->put(route('resident.reservations.update', $reservation), ['version' => $version, ...$data]);
     }
 
+    public function test_review_before_a_correction_response_needs_an_office_note(): void
+    {
+        $record = $this->underReview();
+        $this->giveBack($record)->assertSessionHasNoErrors();
+        $url = route('admin.reservations.status', $record);
+        $data = ['expected_status' => 'pending', 'status' => 'under_review'];
+        $this->signedIn($this->admin)->patch($url, $data)->assertSessionHasErrors('status');
+        $this->assertTrue($record->fresh()->needsCorrection());
+        $this->signedIn($this->admin)->patch($url, $data + ['notes' => 'Office verified the original in person.'])->assertSessionHasNoErrors();
+        $this->assertSame(ReservationStatus::UnderReview, $record->fresh()->status);
+    }
+
     public function test_return_for_correction_round_trip(): void
     {
         $reservation = $this->underReview();
@@ -548,6 +560,11 @@ class FixMistakesTest extends TestCase
         $url = route('resident.reservations.cancellation-requests.withdraw', $reservation);
         $this->signedIn($reservation->user)->post($url)->assertSessionHasErrors('followup');
         app(ReservationFollowups::class)->requestCancellation($reservation->user, $reservation->id, 'I thought I was leaving');
+        $this->signedIn($this->admin)->get(route('admin.reservations.show', $reservation))
+            ->assertOk()->assertSee('Review cancellation')->assertDontSee('data-ready-modal', false);
+        $this->signedIn($this->admin)->patch(route('admin.reservations.status', $reservation), [
+            'expected_status' => 'approved', 'status' => 'ready_for_pickup', 'confirm_ready' => 1,
+        ])->assertSessionHasErrors(['status' => 'Review the pending cancellation request first.']);
         $this->signedIn($reservation->user)->get(route('resident.reservations.show', $reservation))->assertSee('Keep my request');
         $this->signedIn($this->resident('Someone Else'))->post($url)->assertNotFound();
         $this->signedIn($reservation->user)->post($url)->assertSessionHasNoErrors();

@@ -8,8 +8,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Ano na ang meron sa setup ng service, galing sa naka-save na data: fee, requirements at certificate na kusang
- * pinupuno ng details ng resident. Report lang ito; hindi hinaharangan ang pag-activate ng service, kaya warning lang
- * ang ipinapakita ng pages.
+ * pinupuno ng details ng resident. Ginagamit din sa final publication check.
  */
 class ServiceSetupStatus
 {

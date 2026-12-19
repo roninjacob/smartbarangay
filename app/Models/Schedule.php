@@ -85,6 +85,11 @@ class Schedule extends Model
         return $this->start_time === $startTime && $this->end_time === $endTime;
     }
 
+    public function bookingWindow(): array
+    {
+        return [$this->date->toDateString(), $this->start_time, $this->end_time];
+    }
+
     /** "9:00 AM – 10:00 AM". */
     public function timeRange(): string
     {

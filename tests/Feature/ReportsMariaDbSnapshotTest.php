@@ -85,6 +85,7 @@ class ReportsMariaDbSnapshotTest extends TestCase
         $first = $this->reportReservation();
         $this->reportPayment($first);
         $second = $this->reportReservation(fee: '0.20');
+        $this->reportArrival($second);
         $this->writeAfterRead('as total_amount', $second, 'payment');
         $during = app(CollectionReports::class)->data($this->filters, $this->period);
         $this->assertTrue($this->writerRan);
@@ -113,6 +114,7 @@ class ReportsMariaDbSnapshotTest extends TestCase
     {
         $record = $this->reportReservation(fee: '0.00');
         app(QrTicketIssuer::class)->issue($record);
+        $this->reportArrival($record);
         $this->writeAfterRead('group by `status`', $record, 'complete');
         $during = app(ReservationReports::class)->data($this->filters, $this->period);
         $this->assertTrue($this->writerRan);
@@ -128,6 +130,7 @@ class ReportsMariaDbSnapshotTest extends TestCase
         $this->reportPayment($this->reportReservation());
         $this->reportPayment($this->reportReservation(fee: '0.20'));
         $third = $this->reportReservation(fee: '0.40');
+        $this->reportArrival($third);
         $this->writeAfterRead('as total_amount', $third, 'payment');
         $rows = $this->csvRows('collections');
         $this->assertTrue($this->writerRan);

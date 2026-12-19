@@ -12,6 +12,27 @@ class ResidentIdentity
 
     public const PROFILE_FIELDS = ['birthdate', 'house_unit_number', 'address_street', 'address_zone_purok', 'sitio_id'];
 
+    public static function sectionKeys(string $section, bool $resident, bool $sitioMode): array
+    {
+        return match ($section) {
+            'personal' => $resident ? [...self::NAME_FIELDS, 'birthdate'] : ['name'],
+            'contact' => ['contact_number'],
+            'address' => $resident ? ['house_unit_number', 'address_street', $sitioMode ? 'sitio_id' : 'address_zone_purok'] : ['address'],
+            default => [],
+        };
+    }
+
+    public static function sectionRevision(User $user, ?ResidentProfile $profile, array $keys): string
+    {
+        $values = [];
+        foreach ($keys as $key) {
+            $model = in_array($key, self::PROFILE_FIELDS, true) ? $profile : $user;
+            $values[$key] = $model?->getRawOriginal($key);
+        }
+
+        return hash('sha256', json_encode($values, JSON_THROW_ON_ERROR));
+    }
+
     public const LOCALITY = 'Barangay Calayo, Nasugbu, Batangas';
 
     /** Buong pangalan galing sa first, middle, last at suffix. */

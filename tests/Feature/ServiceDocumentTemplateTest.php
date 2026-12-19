@@ -154,6 +154,7 @@ class ServiceDocumentTemplateTest extends TestCase
         $this->assertSame('150.000', $field->positions()->sole()->y_position);
         $this->patch('/admin/services/'.$service->id.'/document-configuration', ['version' => $template->fresh()->version,
             'is_active' => true])->assertSessionHasNoErrors();
+        $this->patch(route('admin.services.status', $service), ['is_active' => true, 'confirm_setup' => 1])->assertSessionHasNoErrors();
         $schedule = Schedule::create(['date' => now('Asia/Manila')->addDays(2)->toDateString(), 'start_time' => '09:00',
             'end_time' => '10:00', 'capacity' => 10, 'is_active' => true]);
         $this->actingAs($this->resident());
@@ -390,7 +391,10 @@ class ServiceDocumentTemplateTest extends TestCase
     {
         $this->actingAs($this->admin())->post('/admin/services', ['fee_amount' => '0.00', 'name' => 'Clearance', 'official_template' => $this->pdf()])->assertSessionHas('status');
 
-        return Service::sole();
+        $service = Service::sole();
+        $this->patch(route('admin.services.status', $service), ['is_active' => true, 'confirm_setup' => 1])->assertSessionHasNoErrors();
+
+        return $service->refresh();
     }
 
     private function admin(): User
