@@ -10,7 +10,7 @@
         @if($canGenerateCertificate)
             <div class="rq-print">
                 <span class="rq-print-icon" aria-hidden="true"><x-app-icon name="print"/></span>
-                <div class="min-w-0"><strong>Not printed yet</strong><p>You can print it now or when the resident arrives.</p></div>
+                <div class="min-w-0"><strong>Not printed yet</strong><p>{{ $reservation->status === \App\Enums\ReservationStatus::Approved ? 'Print before marking this request Ready for Pickup.' : 'Print before releasing the certificate.' }}</p></div>
                 <div class="rq-print-actions">
                     @include('admin.reservations.print-now')
                     <a class="btn btn-secondary" href="{{ route('admin.reservations.document-preview.show', $reservation) }}">Preview &amp; Finalize Certificate</a>

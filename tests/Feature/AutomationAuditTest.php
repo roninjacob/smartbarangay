@@ -183,8 +183,9 @@ class AutomationAuditTest extends TestCase
         $this->actingAs($this->admin())->post(route('admin.services.store'), ['name' => 'Clearance', 'fee_amount' => '0.00'])->assertRedirect();
         $service = Service::sole();
         $this->assertDatabaseHas('audit_logs', ['action' => 'created_service', 'target_id' => $service->id]);
-        $this->patch(route('admin.services.status', $service), ['is_active' => false])->assertRedirect();
-        $this->assertFalse(AuditLog::where('action', 'updated_service')->sole()->new_values['is_active']);
+        $this->assertFalse($service->is_active);
+        $this->patch(route('admin.services.status', $service), ['is_active' => true, 'confirm_setup' => 1])->assertSessionHasNoErrors();
+        $this->assertTrue(AuditLog::where('action', 'updated_service')->sole()->new_values['is_active']);
         $this->post(route('admin.services.requirements.store', $service), ['name' => 'Optional proof', 'is_required' => false])->assertRedirect();
         $requirement = $service->serviceRequirements()->sole();
         $this->delete(route('admin.services.requirements.destroy', [$service, $requirement]))->assertRedirect();

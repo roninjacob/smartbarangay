@@ -30,15 +30,15 @@ class ScheduleCalendarChanges
         private readonly ClosedDayBookings $closedDays) {}
 
     /** @return array{closure: ScheduleClosure, cancelled: list<int>, kept: list<int>, notified: int} request numbers; kept = the office handles them */
-    public function addClosure(User $admin, array $data): array
+    public function addClosure(User $admin, array $data, ?string $reviewed = null): array
     {
-        return DB::transaction(function () use ($admin, $data): array {
+        return DB::transaction(function () use ($admin, $data, $reviewed): array {
             app(AccountEligibility::class)->lock($admin, UserRole::Admin);
             $start = CarbonImmutable::parse($data['start_date'], 'Asia/Manila');
             $this->lockBookableSlots($start, isset($data['end_date']) ? CarbonImmutable::parse($data['end_date'], 'Asia/Manila') : null);
             $closure = new ScheduleClosure;
             $closure->forceFill([...$data, 'created_by' => $admin->id])->save();
-            $result = $this->cancelClosed($admin, $this->availability->bookingsAffectedBy($closure));
+            $result = $this->cancelClosed($admin, $this->availability->bookingsAffectedBy($closure), $reviewed);
             $this->audit->record($admin, $closure, 'created', [], [...$this->audit->values($closure), ...self::cancelledValues($result)]);
 
             return ['closure' => $closure, ...$result];
@@ -96,16 +96,16 @@ class ScheduleCalendarChanges
      *
      * @return array{cancelled: list<int>, kept: list<int>, notified: int}
      */
-    public function removeOpenDay(User $admin, ScheduleOpenDay $openDay): array
+    public function removeOpenDay(User $admin, ScheduleOpenDay $openDay, ?string $reviewed = null): array
     {
-        return DB::transaction(function () use ($admin, $openDay): array {
+        return DB::transaction(function () use ($admin, $openDay, $reviewed): array {
             app(AccountEligibility::class)->lock($admin, UserRole::Admin);
             $locked = ScheduleOpenDay::lockForUpdate()->findOrFail($openDay->id);
             $date = CarbonImmutable::parse($locked->date->toDateString(), 'Asia/Manila');
             $this->lockBookableSlots($date, $date);
             $old = $this->audit->values($locked);
             $locked->delete();
-            $result = $this->cancelClosed($admin, $date->gte($this->availability->today()) ? $this->availability->bookingsOn($date, $date) : new Collection);
+            $result = $this->cancelClosed($admin, $date->gte($this->availability->today()) ? $this->availability->bookingsOn($date, $date) : new Collection, $reviewed);
             $this->audit->record($admin, $locked, 'deleted', $old, self::cancelledValues($result));
 
             return $result;
@@ -144,13 +144,13 @@ class ScheduleCalendarChanges
      *
      * @return array{cancelled: list<int>, kept: list<int>, notified: int}
      */
-    private function cancelClosed(User $admin, Collection $bookings): array
+    private function cancelClosed(User $admin, Collection $bookings, ?string $reviewed): array
     {
         app(PickupPlans::class)->closeChosenDays();
         $dates = $bookings->map(fn (Reservation $booking) => $this->availability->day($booking->schedule->date));
         $reasons = $bookings->isEmpty() ? [] : $this->availability->closedDates($dates->min(), $dates->max());
 
-        return $this->closedDays->cancel($admin, $bookings->filter(fn (Reservation $booking) => isset($reasons[$booking->schedule->date->toDateString()])), $reasons);
+        return $this->closedDays->cancel($admin, $bookings->filter(fn (Reservation $booking) => isset($reasons[$booking->schedule->date->toDateString()])), $reasons, $reviewed);
     }
 
     /**

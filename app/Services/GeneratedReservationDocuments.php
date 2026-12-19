@@ -144,15 +144,76 @@ class GeneratedReservationDocuments
         return is_int($version) && $version > 0;
     }
 
+    /** Manual requests have no layout. Pay-first requests need check-in before printing. */
+    public function readyBlock(Reservation $reservation): ?string
+    {
+        if ($reason = $this->detailsBlock($reservation) ?? $this->officialsBlock($reservation)) {
+            return $reason;
+        }
+        if ($this->hasDocument($reservation)) {
+            return $this->printRecordBlock($reservation);
+        }
+        if (! $this->requiresCertificate($reservation)) {
+            return $this->missingSourceBlock($reservation);
+        }
+
+        $lock = $this->paymentLock($reservation);
+
+        return in_array($lock, [self::PAY_FIRST, self::PRINTS_PAYMENT], true) ? null : ($lock ?? self::PRINT_REQUIRED);
+    }
+
+    /** A missed pickup can require a new copy at the counter. The voided one stays void. */
+    public function reopenPickupBlock(Reservation $reservation): ?string
+    {
+        if (! $this->hasPreservedSourceKey($reservation)) {
+            return null;
+        }
+        if ($this->hasDocument($reservation)) {
+            return app(CertificatePreparationState::class)->isPrepared($reservation) ? null : self::INVALID;
+        }
+
+        return $this->requiresCertificate($reservation) ? $this->officialsBlock($reservation) : $this->missingSourceBlock($reservation);
+    }
+
+    private function hasPreservedSourceKey(Reservation $reservation): bool
+    {
+        $snapshot = $reservation->document_template_snapshot;
+
+        return is_array($snapshot) && array_key_exists('source', $snapshot);
+    }
+
+    // Older manual requests have no preserved source. A broken snapshot must not silently become manual.
+    private function missingSourceBlock(Reservation $reservation): ?string
+    {
+        return $this->hasPreservedSourceKey($reservation)
+            ? 'The saved certificate source or layout is unavailable. Restore the original before continuing.'
+            : null;
+    }
+
+    private function printRecordBlock(Reservation $reservation): ?string
+    {
+        if ($this->hasPreservedSourceKey($reservation)) {
+            if (! app(CertificatePreparationState::class)->isPrepared($reservation)) {
+                return self::INVALID;
+            }
+            if (! $reservation->document->printed_at) {
+                return $reservation->voidedDocuments()->exists() ? self::PRINT_NEW_COPY : self::PRINT_REQUIRED;
+            }
+        }
+
+        return null;
+    }
+
     /** Hinihintay ng Completed ang finalized na certificate kapag may gagawin ang request. */
     public function completionBlock(Reservation $reservation): ?string
     {
         if (! $this->hasDocument($reservation)) {
-            return $this->requiresCertificate($reservation) ? self::PRINT_REQUIRED : null;
+            return $this->requiresCertificate($reservation) ? self::PRINT_REQUIRED : $this->missingSourceBlock($reservation);
         }
 
         // Pagkatapos itama, void na ang na-print na papel, kaya kailangang i-print ang bago bago i-release.
-        return $reservation->document->printed_at === null && $reservation->voidedDocuments()->exists() ? self::PRINT_NEW_COPY : null;
+        return $reservation->document->printed_at === null && $reservation->voidedDocuments()->exists()
+            ? self::PRINT_NEW_COPY : $this->printRecordBlock($reservation);
     }
 
     /**

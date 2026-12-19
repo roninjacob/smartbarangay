@@ -140,12 +140,23 @@ class EndToEndWorkflowIntegrityTest extends TestCase
         $this->asUser($admin);
         $service->update(['fee_amount' => '999.00']);
         $finalize = route('admin.reservations.generated.store', $record);
-        // An Approved request can be finalized already. This office reviews it now and finalizes at the counter.
         $early = $this->get(route('admin.reservations.document-preview.show', $record))->assertOk()
             ->assertSee('Finalize Certificate</button>', false)->viewData('artifact');
         $this->get(route('admin.reservations.document-preview.pdf', [$record, 'preview' => $early['token']]))->assertOk();
+        $artifact = $this->get(route('admin.reservations.document-preview.show', $record))->assertOk()->viewData('artifact');
+        $this->assertSame($early['token'], $artifact['token'], 'The preview already reviewed at Approved is reused.');
+        $reviewedBytes = Storage::disk('local')->get($artifact['path']);
+        $this->get(route('admin.reservations.document-preview.pdf', [$record, 'preview' => $artifact['token']]))
+            ->assertOk()->assertContent($reviewedBytes);
+        $this->post($finalize, ['preview_token' => $artifact['token']])->assertSessionHasNoErrors();
+        $document = $record->fresh()->document;
+        $this->post($finalize, ['preview_token' => $artifact['token']])->assertSessionHasErrors('document');
+        $this->assertSame(hash('sha256', $reviewedBytes), $document->content_hash);
+        $this->assertSame($reviewedBytes, app(GeneratedReservationDocuments::class)->bytes($record->fresh()));
+        $print = $this->get(route('admin.reservations.document.print', $record))->assertRedirect()->headers->get('Location');
+        $this->get($print.'/pdf')->assertOk()->assertContent($reviewedBytes);
         $this->patch(route('admin.reservations.status', $record), ['status' => 'ready_for_pickup', 'expected_status' => 'approved',
-            'confirm_ready' => 1, 'notes' => 'Certificate is finalized after check-in.'])->assertSessionHasNoErrors();
+            'confirm_ready' => 1, 'notes' => 'Printed the reviewed certificate.'])->assertSessionHasNoErrors();
         $payload = $record->fresh()->qrTicket->encodedPayload();
         $this->postJson('/admin/qr-verification', ['payload' => $payload])->assertJsonPath('valid', true);
         // A verified scan alone is not a check-in.
@@ -162,18 +173,6 @@ class EndToEndWorkflowIntegrityTest extends TestCase
         $this->assertSame('45.50', $record->fresh()->payment->amount);
         $this->assertSame('ready_for_pickup', $record->fresh()->status->value);
         $this->post(route('admin.reservations.payment.store', $record), ['confirm_payment' => 1])->assertSessionHasErrors('payment');
-        $artifact = $this->get(route('admin.reservations.document-preview.show', $record))->assertOk()->viewData('artifact');
-        $this->assertSame($early['token'], $artifact['token'], 'The preview already reviewed at Approved is reused.');
-        $reviewedBytes = Storage::disk('local')->get($artifact['path']);
-        $this->get(route('admin.reservations.document-preview.pdf', [$record, 'preview' => $artifact['token']]))
-            ->assertOk()->assertContent($reviewedBytes);
-        $this->post($finalize, ['preview_token' => $artifact['token']])->assertSessionHasNoErrors();
-        $document = $record->fresh()->document;
-        $this->post($finalize, ['preview_token' => $artifact['token']])->assertSessionHasErrors('document');
-        $this->assertSame(hash('sha256', $reviewedBytes), $document->content_hash);
-        $this->assertSame($reviewedBytes, app(GeneratedReservationDocuments::class)->bytes($record->fresh()));
-        $print = $this->get(route('admin.reservations.document.print', $record))->assertRedirect()->headers->get('Location');
-        $this->get($print.'/pdf')->assertOk()->assertContent($reviewedBytes);
         $this->postJson('/admin/qr-verification', ['payload' => $payload])->assertJsonPath('valid', true);
         $this->post(route('admin.reservations.check-in.store', $record), ['confirm_checkin' => 1])->assertSessionHasNoErrors();
         $this->assertSame($arrival, $record->checkinLogs()->sole()->getAttributes());

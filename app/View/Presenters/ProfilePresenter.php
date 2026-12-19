@@ -8,13 +8,13 @@ use App\Enums\UserRole;
 use App\Models\ResidentProfile;
 use App\Models\Sitio;
 use App\Models\User;
+use App\Services\ResidentIdentity;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
  * Profile page (Admin at Resident): header card at sections na may kanya-kanyang save. Iisang profile update route at
- * validation ang lahat; kasama ang fields ng ibang sections bilang hidden values, kaya hindi nagagalaw ang ibang
- * section. Ang residents na walang hiwalay na pangalan ay may iisang combined form (tingnan ang combined()).
+ * validation ang lahat. Ang residents na walang hiwalay na pangalan ay may iisang combined form (tingnan ang combined()).
  */
 class ProfilePresenter
 {
@@ -80,15 +80,11 @@ class ProfilePresenter
         $groups = $this->isResident() ? $this->residentGroups() : $this->adminGroups();
         $sections = [];
         foreach ($groups as $key => $group) {
-            $hidden = [];
-            foreach ($groups as $otherKey => $other) {
-                if ($otherKey !== $key) {
-                    foreach ($other['fields'] as $field) {
-                        $hidden[$field['name']] = $field['value'];
-                    }
-                }
-            }
-            $sections[] = [...$group, 'key' => $key, 'hidden' => $hidden];
+            $keys = ResidentIdentity::sectionKeys($key, $this->isResident(), $this->sitioMode);
+            $sections[] = [...$group, 'key' => $key, 'hidden' => [
+                'profile_section' => $key,
+                'section_revision' => ResidentIdentity::sectionRevision($this->user, $this->profile, $keys),
+            ]];
         }
 
         return $sections;

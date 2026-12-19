@@ -128,11 +128,6 @@ class Milestone3AcceptanceTest extends TestCase
         }
         $reservation->refresh();
         $this->assertNotNull($reservation->qrTicket);
-        // The certificate is finalized at the counter: Ready for Pickup, verified scan, recorded check-in.
-        $this->patch(route('admin.reservations.status', $reservation), ['expected_status' => 'approved', 'status' => 'ready_for_pickup',
-            'confirm_ready' => 1, 'notes' => 'Certificate is finalized after check-in.'])->assertSessionHasNoErrors();
-        $this->postJson('/admin/qr-verification', ['payload' => $reservation->qrTicket->encodedPayload()])->assertJsonPath('valid', true);
-        $this->post(route('admin.reservations.check-in.store', $reservation), ['confirm_checkin' => 1])->assertSessionHasNoErrors();
         $reservation->refresh();
         $before = $reservation->getAttributes();
         $histories = $reservation->statusHistories()->count();
@@ -146,11 +141,16 @@ class Milestone3AcceptanceTest extends TestCase
         $this->assertSame($before, $reservation->fresh()->getAttributes());
         $this->assertSame($histories, $reservation->statusHistories()->count());
         $this->assertNull($reservation->qrTicket->fresh()->used_at);
-        $this->assertDatabaseCount('checkin_logs', 1); // the recorded arrival only
+        $this->assertDatabaseCount('checkin_logs', 0);
         $this->assertDatabaseCount('reservation_payments', 0);
         $printUrl = $this->get(route('admin.reservations.document.print', $reservation))->assertRedirect()->headers->get('Location');
         $print = $this->get($printUrl)->assertOk()->assertSee('data-print-document', false)->assertSee('data-certificate-browser-print', false);
         $this->assertSame($reviewed, $this->get($printUrl.'/pdf')->assertOk()->getContent());
+        $this->patch(route('admin.reservations.status', $reservation), ['expected_status' => 'approved', 'status' => 'ready_for_pickup',
+            'confirm_ready' => 1, 'notes' => 'Printed the reviewed certificate.'])->assertSessionHasNoErrors();
+        $this->postJson('/admin/qr-verification', ['payload' => $reservation->qrTicket->encodedPayload()])->assertJsonPath('valid', true);
+        $this->post(route('admin.reservations.check-in.store', $reservation), ['confirm_checkin' => 1])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('checkin_logs', 1);
         $reader = new Fpdi('P', 'pt');
         $this->assertSame(2, $reader->setSourceFile(Storage::disk('local')->path($reservation->fresh()->document->stored_path)));
         $sizes = [];

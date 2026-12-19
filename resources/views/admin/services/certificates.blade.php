@@ -3,7 +3,7 @@
 @section('setup')
 @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
 
-<x-ui.card icon="check-circle" title="Review" :subtitle="$setup->ready() ? 'Everything residents need is set up.' : 'Some parts are still missing. You can publish anyway.'" heading-id="review-heading">
+<x-ui.card icon="check-circle" title="Review" :subtitle="$setup->ready() ? 'Everything residents need is set up.' : 'Review missing items and confirm how this service will be processed.'" heading-id="review-heading">
     <x-slot:actions><x-ui.badge :tone="$setup->ready() ? 'ok' : 'warn'" :icon="$setup->ready() ? 'check' : 'alert'">{{ $setup->readinessLabel() }}</x-ui.badge></x-slot:actions>
     @if($setup->officialsWarning())
         <p class="sv-callout is-warn" role="status" data-officials-warning>{{ $setup->officialsWarning() }} <a href="{{ $setup->officialsUrl() }}">Open Barangay officials</a></p>
@@ -25,11 +25,15 @@
         </div>
         <form method="POST" action="{{ route('admin.services.status', $service) }}"
             @if($service->is_active) data-confirm="Deactivate {{ $service->name }}?" data-confirm-detail="Residents can no longer request it. Existing requests and records are kept." data-confirm-action="Deactivate"
-            @elseif($setup->activationWarning()) data-confirm="Activate {{ $service->name }}?" data-confirm-detail="{{ $setup->activationWarning() }}" data-confirm-action="Activate anyway" data-confirm-tone="primary" @endif>
+            @elseif($setup->activationWarning()) data-confirm="Activate {{ $service->name }}?" data-confirm-detail="{{ $setup->activationWarning() }}" data-confirm-action="Publish service" data-confirm-tone="primary" @endif>
             @csrf @method('PATCH')
             <input type="hidden" name="is_active" value="{{ $service->is_active ? '0' : '1' }}">
             <input type="hidden" name="next" value="review">
-            <button type="submit" class="btn {{ $service->is_active ? 'btn-secondary' : 'btn-primary' }}" data-saving-label="Saving…">{{ $service->is_active ? 'Deactivate' : 'Activate service' }}</button>
+            @if(! $service->is_active && ! $setup->ready() && ! $setup->publishBlock())
+                <label class="form-check mb-2"><input class="form-check-input" type="checkbox" name="confirm_setup" value="1" required> I confirm the setup described above.</label>
+            @endif
+            @error('is_active')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
+            <button type="submit" @disabled(! $service->is_active && $setup->publishBlock()) class="btn {{ $service->is_active ? 'btn-secondary' : 'btn-primary' }}" data-saving-label="Saving…">{{ $service->is_active ? 'Deactivate' : 'Publish service' }}</button>
         </form>
     </div>
 </x-ui.card>

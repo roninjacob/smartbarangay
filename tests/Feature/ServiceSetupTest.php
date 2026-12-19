@@ -82,14 +82,15 @@ class ServiceSetupTest extends TestCase
         $this->get(route('admin.services.index', ['search' => 'nothing like this']))->assertOk()->assertSee('No services match your search');
     }
 
-    public function test_activating_a_service_that_is_not_ready_only_warns_through_the_confirm_dialog(): void
+    public function test_manual_publication_requires_explicit_confirmation(): void
     {
         $service = Service::create(['name' => 'Indigency Certificate', 'fee_amount' => '0.00', 'is_active' => false]);
 
         $this->get(route('admin.services.index'))->assertOk()
-            ->assertSee('data-confirm="Activate Indigency Certificate?"', false)
-            ->assertSee('This service still needs: requirements / document. You can activate it anyway', false);
-        $this->patch(route('admin.services.status', $service), ['is_active' => '1'])->assertRedirect(route('admin.services.index'));
+            ->assertSee('Review &amp; publish', false);
+        $this->patch(route('admin.services.status', $service), ['is_active' => '1'])->assertSessionHasErrors('is_active');
+        $this->assertFalse($service->fresh()->is_active);
+        $this->patch(route('admin.services.status', $service), ['is_active' => '1', 'confirm_setup' => '1'])->assertRedirect(route('admin.services.index'));
         $this->assertTrue($service->fresh()->is_active);
         $this->patch(route('admin.services.status', $service), ['is_active' => '0', 'next' => 'review'])
             ->assertRedirect(route('admin.services.certificates.index', $service));
@@ -131,6 +132,7 @@ class ServiceSetupTest extends TestCase
         $this->post(route('admin.services.store'), ['name' => 'Barangay ID', 'fee_amount' => '25.00', 'next' => 'requirements'])
             ->assertRedirect(route('admin.services.requirements.index', Service::where('name', 'Barangay ID')->sole()));
         $service = Service::where('name', 'Barangay ID')->sole();
+        $this->assertFalse($service->is_active);
         $revision = fn () => app(ConfigurationAudit::class)->revision($service->fresh());
         $this->put(route('admin.services.update', $service), ['edit_revision' => $revision(), 'name' => 'Barangay ID', 'fee_amount' => '25.00', 'next' => 'document'])
             ->assertRedirect(route('admin.services.document-configuration.index', $service));
@@ -159,7 +161,7 @@ class ServiceSetupTest extends TestCase
         $draft = Service::create(['name' => 'Draft Service', 'fee_amount' => '10.00', 'is_active' => false]);
         $this->get(route('admin.services.certificates.index', $draft))->assertOk()
             ->assertDontSee('data-certificate-sample', false)->assertSee('Needs: requirements / document')
-            ->assertSee('Activate service')->assertSee('data-confirm="Activate Draft Service?"', false);
+            ->assertSee('Publish service')->assertSee('data-confirm="Activate Draft Service?"', false);
     }
 
     public function test_preview_and_pdf_read_the_same_layout_and_typography_values(): void

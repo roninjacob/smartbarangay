@@ -73,9 +73,29 @@ class ProfileController extends Controller
     {
         DB::transaction(function () use ($request) {
             $user = $this->lockedUser($request);
-            if ($user->role === UserRole::Resident && $request->formalIdentity()) {
-                $profile = $user->profile()->lockForUpdate()->first() ?? $user->profile()->make();
-                app(ResidentIdentity::class)->fill($user, $profile, $request->validated());
+            $formal = $user->role === UserRole::Resident && $request->formalIdentity();
+            $profile = $formal ? ($user->profile()->lockForUpdate()->first() ?? $user->profile()->make()) : null;
+            $values = $request->validated();
+            if ($request->has('profile_section')) {
+                $keys = $request->sectionKeys();
+                if ($values['section_revision'] !== ResidentIdentity::sectionRevision($user, $profile, $keys)) {
+                    throw ValidationException::withMessages(['profile' => 'This section changed in another tab. Reload your profile before saving.']);
+                }
+                $values = array_intersect_key($values, array_flip($keys));
+            }
+            if ($formal) {
+                if ($request->has('profile_section') && $request->input('profile_section') !== 'address') {
+                    if ($request->input('profile_section') === 'personal') {
+                        $profile->birthdate = $values['birthdate'];
+                        $user->forceFill(array_replace(array_fill_keys(ResidentIdentity::NAME_FIELDS, null),
+                            array_intersect_key($values, array_flip(ResidentIdentity::NAME_FIELDS))));
+                        $user->name = ResidentIdentity::name($user->only(ResidentIdentity::NAME_FIELDS));
+                    } else {
+                        $user->contact_number = $values['contact_number'];
+                    }
+                } else {
+                    app(ResidentIdentity::class)->fill($user, $profile, $values + $user->only([...ResidentIdentity::NAME_FIELDS, 'contact_number']));
+                }
                 $saved = $this->recordChanges($user, $profile);
                 $profile->save();
                 $user->save();

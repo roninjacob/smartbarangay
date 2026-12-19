@@ -33,6 +33,7 @@ use Tests\TestCase;
 /** Request and pickup flow fixes. */
 class PickupFlowFixesTest extends TestCase
 {
+    use \Tests\Support\ReviewsClosures;
     use RecordsCheckIn;
 
     private User $resident;
@@ -195,7 +196,7 @@ class PickupFlowFixesTest extends TestCase
         config(['accounts.idle_minutes' => 100000]);
         $reservation = $this->request('ready_for_pickup', '2026-10-30');
         ReservationPayment::unguarded(fn () => $reservation->payment()->create(['amount' => '50.00', 'recorded_by' => $this->admin->id, 'paid_at' => now('UTC')]));
-        $this->actingAs($this->admin)->post(route('admin.schedules.closures.store'), ['type' => 'dates', 'start_date' => '2026-10-30', 'reason' => 'Holiday'])
+        $this->actingAs($this->admin)->saveReviewedClosure(['type' => 'dates', 'start_date' => '2026-10-30', 'reason' => 'Holiday'])
             ->assertSessionHas('status', 'Closed: Oct 30, 2026. 1 request was not cancelled; see Needs action.');
         $this->assertSame(1, $this->resident->notifications()->where('type', ScheduleChangeNotices::TYPE)->count());
 

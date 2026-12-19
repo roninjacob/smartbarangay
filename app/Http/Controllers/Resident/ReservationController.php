@@ -161,6 +161,7 @@ class ReservationController extends Controller
             $this->restartAt('schedule', 'This schedule has just reached full capacity. Please choose another available schedule.', $selected);
         }
         $draft['schedule_id'] = (int) $request->validated('schedule_id');
+        $draft['reviewed_window'] = $selected->bookingWindow();
         $draft['confirmation_token'] = (string) Str::uuid();
         $request->session()->put(self::SESSION_KEY, $draft);
 
@@ -208,6 +209,7 @@ class ReservationController extends Controller
                 if (! $schedule?->is_active) {
                     $this->restartAt('schedule', 'The selected schedule is no longer available. Please choose another schedule.', $schedule);
                 }
+                $this->requireReviewedWindow($draft, $schedule);
                 $this->requireUpcomingSchedule($schedule, lock: true);
                 // Naka-lock ang read ng closures: ang closure na sabay na sine-save ay makikita dito o maghihintay sa
                 // booking na ito.
@@ -354,12 +356,20 @@ class ReservationController extends Controller
         }
     }
 
+    private function requireReviewedWindow(array $draft, Schedule $schedule): void
+    {
+        if (($draft['reviewed_window'] ?? null) !== $schedule->bookingWindow()) {
+            $this->restartAt('schedule', 'The appointment time changed. Review the current schedule and select a session again.', $schedule);
+        }
+    }
+
     private function selectedSchedule(array $draft): Schedule
     {
         $schedule = isset($draft['schedule_id']) ? Schedule::find($draft['schedule_id']) : null;
         if (! $schedule?->is_active) {
             $this->restartAt('schedule', 'Please choose an active schedule.', $schedule);
         }
+        $this->requireReviewedWindow($draft, $schedule);
         $this->requireUpcomingSchedule($schedule);
         $this->requireBookableDate($schedule);
 

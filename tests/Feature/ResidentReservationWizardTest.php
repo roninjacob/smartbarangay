@@ -175,6 +175,17 @@ class ResidentReservationWizardTest extends TestCase
         $this->assertDatabaseCount('reservations', 0);
     }
 
+    public function test_changed_session_time_requires_a_fresh_selection(): void
+    {
+        $this->actingAs($this->user());
+        $service = Service::create(['fee_amount' => '0.00', 'name' => 'Clearance']);
+        $slot = $this->schedule();
+        $token = $this->completeDraft($service, $slot);
+        $slot->forceFill(['start_time' => '09:15:00', 'end_time' => '11:45:00'])->save();
+        $this->post('/resident/reservations', ['confirmation_token' => $token])->assertSessionHasErrors('reservation');
+        $this->assertDatabaseCount('reservations', 0);
+    }
+
     public function test_confirmation_tokens_reject_missing_wrong_and_stale_tabs(): void
     {
         $this->actingAs($this->user());

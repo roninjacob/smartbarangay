@@ -35,6 +35,14 @@ class ClosedDayBookings
         return $this->split(Reservation::withClosedDayRecords()->whereKey($bookings->modelKeys())->get());
     }
 
+    public static function revision(array $plan): string
+    {
+        $cancel = $plan['cancel']->pluck('id')->sort()->values();
+        $keep = $plan['keep']->pluck('why', 'reservation.id')->sortKeys();
+
+        return $cancel->isEmpty() && $keep->isEmpty() ? '' : hash('sha256', json_encode([$cancel, $keep], JSON_THROW_ON_ERROR));
+    }
+
     /**
      * Kina-cancel ang bookings sa loob ng transaction ng tumawag. Hawak ng tumawag ang lock ng sessions; binabasa ulit
      * nang naka-lock ang requests, bayad at check-ins para masunod ang kaka-record lang.
@@ -43,16 +51,17 @@ class ClosedDayBookings
      * @param  array<string, string>  $reasons  Y-m-d => why the office is closed
      * @return array{cancelled: list<int>, kept: list<int>, notified: int}
      */
-    public function cancel(User $admin, Collection $bookings, array $reasons): array
+    public function cancel(User $admin, Collection $bookings, array $reasons, ?string $reviewed = null): array
     {
         if (DB::transactionLevel() < 1) {
             throw new LogicException('A closed day cancels its bookings in the same transaction.');
         }
-        if ($bookings->isEmpty()) {
-            return ['cancelled' => [], 'kept' => [], 'notified' => 0];
-        }
-        ['cancel' => $cancel, 'keep' => $keep] = $this->split(
+        $plan = $this->split(
             Reservation::withClosedDayRecords(lock: true)->whereKey($bookings->modelKeys())->lockForUpdate()->get());
+        if ($reviewed !== null && $reviewed !== self::revision($plan)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['reason' => 'Bookings changed. Review the affected appointments again before closing.']);
+        }
+        ['cancel' => $cancel, 'keep' => $keep] = $plan;
         foreach ($cancel as $reservation) {
             $date = $reservation->schedule->date;
             $this->followups->cancelForClosedDay($admin, $reservation,

@@ -43,7 +43,8 @@ class ReopenRequests
     /** Kung bakit hindi ito mabubuksan ulit ngayon, o null. */
     public function block(Reservation $reservation, ?Schedule $lockedSchedule = null): ?string
     {
-        if ($this->target($reservation) === null) {
+        $target = $this->target($reservation);
+        if ($target === null) {
             return 'Only a request that the office closed in the last '.self::DAYS.' days can be reopened.';
         }
         if (! $reservation->user->is_active) {
@@ -51,6 +52,10 @@ class ReopenRequests
         }
         if ($other = $reservation->otherOpenRequestForSameService()) {
             return 'This resident already has another open request for the same document (request #'.$other->id.').';
+        }
+
+        if ($target === ReservationStatus::ReadyForPickup && ($reason = app(GeneratedReservationDocuments::class)->reopenPickupBlock($reservation))) {
+            return $reason;
         }
 
         return $this->skipsSlot($reservation->officeClosure()) ? null : $this->sessionBlock($reservation, $lockedSchedule);

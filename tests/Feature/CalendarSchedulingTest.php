@@ -27,6 +27,7 @@ use Tests\TestCase;
 /** Closures, open days, slot generation, availability and booking revalidation. */
 class CalendarSchedulingTest extends TestCase
 {
+    use \Tests\Support\ReviewsClosures;
     private User $admin;
 
     private User $resident;
@@ -90,7 +91,7 @@ class CalendarSchedulingTest extends TestCase
 
     private function closeDates(string $start, ?string $end = null, string $reason = 'Barangay holiday')
     {
-        return $this->actingAs($this->admin)->post(route('admin.schedules.closures.store'), array_filter(['type' => 'dates', 'start_date' => $start, 'end_date' => $end, 'reason' => $reason]));
+        return $this->actingAs($this->admin)->saveReviewedClosure(array_filter(['type' => 'dates', 'start_date' => $start, 'end_date' => $end, 'reason' => $reason]));
     }
 
     /** Weekly closures can no longer be made on the Schedules page; old ones still apply, so they are made directly. */

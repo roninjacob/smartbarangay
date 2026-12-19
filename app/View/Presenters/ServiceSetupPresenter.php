@@ -126,17 +126,25 @@ final class ServiceSetupPresenter
         return $this->ready() ? 'Ready' : 'Needs: '.implode(' / ', $this->missing());
     }
 
-    /**
-     * Ipinapakita bago i-activate ang service na hindi pa kumpleto ang setup. Hindi nagbabago ang rules ng activation.
-     */
+    public function publishBlock(): ?string
+    {
+        return match (true) {
+            ! ($this->status['fee'] ?? false) => 'Set a fee first. Use 0.00 for a free service.',
+            $this->status['document'] === 'attention' => 'Fix the document setup before publishing.',
+            $this->status['document'] === 'ready' && $this->status['officials'] !== [] => 'Set the missing official names before publishing.',
+            default => null,
+        };
+    }
+
     public function activationWarning(): ?string
     {
-        if ($this->ready()) {
-            return null;
+        if ($block = $this->publishBlock()) {
+            return $block;
         }
-        $text = 'This service still needs: '.implode(' / ', $this->missing()).'. You can activate it anyway; residents see it right away.';
 
-        return $this->status && ! $this->status['fee'] ? $text.' Residents cannot request it until a fee is set.' : $text;
+        return $this->ready() ? null : 'Confirm this setup before publishing. '
+            .($this->status['requirements'] === 0 ? 'No upload requirements. ' : '')
+            .($this->status['document'] !== 'ready' ? 'Certificates will be processed manually.' : '');
     }
 
     /** @return list<array{label: string, done: bool, detail: string, url: ?string}> */

@@ -55,7 +55,7 @@ class ServiceController extends Controller
         try {
             DB::transaction(function () use ($request, $templates, &$newPaths, &$service) {
                 app(AccountEligibility::class)->lock($request->user(), UserRole::Admin);
-                $service = Service::create([...$request->safe()->only(['name', 'description', 'fee_amount']), 'is_active' => true]);
+                $service = Service::create([...$request->safe()->only(['name', 'description', 'fee_amount']), 'is_active' => false]);
                 if ($request->hasFile('official_template')) {
                     $templates->replace($service, $request->file('official_template'), $request->user()->id, $newPaths);
                 }
@@ -67,7 +67,7 @@ class ServiceController extends Controller
             throw $exception;
         }
 
-        return $this->next($request, $service, 'Service created successfully.');
+        return $this->next($request, $service, 'Draft saved. Review and publish it when ready.');
     }
 
     /** Form para baguhin ang service. */
@@ -114,6 +114,15 @@ class ServiceController extends Controller
             $locked = Service::lockForUpdate()->findOrFail($service->id);
             $audit = app(ConfigurationAudit::class);
             $old = $audit->values($locked);
+            if ($request->boolean('is_active') && ! $locked->is_active) {
+                $setup = app(ServiceSetupStatus::class)->setup($locked, 4);
+                if ($warning = $setup->publishBlock()) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['is_active' => $warning]);
+                }
+                if (! $setup->ready() && ! $request->boolean('confirm_setup')) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['is_active' => 'Review and confirm the manual setup or missing upload requirements before publishing.']);
+                }
+            }
             $locked->update(['is_active' => $request->boolean('is_active')]);
             $audit->record($request->user(), $locked, 'updated', $old, $audit->values($locked));
         });

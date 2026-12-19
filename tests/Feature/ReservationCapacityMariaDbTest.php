@@ -6,7 +6,6 @@ use App\Enums\UserRole;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -34,11 +33,11 @@ class ReservationCapacityMariaDbTest extends TestCase
 
     private function schedule(int $capacity): Schedule
     {
-        $last = Schedule::max('date');
-        $date = now('Asia/Manila')->addYear()->toDateString();
-        if ($last) {
-            $date = max($date, Carbon::parse($last)->addDay()->toDateString());
+        $day = now('Asia/Manila')->addDay();
+        while (Schedule::onDate($day->toDateString())->exists()) {
+            $day->addDay();
         }
+        $date = $day->toDateString();
 
         return Schedule::create(['date' => $date,
             'start_time' => '09:00:00', 'end_time' => '10:00:00', 'capacity' => $capacity])->refresh();

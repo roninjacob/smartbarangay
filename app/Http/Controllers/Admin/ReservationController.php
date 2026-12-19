@@ -71,6 +71,7 @@ class ReservationController extends Controller
         $checkinVerified = app(CheckInReservations::class)->hasEvidence(request()->session()->get(CheckInReservations::SESSION_KEY), request()->user(), $reservation);
         $paymentStatus = $payments->status($reservation);
         $paymentBlockReason = $payments->completionBlockReason($reservation);
+        $progressBlock = $transitions->progressBlock($reservation);
         $completionBlockReason = $reservation->status === ReservationStatus::ReadyForPickup ? $transitions->releaseBlock($reservation) : null;
         $finalizeBlock = $generated->finalizeBlock($reservation);
         $canGenerateCertificate = $finalizeBlock === null && $previewAvailable && is_int($snapshot['version'] ?? null) && $snapshot['version'] > 0;
@@ -87,6 +88,7 @@ class ReservationController extends Controller
             'checkin' => $checkin,
             'checkinVerified' => $checkinVerified,
             'paymentStatus' => $paymentStatus,
+            'progressBlock' => $progressBlock,
             'completionBlockReason' => $completionBlockReason,
             'hasPreparedCertificate' => $prepared,
             'certificateState' => $certificateState,
@@ -103,7 +105,7 @@ class ReservationController extends Controller
             'voidedDocument' => $reservation->voidedDocuments()->first(),
             'activities' => app(ReservationActivityTimeline::class)->forReservation($reservation->id),
             'detail' => new ReservationDetailPresenter($reservation, $checkin, $checkinVerified, $paymentStatus, $paymentBlockReason,
-                $completionBlockReason, $certificateState, $finalizeBlock, $canGenerateCertificate, $markMissedBlock, $officeCancelBlock, $closeBlock, $closure !== null, $reservation->officeClosure()?->notes === ReservationFollowups::MISSED),
+                $completionBlockReason, $certificateState, $finalizeBlock, $canGenerateCertificate, $markMissedBlock, $officeCancelBlock, $closeBlock, $closure !== null, $reservation->officeClosure()?->notes === ReservationFollowups::MISSED, $progressBlock),
         ]);
     }
 

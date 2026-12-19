@@ -56,8 +56,8 @@
                 </div>
             </div>
             <div class="mt-3">
-                @if($completionBlockReason)
-                    <p class="alert alert-warning mb-0" role="alert">{{ $completionBlockReason }}</p>
+                @if($completionBlockReason || $progressBlock)
+                    <p class="alert alert-warning mb-0" role="alert">{{ $completionBlockReason ?? $progressBlock }}</p>
                     @if($detail->canPrintAtCounter())@include('admin.reservations.print-now', ['class' => 'mt-3'])@endif
                 @elseif($detail->transitions() === [])
                     <p class="mb-0 app-note">This request is {{ strtolower($detail->status()->label()) }}. No further status changes are available.</p>
@@ -73,7 +73,7 @@
                         <select id="next-status" name="status" class="form-select" required data-reservation-status><option value="">Choose a status</option>@foreach($detail->transitions() as $next)<option value="{{ $next->value }}" @selected(old('status') === $next->value)>{{ $next->label() }}</option>@endforeach</select>
                         @if($detail->status() === \App\Enums\ReservationStatus::Approved)
                             <div class="mt-3" data-ready-confirmation data-certificate-prepared="{{ $hasPreparedCertificate ? '1' : '0' }}" @if(old('status') !== 'ready_for_pickup') hidden @endif>
-                                @if(! $hasPreparedCertificate)<p class="app-note">The certificate is not printed yet. You can still print it later.</p>@endif
+                                @if(! $hasPreparedCertificate)<p class="app-note">Confirm the resident can visit the office. For pay-first requests, print after payment.</p>@endif
                                 <div class="form-check"><input class="form-check-input" type="checkbox" id="confirm-ready" name="confirm_ready" value="1" data-ready-accepted><label class="form-check-label" for="confirm-ready">Mark this request as Ready for Pickup?</label></div>
                                 @error('confirm_ready')<p class="text-danger mb-0" role="alert">{{ $message }}</p>@enderror
                             </div>
@@ -81,7 +81,7 @@
                         @endif
                         <label class="form-label mt-3" for="processing-notes">Processing note</label>
                         <textarea class="form-control" id="processing-notes" name="notes" rows="3" maxlength="2000" aria-describedby="notes-help" data-reservation-notes>{{ old('status') !== 'rejected' ? old('notes') : '' }}</textarea>
-                        <p id="notes-help" class="form-text">Optional. Visible to Admin users only. Each change is recorded with your name and time.</p>
+                        <p id="notes-help" class="form-text">@if($reservation->needsCorrection())Explain why review can continue before the resident responds.@else Optional.@endif Visible to Admin users only. Each change is recorded with your name and time.</p>
                         <button type="submit" class="btn btn-primary w-100 mt-2" data-saving-label="Saving…">{{ $detail->status() === \App\Enums\ReservationStatus::ReadyForPickup ? 'Mark as Completed' : 'Update status' }}</button>
                     </form>
                     @if($canReturn)@include('admin.reservations.return-for-correction')@endif
@@ -90,7 +90,7 @@
                         <div class="modal fade reservation-confirmation" id="ready-confirmation-modal" tabindex="-1" aria-labelledby="ready-modal-heading" aria-hidden="true">
                             <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><span class="ui-confirm-icon" aria-hidden="true"><x-app-icon name="bag"/></span><h3 class="modal-title h5" id="ready-modal-heading">Mark this request as Ready for Pickup?</h3><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
                                 <div class="modal-body">
-                                    @if(! $hasPreparedCertificate)<p>The certificate is not printed yet. You can still print it later. The resident is told the request is ready.</p>
+                                    @if(! $hasPreparedCertificate)<p>Confirm the resident can visit the office. For pay-first requests, print after payment. The resident is told the request is ready.</p>
                                     @else<p>The resident is told the request is ready.</p>@endif
                                 </div>
                                 <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="button" data-ready-continue>Confirm Ready for Pickup</button></div>

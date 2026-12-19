@@ -75,7 +75,8 @@ class ResidentEmails
     /** Email na ready na ang document. */
     public function readyForPickup(Reservation $reservation): void
     {
-        $this->send($reservation->user, new EmailContent('Your '.$reservation->service->name.' is ready for pickup', $this->hello($reservation->user),
+        $subject = PickupWording::payBeforePrinting($reservation) ? ' is ready for payment' : ' is ready for pickup';
+        $this->send($reservation->user, new EmailContent('Your '.$reservation->service->name.$subject, $this->hello($reservation->user),
             [PickupWording::ready($reservation)],
             $this->facts($reservation), action: 'Open my request', url: $this->requestUrl($reservation),
             closing: ['Any fee is paid at the barangay hall.']));

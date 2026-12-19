@@ -77,13 +77,16 @@
                                     <li><a class="dropdown-item" href="{{ route('admin.services.template.download', $service) }}">Download Blank PDF</a></li>
                                 @endif
                                 <li><hr class="dropdown-divider"></li>
+                                @if(! $service->is_active)
+                                    <li><a class="dropdown-item" href="{{ route('admin.services.certificates.index', $service) }}">Review &amp; publish</a></li>
+                                @else
                                 <li><form method="POST" action="{{ route('admin.services.status', $service) }}"
-                                    @if($service->is_active) data-confirm="Deactivate {{ $service->name }}?" data-confirm-detail="Residents can no longer request it. Existing requests and records are kept." data-confirm-action="Deactivate"
-                                    @elseif($setup->activationWarning()) data-confirm="Activate {{ $service->name }}?" data-confirm-detail="{{ $setup->activationWarning() }}" data-confirm-action="Activate anyway" data-confirm-tone="primary" @endif>
+                                    data-confirm="Deactivate {{ $service->name }}?" data-confirm-detail="Residents can no longer request it. Existing requests and records are kept." data-confirm-action="Deactivate">
                                     @csrf @method('PATCH')
-                                    <input type="hidden" name="is_active" value="{{ $service->is_active ? '0' : '1' }}">
-                                    <button type="submit" class="dropdown-item" aria-label="{{ $service->is_active ? 'Deactivate' : 'Activate' }} {{ $service->name }}">{{ $service->is_active ? 'Deactivate' : 'Activate' }}</button>
+                                    <input type="hidden" name="is_active" value="0">
+                                    <button type="submit" class="dropdown-item" aria-label="Deactivate {{ $service->name }}">Deactivate</button>
                                 </form></li>
+                                @endif
                             </ul>
                         </div>
                     </footer>

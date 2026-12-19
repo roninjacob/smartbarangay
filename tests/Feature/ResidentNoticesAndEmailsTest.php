@@ -28,6 +28,7 @@ use Tests\Support\InteractionTestCase;
 /** What the resident cannot miss, and the branded emails. */
 class ResidentNoticesAndEmailsTest extends InteractionTestCase
 {
+    use \Tests\Support\ReviewsClosures;
     /** Moves a request to a status the way the office does: the change, its history and its notice in one transaction. */
     private function move(Reservation $reservation, string $to, ?string $message = null, ?string $notes = null): void
     {
@@ -110,7 +111,7 @@ class ResidentNoticesAndEmailsTest extends InteractionTestCase
     public function test_a_closed_day_is_shown_and_emailed(): void
     {
         $reservation = $this->request('approved', '2026-10-30');
-        $this->actingAs($this->admin)->post(route('admin.schedules.closures.store'), ['type' => 'dates', 'start_date' => '2026-10-30', 'reason' => 'Barangay holiday'])
+        $this->actingAs($this->admin)->saveReviewedClosure(['type' => 'dates', 'start_date' => '2026-10-30', 'reason' => 'Barangay holiday'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame(['Your barangay appointment was cancelled'], $this->subjects());

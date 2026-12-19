@@ -266,8 +266,8 @@ class NotificationsProfileRedesignTest extends TestCase
         $resident = $this->structuredResident();
         $html = $this->actingAs($resident)->get(route('resident.profile.edit'))->getContent();
         $payload = $this->sectionPayload($html, 'contact');
-        $this->assertSame('Maria', $payload['first_name']);
-        $this->assertSame('2000-01-01', $payload['birthdate']);
+        $this->assertArrayNotHasKey('first_name', $payload);
+        $this->assertArrayNotHasKey('birthdate', $payload);
 
         $this->put(route('resident.profile.update'), ['contact_number' => '09181234567'] + $payload)
             ->assertRedirect(route('resident.profile.edit'))->assertSessionHasNoErrors()->assertSessionHas('status');
@@ -278,6 +278,16 @@ class NotificationsProfileRedesignTest extends TestCase
         $this->assertSame(ResidencyStatus::Approved, $resident->residency_status);
         $this->assertSame(1, $this->admin->notifications()->where('type', AccountNotifications::ADMIN_CONTACT_UPDATED)->count());
         $this->assertSame(0, $resident->notifications()->count());
+    }
+
+    public function test_stale_section_cannot_overwrite_a_newer_contact(): void
+    {
+        $resident = $this->structuredResident();
+        $html = $this->actingAs($resident)->get(route('resident.profile.edit'))->getContent();
+        $payload = $this->sectionPayload($html, 'contact');
+        $this->put(route('resident.profile.update'), ['contact_number' => '09181234567'] + $payload)->assertSessionHasNoErrors();
+        $this->put(route('resident.profile.update'), $payload)->assertSessionHasErrors('profile');
+        $this->assertSame('09181234567', $resident->fresh()->contact_number);
     }
 
     public function test_saving_an_unchanged_section_does_not_reset_residency(): void

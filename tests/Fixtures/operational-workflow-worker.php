@@ -4,9 +4,8 @@ use App\Http\Controllers\Admin\ReservationController;
 use App\Http\Requests\Admin\UpdateReservationStatusRequest;
 use App\Models\Reservation;
 use App\Models\User;
-use App\Services\CertificatePreparationState;
+use App\Services\ReservationTransitions;
 use App\Services\CheckInReservations;
-use App\Services\QrTicketIssuer;
 use App\Services\ReservationFollowups;
 use App\Services\ReservationPayments;
 use Illuminate\Contracts\Console\Kernel;
@@ -58,7 +57,7 @@ try {
             $app->instance('request', $request);
             $request->setUserResolver(fn () => $admin);
             app(ReservationController::class)->updateStatus($request, $reservation,
-                app(QrTicketIssuer::class), app(CertificatePreparationState::class));
+                app(ReservationTransitions::class));
             $result = null;
             break;
         default:

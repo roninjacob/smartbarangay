@@ -270,6 +270,8 @@ class CertificateCheckInGateTest extends TestCase
         // The service produces a certificate, so Completed waits for it.
         $complete()->assertSessionHasErrors(['status' => GeneratedReservationDocuments::PRINT_REQUIRED]);
         $this->finalize($reservation)->assertSessionHasNoErrors();
+        $complete()->assertSessionHasErrors(['status' => GeneratedReservationDocuments::PRINT_REQUIRED]);
+        $this->post(route('admin.reservations.document.print-now', $reservation))->assertSessionHasNoErrors();
         $complete()->assertSessionHasNoErrors();
         $this->assertSame(ReservationStatus::Completed, $reservation->fresh()->status);
         $this->assertTrue($reservation->qrTicket->fresh()->isUsed());
@@ -354,8 +356,9 @@ class CertificateCheckInGateTest extends TestCase
             ->assertSee(GeneratedReservationDocuments::PRINT_REQUIRED);
         $complete()->assertSessionHasErrors(['status' => GeneratedReservationDocuments::PRINT_REQUIRED]);
         $this->finalize($reservation)->assertSessionHasNoErrors();
-        // Saved but not printed yet: printing is still the next step, and the server already allows the release.
-        $this->assertSame([1 => 'done', 2 => 'done', 3 => 'next', 4 => 'waiting'], $this->checklist($reservation));
+        // Finalizing does not count as a recorded print.
+        $complete()->assertSessionHasErrors(['status' => GeneratedReservationDocuments::PRINT_REQUIRED]);
+        $this->assertSame([1 => 'done', 2 => 'done', 3 => 'next', 4 => 'locked'], $this->checklist($reservation));
         $this->post(route('admin.reservations.document.print-now', $reservation))->assertSessionHasNoErrors();
 
         $this->assertSame([1 => 'done', 2 => 'done', 3 => 'done', 4 => 'next'], $this->checklist($reservation));
@@ -387,6 +390,7 @@ class CertificateCheckInGateTest extends TestCase
     public function test_ready_for_pickup_notification_and_qr_ticket_note_use_the_hall_wording(): void
     {
         $reservation = $this->fixture('approved');
+        $this->post(route('admin.reservations.document.print-now', $reservation))->assertSessionHasNoErrors();
         $this->patch(route('admin.reservations.status', $reservation), ['expected_status' => 'approved', 'status' => 'ready_for_pickup', 'confirm_ready' => 1])
             ->assertSessionHasNoErrors();
         $this->assertSame('Your Synthetic Certificate request #'.$reservation->id.' is ready. Come on your appointment day with your QR ticket and a valid ID.',

@@ -33,6 +33,7 @@ use Tests\TestCase;
 /** Closing a day cancels its bookings, tells each resident once, and lets them book again. */
 class ClosedDayBookingsTest extends TestCase
 {
+    use \Tests\Support\ReviewsClosures;
     use RecordsCheckIn;
 
     private const REASON = 'Typhoon signal no. 3 in Nasugbu';
@@ -98,8 +99,22 @@ class ClosedDayBookingsTest extends TestCase
 
     private function close(string $start, ?string $end = null, string $reason = self::REASON)
     {
-        return $this->actingAs($this->admin)->post(route('admin.schedules.closures.store'),
-            array_filter(['type' => 'dates', 'start_date' => $start, 'end_date' => $end, 'reason' => $reason]));
+        $data = array_filter(['type' => 'dates', 'start_date' => $start, 'end_date' => $end, 'reason' => $reason]);
+        return $this->actingAs($this->admin)->saveReviewedClosure($data);
+    }
+
+    public function test_closing_fails_if_another_resident_booked_after_review(): void
+    {
+        $slot = $this->slot('2026-12-14', capacity: 2);
+        $one = $this->booking($slot);
+        $data = ['type' => 'dates', 'start_date' => '2026-12-14', 'reason' => self::REASON];
+        $preview = $this->actingAs($this->admin)->post(route('admin.schedules.closures.impact'), $data)->assertOk();
+        $two = $this->booking($slot, 'approved', $this->resident('Jose Rizal'));
+        $this->post(route('admin.schedules.closures.store'), $data + ['impact_revision' => $preview->viewData('revision')])
+            ->assertSessionHasErrors('reason');
+        $this->assertSame('pending', $one->fresh()->status->value);
+        $this->assertSame('approved', $two->fresh()->status->value);
+        $this->assertDatabaseMissing('schedule_closures', ['reason' => self::REASON]);
     }
 
     public function test_closing_a_day_cancels_its_bookings_and_tells_each_resident_once(): void
@@ -230,8 +245,8 @@ class ClosedDayBookingsTest extends TestCase
         $this->assertSame([[$sunday->id], []], [$result['cancelled'], $result['kept']]);
         $this->assertSame('pending', $openSunday->fresh()->status->value);
 
-        $this->actingAs($this->admin)->delete(route('admin.schedules.open-days.impact', $openDay))->assertOk()->assertSee('Open Sunday');
-        $this->delete(route('admin.schedules.open-days.destroy', $openDay))->assertSessionHas('status', 'Open day removed. 1 booking was cancelled and the resident was told.');
+        $preview = $this->actingAs($this->admin)->delete(route('admin.schedules.open-days.impact', $openDay))->assertOk()->assertSee('Open Sunday');
+        $this->delete(route('admin.schedules.open-days.destroy', $openDay), ['impact_revision' => $preview->viewData('revision')])->assertSessionHas('status', 'Open day removed. 1 booking was cancelled and the resident was told.');
         $this->assertSame('cancelled', $openSunday->fresh()->status->value);
         $this->assertStringContainsString('No office on Sundays', $openSunday->user->notifications()->sole()->data['message']);
     }

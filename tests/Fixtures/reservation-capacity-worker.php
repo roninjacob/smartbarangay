@@ -44,6 +44,7 @@ if ($input['operation'] === 'book') {
     $token = (string) Str::uuid();
     $session->put('reservation_wizard', [
         'resident_id' => $user->id, 'service_id' => $service->id,
+        'reviewed_window' => Schedule::findOrFail($input['schedule'])->bookingWindow(),
         'schedule_id' => $input['schedule'], 'confirmation_token' => $token,
         'requirements_reviewed' => true, 'reviewed_fee' => $service->fee_amount,
         'requirement_signature' => app(RequirementChecklist::class)->signature($service->id, $service->serviceRequirements),

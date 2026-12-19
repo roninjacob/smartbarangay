@@ -41,6 +41,7 @@ final class ReservationDetailPresenter
         private readonly ?string $closeBlock,
         private readonly bool $closedWithoutRelease,
         private readonly bool $markedMissed = false,
+        private readonly ?string $progressBlock = null,
     ) {}
 
     public function status(): ReservationStatus
@@ -92,11 +93,16 @@ final class ReservationDetailPresenter
 
     public function currentTask(): string
     {
+        if ($this->progressBlock) {
+            return $this->progressBlock === ReservationTransitions::CANCELLATION_PENDING
+                ? 'The resident asked to cancel this request.' : 'Check the certificate before inviting the resident to the hall.';
+        }
+
         return match ($this->status()) {
             ReservationStatus::Pending => $this->reservation->needsCorrection() ? 'Returned to the resident. Wait for their correction, or continue the review yourself.'
                 : 'Review the submitted requirements, then move this request to Under Review.',
             ReservationStatus::UnderReview => 'Check the recorded information and supporting files before approving or rejecting.',
-            ReservationStatus::Approved => 'Print the certificate when you want to, then mark Ready for Pickup when the resident can come.',
+            ReservationStatus::Approved => 'Mark Ready for Pickup when the resident can come. If payment is required before printing, collect it at the hall after check-in.',
             ReservationStatus::ReadyForPickup => 'At the hall, follow these steps in order.',
             ReservationStatus::Cancelled => $this->closedWithoutRelease
                 ? 'This request was closed without release. Its QR ticket and certificate cannot be used.'
@@ -114,6 +120,12 @@ final class ReservationDetailPresenter
      */
     public function mainAction(): ?array
     {
+        if ($this->progressBlock) {
+            return $this->progressBlock === ReservationTransitions::CANCELLATION_PENDING
+                ? ['label' => 'Review cancellation', 'href' => '#followup-heading']
+                : ['label' => 'Check certificate', 'href' => '#certificate-heading'];
+        }
+
         return match ($this->status()) {
             ReservationStatus::Pending => ['label' => 'Start review', 'href' => '#process-heading'],
             ReservationStatus::UnderReview => ['label' => 'Approve request', 'href' => '#process-heading'],
