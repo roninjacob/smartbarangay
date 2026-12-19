@@ -60,7 +60,7 @@ class AuthenticationTest extends TestCase
         $user = User::sole();
         $this->assertSame(UserRole::Resident, $user->role);
         $this->assertTrue($user->is_active);
-        $this->assertSame('0917 123 4567', $user->contact_number);
+        $this->assertSame('09171234567', $user->contact_number);
         $this->assertSame('Sitio Test, Barangay Calayo, Nasugbu, Batangas', $user->address);
         $this->assertTrue(Hash::check('Resident123', $user->password));
         $this->assertNotSame('Resident123', $user->password);
@@ -86,6 +86,20 @@ class AuthenticationTest extends TestCase
     public static function injectedRoles(): array
     {
         return [['admin'], ['staff']];
+    }
+
+    public function test_registration_cleans_pasted_values_without_rewriting_special_names(): void
+    {
+        $this->post('/register', [...$this->registrationData(),
+            'first_name' => "  María\u{00A0}  Luz ", 'last_name' => "O'Neill-McKay", 'suffix' => 'III',
+            'email' => "\u{00A0}New@Example.com ", 'contact_number' => '+63 917-123-4567',
+            'address_street' => '  45   Bay Road  ',
+        ])->assertSessionHasNoErrors();
+        $user = User::sole();
+        $this->assertSame("María Luz O'Neill-McKay III", $user->name);
+        $this->assertSame('new@example.com', $user->email);
+        $this->assertSame('09171234567', $user->contact_number);
+        $this->assertSame('45 Bay Road', $user->profile->address_street);
     }
 
     public function test_registration_rejects_duplicate_email_case_insensitively(): void
@@ -116,6 +130,8 @@ class AuthenticationTest extends TestCase
     public static function invalidRegistration(): array
     {
         return [
+            ['contact_number', '0917123456'], ['contact_number', '+63917123456'],
+            ['birthdate', '2001-02-29'], ['birthdate', now('Asia/Manila')->addDay()->toDateString()],
             ['email', 'not-an-email'], ['first_name', ''], ['email', ''],
             ['contact_number', ''], ['address_street', ''], ['password', ''],
             ['password_confirmation', 'different'],

@@ -54,13 +54,17 @@ class ResidentIdentityRules
         }
     }
 
-    /** Nililinis ang input (spaces, capitalization) bago i-validate at i-save. */
-    public static function normalize(array $values): array
+    public static function normalize(array $values, ?string $savedContact = null): array
     {
         foreach ($values as $key => $value) {
-            if (is_string($value) && in_array($key, [...ResidentIdentity::NAME_FIELDS, ...ResidentIdentity::PROFILE_FIELDS], true)) {
-                $values[$key] = preg_replace('/\s+/u', ' ', trim($value));
-                $values[$key] = $values[$key] === '' ? null : $values[$key];
+            if (! is_string($value)) {
+                continue;
+            }
+            if ($key === 'contact_number' && $value !== $savedContact) {
+                $values[$key] = PhilippineContactNumber::normalize($value);
+            } elseif (in_array($key, ['name', 'address', ...ResidentIdentity::NAME_FIELDS, ...ResidentIdentity::PROFILE_FIELDS], true)) {
+                $clean = \Illuminate\Support\Str::squish($value);
+                $values[$key] = $clean === '' ? null : $clean;
             }
         }
 

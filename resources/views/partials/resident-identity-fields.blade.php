@@ -38,7 +38,7 @@
                 $stored = $stored instanceof \Carbon\CarbonInterface ? $stored->toDateString() : $stored;
                 $inputValue = old($field, $stored);
             @endphp
-            <div @class(['col-md-6', 'pf-field is-flagged' => in_array($field, $flaggedFields, true)])>
+            <div data-identity-field @class(['col-md-6', 'pf-field is-flagged' => in_array($field, $flaggedFields, true)])>
                 <label for="{{ $field }}" class="form-label">{{ $label }}@unless($required)<span class="text-secondary fw-normal"> (optional)</span>@endunless</label>
                 @if($field === 'sitio_id')
                     @php($selectedSitio = (string) old('sitio_id', $currentSitioId))
@@ -58,6 +58,7 @@
                     @if($field === 'birthdate') max="{{ now('Asia/Manila')->toDateString() }}" @endif
                     @error($field) aria-invalid="true" aria-describedby="{{ $field }}-error" @enderror>
                 @error($field)<div class="invalid-feedback" id="{{ $field }}-error">{{ $message }}</div>@enderror
+                @if($field === 'contact_number')<p class="form-text mb-0">Use 0917 123 4567, +63 917 123 4567 or a landline with area code.</p>@endif
                 @if($field === 'address_street' && ($streetDuplicatesSitio ?? false))<p class="form-text mb-0" data-street-duplicates-sitio>Your sitio is already part of your address. You can leave Street / landmark blank.</p>@endif
                 @endif
                 @if(in_array($field, $flaggedFields, true))<p class="pf-flag" data-correction-field="{{ $field }}"><x-app-icon name="alert"/>The office asked you to correct this.</p>@endif

@@ -4,7 +4,7 @@
 --}}
 <x-ui.card class="pf-section is-demographics" id="resident-demographics" icon="users" title="Demographic information" heading-id="demographic-heading" subtitle="Optional here; a document may require specific information.">
         <p class="pf-hint">Updates apply to new requests and do not rewrite existing requests. Emergency contacts stay private and are not mapped to certificates.</p>
-        <form method="POST" action="{{ route('resident.profile.demographics.update') }}">
+        <form data-profile-identity method="POST" action="{{ route('resident.profile.demographics.update') }}">
             @csrf @method('PUT')
             <div class="pf-fields">
                 @foreach(['civil_status' => 'Civil status', 'occupation' => 'Occupation', 'emergency_contact_name' => 'Emergency contact name', 'emergency_contact_number' => 'Emergency contact number'] as $field => $label)

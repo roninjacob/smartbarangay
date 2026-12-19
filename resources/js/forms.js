@@ -1,4 +1,5 @@
 import './unsaved-guard'; // una: nauuna ang tanong nito bago ma-lock ang form
+import { setupResidentInputs } from './resident-inputs';
 import { busyLabel, errorSummaryTitle, isLockableForm, needsErrorSummary } from './form-helpers';
 
 // Shared na form behaviour para sa naka-sign in na pages. Server pa rin ang nagva-validate; iniiwasan lang
@@ -73,14 +74,17 @@ document.addEventListener('submit', (event) => {
 window.addEventListener('pageshow', () => [...locked.keys()].forEach(unlock));
 
 // 2. Pag-clear ng validation errors.
+const inputForms = 'form[data-registration], form[data-profile-section], form[data-profile-identity], form[data-document-inputs]';
+document.querySelectorAll(inputForms).forEach(setupResidentInputs);
+
 function labelFor(field) {
     const label = field.id ? document.querySelector(`label[for="${CSS.escape(field.id)}"]`) : null;
     return (label?.textContent ?? field.getAttribute('aria-label') ?? field.name ?? 'This field').replace(/\s*\*\s*$/, '').trim();
 }
 
 function linkMessage(field, index) {
-    const holder = field.closest('.ui-field, .pf-field, .form-field, .mb-3, .sv-field, td, fieldset') ?? field.parentElement;
-    const message = holder?.querySelector('.invalid-feedback');
+    const holder = field.closest('[data-identity-field], .rr-question, .ui-field, .pf-field, .form-field, .mb-3, .sv-field, td, fieldset') ?? field.parentElement;
+    const message = feedbackFor(field) ?? holder?.querySelector('.invalid-feedback');
     if (!message) return null;
     if (!message.id) message.id = `${field.id || 'field'}-error-${index}`;
     const describedBy = new Set((field.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean));
@@ -89,9 +93,14 @@ function linkMessage(field, index) {
     return message.textContent.trim();
 }
 
+function feedbackFor(field) {
+    const ids = (field.getAttribute('aria-describedby') ?? '').split(/\s+/);
+    return ids.map(id => document.getElementById(id)).find(node => node?.classList.contains('invalid-feedback'));
+}
+
 // A server error belongs to the submitted value. Leave other fields and native
 // validation alone until the user edits them or submits again.
-function watchRegistrationErrors(form, fields) {
+function watchServerErrors(form, fields) {
     for (const field of fields) {
         const clear = () => {
             if (!field.classList.contains('is-invalid')) return;
@@ -100,8 +109,17 @@ function watchRegistrationErrors(form, fields) {
             field.classList.remove('is-invalid');
             field.removeAttribute('aria-invalid');
             delete field.dataset.errorMessage;
-            const errorId = `${field.id}-error`;
-            document.getElementById(errorId)?.remove();
+            const error = feedbackFor(field);
+            const errorId = error?.id;
+            error?.remove();
+            const profile = document.querySelector('[data-profile-errors], [data-validation-summary]');
+            const key = field.name.replace(/\[([^\]]+)\]/g, '.$1');
+            if (profile) {
+                profile.querySelectorAll('[data-error-for]').forEach(item => {
+                    if (item.dataset.errorFor === key) item.remove();
+                });
+                if (!profile.querySelector('li')) profile.remove();
+            }
             const hints = (field.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id && id !== errorId);
             if (hints.length) field.setAttribute('aria-describedby', hints.join(' '));
             else field.removeAttribute('aria-describedby');
@@ -117,6 +135,7 @@ function watchRegistrationErrors(form, fields) {
         };
         field.addEventListener('input', clear);
         field.addEventListener('change', clear);
+        if (field.name === 'password') form.elements.namedItem('password_confirmation')?.addEventListener('input', clear);
     }
 }
 
@@ -124,7 +143,7 @@ function showValidation() {
     const forms = [...document.querySelectorAll('form')].filter((form) => form.querySelector('.is-invalid'));
     forms.forEach((form, formIndex) => {
         const fields = [...form.querySelectorAll('input.is-invalid, select.is-invalid, textarea.is-invalid')];
-        if (form.hasAttribute('data-registration')) watchRegistrationErrors(form, fields);
+        if (form.matches(inputForms)) watchServerErrors(form, fields.filter(field => !form.hasAttribute('data-document-inputs') || field.closest('.rr-question')));
         const visible = fields.filter((field) => field.type !== 'hidden' && field.getClientRects().length > 0);
         visible.forEach((field, index) => {
             field.setAttribute('aria-invalid', 'true');

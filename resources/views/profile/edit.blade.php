@@ -36,9 +36,9 @@
     @include('partials.sitio-missing-note', ['resident' => $user])
 @endif
 @if($errors->any() && ! $errors->hasAny(['note', 'body']))
-    <div class="pf-alert" role="alert">
+    <div data-profile-errors class="pf-alert" role="alert">
         <span class="pf-alert-icon" aria-hidden="true"><x-app-icon name="alert"/></span>
-        <div><strong>Your profile was not saved.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+        <div><strong>Your profile was not saved.</strong><ul>@foreach($errors->getMessages() as $key => $messages)@foreach($messages as $error)<li data-error-for="{{ $key }}">{{ $error }}</li>@endforeach @endforeach</ul></div>
     </div>
 @endif
 @if($resumeReservation)
@@ -105,7 +105,7 @@
 
         @if($profile->combined())
             <x-ui.card icon="account" title="Personal information and address" heading-id="address-heading" subtitle="Enter your separate name and address fields.">
-                <form method="POST" action="{{ route($profileRoutePrefix.'.update') }}">
+                <form method="POST" action="{{ route($profileRoutePrefix.'.update') }}" data-profile-identity>
                     @csrf @method('PUT')
                     <div class="pf-note"><span class="pf-note-icon" aria-hidden="true"><x-app-icon name="info"/></span><div><strong>Complete your personal information</strong><p>Your existing name is {{ $user->name }}. Your recorded address is {{ $user->address ?: 'Not provided' }}. Enter the separate name and address fields below when you are ready. Saving identity or address changes requires Admin review.</p></div></div>
                     @include('partials.resident-identity-fields', ['identityUser' => $user, 'identityProfile' => $residentProfile, 'flaggedFields' => $profile->flaggedFields()])

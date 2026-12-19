@@ -18,7 +18,7 @@ class RegisterRequest extends FormRequest
     {
         $this->merge(ResidentIdentityRules::normalize($this->all()));
         if (is_string($this->email)) {
-            $this->merge(['email' => strtolower(trim($this->email))]);
+            $this->merge(['email' => strtolower(\Illuminate\Support\Str::trim($this->email))]);
         }
     }
 
@@ -26,7 +26,7 @@ class RegisterRequest extends FormRequest
     {
         return [
             ...ResidentIdentityRules::rules(),
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['bail', 'required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'max:72', 'confirmed', Password::defaults()],
             // Sine-save bilang users.privacy_consented_at sa registration (hindi audit row, para hindi maharangan ang
             // cleanup ng unverified accounts).
@@ -36,7 +36,8 @@ class RegisterRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['privacy_consent.accepted' => 'Read and agree to the Privacy Notice to create your account.'];
+        return ['email.unique' => 'This email is already registered. Sign in or enter a different email.',
+            'privacy_consent.accepted' => 'Read and agree to the Privacy Notice to create your account.'];
     }
 
     public function attributes(): array

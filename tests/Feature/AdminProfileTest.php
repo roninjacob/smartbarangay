@@ -62,7 +62,7 @@ class AdminProfileTest extends TestCase
             ->assertSee('Admin Area')->assertSee($admin->email)->assertSee('Default avatar');
         $this->put('/admin/profile', $this->fields())->assertRedirect(route('admin.profile.edit'))->assertSessionHasNoErrors();
         $this->assertSame('Updated Admin', $admin->fresh()->name);
-        $this->assertSame('0917 123 4567', $admin->fresh()->contact_number);
+        $this->assertSame('09171234567', $admin->fresh()->contact_number);
         $this->assertSame('Barangay Calayo', $admin->fresh()->address);
         $this->assertSame($verified, $admin->fresh()->email_verified_at->toDateTimeString());
         $this->assertSame($original, $other->fresh()->getAttributes());
